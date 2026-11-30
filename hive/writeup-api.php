@@ -142,6 +142,16 @@ if ($action === 'wu_staff'){
   usort($o, function($a, $b){ if ($a['active'] !== $b['active']) return $a['active'] ? -1 : 1; return strcasecmp($a['name'], $b['name']); });
   echo json_encode(['staff'=>$o]); exit;
 }
+if ($action === 'wu_addstaff'){
+  if (!$okSchool) fail('Pick a school.');
+  $nm = txt($input['name'] ?? '', 80); if ($nm === '') fail('Type the name.');
+  $rl = txt($input['role'] ?? 'Teacher', 20); if (!in_array($rl, ['Teacher', 'Support', 'Director'], true)) $rl = 'Teacher';
+  $url = 'https://api.airtable.com/v0/' . BASE_ID . '/' . rawurlencode('Staff Roster');
+  $o = ['http'=>['method'=>'POST', 'header'=>"Authorization: Bearer " . AIRTABLE_TOKEN . "\r\nContent-Type: application/json\r\n", 'content'=>json_encode(['fields'=>['Name'=>$nm, 'School'=>$sch, 'Role'=>$rl, 'Active'=>true]]), 'ignore_errors'=>true, 'timeout'=>20]];
+  $r = json_decode(@file_get_contents($url, false, stream_context_create($o)), true);
+  if (empty($r['id'])) fail('Could not add them to the staff roster.', 502);
+  echo json_encode(['ok'=>true, 'staff'=>['id'=>$r['id'], 'name'=>$nm, 'role'=>$rl, 'active'=>true]]); exit;
+}
 if ($action === 'wu_drafts'){
   $o = [];
   foreach (['Sanford', 'DeLand 2'] as $s){ $f = school_dir($s).'/writeup-drafts.json'; $L = jread($f, []); if (!is_array($L)) continue; foreach ($L as $d){ if (is_array($d) && !empty($d['label']) && !empty($d['sections'])){ $d['school'] = $s; $o[] = $d; } } }
