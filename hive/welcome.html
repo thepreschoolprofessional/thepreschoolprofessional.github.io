@@ -3,11 +3,16 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>Welcome to Kid City USA</title>
+<title>Bear Line Welcome Portal · Kid City USA</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
 <style>
 :root{--blue:#5aa9ff;--green:#46c97f;--coral:#ff6b6b;--orange:#ffb13d;--pink:#ff6b9d;--purple:#9b6bff;--ink:#4a3a30;--soft:#8a7566;}
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;}
-body{min-height:100vh;background:linear-gradient(160deg,#fff7ef,#ffe7d4);color:var(--ink);padding-bottom:60px;}
+body{min-height:100vh;background:linear-gradient(160deg,#f6efff,#e4d4ff);color:var(--ink);padding-bottom:60px;}
+/* Welcome Portal = purple (new families). The Parent Portal is honey/cream, so families never mix them up. */
+.wbadge{display:inline-block;margin:4px 0 6px;background:#6a1b9a;color:#fff;font-weight:800;font-size:.85rem;border-radius:999px;padding:5px 16px}
+.wtitle{font-family:Fredoka,'Trebuchet MS',sans-serif;color:#2b2117;line-height:1.1}.wtitle span{color:#6a1b9a}
+.spick.sel{border-color:#6a1b9a !important;background:#f3e8ff !important}
 header{padding:22px 20px 6px;text-align:center;}
 header img{height:84px;width:auto;margin-bottom:6px}
 h1{font-size:1.75rem;} .sub{color:var(--soft);font-size:.98rem;margin-top:4px;}
@@ -48,7 +53,8 @@ label{display:block;font-weight:800;margin:12px 0 4px;font-size:.95rem}
 <body>
 <header>
 <img src="bp-logo.png" alt="">
-<h1>Welcome to Kid City USA</h1>
+<h1 class="wtitle">Bear Line <span>Welcome Portal</span></h1>
+<div class="wbadge">New families · free, no password</div>
 <div class="sub" id="subline">A warm, learning-filled place for your little one 💛</div>
 <div class="schoolrow" id="schoolRow">
  <button type="button" class="spick" data-s="Sanford" onclick="pick('Sanford')">Sanford</button>
