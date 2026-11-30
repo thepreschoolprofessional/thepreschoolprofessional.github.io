@@ -23,6 +23,7 @@ h1 .hive{background:linear-gradient(90deg,var(--orange),var(--pink),var(--purple
 .tag{display:inline-block;margin-top:14px;padding:8px 20px;border-radius:999px;color:#fff;font-weight:700;background:var(--blue);}
 .teacher .tag{background:var(--green);}
 .parent .tag{background:var(--pink);}
+.door.welcome{border-top-color:var(--purple,#9b6bff);}.welcome .tag{background:var(--purple,#9b6bff);}
 .gate{display:none;margin-top:30px;background:#fff;border-radius:20px;padding:26px;box-shadow:0 10px 30px rgba(74,58,48,.12);}
 .gate.show{display:block;}
 .gate h3{margin-bottom:12px;}
@@ -76,6 +77,18 @@ footer{margin-top:34px;font-size:.8rem;color:#c9bcae;}
       <h2>DeLand 2 Parents</h2>
       <p>Menus · lesson plans · newsletter · send us a message or document</p>
       <span class="tag">DeLand 2 Parent Portal →</span>
+    </a>
+    <a class="door welcome" href="welcome.html?school=sanford&amp;packet=kidcity" style="text-decoration:none;color:inherit;display:block">
+      <div class="big">🌟</div>
+      <h2>New to Kid City? Sanford</h2>
+      <p>Free, no PIN · about our school · tuition · Bear Phonics · book a tour · register online</p>
+      <span class="tag">Sanford Welcome →</span>
+    </a>
+    <a class="door welcome" href="welcome.html?school=deland&amp;packet=kidcity" style="text-decoration:none;color:inherit;display:block">
+      <div class="big">🌈</div>
+      <h2>New to Kid City? DeLand 2</h2>
+      <p>Free, no PIN · about our school · tuition · Bear Phonics · book a tour · register online</p>
+      <span class="tag">DeLand 2 Welcome →</span>
     </a>
   </div>
   <form class="gate" id="gate" onsubmit="event.preventDefault();enter();" autocomplete="on">

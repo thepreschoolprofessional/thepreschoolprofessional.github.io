@@ -162,6 +162,7 @@ if ($action === 'mc_new_resume'){
 }
 $tk = re_tok_read($input['token'] ?? ''); if (!$tk || $tk['s'] !== $school) fail('Your My Child sign-in timed out. Please type your PIN again.', 401);
 $names = array_combine($tk['k'], $tk['n']); $NEW = !empty($tk['new']);
+if (defined('RE_PUBLIC') && !$NEW) fail('Please open My Child from the Parent Portal.', 403);
 $key = (string)($input['kid'] ?? ''); if ($action !== 'mc_home' && !isset($names[$key])) fail('That child is not on your PIN.', 403);
 if ($action === 'mc_home'){
   $out = [];

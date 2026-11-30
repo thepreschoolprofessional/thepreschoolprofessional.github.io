@@ -472,6 +472,14 @@ $ln[] = 'Also: add them in ProCare and KidKare, and get their Free & Reduced app
 $out['mailed'] = hive_notify($cs, 'ELC child added: '.$nm.' - paperwork to catch up', $ln);
 echo json_encode($out); exit;
 }
+/* ---- PUBLIC: New Family Enrollment (11/30/26). The free Welcome page opens the Kid City USA packet on screen (my-child.html?new=1&school=...).
+   No PIN: the family starts a packet and gets a 6-letter code. Only NEW-family packets can be reached this way (reenroll.inc.php checks RE_PUBLIC). ---- */
+if (empty($input['pin']) && in_array(($input['action'] ?? ''), ['mc_new_start', 'mc_new_resume', 'mc_home', 'mc_get', 'mc_save', 'mc_submit', 'mc_promise', 'mc_upload'], true)){
+$action = $input['action']; $school = trim((string)($input['school'] ?? '')); if (!in_array($school, $SCHOOLS, true)) fail('Pick your school first.');
+$role = 'public'; $isOwner = false; $isDir = false; $isTeacher = false; $isParent = true; define('RE_PUBLIC', 1);
+$UP_TYPES = ['imm'=>'Immunization record (DH 680 / 681)', 'phys'=>'Physical exam (DH 3040)', 'pid'=>'Parent ID copy', 'elcpay'=>'ELC / School Readiness payment certificate', 'cust'=>'Custody / court papers'];
+require __DIR__.'/reenroll.inc.php'; exit;
+}
 $pin = strtoupper(trim($input['pin'] ?? ''));
 $pins = get_pins();
 if (!$pin || !isset($pins[$pin])) fail('That PIN isn\'t right. Double-check with Mrs. Bear.', 401);

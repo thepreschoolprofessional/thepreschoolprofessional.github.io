@@ -67,7 +67,6 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="tab" style="background:#c62828" onclick="show('sick',this);PPA.show('sick')">🤒 When Your Child Is Sick</div>
 <div class="tab" style="background:#1565c0" onclick="show('pick',this);PPA.show('pick')">🚪 Drop-Off &amp; Pick-Up</div>
 <div class="tab" style="background:#2e8b57" onclick="show('mychild',this)">👧 My Child</div>
-<div class="tab" style="background:#6a1b9a" onclick="show('newenroll',this)">📝 New Family Enrollment</div>
 <div class="tab" style="background:#4a3a30" onclick="show('sheet',this)">📝 Sign-In/Out Sheet</div>
 <div class="tab" style="background:#b26a00" onclick="show('eom',this)">✅ End of Month Reconciliation</div>
 <div class="tab" style="background:#6a1b9a" onclick="show('learn',this);PPA.show('learn')">🎓 Parent Orientation</div>
@@ -173,17 +172,6 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <p><b>How:</b> tap the button and type the same 4-digit PIN you use on the sign-in tablet. You will only see your children at this school.</p>
 <p style="color:#8a7566"><i>Paquete de inscripción 2026-27: complételo antes del viernes 18 de diciembre. Toque el botón y escriba el PIN de 4 dígitos que usa en la tableta.</i></p>
 <p style="margin-top:14px"><a href="my-child.html" style="display:inline-block;background:#2e8b57;color:#fff;padding:14px 24px;border-radius:14px;font-weight:900;text-decoration:none">Open My Child</a></p>
-</div>
-</div>
-<div class="panel" id="p-newenroll">
-<div class="result" style="border-top-color:#6a1b9a">
-<h2>📝 New Family Enrollment</h2>
-<p><b>Welcome to Kid City USA!</b> Fill out the Kid City USA enrollment packet right on your phone. You type your family’s information, read each page, and sign with your finger. No printing, no paper. It takes about 20 minutes.</p>
-<p><b>One packet for each child.</b> When you start, you get a 6-letter code. Write it down: you can use it to stop and finish later on any phone or computer.</p>
-<p><b>Have ready:</b> your child’s birth date, doctor and dentist, allergies, and emergency contacts. Pictures of the shot record (DH 680), physical (DH 3040) and your photo ID can be uploaded right from your phone. Don’t have them yet? You can still finish and send them later.</p>
-<p style="color:#8a7566"><i>Inscripción de familia nueva: complete el paquete en su teléfono y firme con el dedo. Recibirá un código de 6 letras para terminar más tarde.</i></p>
-<p style="margin-top:14px"><a href="my-child.html?new=1" style="display:inline-block;background:#6a1b9a;color:#fff;padding:14px 24px;border-radius:14px;font-weight:900;text-decoration:none">Start or continue my enrollment packet</a></p>
-<p style="color:#8a7566;margin-top:10px">Already a Kid City family? Use <b>My Child</b> instead.</p>
 </div>
 </div>
 <div class="panel" id="p-sheet">
@@ -390,7 +378,6 @@ init().then(deepLink, deepLink);
 <script>
 window.HIVE_CARDS={prompt:'What do you want to see?',order:[
  {k:'My Child',s:'Your child, attendance, and the 2026-27 packet (due Dec 18)',c:'#2e8b57',l:['Type your Bear Line tablet PIN','Fill out and sign the 2026-27 enrollment packet','See sign-in and sign-out times','Upload the shot record, physical or ID from your phone']},
- {k:'New Family Enrollment',s:'New to Kid City? Enroll your child here',c:'#6a1b9a',l:['Fill out the enrollment packet on your phone','Sign each page with your finger','Get a code to finish later','Upload the shot record, physical and ID']},
  {k:'Menu',s:'This month\'s menu',c:'#2e8b57'},
  {k:'Newsletter',s:'News from your school',c:'#1d7fd1'},
  {k:'Lesson Plans',s:'Updated automatically each month',c:'#3a9d5d'},

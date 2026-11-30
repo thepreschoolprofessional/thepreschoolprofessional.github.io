@@ -68,7 +68,10 @@ var K=null, D={}, SIGS={}, DATES={}, PROM={}, PHOTO=null, STEP=0, LOCKED=false, 
 var $=function(i){return document.getElementById(i);};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function bi(t){var p=String(t).split('|');return esc(p[0])+(p[1]?'<span class="es">'+esc(p[1])+'</span>':'');}
-if(!HPIN||!SCHOOL){location.href='index.html';}
+/* From the free Welcome page: no portal PIN, school comes from ?school=sanford|deland (new families only). */
+var QS=(location.search||'').toLowerCase(), PUB=NEWM&&!HPIN&&/school=(sanford|deland)/.test(QS);
+if(PUB){SCHOOL=QS.indexOf('school=deland')>-1?'DeLand 2':'Sanford';}
+if(!PUB&&(!HPIN||!SCHOOL)){location.href='index.html';}
 if(TOK&&sessionStorage.getItem('mcSchool')!==SCHOOL){TOK='';sessionStorage.removeItem(TK);}
 async function api(action,extra){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:HPIN,school:SCHOOL,token:TOK,action:action},extra||{}))});var j;try{j=await r.json();}catch(e){throw new Error('The server did not answer. Please try again.');}if(j.error){if(r.status===401&&action!=='mc_login'&&action!=='mc_new_resume'){TOK='';sessionStorage.removeItem(TK);}throw new Error(j.error);}return j;}
 function app(h){$('app').innerHTML=h;window.scrollTo(0,0);}
@@ -84,7 +87,7 @@ function newView(msg){
   +'<h3 style="margin-top:18px">'+bi('Already started? Type your code|¿Ya empezó? Escriba su código')+'</h3>'
   +'<input class="inp pin" id="nc" maxlength="6" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em" placeholder="ABC123" value="'+esc(saved)+'" onkeydown="if(event.key===\'Enter\')newResume()">'
   +'<button class="go sec" onclick="newResume()">'+bi('Continue my packet|Continuar mi paquete')+'</button><div class="err" id="lerr">'+esc(msg||'')+'</div>'
-  +'<p class="note">'+bi('Already a Kid City family with a sign-in tablet PIN? Use My Child instead.|¿Ya es familia de Kid City? Use Mi Hijo.')+'</p></div>');
+  +'<p class="note">'+bi('Already a Kid City family? Use My Child in your Parent Portal instead.|¿Ya es familia de Kid City? Use Mi Hijo en el Portal de Padres.')+'</p></div>');
   $('hsub').textContent='Kid City USA '+SCHOOL+' · New enrollment';
 }
 async function newStart(){$('lerr').textContent='Starting…';try{var j=await api('mc_new_start');TOK=j.token;sessionStorage.setItem(TK,TOK);sessionStorage.setItem('mcSchool',SCHOOL);try{localStorage.setItem('neCode_'+SCHOOL,j.code);}catch(e){}sessionStorage.setItem('neCode',j.code);
@@ -288,6 +291,7 @@ async function submitPk(){collect();var sl=slots(),miss=sl.filter(function(s){re
 
 /* start */
 if(NEWM){$('htitle').firstChild.nodeValue='New Family Enrollment';document.title='New Family Enrollment';}
+if(PUB){var bk=$('back');bk.href='welcome.html?school='+(SCHOOL==='Sanford'?'sanford':'deland')+'&packet=kidcity';bk.textContent='← Welcome';}
 if(TOK)home();else loginView('');
 </script>
 </body>
