@@ -52,7 +52,7 @@ function calc(r){const o={elcDay:'',copayWk:'',gap:'',issues:[],days:null};const
 function needsFix(r){const k=calc(r);return !r.ended&&(k.issues.length>0||r.status==='open')}
 function expTag(r){const k=calc(r);if(r.ended)return '<span class="pill pk">Ended</span>';if(k.days==null)return '<span class="pill pa">No date</span>';if(k.days<0)return '<span class="pill pr">Expired</span>';if(k.days<=14)return '<span class="pill pr">'+k.days+' days</span>';if(k.days<=45)return '<span class="pill pa">'+k.days+' days</span>';return '<span class="pill pg">OK</span>'}
 async function load(){try{const j=await call('elcchk_get');D=j;SCHOOL=j.school;TODAY=j.today;$('sch').textContent='· '+SCHOOL;$('upd').textContent=j.updated?'Last saved '+new Date(j.updated).toLocaleString()+(j.by?' by '+j.by:''):'Nothing saved yet. Add each School Readiness child.';
- try{const r=await call('roster',{kind:'student'});KIDS=(r.people||[]).filter(p=>!/^recTEST/.test(p.id))}catch(e){KIDS=[]}render()}catch(e){say(e.message,1)}}
+ try{const r=await call('roster',{kind:'student'});KIDS=(r.people||[]).filter(p=>!/^recTEST/.test(p.id))}catch(e){KIDS=[]}try{const f=await call('roster',{kind:'student',former:true});KIDS=KIDS.concat((f.people||[]).filter(p=>!/^recTEST/.test(p.id)).map(p=>Object.assign({},p,{sub:'withdrawn'})))}catch(e){}render()}catch(e){say(e.message,1)}}
 function setF(f){FILTER=f;render()}
 function render(){const R=D.rows||[];const act=R.filter(r=>!r.ended);
  const nf=R.filter(needsFix).length,ex=act.filter(r=>{const k=calc(r);return k.days!=null&&k.days<0}).length,sn=act.filter(r=>{const k=calc(r);return k.days!=null&&k.days>=0&&k.days<=14}).length,s45=act.filter(r=>{const k=calc(r);return k.days!=null&&k.days>14&&k.days<=45}).length;
