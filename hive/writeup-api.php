@@ -57,28 +57,7 @@ function wload($school, $id){
 }
 function summary($w){ return ['id'=>$w['id'], 'school'=>$w['school'], 'employee'=>$w['employee'], 'position'=>$w['position'] ?? '', 'type'=>$w['type'], 'incidentDate'=>$w['incidentDate'], 'status'=>$w['status'], 'createdAt'=>$w['createdAt'], 'signedAt'=>$w['signedAt'] ?? '', 'filed'=>!empty($w['filedTo'])]; }
 
-if (AIRTABLE_TOKEN === 'PASTE_YOUR_AIRTABLE_TOKEN_HERE') fail('The Airtable token has not been added yet.', 503);
-$input = json_decode(file_get_contents('php://input'), true);
-if (!$input) fail('Bad request');
-$pin = strtoupper(trim($input['pin'] ?? ''));
-$pins = get_pins();
-if (!$pin || !isset($pins[$pin])){ usleep(400000); fail("That PIN isn't right.", 401); }
-$role = $pins[$pin];
-$DIR = ['director-sanford'=>'Sanford', 'director-deland'=>'DeLand 2'];
-$isOwner = ($role === 'owner'); $isDir = isset($DIR[$role]);
-if (!$isOwner && !$isDir) fail('Written notices are only available to the owner and directors.', 403);
-$action = $input['action'] ?? '';
-if ($action === 'whoami'){ echo json_encode(['role'=>$isOwner ? 'owner' : 'director', 'school'=>$isDir ? $DIR[$role] : '']); exit; }
-
-/* ---------- Director: only notices about the director of their own school ---------- */
-if ($isDir){
-  $school = $DIR[$role];
-  $mine = function($w){ return !empty($w['employeeIsDirector']); };
-  if ($action === 'wu_count'){ $n = 0; foreach (wlist($school) as $w){ if ($mine($w) && $w['status'] === 'pending') $n++; } echo json_encode(['count'=>$n]); exit; }
-  if ($action === 'wu_list'){ $o = []; foreach (wlist($school) as $w){ if ($mine($w)) $o[] = summary($w); } echo json_encode(['notices'=>$o]); exit; }
-  if ($action === 'wu_get'){ [$f, $w] = wload($school, (string)($input['id'] ?? '')); if (!$mine($w)) fail('That notice is not yours.', 403); echo json_encode(['notice'=>$w]); exit; }
-  if ($action === 'wu_sign'){
-    [$f, $w] = wload($school, (string)($input['id'] ?? '')); if (!$mine($w)) fail('That notice is not yours.', 403);
+function wu_do_sign($school, $f, $w, $input){
     if ($w['status'] !== 'pending') fail('This notice was already signed or closed.');
     $nm = txt($input['name'] ?? '', 80); if ($nm === '') fail('Type your name.');
     if (empty($input['read'])) fail('Please tick that you read this notice.');
@@ -98,7 +77,55 @@ if ($isDir){
     $w['filedTo'] = $filed;
     @file_put_contents(wdir($school).'/'.$w['id'].'.pdf', $pdf);
     if (!jwrite($f, $w)) fail('Could not save.', 500);
-    echo json_encode(['ok'=>true, 'filedTo'=>$filed]); exit;
+  echo json_encode(['ok'=>true, 'filedTo'=>$filed]); exit;
+}
+
+if (AIRTABLE_TOKEN === 'PASTE_YOUR_AIRTABLE_TOKEN_HERE') fail('The Airtable token has not been added yet.', 503);
+$input = json_decode(file_get_contents('php://input'), true);
+if (!$input) fail('Bad request');
+$pin = strtoupper(trim($input['pin'] ?? ''));
+$pins = get_pins();
+if (!$pin || !isset($pins[$pin])){ usleep(400000); fail("That PIN isn't right.", 401); }
+$role = $pins[$pin];
+$DIR = ['director-sanford'=>'Sanford', 'director-deland'=>'DeLand 2'];
+$isOwner = ($role === 'owner'); $isDir = isset($DIR[$role]); $isTeacher = ($role === 'teacher');
+if (!$isOwner && !$isDir && !$isTeacher) fail('Written notices are only available to the owner, directors and teachers with a notice code.', 403);
+$action = $input['action'] ?? '';
+if ($action === 'whoami'){ echo json_encode(['role'=>$isOwner ? 'owner' : ($isTeacher ? 'teacher' : 'director'), 'school'=>$isDir ? $DIR[$role] : '']); exit; }
+
+/* ---------- Teacher: opens ONLY their own notice with the 6-digit code the owner gives them in person ---------- */
+if ($isTeacher){
+  $code = preg_replace('/[^0-9]/', '', (string)($input['code'] ?? ''));
+  $find = function($code, $id = ''){
+    if (strlen($code) !== 6){ return null; }
+    foreach (['Sanford', 'DeLand 2'] as $s){ foreach (wlist($s) as $w){
+      if (($w['status'] ?? '') === 'pending' && empty($w['employeeIsDirector']) && !empty($w['accessCode']) && hash_equals((string)$w['accessCode'], $code) && ($id === '' || $id === $w['id'])) return [$s, $w];
+    } }
+    return null;
+  };
+  if ($action === 'wu_open'){
+    $r = $find($code); if (!$r){ usleep(1200000); fail('That code was not found, or the notice was already signed. Ask the owner.', 404); }
+    $w = $r[1]; unset($w['accessCode']); echo json_encode(['notice'=>$w]); exit;
+  }
+  if ($action === 'wu_sign'){
+    $r = $find($code, (string)($input['id'] ?? '')); if (!$r){ usleep(1200000); fail('That code was not found, or the notice was already signed.', 404); }
+    $first = strtolower(preg_split('/\s+/', trim(preg_replace('/^(ms|mrs|miss|mr)\.?\s+/i', '', $r[1]['employee'])))[0] ?? '');
+    if ($first !== '' && stripos((string)($input['name'] ?? ''), $first) === false) fail('Type your own full name.');
+    wu_do_sign($r[0], wdir($r[0]).'/'.$r[1]['id'].'.json', $r[1], $input);
+  }
+  fail('Unknown action');
+}
+
+/* ---------- Director: only notices about the director of their own school ---------- */
+if ($isDir){
+  $school = $DIR[$role];
+  $mine = function($w){ return !empty($w['employeeIsDirector']); };
+  if ($action === 'wu_count'){ $n = 0; foreach (wlist($school) as $w){ if ($mine($w) && $w['status'] === 'pending') $n++; } echo json_encode(['count'=>$n]); exit; }
+  if ($action === 'wu_list'){ $o = []; foreach (wlist($school) as $w){ if ($mine($w)) $o[] = summary($w); } echo json_encode(['notices'=>$o]); exit; }
+  if ($action === 'wu_get'){ [$f, $w] = wload($school, (string)($input['id'] ?? '')); if (!$mine($w)) fail('That notice is not yours.', 403); unset($w['accessCode']); echo json_encode(['notice'=>$w]); exit; }
+  if ($action === 'wu_sign'){
+    [$f, $w] = wload($school, (string)($input['id'] ?? '')); if (!$mine($w)) fail('That notice is not yours.', 403);
+    wu_do_sign($school, $f, $w, $input);
   }
   fail('Unknown action');
 }
@@ -135,8 +162,9 @@ if ($action === 'wu_create'){
   $w = ['id'=>$id, 'school'=>$sch, 'staffId'=>txt($n['staffId'] ?? '', 40), 'employee'=>$emp, 'position'=>txt($n['position'] ?? '', 60),
         'employeeIsDirector'=>!empty($n['employeeIsDirector']), 'type'=>txt($n['type'] ?? 'Written warning', 60), 'incidentDate'=>preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($n['incidentDate'] ?? '')) ? $n['incidentDate'] : date('Y-m-d'),
         'sections'=>$secs, 'ownerName'=>txt($n['ownerName'] ?? 'Mrs. Bear', 60), 'ownerSig'=>$n['ownerSig'], 'createdAt'=>gmdate('c'), 'status'=>'pending'];
+  if (empty($w['employeeIsDirector'])) $w['accessCode'] = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
   if (!jwrite(wdir($sch).'/'.$id.'.json', $w)) fail('Could not save.', 500);
-  echo json_encode(['ok'=>true, 'id'=>$id]); exit;
+  echo json_encode(['ok'=>true, 'id'=>$id, 'code'=>$w['accessCode'] ?? '']); exit;
 }
 if ($action === 'wu_refuse'){
   if (!$okSchool) fail('Pick a school.');
