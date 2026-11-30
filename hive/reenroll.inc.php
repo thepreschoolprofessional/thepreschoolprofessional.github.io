@@ -71,10 +71,25 @@ if ($s === 'new' || $s === 'draft') $o[] = ['kind'=>'packet', 'red'=>true, 'en'=
 elseif ($s === 'parent') $o[] = ['kind'=>'info', 'red'=>false, 'en'=>'Packet signed. Thank you! The director will sign their lines next.', 'es'=>'Paquete firmado. ¡Gracias! La directora firmará sus líneas.'];
 else $o[] = ['kind'=>'info', 'red'=>false, 'en'=>'Packet complete and in your child’s file.', 'es'=>'Paquete completo y archivado.'];
 $need = re_needs($school, $p); $sent = re_pending_uploads($school, $name); $prom = (array)($st['promised'] ?? []);
-foreach ($need as $k => $why){ if ($k === 'elcpay' && empty($p['sr'])) continue;
+foreach ($need as $k => $why){ if ($k === 'elcpay' && empty($p['sr'])) continue; if ($k === 'elcpay' && $why === 'soon'){ $dd = re_dates($school, $p); $skip = true; foreach ($dd['dates'] as $x0){ if ($x0['key'] === 'elcpay' && $x0['days'] <= 14) $skip = false; } if ($skip) continue; }
   $o[] = ['kind'=>'doc', 'doc'=>$k, 'red'=>!isset($sent[$k]), 'sent'=>isset($sent[$k]), 'promised'=>!empty($prom[$k]), 'status'=>$why, 'en'=>$RE_DOCS[$k][0].($why === 'expired' ? ' (expired)' : ($why === 'soon' ? ' (expires soon)' : '')), 'es'=>$RE_DOCS[$k][1]]; }
 if ($p){ foreach (rq_all($school) as $q){ if (($q['status'] ?? '') === 'open' && ($q['childId'] ?? '') === $p['id']) $o[] = ['kind'=>'req', 'req'=>$q['id'], 'doc'=>$q['doc'], 'red'=>true, 'en'=>'The director asked for: '.rq_label($q, $GLOBALS['UP_TYPES']).(!empty($q['note']) ? ' ('.$q['note'].')' : ''), 'es'=>'La directora pidió un documento']; } }
 return $o;
+}
+function re_dates($school, $p){ /* Important dates for My Child (11/30/26): shot record, physical, ELC certificate. ELC: red notice 14 days before; after it expires, full tuition applies. */
+if (!$p) return ['dates'=>[], 'note'=>null];
+$v = person_view($school, 'student', $p['id'], $p); $o = []; $note = null; $td = strtotime(date('Y-m-d'));
+$L = ['imm'=>['Shot record (DH 680) expires', 'El registro de vacunas vence'], 'phys'=>['Physical exam (DH 3040) expires', 'El examen físico vence'], 'elcpay'=>['ELC School Readiness certificate ends', 'El certificado de ELC termina'], 'flu'=>['Flu information due again', 'Información de la gripe vence'], 'fr'=>['Free & reduced meal form renews', 'Formulario de comidas gratis renueva']];
+$ex = []; foreach ($v['docs'] as $d){ if (isset($L[$d['key']]) && !empty($d['exp'])) $ex[$d['key']] = $d['exp']; }
+if (empty($p['sr'])) unset($ex['elcpay']);
+if (!empty($p['sr']) && empty($ex['elcpay']) && function_exists('elcchk_for_child')){ $er = elcchk_for_child($school, $p['id']); if ($er && !empty($er['through']) && empty($er['ended'])) $ex['elcpay'] = $er['through']; }
+foreach ($L as $k => $lb){ if (empty($ex[$k])) continue; $days = (int)floor((strtotime($ex[$k]) - $td) / 86400);
+  $o[] = ['key'=>$k, 'date'=>$ex[$k], 'days'=>$days, 'en'=>$lb[0], 'es'=>$lb[1], 'red'=>($days <= 14), 'amber'=>($days > 14 && $days <= 45)];
+  if ($k === 'elcpay'){ $ds = date('l, F j, Y', strtotime($ex[$k]));
+    if ($days < 0) $note = ['red'=>true, 'en'=>'Your child’s ELC School Readiness certificate ended on '.$ds.'. Until we have a new certificate, full private tuition applies. Please renew with the Early Learning Coalition and upload the new certificate here.', 'es'=>'El certificado de ELC de su hijo terminó el '.date('n/j/Y', strtotime($ex[$k])).'. Hasta recibir un certificado nuevo, se cobra la matrícula privada completa. Renueve con ELC y suba el certificado nuevo aquí.'];
+    elseif ($days <= 14) $note = ['red'=>true, 'en'=>'Your child’s ELC School Readiness certificate ends on '.$ds.' ('.$days.' day'.($days === 1 ? '' : 's').' from today). You have until then to renew with the Early Learning Coalition and bring us the new certificate. If it runs out, full private tuition applies until the new certificate is filed.', 'es'=>'El certificado de ELC de su hijo termina el '.date('n/j/Y', strtotime($ex[$k])).' (en '.$days.' días). Tiene hasta entonces para renovar con ELC y traernos el certificado nuevo. Si vence, se cobra la matrícula privada completa hasta recibir el nuevo.']; } }
+usort($o, function($a, $b){ return strcmp($a['date'], $b['date']); });
+return ['dates'=>$o, 'note'=>$note];
 }
 function re_attendance($school, $name){
 $sc = str_replace("'", '', $school); $nm = str_replace("'", "\\'", $name);
@@ -169,7 +184,7 @@ if ($action === 'mc_home'){
   if ($NEW){ foreach ($names as $k => $nm){ $st = re_state($school, $k); if (empty($st['new'])) fail('That packet was not found.', 404); $out[] = ['key'=>$k, 'name'=>re_new_name($st), 'room'=>'New enrollment', 'status'=>$st['status'] ?? 'new', 'todo'=>re_todo($school, $st, null, ''), 'att'=>[], 'onRoster'=>false, 'new'=>true]; }
     echo json_encode(['kids'=>$out, 'who'=>'', 'due'=>'', 'new'=>true]); exit; }
   foreach ($names as $k => $nm){ $p = re_find_child($school, $k); $st = re_state($school, $k);
-    $out[] = ['key'=>$k, 'name'=>$nm, 'room'=>$p['sub'] ?? '', 'status'=>$st['status'] ?? 'new', 'todo'=>re_todo($school, $st, $p, $nm), 'att'=>re_attendance($school, $p['name'] ?? $nm), 'onRoster'=>(bool)$p]; }
+    $out[] = ['key'=>$k, 'name'=>$nm, 'room'=>$p['sub'] ?? '', 'status'=>$st['status'] ?? 'new', 'todo'=>re_todo($school, $st, $p, $nm), 'att'=>re_attendance($school, $p['name'] ?? $nm), 'onRoster'=>(bool)$p, 'imp'=>re_dates($school, $p)]; }
   echo json_encode(['kids'=>$out, 'who'=>$tk['w'], 'due'=>RE_DUE]); exit;
 }
 if ($NEW){ $st = re_state($school, $key); if (empty($st['new'])) fail('That packet was not found.', 404); $p = null; $nm = re_new_name($st); }

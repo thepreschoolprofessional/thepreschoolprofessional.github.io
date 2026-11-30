@@ -118,6 +118,7 @@ async function home(){
   KIDS.forEach(function(k,i){
     h+='<div class="card"><h2>'+esc(k.name)+' <span class="pill" style="background:'+({new:'#c62828',draft:'#e07b00',parent:'#1d7fd1',done:'#2e8b57'}[k.status])+'">'+({new:'Packet not started',draft:'Packet started',parent:'Signed: waiting for director',done:'Complete'}[k.status])+'</span></h2>'
       +(k.room?'<div class="note">'+esc(k.room)+'</div>':'')
+      +(k.imp&&k.imp.note?'<div class="todo red"><div class="t">⚠️ '+bi(k.imp.note.en+'|'+k.imp.note.es)+'</div><div class="acts"><button onclick="upPick(\''+k.key+'\',\'elcpay\',\'\')">📷 Upload</button></div></div>':'')
       +'<h3>'+bi('To do|Pendiente')+'</h3>';
     k.todo.forEach(function(t){
       if(t.kind==='packet')h+='<div class="todo red"><div class="t">📝 '+bi(t.en+'|'+t.es)+'</div><div class="acts"><button onclick="openPacket('+i+')">'+(k.status==='draft'?'Continue':'Start')+'</button></div></div>';
@@ -126,6 +127,7 @@ async function home(){
         h+='<div class="todo '+(t.sent?'ok':'red')+'"><div class="t">'+(t.sent?'📨 ':'📄 ')+bi(t.en+'|'+t.es)+(t.sent?'<span class="es">Sent. The director is checking it.</span>':'<span class="es" style="color:#c62828;font-style:normal">'+NEEDTXT+'</span>')+'</div>'
           +(t.sent?'':'<div class="acts"><button onclick="upPick(\''+k.key+'\',\''+doc+'\',\''+(t.req||'')+'\')">📷 Upload</button>'+(t.kind==='doc'?'<button class="mini '+(t.promised?'on':'g')+'" onclick="promise(\''+k.key+'\',\''+doc+'\','+(t.promised?0:1)+')">'+(t.promised?'✓ '+PROMTXT:PROMTXT)+'</button>':'')+'</div>')+'</div>';}
     });
+    if(k.imp&&k.imp.dates&&k.imp.dates.length){h+='<h3>'+bi('Important dates|Fechas importantes')+'</h3><table class="att"><tr><th>'+bi('What|Qué')+'</th><th>'+bi('Date|Fecha')+'</th></tr>'+k.imp.dates.map(function(x){var d=new Date(x.date+'T12:00:00');var c=x.days<0?'#c62828':(x.red?'#c62828':(x.amber?'#b26a00':'#2e8b57'));var w=x.days<0?bi('Expired|Vencido'):(x.days===0?bi('Today|Hoy'):bi('In '+x.days+' days|En '+x.days+' días'));return '<tr><td>'+bi(x.en+'|'+x.es)+'</td><td style="color:'+c+';font-weight:800">'+d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'<br><span style="font-size:.8rem">'+w+'</span></td></tr>';}).join('')+'</table>';}
     if(NEWM){h+=(code?'<p class="note">'+bi('Your packet code: <b>'+code+'</b>. Use it to come back and finish.|Su código: '+code)+'</p>':'')+'</div>';return;}
     h+='<h3>'+bi('Attendance (last 3 weeks)|Asistencia (últimas 3 semanas)')+'</h3>';
     if(!k.att.length)h+='<p class="note">No sign-ins in the last 3 weeks yet.</p>';

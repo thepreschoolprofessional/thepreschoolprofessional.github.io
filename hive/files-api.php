@@ -233,6 +233,7 @@ $docs[] = ['key'=>$k, 'label'=>$def[0], 'needsExp'=>$def[1], 'req'=>$def[2], 'hi
 $out = ['id'=>$id, 'name'=>$p['name'], 'sub'=>$p['sub'], 'dob'=>$p['dob'], 'red'=>$red, 'amber'=>$amber, 'docs'=>$docs, 'former'=>!empty($p['former']), 'left'=>($meta['left'] ?? null), 'practice'=>(strpos($id, 'recTEST') === 0), 'sr'=>!empty($p['sr']), 'atrisk'=>!empty($p['atrisk']), 'driveFolder'=>($dv['folder'] ?? ''), 'driveSort'=>!empty($dv['sort'])];
 $po = false; foreach ($docs as $dd0){ if ($dd0['key'] === 'photo' && (!empty($dd0['files']) || !empty($dd0['marked']) || !empty($dd0['drive']))) $po = true; }
 $out['face'] = is_file($d.'/face.jpg'); $out['photoOk'] = $po;
+if ($kind === 'student'){ $ej = jread($d.'/elc.json', null); if (is_array($ej)) $out['elc'] = $ej; }
 if ($kind === 'staff'){
 $certs = jread($d.'/certs.json', []); $sign = 0; $hrs = [];
 foreach ($certs as &$c){ if (empty($c['signedAt'])) $sign++; $y = $c['year'] ?? substr($c['date'] ?? '', 0, 4); $hrs[$y] = round(($hrs[$y] ?? 0) + (float)($c['hrs'] ?? 0), 2); } unset($c);
@@ -1038,6 +1039,77 @@ $out = []; foreach ($r as $p){ if (strpos($p['id'], 'recTEST') === 0) continue; 
 $fb = @json_decode((string)@file_get_contents(__DIR__.'/featured-bios.json'), true); if (is_array($fb)) $out = array_merge($fb, $out);
 echo json_encode(['school'=>$school, 'staff'=>$out]); exit;
 }
+/* ---- ELC Children Check (built 11/30/26). One row per School Readiness child: certificate, rates, copay, gap fee, what ProCare bills,
+   days ELC paid vs days here, and what to fix. Directors and the owner (through the director door) only.
+   Kept in hive-vault/<school>/elc-check/current.json (+ a dated copy in history/ on every save). Each child's row is also copied into
+   their Student File (people/student/<rec>/elc.json) and the certificate date goes onto the ELC payment certificate item. ---- */
+function elcchk_dir($school){ $d = school_dir($school); if (!$d) return null; $p = $d.'/elc-check'; if (!is_dir($p)) @mkdir($p, 0750, true); if (!is_dir($p.'/history')) @mkdir($p.'/history', 0750, true); return is_dir($p) ? $p : null; }
+function elcchk_all($school){ $d = elcchk_dir($school); if (!$d) return ['rows'=>[]]; $c = jread($d.'/current.json', ['rows'=>[]]); if (!is_array($c['rows'] ?? null)) $c['rows'] = []; return $c; }
+function elcchk_num($v){ if ($v === '' || $v === null) return ''; if (!is_numeric($v)) return ''; return round((float)$v, 2); }
+function elcchk_calc($r){
+  $rate = $r['rate'] ?? ''; $cp = $r['copay'] ?? ''; $pv = $r['priv'] ?? ''; $o = ['elcDay'=>'', 'copayWk'=>'', 'gap'=>'', 'issues'=>[], 'days'=>null];
+  if ($rate !== '' && $cp !== '') $o['elcDay'] = round($rate - $cp, 2);
+  if ($cp !== '') $o['copayWk'] = round($cp * 5, 2);
+  if ($pv !== '' && $rate !== '') $o['gap'] = round(max(0, $pv - $rate * 5), 2);
+  if (empty($r['ended'])){
+    if ($o['elcDay'] !== '' && ($r['procElc'] ?? '') !== '' && abs($r['procElc'] - $o['elcDay']) > 0.005) $o['issues'][] = 'ELC daily in ProCare';
+    if ($o['copayWk'] !== '' && ($r['procCopay'] ?? '') !== '' && abs($r['procCopay'] - $o['copayWk']) > 0.005) $o['issues'][] = 'Copay in ProCare';
+    if ($o['gap'] !== '' && ($r['procGap'] ?? '') !== '' && abs($r['procGap'] - $o['gap']) > 0.005) $o['issues'][] = 'Gap fee in ProCare';
+  }
+  $t = (string)($r['through'] ?? ''); if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $t)) $o['days'] = (int)floor((strtotime($t) - strtotime(date('Y-m-d'))) / 86400);
+  return $o;
+}
+function elcchk_alerts($school){
+  $o = []; $c = elcchk_all($school); $fix = 0;
+  foreach ($c['rows'] as $r){
+    if (!empty($r['ended'])) continue;
+    $k = elcchk_calc($r); $nm = (string)($r['name'] ?? 'A child');
+    $h = !empty($r['rec']) ? 'files.html?kind=student&open='.rawurlencode($r['rec']).'&doc=elcpay' : 'elc-check.html';
+    if ($k['days'] !== null && $k['days'] < 0) $o[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'ELC', 'doc'=>'elcchk', 'href'=>$h, 'label'=>'ELC certificate for '.$nm.' EXPIRED '.date('n/j', strtotime($r['through'])).'. Full private tuition applies until a new certificate is filed', 'status'=>'expired', 'red'=>true];
+    elseif ($k['days'] !== null && $k['days'] <= 14) $o[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'ELC', 'doc'=>'elcchk', 'href'=>$h, 'label'=>'ELC certificate for '.$nm.' expires '.date('n/j', strtotime($r['through'])).' ('.$k['days'].' day'.($k['days'] === 1 ? '' : 's').'). The parent sees a 2-week notice in My Child', 'status'=>'soon', 'red'=>true];
+    if ($k['issues'] || (($r['status'] ?? '') === 'open')) $fix++;
+  }
+  if ($fix) $o[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'ELC', 'doc'=>'elcchk', 'href'=>'elc-check.html', 'label'=>$fix.' ELC child'.($fix === 1 ? '' : 'ren').' with a billing or certificate item to fix. Open the ELC Children Check', 'status'=>'missing', 'red'=>false];
+  return $o;
+}
+function elcchk_for_child($school, $rec){ foreach (elcchk_all($school)['rows'] as $r){ if (($r['rec'] ?? '') === $rec) return $r; } return null; }
+if (strpos($action, 'elcchk_') === 0){
+if (!$isDir) fail('Only a director or the owner can open the ELC Children Check.', 403);
+$ed = elcchk_dir($school); if (!$ed) fail('Could not open the ELC storage.', 500);
+if ($action === 'elcchk_get'){
+  $c = elcchk_all($school); $rows = [];
+  foreach ($c['rows'] as $r){ $r['calc'] = elcchk_calc($r); $rows[] = $r; }
+  echo json_encode(['school'=>$school, 'rows'=>$rows, 'updated'=>$c['updated'] ?? '', 'by'=>$c['by'] ?? '', 'today'=>date('Y-m-d')]); exit;
+}
+if ($action === 'elcchk_save'){
+  $in = $input['rows'] ?? null; if (!is_array($in)) fail('Nothing to save');
+  if (count($in) > 300) fail('Too many rows');
+  $T = function($v, $n = 120){ return mb_substr(trim(strip_tags((string)$v)), 0, $n); };
+  $D = function($v){ $v = trim((string)$v); return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v) ? $v : ''; };
+  $rows = [];
+  foreach ($in as $x){ if (!is_array($x)) continue; $nm = $T($x['name'] ?? '', 60); if ($nm === '') continue;
+    $rec = (string)($x['rec'] ?? ''); if ($rec !== '' && !preg_match('/^rec[A-Za-z0-9]{10,20}$/', $rec)) $rec = '';
+    $st = in_array(($x['status'] ?? ''), ['open', 'fixed', 'ok'], true) ? $x['status'] : 'ok';
+    $rows[] = ['id'=>preg_match('/^[a-z0-9]{6,16}$/', (string)($x['id'] ?? '')) ? $x['id'] : substr(md5(uniqid('', true)), 0, 10), 'name'=>$nm, 'rec'=>$rec,
+      'care'=>$T($x['care'] ?? '', 6), 'unit'=>(($x['unit'] ?? 'FT') === 'PT' ? 'PT' : 'FT'), 'cert'=>$T($x['cert'] ?? '', 20), 'enroll'=>$T($x['enroll'] ?? '', 20), 'hh'=>$T($x['hh'] ?? '', 20),
+      'start'=>$D($x['start'] ?? ''), 'through'=>$D($x['through'] ?? ''), 'redet'=>$D($x['redet'] ?? ''),
+      'rate'=>elcchk_num($x['rate'] ?? ''), 'copay'=>elcchk_num($x['copay'] ?? ''), 'priv'=>elcchk_num($x['priv'] ?? ''), 'vpk'=>!empty($x['vpk']),
+      'procElc'=>elcchk_num($x['procElc'] ?? ''), 'procCopay'=>elcchk_num($x['procCopay'] ?? ''), 'procGap'=>elcchk_num($x['procGap'] ?? ''), 'disc'=>elcchk_num($x['disc'] ?? ''),
+      'month'=>preg_match('/^\d{4}-\d{2}$/', (string)($x['month'] ?? '')) ? $x['month'] : '', 'paid'=>elcchk_num($x['paid'] ?? ''), 'here'=>elcchk_num($x['here'] ?? ''),
+      'ended'=>!empty($x['ended']), 'endNote'=>$T($x['endNote'] ?? '', 200), 'fix'=>$T($x['fix'] ?? '', 400), 'status'=>$st, 'notes'=>$T($x['notes'] ?? '', 600)];
+  }
+  $by = $T($input['by'] ?? '', 40);
+  $c = ['rows'=>$rows, 'updated'=>gmdate('c'), 'by'=>$by];
+  jwrite($ed.'/current.json', $c); jwrite($ed.'/history/'.date('Y-m-d').'.json', $c);
+  foreach ($rows as $r){ if ($r['rec'] === '' || strpos($r['rec'], 'recTEST') === 0) continue;
+    $pd = pdir($school, 'student', $r['rec']); jwrite($pd.'/elc.json', array_merge($r, ['calc'=>elcchk_calc($r), 'savedAt'=>gmdate('c')]));
+    if ($r['through'] !== '' && empty($r['ended'])){ $mf = $pd.'/meta.json'; $meta = jread($mf, ['docs'=>[], 'files'=>[]]); if (!is_array($meta['docs'])) $meta['docs'] = []; $cur = (array)($meta['docs']['elcpay'] ?? []); if (($cur['exp'] ?? '') !== $r['through']){ $cur['exp'] = $r['through']; $meta['docs']['elcpay'] = $cur; jwrite($mf, $meta); } } }
+  $out = []; foreach ($rows as $r){ $r['calc'] = elcchk_calc($r); $out[] = $r; }
+  echo json_encode(['ok'=>true, 'rows'=>$out, 'updated'=>$c['updated'], 'by'=>$by]); exit;
+}
+if ($action === 'elcchk_history'){ $o = []; foreach (glob($ed.'/history/*.json') ?: [] as $f) $o[] = basename($f, '.json'); rsort($o); echo json_encode(['days'=>array_slice($o, 0, 60)]); exit; }
+fail('Unknown ELC check action');
+}
 /* ---- Weekly FTE report (replaces the corporate Google Form). Directors only.
    Each school has its own sheet of up to 20 weeks in hive-vault/<school>/fte/current.json. When a sheet is full and the next week is saved,
    the full sheet is filed in hive-vault/<school>/fte/archive/ and a new sheet starts. ---- */
@@ -1320,6 +1392,7 @@ elseif ($days <= 60) $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 's
 }
 $pa = at_request('GET', ['Portal Alerts'], http_build_query(['filterByFormula'=>"AND({School}='".$sc0."',{Status}='Open')", 'pageSize'=>100]));
 if (is_array($pa) && !isset($pa['error'])){ foreach (($pa['records'] ?? []) as $r0){ $f0 = $r0['fields'] ?? []; $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'alert', 'href'=>(($f0['Link'] ?? '') ?: ''), 'label'=>($f0['Alert'] ?? 'Needs attention'), 'status'=>'alert', 'red'=>!empty($f0['Red']), 'alertId'=>$r0['id']]; } }
+foreach (elcchk_alerts($school) as $ea) $items[] = $ea;
 if ((int)date('N') >= 4){ $tw = fte_target_week(); if (!fte_have_week($school, $tw)) $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'fte', 'href'=>'fte.html', 'label'=>'Weekly FTE report for the week of '.date('n/j', strtotime($tw)).' not filed yet', 'status'=>'missing', 'red'=>((int)date('N') >= 5)]; }
 foreach (nh_list_all($school) as $nh0){ if (($nh0['status'] ?? 'new') !== 'new') continue; $nn = $nh0['name'] ?? ''; $lab = ''; if (!empty($nh0['packet']) && empty($nh0['final'])) $lab = 'New hire '.$nn.' signed their employee packet — review and sign your lines'; elseif (nh_train_done($nh0) >= count($NH_TRAIN)) $lab = 'New hire '.$nn.' finished all onboarding steps — check their certificates'; if ($lab !== '') $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'newhire', 'href'=>'newhires.html', 'label'=>$lab, 'status'=>'missing', 'red'=>false]; }
 { $spn = sub_pending_rows($school); if (count($spn)) $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'subflyer', 'href'=>'parent-manage.html#staffflyers', 'label'=>count($spn).' flyer'.(count($spn) === 1 ? '' : 's').' from staff waiting for you to approve ("'.mb_substr($spn[0]['subject'], 0, 40).'"'.(count($spn) > 1 ? ' and more' : '').')', 'status'=>'missing', 'red'=>false]; }

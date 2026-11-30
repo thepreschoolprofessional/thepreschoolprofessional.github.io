@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>ELC Children Check - Bear’s Den</title>
+<style>
+:root{--ink:#222;--bg:#fbf6ea;--line:#e6dcc3;--red:#c62828;--amb:#b26a00;--grn:#2e7d32;--blue:#1a73e8}*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);padding:12px 16px 60px}
+a.back{display:inline-block;margin:4px 0 8px;color:#555;text-decoration:none;font-weight:700}h1{margin:6px 0 2px;font-size:1.5rem}.sub{color:#666;font-size:.9rem}
+.sec{background:#fff;border:2px solid var(--line);border-radius:16px;margin:14px 0;padding:12px 14px}.sec h2{margin:0 0 8px;font-size:1.1rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}.tile{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px;text-align:center;cursor:pointer}
+.tile b{display:block;font-size:1.6rem}.tile.r{border-color:#f3b4b4;background:#fff3f3}.tile.r b{color:var(--red)}.tile.a b{color:var(--amb)}.tile.on{outline:3px solid #222}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.86rem}th,td{border-bottom:1px solid #eee;padding:7px 6px;text-align:left;vertical-align:top}th{background:#f6f1e3;position:sticky;top:0;font-size:.78rem}
+tr.row{cursor:pointer}tr.row:hover{background:#fffbe9}tr.ended td{color:#888}
+.bad{color:var(--red);font-weight:800}.ok{color:var(--grn)}.pill{display:inline-block;border-radius:20px;padding:2px 8px;font-size:.75rem;font-weight:800;color:#fff}
+.pr{background:var(--red)}.pa{background:var(--amb)}.pg{background:var(--grn)}.pk{background:#777}
+button,.btn{border:0;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;background:#222;color:#fff;font-size:.9rem;margin:6px 6px 0 0;text-decoration:none;display:inline-block}
+button.s,.btn.s{padding:5px 9px;font-size:.78rem}button.gr{background:var(--grn)}button.r{background:var(--red)}button.b,.btn.b{background:var(--blue)}button.w{background:#fff;color:#222;border:1px solid #ccc}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}label{display:block;font-weight:700;font-size:.84rem}label small{display:block;font-weight:400;color:#777}
+input,select,textarea{width:100%;padding:9px;border-radius:10px;border:1px solid #ccc;font-size:.95rem;font-family:inherit;margin-top:2px}input[readonly]{background:#eef3f7;font-weight:800}
+.msg{display:none;padding:10px 12px;border-radius:12px;background:#eaf8ee;margin:8px 0;font-weight:700}.msg.err{background:#fff0f0;color:var(--red)}
+#ed{display:none;border-color:#1a73e8}.hint{color:#777;font-size:.8rem}.rules li{margin:3px 0}
+@media print{.np{display:none!important}body{background:#fff;padding:0}.sec{border:0;padding:0}th{position:static}}
+</style></head><body>
+<a class="back np" id="back" href="director.html">‹ Director Portal</a>
+<h1>💳 ELC Children Check <span id="sch"></span></h1>
+<div class="sub" id="upd">Loading…</div>
+<div class="msg" id="msg"></div>
+<div class="tiles np" id="tiles"></div>
+<div class="np"><button class="b" onclick="edit(null)">➕ Add a child</button><button class="w" onclick="print()">🖨️ Print</button><button class="w" onclick="document.getElementById('how').scrollIntoView()">How the math works</button></div>
+<div class="sec"><h2 id="lt">Children</h2><div class="tw" id="tbl"></div><div class="hint np">Tap a child to see everything and edit. Red numbers do not match the certificate.</div></div>
+<div class="sec" id="ed"></div>
+<div class="sec" id="how"><h2>How the math works (from the 2026-27 ELC School Readiness contract)</h2><ul class="rules">
+<li><b>ELC pays per day</b> = the certificate's daily rate minus the parent's daily copay. That is the "Agency, ELCFV" daily line in ProCare.</li>
+<li><b>Parent copay per week</b> = daily copay × 5. We must collect it and give a receipt every time. ELC takes it out of our check whether we collect it or not.</li>
+<li><b>Gap fee per week</b> = our private weekly rate minus the certificate rate × 5 (never below $0). VPK children pay the $130 wraparound rate. The parent must get our fee list and the written difference between our rate and ELC's before enrolling.</li>
+<li><b>ELC pays more days than a child was here</b> because absences ("free days") and approved holidays are paid, up to the monthly limit in Rule 6M-4.500. Absences still need the sign-in/out record and any excuse notes.</li>
+<li><b>Certificates:</b> the parent sees a red notice in My Child 2 weeks before the certificate ends. Once it ends, full private tuition applies until a new certificate is filed. ELC does not pay after the end date.</li>
+<li>Every month: check ELC's Final Reimbursement Report against this page and the FTE report, and tell ELC about any overpayment or underpayment.</li></ul></div>
+<script>
+const PIN=sessionStorage.getItem('hivePin');if(!PIN||sessionStorage.getItem('hiveRole')!=='director')location.href='index.html';
+try{if(sessionStorage.getItem('hiveOwner')==='1'){const b=document.getElementById('back');b.href='owner.html';b.textContent='‹ Owner Portal'}}catch(e){}
+const $=id=>document.getElementById(id);const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function call(a,x){const r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:a},x||{}))});const j=await r.json();if(j.error)throw new Error(j.error);return j}
+function say(t,err){const m=$('msg');m.textContent=t;m.className='msg'+(err?' err':'');m.style.display='block';scrollTo(0,0)}
+let D={rows:[]},SCHOOL='',KIDS=[],FILTER='all',TODAY='';
+const RATES={'DeLand 2':{INF:320,TOD:185,'2YR':175,PR3:170,PR4:170,PR5:170,SCH:110},'Sanford':{INF:250,TOD:210,'2YR':195,PR3:170,PR4:170,PR5:170,SCH:110}};
+const m2=v=>v===''||v==null?'–':'$'+Number(v).toFixed(2);
+const fd=d=>{if(!d)return '–';const p=d.split('-');return (+p[1])+'/'+(+p[2])+'/'+p[0]};
+const near=(a,b)=>a!==''&&a!=null&&b!==''&&b!=null&&Math.abs(Number(a)-Number(b))<=0.005;
+function calc(r){const o={elcDay:'',copayWk:'',gap:'',issues:[],days:null};const n=v=>v===''||v==null?'':Number(v);const rate=n(r.rate),cp=n(r.copay),pv=n(r.priv);
+ if(rate!==''&&cp!=='')o.elcDay=+(rate-cp).toFixed(2);if(cp!=='')o.copayWk=+(cp*5).toFixed(2);if(pv!==''&&rate!=='')o.gap=+Math.max(0,pv-rate*5).toFixed(2);
+ if(!r.ended){if(o.elcDay!==''&&r.procElc!==''&&r.procElc!=null&&!near(r.procElc,o.elcDay))o.issues.push('ELC daily in ProCare');if(o.copayWk!==''&&r.procCopay!==''&&r.procCopay!=null&&!near(r.procCopay,o.copayWk))o.issues.push('Copay in ProCare');if(o.gap!==''&&r.procGap!==''&&r.procGap!=null&&!near(r.procGap,o.gap))o.issues.push('Gap fee in ProCare');}
+ if(r.through){o.days=Math.floor((new Date(r.through+'T12:00:00')-new Date((TODAY||new Date().toISOString().slice(0,10))+'T12:00:00'))/864e5)}return o}
+function needsFix(r){const k=calc(r);return !r.ended&&(k.issues.length>0||r.status==='open')}
+function expTag(r){const k=calc(r);if(r.ended)return '<span class="pill pk">Ended</span>';if(k.days==null)return '<span class="pill pa">No date</span>';if(k.days<0)return '<span class="pill pr">Expired</span>';if(k.days<=14)return '<span class="pill pr">'+k.days+' days</span>';if(k.days<=45)return '<span class="pill pa">'+k.days+' days</span>';return '<span class="pill pg">OK</span>'}
+async function load(){try{const j=await call('elcchk_get');D=j;SCHOOL=j.school;TODAY=j.today;$('sch').textContent='· '+SCHOOL;$('upd').textContent=j.updated?'Last saved '+new Date(j.updated).toLocaleString()+(j.by?' by '+j.by:''):'Nothing saved yet. Add each School Readiness child.';
+ try{const r=await call('roster',{kind:'student'});KIDS=(r.people||[]).filter(p=>!/^recTEST/.test(p.id))}catch(e){KIDS=[]}render()}catch(e){say(e.message,1)}}
+function setF(f){FILTER=f;render()}
+function render(){const R=D.rows||[];const act=R.filter(r=>!r.ended);
+ const nf=R.filter(needsFix).length,ex=act.filter(r=>{const k=calc(r);return k.days!=null&&k.days<0}).length,sn=act.filter(r=>{const k=calc(r);return k.days!=null&&k.days>=0&&k.days<=14}).length,s45=act.filter(r=>{const k=calc(r);return k.days!=null&&k.days>14&&k.days<=45}).length;
+ $('tiles').innerHTML=[['all','Active SR children',act.length,''],['fix','Need a fix',nf,nf?'r':''],['exp','Expired',ex,ex?'r':''],['soon','Ends in 14 days',sn,sn?'r':''],['s45','Ends in 15-45 days',s45,s45?'a':''],['ended','Ended',R.length-act.length,'']].map(t=>'<div class="tile '+t[3]+(FILTER===t[0]?' on':'')+'" onclick="setF(\''+t[0]+'\')"><b>'+t[2]+'</b>'+t[1]+'</div>').join('');
+ let L=R.slice();if(FILTER==='all')L=act;else if(FILTER==='fix')L=R.filter(needsFix);else if(FILTER==='exp')L=act.filter(r=>{const k=calc(r);return k.days!=null&&k.days<0});else if(FILTER==='soon')L=act.filter(r=>{const k=calc(r);return k.days!=null&&k.days>=0&&k.days<=14});else if(FILTER==='s45')L=act.filter(r=>{const k=calc(r);return k.days!=null&&k.days>14&&k.days<=45});else if(FILTER==='ended')L=R.filter(r=>r.ended);
+ L.sort((a,b)=>(needsFix(b)-needsFix(a))||String(a.name).localeCompare(b.name));
+ $('lt').textContent={all:'Active SR children',fix:'Need a fix',exp:'Expired certificates',soon:'Ending in the next 14 days',s45:'Ending in 15-45 days',ended:'Ended enrollments'}[FILTER]+' ('+L.length+')';
+ if(!L.length){$('tbl').innerHTML='<div class="hint">Nobody here.</div>';return}
+ const cell=(should,now)=>{if(should===''||should==null)return '–';if(now===''||now==null)return m2(should)+'<br><span class="hint">ProCare: –</span>';return near(should,now)?'<span class="ok">'+m2(should)+'</span>':'<span class="bad">'+m2(should)+'</span><br><span class="hint">ProCare: '+m2(now)+'</span>'};
+ $('tbl').innerHTML='<table><tr><th>Child</th><th>Certificate</th><th>Ends</th><th>ELC pays/day</th><th>Copay/wk</th><th>Gap fee/wk</th><th>Last month: paid / here</th><th>What to fix</th></tr>'+L.map(r=>{const k=calc(r);const i=R.indexOf(r);
+  return '<tr class="row'+(r.ended?' ended':'')+'" onclick="edit('+i+')"><td><b>'+esc(r.name)+'</b><br><span class="hint">'+esc(r.care||'')+' '+esc(r.unit||'')+(r.vpk?' · VPK':'')+(r.rec?'':' · <span class="bad">not linked</span>')+'</span></td><td>'+esc(r.cert||'–')+'</td><td>'+fd(r.through)+'<br>'+expTag(r)+'</td><td>'+cell(k.elcDay,r.procElc)+'</td><td>'+cell(k.copayWk,r.procCopay)+'</td><td>'+cell(k.gap,r.procGap)+'</td><td>'+(r.paid===''&&r.here===''?'–':esc(r.paid)+' / '+esc(r.here)+(r.month?'<br><span class="hint">'+esc(r.month)+'</span>':''))+'</td><td>'+(needsFix(r)?'<span class="bad">'+esc(k.issues.join(', ')+(r.fix?(k.issues.length?'. ':'')+r.fix:''))+'</span>':(r.status==='fixed'?'<span class="ok">Fixed ✓</span>':'<span class="ok">OK</span>'))+(r.notes?'<br><span class="hint">'+esc(r.notes)+'</span>':'')+'</td></tr>'}).join('')+'</table>'}
+const F=[['name','Child (first name + last initial)','t'],['rec','Student File','kid'],['care','Care level','sel',['INF','TOD','2YR','PR3','PR4','PR5','SCH']],['unit','Unit of care','sel',['FT','PT']],['vpk','VPK child (wraparound $130)','chk'],['cert','Certificate #','t'],['enroll','ELC enrollment ID','t'],['hh','Household ID','t'],['start','Enrollment start','d'],['through','Certificate good through','d'],['redet','Redetermination due','d'],['rate','ELC rate per day','n'],['copay','Parent copay per day','n'],['priv','Our private rate per week','n'],['procElc','ProCare: ELC daily now','n'],['procCopay','ProCare: parent copay per week now','n'],['procGap','ProCare: gap fee per week now','n'],['disc','ProCare: family discount per week','n'],['month','Last month checked (YYYY-MM)','t'],['paid','Days ELC paid that month','n'],['here','Days here that month','n'],['status','Status','sel',['ok','open','fixed']],['fix','What to fix','ta'],['ended','ELC enrollment ended','chk'],['endNote','End note (date, reason)','t'],['notes','Notes','ta']];
+let CUR=-1;
+function edit(i){CUR=i;const r=i==null?{name:'',rec:'',care:'',unit:'FT',vpk:false,status:'ok',rate:'',copay:'',priv:'',procElc:'',procCopay:'',procGap:'',disc:'',paid:'',here:'',month:''}:D.rows[i];
+ const kopt='<option value="">— not linked —</option>'+KIDS.map(p=>'<option value="'+p.id+'"'+(p.id===r.rec?' selected':'')+'>'+esc(p.name)+(p.sub?' ('+esc(p.sub)+')':'')+'</option>').join('');
+ let h='<h2>'+(i==null?'Add a child':esc(r.name))+'</h2><div class="g">'+F.map(f=>{const v=r[f[0]]==null?'':r[f[0]];
+  if(f[2]==='kid')return '<label>'+f[1]+'<select id="f_rec">'+kopt+'</select></label>';
+  if(f[2]==='sel')return '<label>'+f[1]+'<select id="f_'+f[0]+'">'+f[3].map(o=>'<option'+(o===v?' selected':'')+'>'+o+'</option>').join('')+'</select></label>';
+  if(f[2]==='chk')return '<label><input type="checkbox" id="f_'+f[0]+'" style="width:auto" '+(v?'checked':'')+'> '+f[1]+'</label>';
+  if(f[2]==='ta')return '<label style="grid-column:1/-1">'+f[1]+'<textarea id="f_'+f[0]+'" rows="2">'+esc(v)+'</textarea></label>';
+  return '<label>'+f[1]+'<input id="f_'+f[0]+'" '+(f[2]==='d'?'type="date"':(f[2]==='n'?'inputmode="decimal"':''))+' value="'+esc(v)+'"></label>'}).join('')+'</div>';
+ h+='<div class="g" style="margin-top:8px"><label>ELC should pay per day<input id="c_e" readonly></label><label>Copay per week should be<input id="c_c" readonly></label><label>Gap fee per week should be<input id="c_g" readonly></label></div>';
+ h+='<label style="margin-top:8px">Your name<input id="by" value="'+esc(localStorage.getItem('elcBy')||'')+'"></label>';
+ h+='<button class="gr" onclick="saveRow()">💾 Save</button><button class="w" onclick="closeEd()">Cancel</button>'+(i!=null?'<button class="w" onclick="defRate()">Use our private rate</button>'+(r.rec?'<a class="btn b" href="files.html?kind=student&open='+encodeURIComponent(r.rec)+'&doc=elcpay">📁 Open Student File</a><button class="b" onclick="pickCert()">📎 File the certificate in the Student File</button><input type="file" id="certFile" accept="image/*,application/pdf" style="display:none" onchange="certPicked(this)">':'')+'<button class="r" onclick="delRow()">Remove this row</button>':'');
+ $('ed').innerHTML=h;$('ed').style.display='block';
+ if(i==null){const s=$('f_rec');s.onchange=()=>{const p=KIDS.find(x=>x.id===s.value);if(p&&!$('f_name').value){const w=p.name.trim().split(/\s+/);$('f_name').value=w[0]+' '+(w.length>1?w[w.length-1][0]+'.':'')}}}
+ $('ed').oninput=$('ed').onchange=liveCalc;liveCalc();$('ed').scrollIntoView({behavior:'smooth'})}
+function readForm(){const o=Object.assign({},CUR==null?{}:D.rows[CUR]);F.forEach(f=>{const el=$('f_'+f[0]);if(!el)return;o[f[0]]=f[2]==='chk'?el.checked:(f[2]==='n'?(el.value.trim()===''?'':Number(el.value)):el.value.trim())});return o}
+function liveCalc(){const k=calc(readForm());$('c_e').value=m2(k.elcDay);$('c_c').value=m2(k.copayWk);$('c_g').value=m2(k.gap)}
+function defRate(){const care=$('f_care').value;const v=$('f_vpk').checked?130:((RATES[SCHOOL]||{})[care]||'');$('f_priv').value=v;liveCalc()}
+function closeEd(){$('ed').style.display='none';CUR=-1}
+async function persist(rows,msg){const by=($('by')&&$('by').value)||localStorage.getItem('elcBy')||'';try{localStorage.setItem('elcBy',by)}catch(e){}
+ try{const j=await call('elcchk_save',{rows:rows.map(r=>{const c=Object.assign({},r);delete c.calc;return c}),by});D.rows=j.rows;D.updated=j.updated;D.by=j.by;$('upd').textContent='Last saved '+new Date(j.updated).toLocaleString()+(j.by?' by '+j.by:'');closeEd();render();say(msg)}catch(e){say(e.message,1)}}
+function saveRow(){const r=readForm();if(!r.name)return say('Type the child’s name.',1);if(!r.rec){const w=r.name.toLowerCase().split(/\s+/);const p=KIDS.find(x=>{const v=x.name.toLowerCase().split(/\s+/);return v[0]===w[0]&&w[1]&&v[v.length-1][0]===w[1][0]});if(p)r.rec=p.id}
+ const rows=(D.rows||[]).slice();if(CUR==null)rows.push(r);else rows[CUR]=r;persist(rows,'Saved ✅'+(r.rec?' The Student File has the new dates.':' Link the child to their Student File so the dates show in My Child.'))}
+function delRow(){if(!confirm('Remove '+D.rows[CUR].name+' from this list? (Tip: tick "ELC enrollment ended" instead to keep the history.)'))return;const rows=D.rows.slice();rows.splice(CUR,1);persist(rows,'Removed.')}
+function pickCert(){const f=$('certFile');f.value='';f.click()}
+function certPicked(f){const r=D.rows[CUR];if(f.files[0]&&r)sendCert(r,f.files[0])}
+function b64(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(file)})}
+async function sendCert(r,file){try{if(file.size>10*1024*1024)throw new Error('File too large (10 MB max).');const b=await b64(file);await call('upload',{kind:'student',id:r.rec,doc:'elcpay',b64:b,name:'ELC certificate '+(r.cert||'')+' '+file.name,exp:r.through||''});say('Certificate filed in '+r.name+'’s Student File ✅')}catch(e){say(e.message,1)}}
+load();
+</script>
+</body></html>

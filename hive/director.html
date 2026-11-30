@@ -103,7 +103,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 .meet-save{display:flex;align-items:center;gap:10px;margin-top:8px;} .meet-save small{color:var(--soft);font-weight:700;}
 </style>
 <script>/* stale-page guard: if this browser is showing an old saved copy, load the fresh one */
-(function(){var V='20261117c';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+'?v='+m[1]);}});}catch(e){}})();</script>
+(function(){var V='20261130e';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+'?v='+m[1]);}});}catch(e){}})();</script>
 <script src="bl-brand.js?v=20261123c" defer></script>
 </head>
 <body>
@@ -172,6 +172,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
   <div class="tab" style="background:#ad1457" onclick="location.href='inbox.html'">📬 Parent Replies (email)</div>
   <div class="tab" style="background:#8d5524" onclick="location.href='inbox.html?tab=bc'">💬 Bear Chat Answers</div>
   <div class="tab" style="background:#00695c" onclick="location.href='fte.html'">📊 FTE Report</div>
+  <div class="tab" style="background:#1a73e8" onclick="location.href='elc-check.html'">💳 ELC Children Check</div>
   <div class="tab" style="background:#1d7fd1" onclick="location.href='reenroll.html'">📝 Re-Enrollment 2026-27</div>
   <div class="tab" style="background:#2e8b57" onclick="location.href='enroll.html'">🧸 New Enrollments</div>
   <div class="tab" style="background:#1565c0" onclick="location.href='newhires.html'">🧑‍🏫 New Hires</div>
@@ -941,6 +942,7 @@ window.HIVE_CARDS={prompt:'What do you want to work on?',order:[
  {k:'System Check',t:[['Run the check','system.html']],l:['One page that shows every connection is working','Staff list, child roster, PINs and the private vault','Counts of new enrollments, new hires and orientations','Send a test email alert to your school office'],s:'Is everything connected?',c:'#455a64'},
  {k:'Re-Enrollment 2026-27',t:[['Open Re-Enrollment','reenroll.html']],l:['Every current family re-signs the Kid City USA packet on screen by Fri Dec 18','Families use Parent Portal > My Child with their Bear Line PIN','You sign your lines (Emergency Data, Free & Reduced) and it files itself in the Student File','See who has not started, who still owes a shot record or physical'],s:'Who has re-signed, who still needs to',c:'#1d7fd1'},
  {k:'New Enrollments',t:[['Review new registrations','enroll.html']],l:['Families fill out and sign the registration on the Welcome page','Review each packet and print it','Approve: adds the child to the roster and Rooms board','Then follow the checklist: Food Program, ProCare, ELC certificate, family welcome'],s:'Registrations from new families',c:'#2e8b57'},
+ {k:'ELC Children Check',l:['Every School Readiness child: certificate, end date, rates','What ELC should pay, the copay and the gap fee, next to what ProCare bills','Red when something does not match or a certificate ends within 2 weeks','File the certificate in the child’s Student File'],s:'ELC certificates and billing, child by child',c:'#1a73e8'},
  {k:'FTE Report',l:['Weekly FTE report: fill in and save','Print the filled or blank official form','20-week sheet with changes and charts','Full sheets are filed in the vault'],s:'Weekly FTE, saved here',c:'#00695c'},
  {k:'Monthly Staff Meeting Agenda',l:['The agenda for this month\'s staff meeting','Posted the evening before the meeting','Teachers see the same agenda in their portal','Past agendas are saved here too'],s:'Agenda for the staff meeting',c:'#5d4037'},
  {k:'Daily Briefing',l:["Today's to-do list (check off, add notes)", "Friday meeting answers", "Red Needs Attention alerts"],s:"Today's to-do list",c:'#2e8b57'},
