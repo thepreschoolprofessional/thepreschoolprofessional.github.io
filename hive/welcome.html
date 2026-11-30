@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
-<title>Bear Line Welcome Portal · Kid City USA</title>
+<title>Bear Line Welcomes You! · Kid City USA</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
 <style>
 :root{--blue:#5aa9ff;--green:#46c97f;--coral:#ff6b6b;--orange:#ffb13d;--pink:#ff6b9d;--purple:#9b6bff;--ink:#4a3a30;--soft:#8a7566;}
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;}
-body{min-height:100vh;background:linear-gradient(160deg,#f6efff,#e4d4ff);color:var(--ink);padding-bottom:60px;}
-/* Welcome Portal = purple (new families). The Parent Portal is honey/cream, so families never mix them up. */
-.wbadge{display:inline-block;margin:4px 0 6px;background:#6a1b9a;color:#fff;font-weight:800;font-size:.85rem;border-radius:999px;padding:5px 16px}
-.wtitle{font-family:Fredoka,'Trebuchet MS',sans-serif;color:#2b2117;line-height:1.1}.wtitle span{color:#6a1b9a}
-.spick.sel{border-color:#6a1b9a !important;background:#f3e8ff !important}
+body{min-height:100vh;background:linear-gradient(160deg,#eef6ff,#d6e9ff);color:var(--ink);padding-bottom:60px;}
+/* Welcome Portal = blue (new families). The Parent Portal is honey/gold, so families never mix them up. */
+.wbadge{display:inline-block;margin:4px 0 6px;background:#1565c0;color:#fff;font-weight:800;font-size:.85rem;border-radius:999px;padding:5px 16px}
+.wtitle{font-family:Fredoka,'Trebuchet MS',sans-serif;color:#2b2117;line-height:1.1}.wtitle span{color:#1565c0}
+.spick.sel{border-color:#1565c0 !important;background:#e3f0ff !important}
 header{padding:22px 20px 6px;text-align:center;}
 header img{height:84px;width:auto;margin-bottom:6px}
 h1{font-size:1.75rem;} .sub{color:var(--soft);font-size:.98rem;margin-top:4px;}
@@ -53,7 +53,7 @@ label{display:block;font-weight:800;margin:12px 0 4px;font-size:.95rem}
 <body>
 <header>
 <img src="bp-logo.png" alt="">
-<h1 class="wtitle">Bear Line <span>Welcome Portal</span></h1>
+<h1 class="wtitle">Bear Line <span>Welcomes You!</span></h1>
 <div class="wbadge">New families · free, no password</div>
 <div class="sub" id="subline">A warm, learning-filled place for your little one 💛</div>
 <div class="schoolrow" id="schoolRow">
@@ -148,7 +148,7 @@ var FIN=['Tuition is paid in advance every Friday. Unpaid after 6:00 p.m. Monday
 function kcDraw(){var i=INFO[SC];var pdf='files/Kid-City-USA-Registration-Packet.pdf';var onl='my-child.html?new=1&school='+(SC==='Sanford'?'sanford':'deland');
  $('regBox').innerHTML='<div class="result"><h2>📝 Kid City USA Enrollment Packet</h2><div class="note">'+esc(i.full)+'</div>'
  +'<p><b>Easiest: fill it out and sign it right on your phone.</b> It takes about 20 minutes. You get a 6-letter code so you can stop and finish later. Your packet goes straight to our director.</p>'
- +'<a class="go" style="background:#6a1b9a" href="'+onl+'">✍️ Fill out and sign on my phone</a>'
+ +'<a class="go" style="background:#1565c0" href="'+onl+'">✍️ Fill out and sign on my phone</a>'
  +'<p style="margin-top:16px"><b>Or use the paper packet:</b></p>'
  +'<p>Welcome! Here is our Kid City USA registration packet. It is a fillable PDF: you can type right on it on your phone or computer, or print it and fill it out by hand.</p>'
  +'<p><b>Three easy steps:</b></p><p>1️⃣ Tap <b>Open the packet</b> below and fill in your child and family information.</p><p>2️⃣ Sign where it says <i>Parent / Guardian</i> (type, draw with your finger, or print and sign by hand).</p><p>3️⃣ Email the finished packet to <b>'+esc(i.email)+'</b>, or bring it to the office at '+esc(i.addr)+'.</p>'
