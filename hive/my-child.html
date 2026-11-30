@@ -51,7 +51,7 @@ label.q{display:block;font-weight:800;margin:14px 0 5px}
 </style>
 </head>
 <body>
-<header><img src="kc-logo.png" alt=""><h1>My Child<small id="hsub">Kid City USA · Bear Line</small></h1><a href="parent.html" id="back">← Portal</a></header>
+<header><img src="kc-logo.png" alt=""><h1 id="htitle">My Child<small id="hsub">Kid City USA · Bear Line</small></h1><a href="parent.html" id="back">← Portal</a></header>
 <main id="app"><div class="card">Loading… 🐝</div></main>
 <div id="mod"><div class="box" id="mbox"></div></div>
 <script src="pdf-lib.min.js?v=117"></script>
@@ -60,18 +60,39 @@ label.q{display:block;font-weight:800;margin:14px 0 5px}
 var HPIN=sessionStorage.getItem('hivePin')||'';
 /* The school comes from the parent portal door they signed in through (Sanford or DeLand 2 parent portal). Parents never pick a school here. */
 var DOORS={sanford:'Sanford',deland:'DeLand 2'};
-var TOK=sessionStorage.getItem('mcTok')||'', SCHOOL=sessionStorage.getItem('hiveSchool')||DOORS[sessionStorage.getItem('hiveDoor')||'']||'', WHO='', KIDS=[], DUE='2026-12-18';
+/* New Family Enrollment uses this same page with ?new=1 (no Bear Line PIN yet: the family gets a 6-letter code to come back). */
+var NEWM=/[?&]new=1/.test(location.search), TK=NEWM?'neTok':'mcTok';
+var PROMTXT=NEWM?'I will bring it before the first day':'I will upload by Dec 18', NEEDTXT=NEWM?'Needed before your child’s first day · Antes del primer día':'Needed by Fri Dec 18 · Antes del 18 de dic.';
+var TOK=sessionStorage.getItem(TK)||'', SCHOOL=sessionStorage.getItem('hiveSchool')||DOORS[sessionStorage.getItem('hiveDoor')||'']||'', WHO='', KIDS=[], DUE='2026-12-18';
 var K=null, D={}, SIGS={}, DATES={}, PROM={}, PHOTO=null, STEP=0, LOCKED=false, SR=false;
 var $=function(i){return document.getElementById(i);};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function bi(t){var p=String(t).split('|');return esc(p[0])+(p[1]?'<span class="es">'+esc(p[1])+'</span>':'');}
 if(!HPIN||!SCHOOL){location.href='index.html';}
-if(TOK&&sessionStorage.getItem('mcSchool')!==SCHOOL){TOK='';sessionStorage.removeItem('mcTok');}
-async function api(action,extra){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:HPIN,school:SCHOOL,token:TOK,action:action},extra||{}))});var j;try{j=await r.json();}catch(e){throw new Error('The server did not answer. Please try again.');}if(j.error){if(r.status===401&&action!=='mc_login'){TOK='';sessionStorage.removeItem('mcTok');}throw new Error(j.error);}return j;}
+if(TOK&&sessionStorage.getItem('mcSchool')!==SCHOOL){TOK='';sessionStorage.removeItem(TK);}
+async function api(action,extra){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:HPIN,school:SCHOOL,token:TOK,action:action},extra||{}))});var j;try{j=await r.json();}catch(e){throw new Error('The server did not answer. Please try again.');}if(j.error){if(r.status===401&&action!=='mc_login'&&action!=='mc_new_resume'){TOK='';sessionStorage.removeItem(TK);}throw new Error(j.error);}return j;}
 function app(h){$('app').innerHTML=h;window.scrollTo(0,0);}
 
 /* ---------------- Login ---------------- */
-function loginView(msg){
+function newView(msg){
+  var saved='';try{saved=localStorage.getItem('neCode_'+SCHOOL)||'';}catch(e){}
+  app('<div class="card"><h2>'+bi('New Family Enrollment|Inscripción de familia nueva')+'</h2>'
+  +'<p class="note"><b>Kid City USA '+esc(SCHOOL)+'</b></p>'
+  +'<p class="note">'+bi('Welcome! Fill out the Kid City USA enrollment packet on your phone and sign each page with your finger. It takes about 20 minutes. You can stop and finish later.|¡Bienvenidos! Complete el paquete de inscripción en su teléfono y firme cada página con el dedo. Toma unos 20 minutos.')+'</p>'
+  +'<p class="note">'+bi('One packet for each child. Have ready: your child’s birth date, doctor, allergies, emergency contacts, and pictures of the shot record (DH 680), physical (DH 3040) and your photo ID. No papers yet? You can still finish today.|Un paquete por niño. Tenga a mano la fecha de nacimiento, el doctor, alergias, contactos de emergencia y fotos de los documentos.')+'</p>'
+  +'<button class="go" onclick="newStart()">'+bi('Start a new packet|Empezar un paquete nuevo')+'</button>'
+  +'<h3 style="margin-top:18px">'+bi('Already started? Type your code|¿Ya empezó? Escriba su código')+'</h3>'
+  +'<input class="inp pin" id="nc" maxlength="6" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em" placeholder="ABC123" value="'+esc(saved)+'" onkeydown="if(event.key===\'Enter\')newResume()">'
+  +'<button class="go sec" onclick="newResume()">'+bi('Continue my packet|Continuar mi paquete')+'</button><div class="err" id="lerr">'+esc(msg||'')+'</div>'
+  +'<p class="note">'+bi('Already a Kid City family with a sign-in tablet PIN? Use My Child instead.|¿Ya es familia de Kid City? Use Mi Hijo.')+'</p></div>');
+  $('hsub').textContent='Kid City USA '+SCHOOL+' · New enrollment';
+}
+async function newStart(){$('lerr').textContent='Starting…';try{var j=await api('mc_new_start');TOK=j.token;sessionStorage.setItem(TK,TOK);sessionStorage.setItem('mcSchool',SCHOOL);try{localStorage.setItem('neCode_'+SCHOOL,j.code);}catch(e){}sessionStorage.setItem('neCode',j.code);
+  app('<div class="card"><h2>'+bi('Your packet code|Su código')+'</h2><div style="font-size:2.2rem;font-weight:900;letter-spacing:.25em;text-align:center;color:#2e8b57;margin:12px 0">'+esc(j.code)+'</div>'
+   +'<p class="note">'+bi('Write this code down or take a screenshot. Use it to come back and finish on any phone or computer.|Escriba este código o tome una foto de la pantalla. Úselo para regresar y terminar.')+'</p><button class="go" onclick="home()">'+bi('Next|Siguiente')+'</button></div>');}catch(e){$('lerr').textContent=e.message;}}
+async function newResume(){var c=($('nc').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6){$('lerr').textContent='Type the 6-letter code.';return;}
+  $('lerr').textContent='Checking…';try{var j=await api('mc_new_resume',{code:c});TOK=j.token;sessionStorage.setItem(TK,TOK);sessionStorage.setItem('mcSchool',SCHOOL);sessionStorage.setItem('neCode',c);try{localStorage.setItem('neCode_'+SCHOOL,c);}catch(e){}home();}catch(e){$('lerr').textContent=e.message;}}
+function loginView(msg){if(NEWM)return newView(msg);
   app('<div class="card"><h2>'+bi('See your child and finish your paperwork|Vea a su hijo y complete sus documentos')+'</h2>'
   +'<p class="note"><b>Kid City USA '+esc(SCHOOL)+'</b></p><p class="note">'+bi('Type the same 4-digit PIN you use on the sign-in tablet at school.|Escriba el mismo PIN de 4 dígitos que usa en la tableta de la escuela.')+'</p>'
   +'<input class="inp pin" id="bp" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" onkeydown="if(event.key===\'Enter\')doLogin()">'
@@ -88,6 +109,7 @@ var DOCNAME={imm:'Shot record (DH 680)|Registro de vacunas',phys:'Physical exam 
 async function home(){
   app('<div class="card">Loading your child… 🐝</div>');
   var j;try{j=await api('mc_home');}catch(e){return loginView(e.message);}
+  var code=sessionStorage.getItem('neCode')||'';
   KIDS=j.kids;DUE=j.due;$('hsub').textContent=SCHOOL+(j.who?' · '+j.who:'');
   var h='';
   KIDS.forEach(function(k,i){
@@ -98,18 +120,19 @@ async function home(){
       if(t.kind==='packet')h+='<div class="todo red"><div class="t">📝 '+bi(t.en+'|'+t.es)+'</div><div class="acts"><button onclick="openPacket('+i+')">'+(k.status==='draft'?'Continue':'Start')+'</button></div></div>';
       else if(t.kind==='info')h+='<div class="todo ok"><div class="t">✅ '+bi(t.en+'|'+t.es)+'</div>'+(k.status!=='new'&&k.status!=='draft'?'<div class="acts"><button class="mini g" onclick="openPacket('+i+')">View</button></div>':'')+'</div>';
       else if(t.kind==='doc'||t.kind==='req'){var doc=t.doc;
-        h+='<div class="todo '+(t.sent?'ok':'red')+'"><div class="t">'+(t.sent?'📨 ':'📄 ')+bi(t.en+'|'+t.es)+(t.sent?'<span class="es">Sent. The director is checking it.</span>':'<span class="es" style="color:#c62828;font-style:normal">Needed by Fri Dec 18 · Antes del 18 de dic.</span>')+'</div>'
-          +(t.sent?'':'<div class="acts"><button onclick="upPick(\''+k.key+'\',\''+doc+'\',\''+(t.req||'')+'\')">📷 Upload</button>'+(t.kind==='doc'?'<button class="mini '+(t.promised?'on':'g')+'" onclick="promise(\''+k.key+'\',\''+doc+'\','+(t.promised?0:1)+')">'+(t.promised?'✓ I will upload by Dec 18':'I will upload by Dec 18')+'</button>':'')+'</div>')+'</div>';}
+        h+='<div class="todo '+(t.sent?'ok':'red')+'"><div class="t">'+(t.sent?'📨 ':'📄 ')+bi(t.en+'|'+t.es)+(t.sent?'<span class="es">Sent. The director is checking it.</span>':'<span class="es" style="color:#c62828;font-style:normal">'+NEEDTXT+'</span>')+'</div>'
+          +(t.sent?'':'<div class="acts"><button onclick="upPick(\''+k.key+'\',\''+doc+'\',\''+(t.req||'')+'\')">📷 Upload</button>'+(t.kind==='doc'?'<button class="mini '+(t.promised?'on':'g')+'" onclick="promise(\''+k.key+'\',\''+doc+'\','+(t.promised?0:1)+')">'+(t.promised?'✓ '+PROMTXT:PROMTXT)+'</button>':'')+'</div>')+'</div>';}
     });
+    if(NEWM){h+=(code?'<p class="note">'+bi('Your packet code: <b>'+code+'</b>. Use it to come back and finish.|Su código: '+code)+'</p>':'')+'</div>';return;}
     h+='<h3>'+bi('Attendance (last 3 weeks)|Asistencia (últimas 3 semanas)')+'</h3>';
     if(!k.att.length)h+='<p class="note">No sign-ins in the last 3 weeks yet.</p>';
     else h+='<table class="att"><tr><th>Day</th><th>In</th><th>Out</th></tr>'+k.att.map(function(a){var d=new Date(a.date+'T12:00:00');return '<tr><td>'+d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+'</td><td>'+esc(a.in||'–')+'</td><td>'+esc(a.out||'–')+'</td></tr>';}).join('')+'</table>';
     h+='<a class="go sec" href="https://bearphonicsacademy.com/'+(SCHOOL==='Sanford'?'elc-94f077be04':'elc-1ce53ee46c')+'/parent-forms.html" target="_blank" rel="noopener">'+bi('Official monthly sign-in/out sheet|Hoja oficial de entrada y salida')+'</a></div>';
   });
-  h+='<button class="go sec" onclick="logout()">'+bi('Sign out of My Child|Salir')+'</button>';
+  h+=(NEWM?'<p class="note">'+bi('Enrolling more than one child? Each child gets their own packet: sign out and tap Start a new packet.|¿Más de un niño? Cada niño tiene su propio paquete.')+'</p>':'')+'<button class="go sec" onclick="logout()">'+bi((NEWM?'Sign out':'Sign out of My Child')+'|Salir')+'</button>';
   app(h);
 }
-function logout(){TOK='';sessionStorage.removeItem('mcTok');loginView('');}
+function logout(){TOK='';sessionStorage.removeItem(TK);sessionStorage.removeItem('neCode');loginView('');}
 async function promise(key,doc,on){try{await api('mc_promise',{kid:key,doc:doc,on:!!on});home();}catch(e){alert(e.message);}}
 
 /* ---------------- Uploads ---------------- */
@@ -196,9 +219,9 @@ async function openPacket(i){K=KIDS[i];app('<div class="card">Opening the packet
   derive();renderStep();}
 function renderStep(){
   var s=STEPS[STEP],h='<div class="card"><div class="steps">'+STEPS.map(function(x,i){return '<span class="'+(i<=STEP?'on':'')+'"></span>';}).join('')+'</div>'
-   +'<div class="note">'+esc(K.name)+' · Step '+(STEP+1)+' of '+STEPS.length+'</div><h2>'+bi(s.t)+'</h2>'+(s.n?'<p class="note">'+bi(s.n)+'</p>':'');
+   +'<div class="note">'+esc(NEWM&&D.cname?D.cname:K.name)+' · Step '+(STEP+1)+' of '+STEPS.length+'</div><h2>'+bi(s.t)+'</h2>'+(s.n?'<p class="note">'+bi(s.n)+'</p>':'');
   if(LOCKED)h+='<p class="note" style="color:#2e8b57;font-weight:800">This packet is signed. You can read it here. Call the office if something needs to change.</p>';
-  if(s.f){if(STEP===0)h+='<p class="note">'+bi('We filled in what we already have. Please check every answer and fix anything that changed.|Ya llenamos lo que tenemos. Revise y corrija lo que cambió.')+'</p>';h+=s.f.map(fieldHTML).join('');}
+  if(s.f){if(STEP===0)h+='<p class="note">'+bi(NEWM?'Please fill in every answer you can. Fields you skip stay blank on the forms.|Por favor llene todas las respuestas que pueda.':'We filled in what we already have. Please check every answer and fix anything that changed.|Ya llenamos lo que tenemos. Revise y corrija lo que cambió.')+'</p>';h+=s.f.map(fieldHTML).join('');}
   if(s.sign)h+=signList();
   if(s.docs)h+=docsList();
   h+='<div class="err" id="werr"></div><div class="row2">'+(STEP>0?'<button class="go sec" onclick="nav(-1)">← Back</button>':'<button class="go sec" onclick="saveExit()">Save & exit</button>')
@@ -247,9 +270,9 @@ async function signAll(){var first=null;slots().some(function(s){if(SIGS[s.slot]
 
 /* ---------------- Documents + submit ---------------- */
 function docsList(){var t=(K.todo||[]).filter(function(x){return x.kind==='doc'||x.kind==='req';});
-  var h='<p class="note">'+bi('Upload what you have now with your phone camera. If you do not have it yet, tap "I will upload by Dec 18". It stays on your My Child list and you will see a reminder on the sign-in tablet.|Suba lo que tenga ahora. Si no lo tiene, toque "Lo subiré antes del 18 de dic."')+'</p>';
+  var h='<p class="note">'+bi('Upload what you have now with your phone camera. If you do not have it yet, tap "'+PROMTXT+'". It stays on your list'+(NEWM?'':' and you will see a reminder on the sign-in tablet')+'.|Suba lo que tenga ahora. Si no lo tiene, toque "'+(NEWM?'Lo traeré antes del primer día':'Lo subiré antes del 18 de dic.')+'".')+'</p>';
   if(!t.length)h+='<p class="note" style="color:#2e8b57;font-weight:800">✅ Nothing else is needed right now. Thank you!</p>';
-  t.forEach(function(x){h+='<div class="todo '+(x.sent?'ok':'red')+'"><div class="t">'+bi(x.en+'|'+x.es)+(x.sent?'<span class="es">Sent ✓</span>':'')+'</div>'+(x.sent?'':'<div class="acts"><button onclick="upPick(\''+K.key+'\',\''+x.doc+'\',\''+(x.req||'')+'\')">📷 Upload</button>'+(x.kind==='doc'?'<button class="mini '+(PROM[x.doc]?'on':'g')+'" onclick="PROM[\''+x.doc+'\']=!PROM[\''+x.doc+'\'];rd()">'+(PROM[x.doc]?'✓ I will upload by Dec 18':'I will upload by Dec 18')+'</button>':'')+'</div>')+'</div>';});
+  t.forEach(function(x){h+='<div class="todo '+(x.sent?'ok':'red')+'"><div class="t">'+bi(x.en+'|'+x.es)+(x.sent?'<span class="es">Sent ✓</span>':'')+'</div>'+(x.sent?'':'<div class="acts"><button onclick="upPick(\''+K.key+'\',\''+x.doc+'\',\''+(x.req||'')+'\')">📷 Upload</button>'+(x.kind==='doc'?'<button class="mini '+(PROM[x.doc]?'on':'g')+'" onclick="PROM[\''+x.doc+'\']=!PROM[\''+x.doc+'\'];rd()">'+(PROM[x.doc]?'✓ '+PROMTXT:PROMTXT)+'</button>':'')+'</div>')+'</div>';});
   h+='<label class="q">'+bi('Other papers (custody, court, ELC) are optional. Upload any you have:|Otros papeles (opcional):')+'</label><button class="mini" onclick="upPick(\''+K.key+'\',\'cust\',\'\')">📎 Upload custody / court papers</button>'+(SR?' <button class="mini" onclick="upPick(\''+K.key+'\',\'elcpay\',\'\')">📎 Upload ELC certificate</button>':'');
   return h;}
 async function submitPk(){collect();var sl=slots(),miss=sl.filter(function(s){return !SIGS[s.slot];});
@@ -258,12 +281,13 @@ async function submitPk(){collect();var sl=slots(),miss=sl.filter(function(s){re
   try{var bytes=await KC.pdf(D,SIGS,{dates:DATES,photo:PHOTO,width:1100});var b='';for(var i=0;i<bytes.length;i+=8192)b+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
     var pl={kid:K.key,data:D,sigs:SIGS,dates:DATES,promised:PROM,step:STEP,pdf:btoa(b)};if(PHOTO_NEW&&PHOTO)pl.photo=PHOTO;
     await api('mc_submit',pl);
-    app('<div class="card"><h2>🎉 '+bi('Thank you!|¡Gracias!')+'</h2><p class="note">'+bi(K.name+'’s 2026-27 enrollment packet was signed and sent to the director. They will sign their lines and it goes into your child’s file.|El paquete fue firmado y enviado a la directora.')+'</p>'
-      +(Object.keys(PROM).filter(function(k){return PROM[k];}).length?'<p class="note"><b>'+bi('Remember: please upload the papers you promised by Friday, Dec 18. They are on your My Child list.|Recuerde subir los documentos antes del 18 de dic.')+'</b></p>':'')
-      +'<button class="go" onclick="K=null;home()">'+bi('Back to My Child|Volver')+'</button></div>');
+    app('<div class="card"><h2>🎉 '+bi('Thank you!|¡Gracias!')+'</h2><p class="note">'+bi(NEWM?((D.cname||'Your child')+'’s enrollment packet was signed and sent to the director. They will sign their lines and call you about your start date. Welcome to Kid City USA!|El paquete fue firmado y enviado a la directora. Le llamarán para la fecha de inicio. ¡Bienvenidos!'):(K.name+'’s 2026-27 enrollment packet was signed and sent to the director. They will sign their lines and it goes into your child’s file.|El paquete fue firmado y enviado a la directora.'))+'</p>'
+      +(Object.keys(PROM).filter(function(k){return PROM[k];}).length?'<p class="note"><b>'+bi(NEWM?'Remember: please send the papers you still owe before your child’s first day. Use your code to upload them here.|Recuerde enviar los documentos antes del primer día.':'Remember: please upload the papers you promised by Friday, Dec 18. They are on your My Child list.|Recuerde subir los documentos antes del 18 de dic.')+'</b></p>':'')
+      +'<button class="go" onclick="K=null;home()">'+bi((NEWM?'Back':'Back to My Child')+'|Volver')+'</button></div>');
   }catch(e){$('werr').style.color='';$('werr').textContent=e.message;$('subBtn').disabled=false;}}
 
 /* start */
+if(NEWM){$('htitle').firstChild.nodeValue='New Family Enrollment';document.title='New Family Enrollment';}
 if(TOK)home();else loginView('');
 </script>
 </body>

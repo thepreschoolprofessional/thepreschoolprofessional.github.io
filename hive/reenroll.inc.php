@@ -8,6 +8,9 @@ They fill and sign every parent line, then the packet waits for the director, wh
 Uploads never hold a parent up: they can upload now, or tap "I will upload before Dec 18" and it stays on their My Child list and the tablet.
 Files: hive-vault/<school>/reenroll/  (never GitHub). Child = Room Children name "First L." (same name the Bear Line uses).
 Last four SSN digits are stamped into the PDF only, never saved in the JSON (strip_private).
+NEW ENROLLMENTS (added 11/30/26): Parent Portal > New Family Enrollment opens my-child.html?new=1. The family starts a blank packet
+(key n-xxxxxxx, flag new=true) and gets a 6-character code to come back on any device. Same pages, signatures and director lines.
+When the director signs, it is filed in the Student File if the child is already on the Rooms board; otherwise it waits for "File it now".
 ============================================================ */
 if (!defined('HIVE_FILES_API')) { http_response_code(404); exit; }
 define('RE_DUE', '2026-12-18');
@@ -47,10 +50,23 @@ function re_bl($school, $payload){ /* server-to-server Bear Line call to bearlin
   $j = json_decode((string)@file_get_contents($u, false, $ctx), true); return is_array($j) ? $j : ['ok'=>false, 'error'=>'unreachable'];
 }
 function re_rate($tag, $max){ $f = sys_get_temp_dir().'/re_rate_'.md5($tag.($_SERVER['REMOTE_ADDR'] ?? '')).'.json'; $a = jread($f, []); $cut = time() - 600; $a = array_values(array_filter($a, function($t) use ($cut){ return $t > $cut; })); return [$f, $a, count($a) >= $max]; }
+function re_new_code(){ $a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; $c = ''; for ($i = 0; $i < 6; $i++) $c .= $a[random_int(0, strlen($a) - 1)]; return $c; }
+function re_code_hash($code){ return hash('sha256', strtoupper($code).'|'.re_secret()); }
+function re_new_name($st){ $n = trim((string)($st['name'] ?? '')); return $n !== '' ? $n : 'Your child'; }
+function re_new_all($school){ $o = []; foreach ((glob(re_dir($school, 'kids').'/n-*.json') ?: []) as $f){ $st = json_decode((string)file_get_contents($f), true); if (is_array($st) && !empty($st['new'])) $o[] = $st; } return $o; }
+function re_new_docs($st){ $o = []; $sent = (array)($st['sent'] ?? []); foreach (['imm', 'phys', 'pid'] as $k){ if (!isset($sent[$k])) $o[$k] = 'missing'; } return $o; }
 function re_status_label($s){ return ['new'=>'Not started', 'draft'=>'Started', 'parent'=>'Parent signed: waiting for the director', 'done'=>'Complete and filed'][$s] ?? $s; }
 function re_todo($school, $st, $p, $name){
 global $RE_DOCS;
 $o = []; $s = $st['status'] ?? 'new'; $late = date('Y-m-d') > RE_DUE;
+if (!empty($st['new'])){
+  if ($s === 'new' || $s === 'draft') $o[] = ['kind'=>'packet', 'red'=>true, 'en'=>'Fill out and sign the Kid City USA enrollment packet', 'es'=>'Complete y firme el paquete de inscripción de Kid City USA'];
+  elseif ($s === 'parent') $o[] = ['kind'=>'info', 'red'=>false, 'en'=>'Packet signed. Thank you! The director will sign their lines and call you about a start date.', 'es'=>'Paquete firmado. ¡Gracias! La directora firmará sus líneas y le llamará.'];
+  else $o[] = ['kind'=>'info', 'red'=>false, 'en'=>'Enrollment packet complete. Welcome to Kid City USA!', 'es'=>'Paquete completo. ¡Bienvenidos a Kid City USA!'];
+  $sent = (array)($st['sent'] ?? []); $prom = (array)($st['promised'] ?? []);
+  foreach (['imm', 'phys', 'pid'] as $k) $o[] = ['kind'=>'doc', 'doc'=>$k, 'red'=>!isset($sent[$k]), 'sent'=>isset($sent[$k]), 'promised'=>!empty($prom[$k]), 'status'=>'missing', 'en'=>$RE_DOCS[$k][0], 'es'=>$RE_DOCS[$k][1]];
+  return $o;
+}
 if ($s === 'new' || $s === 'draft') $o[] = ['kind'=>'packet', 'red'=>true, 'en'=>'Fill out and sign the '.RE_YEAR.' enrollment packet by '.RE_DUE_TXT.($late ? ' (past due)' : ''), 'es'=>'Complete y firme el paquete de inscripción '.RE_YEAR.' antes del viernes 18 de diciembre'];
 elseif ($s === 'parent') $o[] = ['kind'=>'info', 'red'=>false, 'en'=>'Packet signed. Thank you! The director will sign their lines next.', 'es'=>'Paquete firmado. ¡Gracias! La directora firmará sus líneas.'];
 else $o[] = ['kind'=>'info', 'red'=>false, 'en'=>'Packet complete and in your child’s file.', 'es'=>'Paquete completo y archivado.'];
@@ -131,24 +147,40 @@ if ($action === 'mc_login'){
   if (!$kids) fail('No children are on that PIN yet. Please ask the front office.');
   echo json_encode(['token'=>re_tok_make(['s'=>$school, 'k'=>array_column($kids, 'key'), 'n'=>array_column($kids, 'name'), 'w'=>(string)($j['who'] ?? ''), 'exp'=>time() + 7200]), 'who'=>(string)($j['who'] ?? ''), 'kids'=>$kids, 'school'=>$school, 'due'=>RE_DUE]); exit;
 }
+if ($action === 'mc_new_start'){
+  list($rf, $ra, $over) = re_rate('ne', 8); if ($over) fail('Too many new packets were started from this device. Please wait 10 minutes.', 429); $ra[] = time(); file_put_contents($rf, json_encode($ra));
+  $key = 'n-'.substr(bin2hex(random_bytes(5)), 0, 8); $code = re_new_code();
+  re_save_state($school, ['key'=>$key, 'status'=>'new', 'new'=>true, 'code'=>re_code_hash($code), 'name'=>'', 'createdAt'=>gmdate('c')]);
+  echo json_encode(['token'=>re_tok_make(['s'=>$school, 'k'=>[$key], 'n'=>['New child'], 'w'=>'', 'new'=>1, 'exp'=>time() + 14400]), 'code'=>$code, 'key'=>$key]); exit;
+}
+if ($action === 'mc_new_resume'){
+  $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($input['code'] ?? ''))); if (strlen($code) !== 6) fail('Type the 6-letter code you got when you started.');
+  list($rf, $ra, $over) = re_rate('ner', 10); if ($over) fail('Too many tries. Please wait 10 minutes, or call the office.', 429);
+  $h = re_code_hash($code); $hit = null; foreach (re_new_all($school) as $st0){ if (hash_equals((string)($st0['code'] ?? ''), $h)){ $hit = $st0; break; } }
+  if (!$hit){ $ra[] = time(); file_put_contents($rf, json_encode($ra)); fail('That code did not match a packet at '.$school.'. Check the code, or start a new packet.', 401); }
+  echo json_encode(['token'=>re_tok_make(['s'=>$school, 'k'=>[$hit['key']], 'n'=>['New child'], 'w'=>'', 'new'=>1, 'exp'=>time() + 14400]), 'key'=>$hit['key']]); exit;
+}
 $tk = re_tok_read($input['token'] ?? ''); if (!$tk || $tk['s'] !== $school) fail('Your My Child sign-in timed out. Please type your PIN again.', 401);
-$names = array_combine($tk['k'], $tk['n']);
+$names = array_combine($tk['k'], $tk['n']); $NEW = !empty($tk['new']);
 $key = (string)($input['kid'] ?? ''); if ($action !== 'mc_home' && !isset($names[$key])) fail('That child is not on your PIN.', 403);
 if ($action === 'mc_home'){
   $out = [];
+  if ($NEW){ foreach ($names as $k => $nm){ $st = re_state($school, $k); if (empty($st['new'])) fail('That packet was not found.', 404); $out[] = ['key'=>$k, 'name'=>re_new_name($st), 'room'=>'New enrollment', 'status'=>$st['status'] ?? 'new', 'todo'=>re_todo($school, $st, null, ''), 'att'=>[], 'onRoster'=>false, 'new'=>true]; }
+    echo json_encode(['kids'=>$out, 'who'=>'', 'due'=>'', 'new'=>true]); exit; }
   foreach ($names as $k => $nm){ $p = re_find_child($school, $k); $st = re_state($school, $k);
     $out[] = ['key'=>$k, 'name'=>$nm, 'room'=>$p['sub'] ?? '', 'status'=>$st['status'] ?? 'new', 'todo'=>re_todo($school, $st, $p, $nm), 'att'=>re_attendance($school, $p['name'] ?? $nm), 'onRoster'=>(bool)$p]; }
   echo json_encode(['kids'=>$out, 'who'=>$tk['w'], 'due'=>RE_DUE]); exit;
 }
-$nm = $names[$key]; $p = re_find_child($school, $key); $st = re_state($school, $key);
+if ($NEW){ $st = re_state($school, $key); if (empty($st['new'])) fail('That packet was not found.', 404); $p = null; $nm = re_new_name($st); }
+else { $nm = $names[$key]; $p = re_find_child($school, $key); $st = re_state($school, $key); }
 if ($action === 'mc_get'){
   $D = $st['data'] ?? null;
   if (!$D){ $D = re_prefill($school, $key); }
   $D['school'] = $school; $D['cshort'] = $nm;
-  if (empty($D['cname'])) $D['cname'] = $nm; if (empty($D['dob']) && !empty($p['dob'])) $D['dob'] = date('m/d/Y', strtotime($p['dob']));
+  if (!$NEW){ if (empty($D['cname'])) $D['cname'] = $nm; if (empty($D['dob']) && !empty($p['dob'])) $D['dob'] = date('m/d/Y', strtotime($p['dob'])); }
   if (empty($D['p1name']) && $tk['w'] !== '') $D['p1name'] = $tk['w'];
   $photo = is_file(re_dir($school, 'kids').'/'.$key.'-photo.jpg') ? 'data:image/jpeg;base64,'.base64_encode(file_get_contents(re_dir($school, 'kids').'/'.$key.'-photo.jpg')) : null;
-  echo json_encode(['data'=>$D, 'sigs'=>(object)($st['sigs'] ?? []), 'dates'=>(object)($st['dates'] ?? []), 'status'=>$st['status'] ?? 'new', 'step'=>(int)($st['step'] ?? 0), 'photo'=>$photo, 'promised'=>(object)($st['promised'] ?? []), 'sr'=>!empty($p['sr']), 'locked'=>in_array($st['status'] ?? 'new', ['parent', 'done'], true)]); exit;
+  echo json_encode(['data'=>$D, 'sigs'=>(object)($st['sigs'] ?? []), 'dates'=>(object)($st['dates'] ?? []), 'status'=>$st['status'] ?? 'new', 'step'=>(int)($st['step'] ?? 0), 'photo'=>$photo, 'promised'=>(object)($st['promised'] ?? []), 'sr'=>$NEW ? true : !empty($p['sr']), 'new'=>$NEW, 'locked'=>in_array($st['status'] ?? 'new', ['parent', 'done'], true)]); exit;
 }
 if ($action === 'mc_save' || $action === 'mc_submit'){
   if (in_array($st['status'] ?? 'new', ['parent', 'done'], true)) fail('This packet is already signed. Call the office if something needs to change.');
@@ -159,7 +191,7 @@ if ($action === 'mc_save' || $action === 'mc_submit'){
   $dt = []; foreach ((array)($input['dates'] ?? []) as $sk => $sv){ if (isset($sg[$sk])) $dt[$sk] = mb_substr((string)$sv, 0, 12); }
   $pr = []; foreach ((array)($input['promised'] ?? []) as $pk => $pv){ if (isset($GLOBALS['RE_DOCS'][$pk]) && $pv) $pr[$pk] = true; }
   if (!empty($input['photo']) && is_string($input['photo']) && strpos($input['photo'], 'data:image/jpeg;base64,') === 0){ $raw = base64_decode(substr($input['photo'], 23), true); if ($raw && strlen($raw) < 2500000 && up_sniff($raw) === 'jpg') file_put_contents(re_dir($school, 'kids').'/'.$key.'-photo.jpg', $raw); }
-  $st['data'] = $D; $st['sigs'] = $sg; $st['dates'] = $dt; $st['promised'] = $pr; $st['step'] = (int)($input['step'] ?? 0); $st['name'] = $nm;
+  $st['data'] = $D; $st['sigs'] = $sg; $st['dates'] = $dt; $st['promised'] = $pr; $st['step'] = (int)($input['step'] ?? 0); $st['name'] = $NEW ? (trim((string)($D['cname'] ?? '')) !== '' ? short_child($D['cname']) : '') : $nm; if ($NEW) $nm = re_new_name($st);
   if (($st['status'] ?? 'new') === 'new'){ $st['status'] = 'draft'; $st['startedAt'] = gmdate('c'); }
   if ($action === 'mc_save'){ re_save_state($school, $st); echo json_encode(['ok'=>true]); exit; }
   $need = ['p1', 'p2', 'p5', 'p8', 'p9', 'p10', 'p11', 'p12', 'p14', 'p17', 'p18']; if (($D['carePlan'] ?? '') === 'yes') $need[] = 'p6'; if (($D['uniform'] ?? '') === 'yes') $need[] = 'u9';
@@ -168,7 +200,8 @@ if ($action === 'mc_save' || $action === 'mc_submit'){
   file_put_contents(re_dir($school, 'kids').'/'.$key.'-parent.pdf', $raw);
   $st['status'] = 'parent'; $st['parentAt'] = gmdate('c'); $st['signer'] = mb_substr(trim(strip_tags((string)($D['p1name'] ?? $tk['w']))), 0, 80); $st['recId'] = $p['id'] ?? '';
   re_save_state($school, $st);
-  hive_notify($school, 'Re-enrollment packet to sign: '.short_child($nm), ['A family signed the '.RE_YEAR.' Kid City USA enrollment packet for '.short_child($nm).'.', 'Open Re-Enrollment in the director portal to sign your lines (Emergency Data and the Free & Reduced application). It is filed in the Student File when you sign.']);
+  if ($NEW) hive_notify($school, 'NEW enrollment packet to sign: '.$nm, ['A new family signed the Kid City USA enrollment packet for '.$nm.'.', 'Open Re-Enrollment in the director portal, tap New Enrollments, and sign your lines (Emergency Data and the Free & Reduced application). Then add the child to the Rooms board and the Bear Line.']);
+  else hive_notify($school, 'Re-enrollment packet to sign: '.short_child($nm), ['A family signed the '.RE_YEAR.' Kid City USA enrollment packet for '.short_child($nm).'.', 'Open Re-Enrollment in the director portal to sign your lines (Emergency Data and the Free & Reduced application). It is filed in the Student File when you sign.']);
   echo json_encode(['ok'=>true, 'todo'=>re_todo($school, $st, $p, $nm)]); exit;
 }
 if ($action === 'mc_promise'){ $dk = (string)($input['doc'] ?? ''); if (!isset($RE_DOCS[$dk])) fail('Unknown document.'); $pr = (array)($st['promised'] ?? []); if (!empty($input['on'])) $pr[$dk] = true; else unset($pr[$dk]); $st['promised'] = $pr; re_save_state($school, $st); echo json_encode(['ok'=>true]); exit; }
@@ -183,11 +216,11 @@ if ($action === 'mc_upload'){
   $rq = null; $rqf = null; if (!empty($input['req'])){ list($rq, $rqf) = rq_find($school, $input['req']); if (!$rq || ($rq['status'] ?? '') !== 'open') $rq = null; }
   $id = 'up'.substr(md5(uniqid('', true)), 0, 10);
   if (file_put_contents($d.'/'.$id.'.'.$ext, $raw) === false) fail('Could not save the file', 500);
-  $rec = ['id'=>$id, 'at'=>gmdate('c'), 'parent'=>mb_substr((string)$tk['w'], 0, 80), 'child'=>$nm, 'doc'=>$dk, 'other'=>'', 'file'=>$id.'.'.$ext, 'ext'=>$ext, 'size'=>strlen($raw), 'orig'=>clean_name($input['name'] ?? ''), 'status'=>'new', 'ip'=>$ip, 'via'=>'My Child'];
+  $rec = ['id'=>$id, 'at'=>gmdate('c'), 'parent'=>mb_substr((string)$tk['w'], 0, 80), 'child'=>$nm, 'doc'=>$dk, 'other'=>'', 'file'=>$id.'.'.$ext, 'ext'=>$ext, 'size'=>strlen($raw), 'orig'=>clean_name($input['name'] ?? ''), 'status'=>'new', 'ip'=>$ip, 'via'=>$NEW ? 'New Enrollment' : 'My Child'];
   if ($p) $rec['childId'] = $p['id']; if ($rq){ $rec['reqId'] = $rq['id']; }
   jwrite($d.'/'.$id.'.json', $rec);
   if ($rq){ $rq['status'] = 'received'; $rq['upId'] = $id; $rq['rcvd'] = gmdate('c'); jwrite($rqf, $rq); }
-  $pr = (array)($st['promised'] ?? []); unset($pr[$dk]); $st['promised'] = $pr; re_save_state($school, $st);
+  $pr = (array)($st['promised'] ?? []); unset($pr[$dk]); $st['promised'] = $pr; if ($NEW){ $sn = (array)($st['sent'] ?? []); $sn[$dk] = $id; $st['sent'] = $sn; } re_save_state($school, $st);
   hive_notify($school, 'Parent document waiting: '.short_child($nm), ['A parent sent '.$UP_TYPES[$dk].' for '.short_child($nm).' from My Child.', 'Open Parent Uploads in the director portal to check it and file it.']);
   echo json_encode(['ok'=>true]); exit;
 }
@@ -202,12 +235,18 @@ if ($action === 're_list'){
   foreach ($r as $p){ if (strpos($p['id'], 'recTEST') === 0) continue; $row = re_row($school, $p); $rows[] = $row; $c['total']++; $c[$row['status']]++; if ($row['miss']) $c['docs']++; }
   $push = null; if (empty($input['nopush'])) { $push = re_push_notes($school); }
   $nt = jread(re_dir($school).'/notes.json', []); $pf = jread(re_dir($school).'/prefill.json', []);
-  echo json_encode(['school'=>$school, 'due'=>RE_DUE, 'year'=>RE_YEAR, 'counts'=>$c, 'rows'=>$rows, 'notes'=>$nt['last'] ?? null, 'prefill'=>['asOf'=>$pf['asOf'] ?? '', 'n'=>count((array)($pf['kids'] ?? []))], 'owner'=>$isOwner]); exit;
+  $nrows = []; $nc = ['total'=>0, 'draft'=>0, 'parent'=>0, 'done'=>0, 'file'=>0];
+  foreach (re_new_all($school) as $st0){ $s0 = $st0['status'] ?? 'new'; if ($s0 === 'new' || ($s0 === 'draft' && trim((string)($st0['name'] ?? '')) === '')) continue;
+    $miss = []; foreach (re_new_docs($st0) as $dk => $w) $miss[] = ['doc'=>$dk, 'status'=>'missing', 'sent'=>false, 'promised'=>!empty($st0['promised'][$dk])];
+    $nrows[] = ['key'=>$st0['key'], 'id'=>'', 'name'=>re_new_name($st0), 'room'=>'New enrollment', 'status'=>$s0, 'label'=>re_status_label($s0), 'parentAt'=>$st0['parentAt'] ?? '', 'signer'=>$st0['signer'] ?? '', 'dirAt'=>$st0['dirAt'] ?? '', 'miss'=>$miss, 'started'=>$st0['startedAt'] ?? '', 'new'=>true, 'needsFile'=>!empty($st0['needsFile'])];
+    $nc['total']++; $nc[$s0]++; if (!empty($st0['needsFile'])) $nc['file']++; }
+  echo json_encode(['school'=>$school, 'due'=>RE_DUE, 'year'=>RE_YEAR, 'counts'=>$c, 'rows'=>$rows, 'newRows'=>$nrows, 'newCounts'=>$nc, 'notes'=>$nt['last'] ?? null, 'prefill'=>['asOf'=>$pf['asOf'] ?? '', 'n'=>count((array)($pf['kids'] ?? []))], 'owner'=>$isOwner]); exit;
 }
 if ($action === 're_counts'){
   $r = roster($school, 'student'); if ($r === null) fail('roster', 502); $c = ['total'=>0, 'new'=>0, 'draft'=>0, 'parent'=>0, 'done'=>0];
   foreach ($r as $p){ if (strpos($p['id'], 'recTEST') === 0) continue; $st = re_state($school, re_key($p['name'])); $c['total']++; $c[$st['status'] ?? 'new']++; }
-  echo json_encode(['school'=>$school, 'counts'=>$c]); exit;
+  $nc = ['draft'=>0, 'parent'=>0, 'done'=>0]; foreach (re_new_all($school) as $st0){ $s0 = $st0['status'] ?? 'new'; if (isset($nc[$s0]) && trim((string)($st0['name'] ?? '')) !== '') $nc[$s0]++; }
+  echo json_encode(['school'=>$school, 'counts'=>$c, 'newCounts'=>$nc]); exit;
 }
 if ($action === 're_remind'){ echo json_encode(['ok'=>true, 'result'=>re_push_notes($school, true)]); exit; }
 if ($action === 're_prefill_set'){
@@ -219,21 +258,30 @@ $key = preg_replace('/[^a-z0-9-]/', '', strtolower((string)($input['key'] ?? '')
 $st = re_state($school, $key); $p = re_find_child($school, $key);
 if ($action === 're_get'){
   $f = re_dir($school, 'kids').'/'.$key.'-photo.jpg';
-  echo json_encode(['state'=>['status'=>$st['status'] ?? 'new', 'data'=>$st['data'] ?? [], 'sigs'=>(object)($st['sigs'] ?? []), 'dates'=>(object)($st['dates'] ?? []), 'signer'=>$st['signer'] ?? '', 'parentAt'=>$st['parentAt'] ?? '', 'dirAt'=>$st['dirAt'] ?? '', 'dirName'=>$st['dirName'] ?? '', 'filed'=>$st['filed'] ?? ''], 'photo'=>is_file($f) ? 'data:image/jpeg;base64,'.base64_encode(file_get_contents($f)) : null, 'child'=>$p ? ['name'=>$p['name'], 'room'=>$p['sub'], 'sr'=>!empty($p['sr'])] : null]); exit;
+  echo json_encode(['state'=>['status'=>$st['status'] ?? 'new', 'data'=>$st['data'] ?? [], 'sigs'=>(object)($st['sigs'] ?? []), 'dates'=>(object)($st['dates'] ?? []), 'signer'=>$st['signer'] ?? '', 'parentAt'=>$st['parentAt'] ?? '', 'dirAt'=>$st['dirAt'] ?? '', 'dirName'=>$st['dirName'] ?? '', 'filed'=>$st['filed'] ?? ''], 'photo'=>is_file($f) ? 'data:image/jpeg;base64,'.base64_encode(file_get_contents($f)) : null, 'child'=>$p ? ['name'=>$p['name'], 'room'=>$p['sub'], 'sr'=>!empty($p['sr'])] : null, 'new'=>!empty($st['new']), 'needsFile'=>!empty($st['needsFile']), 'code'=>'']); exit;
 }
 if ($action === 're_pdf'){ $f = re_dir($school, 'kids').'/'.$key.'-'.(($st['status'] ?? '') === 'done' ? 'final' : 'parent').'.pdf'; if (!is_file($f)) fail('No signed packet yet.', 404); echo json_encode(['b64'=>base64_encode(file_get_contents($f))]); exit; }
 if ($action === 're_dsign'){
   if (($st['status'] ?? '') !== 'parent') fail('The parent has not signed this packet yet.');
-  if (!$p) fail('This child is not on the Rooms board roster, so it cannot be filed. Check the name in Rooms.');
+  $NEWK = !empty($st['new']); if ($NEWK && !$p) $p = re_find_child($school, re_key($st['data']['cname'] ?? ''));
+  if (!$p && !$NEWK) fail('This child is not on the Rooms board roster, so it cannot be filed. Check the name in Rooms.');
   $sg = (string)($input['sig'] ?? ''); if (strpos($sg, 'data:image/png;base64,') !== 0 || strlen($sg) > 300000) fail('Please sign in the box first.');
   $dn = mb_substr(trim(strip_tags((string)($input['name'] ?? ''))), 0, 60); if ($dn === '') fail('Type your name.');
   $raw = base64_decode((string)($input['pdf'] ?? ''), true); if (!$raw || substr($raw, 0, 4) !== '%PDF') fail('The final packet did not build. Tap Sign again.');
   $kd = re_dir($school, 'kids'); file_put_contents($kd.'/'.$key.'-final.pdf', $raw);
   $dd = (array)($input['dirData'] ?? []); $D = $st['data'] ?? []; foreach (['catElig', 'd_hhSize', 'd_hhInc', 'elig', 'd_freq', 'nonNeedy', 'd_otherReason'] as $fk){ if (isset($dd[$fk])) $D[$fk] = mb_substr(strip_tags((string)$dd[$fk]), 0, 80); }
   $st['data'] = $D; $st['sigs']['d5'] = $sg; $st['sigs']['d18'] = $sg; $st['dates']['d5'] = $st['dates']['d18'] = date('n/j/Y');
-  $fn = re_file_packet($school, $st, $p, $kd.'/'.$key.'-final.pdf'); if (!$fn) fail('Could not file it in the Student File. Tell Mrs. Bear.', 500);
+  if ($p){ $fn = re_file_packet($school, $st, $p, $kd.'/'.$key.'-final.pdf'); if (!$fn) fail('Could not file it in the Student File. Tell Mrs. Bear.', 500); $st['needsFile'] = false; $st['recId'] = $p['id']; }
+  else { $fn = ''; $st['needsFile'] = true; }
   $st['status'] = 'done'; $st['dirAt'] = gmdate('c'); $st['dirName'] = $dn; $st['filed'] = $fn; re_save_state($school, $st);
-  echo json_encode(['ok'=>true, 'filed'=>$fn, 'row'=>re_row($school, $p)]); exit;
+  echo json_encode(['ok'=>true, 'filed'=>$fn, 'needsFile'=>!$p]); exit;
+}
+if ($action === 're_file_new'){ /* new enrollment: file the signed packet once the child is on the Rooms board */
+  if (empty($st['new']) || ($st['status'] ?? '') !== 'done' || empty($st['needsFile'])) fail('This packet is already filed.');
+  $p = re_find_child($school, re_key($st['data']['cname'] ?? '')); if (!$p) fail('Add '.re_new_name($st).' to the Rooms board first (same first name and last initial), then tap File it now.');
+  $fn = re_file_packet($school, $st, $p, re_dir($school, 'kids').'/'.$key.'-final.pdf'); if (!$fn) fail('Could not file it in the Student File. Tell Mrs. Bear.', 500);
+  $st['needsFile'] = false; $st['filed'] = $fn; $st['recId'] = $p['id']; re_save_state($school, $st);
+  echo json_encode(['ok'=>true, 'filed'=>$fn]); exit;
 }
 if ($action === 're_reopen'){ /* director sends a packet back to the family (wrong info). Keeps their answers, clears signatures. */
   if (($st['status'] ?? '') !== 'parent') fail('Only a packet waiting for the director can be sent back.');
