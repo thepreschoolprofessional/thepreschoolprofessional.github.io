@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Written Notices</title>
+<style>
+:root{--bg:#fff8ec;--ink:#2b2118;--card:#fff;--line:#e8d9bd;--acc:#37474f;--mut:#7a6a55;--ok:#1b7f3b;--bad:#b3261e}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:14px 16px;background:#fff;border-bottom:2px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+h1{font-size:20px;margin:0;flex:1}button,.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer;text-decoration:none;font-weight:700}
+button.ghost,.btn.ghost{background:#fff;color:var(--acc);border:1px solid var(--acc)}button.red{background:var(--bad)}button.green{background:var(--ok)}
+main{max-width:860px;margin:0 auto;padding:14px}.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-weight:700;margin:10px 0 4px;font-size:14px}input[type=text],input[type=date],select,textarea{width:100%;font:inherit;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fffdf8}
+textarea{min-height:110px}.mut{color:var(--mut);font-size:13px}.row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:200px}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800}.p-pending{background:#fff0c9;color:#8a5a00}.p-signed{background:#d9f2e0;color:#14612d}.p-refused,.p-withdrawn{background:#eee;color:#555}
+.msg{padding:30px;text-align:center;color:var(--mut)}.err{color:var(--bad);font-weight:700;margin:8px 0}
+canvas.sg{border:2px dashed #999;border-radius:8px;touch-action:none;background:#fffef8;max-width:100%;display:block}
+.doc{background:#fff;border:1px solid #000;padding:22px;max-width:760px;margin:0 auto;font-size:15px;line-height:1.45}
+.doc h2{text-align:center;margin:8px 0 2px;font-size:20px}.doc h3{margin:14px 0 4px;font-size:15px;border-bottom:1px solid #999}.doc p{margin:4px 0;white-space:pre-wrap}
+.doc table{width:100%;border-collapse:collapse;margin:8px 0}.doc td{padding:3px 6px;border:1px solid #bbb;font-size:14px}
+.sigline{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap}.sigline>div{flex:1;min-width:230px;border-top:1px solid #000;padding-top:4px;font-size:13px}.sigline img{height:50px;display:block}
+@media print{header,.noprint{display:none!important}body{background:#fff}main{padding:0}.doc{border:0}}
+</style><script src="jspdf.umd.min.js?v=251"></script></head><body>
+<header><h1 id="ttl">Written Notices</h1><a class="btn ghost" id="back" href="director.html">Back to portal</a></header>
+<main><div id="app" class="msg">Loading…</div></main>
+<script>
+var API='writeup-api.php',PIN=null,ROLE=null,SCHOOL='',STAFF=[],PAD=false;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var app=document.getElementById('app');
+try{var now=Date.now();for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf('hiveOwnerPinHandoff_')===0){var ts=+k.split('_')[1];if(now-ts<60000&&!PIN){PIN=localStorage.getItem(k);ROLE='owner'}localStorage.removeItem(k)}}}catch(e){}
+if(!PIN){try{PIN=sessionStorage.getItem('hivePin');ROLE='director'}catch(e){}}
+function call(b){b.pin=PIN;return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(j){if(j.error)throw new Error(j.error);return j})}
+function fmtD(s){return s?new Date(s+'T12:00:00').toLocaleDateString([], {weekday:'long',year:'numeric',month:'long',day:'numeric'}):''}
+function fmtT(s){return s?new Date(s).toLocaleString([], {month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):''}
+/* ---------- signature pad ---------- */
+function pad(id){var c=document.getElementById(id),ctx=c.getContext('2d'),dn=false;ctx.lineWidth=2.5;ctx.lineCap='round';ctx.strokeStyle='#111';PAD=false;
+ function pt(e){var r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}
+ c.onpointerdown=function(e){dn=true;var p=pt(e);ctx.beginPath();ctx.moveTo(p[0],p[1]);c.setPointerCapture(e.pointerId);e.preventDefault()};
+ c.onpointermove=function(e){if(!dn)return;var p=pt(e);ctx.lineTo(p[0],p[1]);ctx.stroke();PAD=true};c.onpointerup=function(){dn=false}}
+function clearPad(id){var c=document.getElementById(id);c.getContext('2d').clearRect(0,0,c.width,c.height);PAD=false}
+function sigBox(id){return '<canvas class="sg" id="'+id+'" width="560" height="140"></canvas><button class="ghost" style="margin-top:6px" onclick="clearPad(\''+id+'\')">Clear signature</button>'}
+/* ---------- the notice itself (screen, print and PDF all use the same data) ---------- */
+function docHtml(w){
+ var h='<div class="doc"><h2>Employee Written Notice</h2><div style="text-align:center" class="mut">Kid City USA '+esc(w.school)+'</div>'
+ +'<table><tr><td><b>Employee</b></td><td>'+esc(w.employee)+'</td><td><b>Position</b></td><td>'+esc(w.position)+'</td></tr>'
+ +'<tr><td><b>Type of notice</b></td><td>'+esc(w.type)+'</td><td><b>Date of incident</b></td><td>'+esc(fmtD(w.incidentDate))+'</td></tr>'
+ +'<tr><td><b>Date of notice</b></td><td colspan="3">'+esc(fmtD((w.createdAt||'').slice(0,10)))+'</td></tr></table>';
+ (w.sections||[]).forEach(function(s){h+='<h3>'+esc(s.h)+'</h3><p>'+esc(s.t)+'</p>'});
+ h+='<h3>Employee comments</h3><p>'+(w.status==='signed'?esc(w.empComment||'(none)'):(w.status==='refused'?'Employee declined to sign.'+(w.refusedNote?' '+esc(w.refusedNote):''):'________________________________'))+'</p>'
+ +'<h3>Acknowledgment</h3><p>The employee’s signature means they have read this notice and received a copy. It does not mean they agree with it.</p>'
+ +'<div class="sigline"><div>'+(w.ownerSig?'<img src="'+w.ownerSig+'">':'<div style="height:50px"></div>')+'Owner: '+esc(w.ownerName)+' &nbsp; '+esc(fmtT(w.createdAt))+'</div>'
+ +'<div>'+(w.empSig?'<img src="'+w.empSig+'">':'<div style="height:50px"></div>')+'Employee: '+esc(w.empName||w.employee)+(w.status==='signed'?' &nbsp; '+esc(fmtT(w.signedAt)):'')+'</div></div></div>';
+ return h}
+function pdfOf(w){
+ var J=window.jspdf.jsPDF,d=new J({unit:'pt',format:'letter'}),W=612,M=54,y=M,mw=W-2*M;
+ function need(n){if(y+n>792-M){d.addPage();y=M}}
+ d.setFont('helvetica','bold');d.setFontSize(18);d.text('Employee Written Notice',W/2,y,{align:'center'});y+=20;
+ d.setFont('helvetica','normal');d.setFontSize(10);d.text('Kid City USA '+w.school,W/2,y,{align:'center'});y+=22;d.setFontSize(11);
+ [['Employee',w.employee],['Position',w.position],['Type of notice',w.type],['Date of incident',fmtD(w.incidentDate)],['Date of notice',fmtD((w.createdAt||'').slice(0,10))]].forEach(function(r){need(16);d.setFont('helvetica','bold');d.text(r[0]+':',M,y);d.setFont('helvetica','normal');d.text(String(r[1]||''),M+110,y);y+=16});
+ function sec(h,t){need(34);y+=8;d.setFont('helvetica','bold');d.setFontSize(12);d.text(h,M,y);y+=4;d.setDrawColor(150);d.line(M,y,W-M,y);y+=14;d.setFont('helvetica','normal');d.setFontSize(11);
+  d.splitTextToSize(String(t||''),mw).forEach(function(l){need(15);d.text(l,M,y);y+=14})}
+ (w.sections||[]).forEach(function(s){sec(s.h,s.t)});
+ sec('Employee comments',w.status==='signed'?(w.empComment||'(none)'):'Employee declined to sign.'+(w.refusedNote?' '+w.refusedNote:''));
+ sec('Acknowledgment','The employee’s signature means they have read this notice and received a copy. It does not mean they agree with it.');
+ need(110);y+=10;
+ function sg(x,img,lab){if(img){try{d.addImage(img,'PNG',x,y,150,38)}catch(e){}}d.setDrawColor(0);d.line(x,y+44,x+220,y+44);d.setFontSize(9);d.text(lab,x,y+56)}
+ sg(M,w.ownerSig,'Owner: '+w.ownerName+'  '+fmtT(w.createdAt));sg(M+260,w.empSig,'Employee: '+(w.empName||w.employee)+(w.status==='signed'?'  '+fmtT(w.signedAt):''));
+ return d.output('datauristring').split(',')[1]}
+/* ---------- owner screens ---------- */
+function ownerHome(){
+ document.getElementById('ttl').textContent='Written Notices';var b=document.getElementById('back');b.href='owner.html';b.textContent='Back to Owner Portal';
+ call({action:'wu_list'}).then(function(d){
+  var h='<div class="card"><button onclick="newForm()">+ Write a new notice</button> <span class="mut">Employees sign on screen; the signed PDF files in their Staff File.</span></div>';
+  if(!d.notices.length)h+='<div class="msg">No notices yet.</div>';
+  d.notices.forEach(function(n){h+='<div class="card"><b>'+esc(n.employee)+'</b> · '+esc(n.school)+' · '+esc(n.type)+' <span class="pill p-'+n.status+'">'+({pending:'Waiting for employee signature',signed:'Signed'+(n.filed?' and filed':''),refused:'Declined to sign',withdrawn:'Withdrawn'}[n.status]||n.status)+'</span><div class="mut">Incident '+esc(n.incidentDate)+' · written '+esc(fmtT(n.createdAt))+'</div><button class="ghost" style="margin-top:8px" onclick="ownerOpen(\''+n.id+'\',\''+esc(n.school)+'\')">Open</button></div>'});
+  app.className='';app.innerHTML=h}).catch(function(e){app.className='msg';app.textContent=e.message})}
+function ownerOpen(id,school){call({action:'wu_get',id:id,school:school}).then(function(d){var w=d.notice;
+ var h='<div class="noprint card"><button class="ghost" onclick="ownerHome()">‹ All notices</button> <button class="ghost" onclick="window.print()">Print</button> '
+ +(w.status==='signed'?'<button class="ghost" onclick="dl(\''+w.id+'\')">Download PDF</button>':'')
+ +(w.status==='pending'?' <button class="ghost" onclick="refuse(\''+w.id+'\',\''+esc(w.school)+'\')">Employee declined to sign</button> <button class="red" onclick="withdraw(\''+w.id+'\',\''+esc(w.school)+'\')">Withdraw this notice</button>':'')
+ +(w.status==='pending'?'<div class="mut" style="margin-top:8px">To sign: '+esc(w.employeeIsDirector?'the director signs in to the director portal and opens the red banner at the bottom of the screen.':'this notice is for a teacher. Print it, have them sign on paper, and add it to their Staff File.')+'</div>':'')+'</div>'+docHtml(w);
+ app.className='';app.innerHTML=h;window._w=w}).catch(function(e){alert(e.message)})}
+function dl(){var w=window._w;var a=document.createElement('a');a.href='data:application/pdf;base64,'+pdfOf(w);a.download='Written-Notice-'+w.employee.replace(/[^A-Za-z]/g,'')+'-'+w.incidentDate+'.pdf';a.click()}
+function refuse(id,school){var n=prompt('Optional note (for example, who was present):','');if(n===null)return;call({action:'wu_refuse',id:id,school:school,note:n}).then(function(){ownerOpen(id,school)}).catch(function(e){alert(e.message)})}
+function withdraw(id,school){if(!confirm('Withdraw this notice? The employee will no longer see it.'))return;call({action:'wu_withdraw',id:id,school:school}).then(ownerHome).catch(function(e){alert(e.message)})}
+var DRAFTS=[];
+var BLANK=[{h:'What happened',t:''},{h:'No approval on file',t:''},{h:'Standards that apply',t:''},{h:'Safety concern',t:''},{h:'Previous discipline',t:'None on file in the records reviewed.'},{h:'Required going forward',t:''}];
+function newForm(){
+ app.className='';app.innerHTML='<div class="card"><button class="ghost" onclick="ownerHome()">‹ All notices</button><h2 style="margin:10px 0 0">New written notice</h2>'
+ +'<div class="row"><div><label>School</label><select id="f_school" onchange="loadStaff()"><option>DeLand 2</option><option>Sanford</option></select></div><div><label>Employee</label><select id="f_emp"></select></div></div>'
+ +'<div class="row"><div><label>Type of notice</label><select id="f_type"><option>Written warning</option><option>Verbal warning (documented)</option><option>Final written warning</option></select></div><div><label>Date of incident</label><input type="date" id="f_date"></div></div>'
+ +'<div id="f_drafts" class="mut" style="margin-top:8px"></div>'
+ +'<div id="f_secs"></div><label>Your name</label><input type="text" id="f_owner" value="Mrs. Bear"><label>Your signature</label>'+sigBox('sg_o')+'<div class="err" id="f_err"></div><p><button class="green" onclick="issue()">Sign and send to the employee</button></p></div>';
+ secsDraw(BLANK);pad('sg_o');draftsLoad();document.getElementById('f_date').value=new Date().toISOString().slice(0,10);loadStaff()}
+function secsDraw(S){document.getElementById('f_secs').innerHTML=S.map(function(s,i){return '<label>'+esc(s.h)+'</label><textarea id="s'+i+'" data-h="'+esc(s.h)+'">'+esc(s.t)+'</textarea>'}).join('')}
+function loadStaff(){var sc=document.getElementById('f_school').value;call({action:'wu_staff',school:sc}).then(function(d){STAFF=d.staff;document.getElementById('f_emp').innerHTML=STAFF.map(function(s,i){return '<option value="'+i+'">'+esc(s.name)+(s.role?' ('+esc(s.role)+')':'')+'</option>'}).join('')}).catch(function(e){document.getElementById('f_err').textContent=e.message})}
+function draftsLoad(){call({action:'wu_drafts'}).then(function(d){DRAFTS=d.drafts||[];var el=document.getElementById('f_drafts');if(!el||!DRAFTS.length)return;el.innerHTML='Saved drafts (kept private on the server): '+DRAFTS.map(function(x,i){return '<button class="ghost" onclick="useDraft('+i+')">'+esc(x.label)+'</button>'}).join(' ')+' <span>you can edit every box</span>'}).catch(function(){})}
+function useDraft(i){var d=DRAFTS[i];document.getElementById('f_school').value=d.school;call({action:'wu_staff',school:d.school}).then(function(r){STAFF=r.staff;var sel=document.getElementById('f_emp');sel.innerHTML=STAFF.map(function(s,k){return '<option value="'+k+'">'+esc(s.name)+(s.role?' ('+esc(s.role)+')':'')+'</option>'}).join('');
+ var re=new RegExp(d.match||'$^','i'),ix=STAFF.findIndex(function(s){return re.test(s.name)});if(ix>=0)sel.value=ix;else alert('I could not find that person in the staff list. Pick them from the list.');
+ document.getElementById('f_type').value=d.type||'Written warning';document.getElementById('f_date').value=d.incidentDate||'';secsDraw(d.sections)})}
+function issue(){var er=document.getElementById('f_err');er.textContent='';var s=STAFF[+document.getElementById('f_emp').value];if(!s){er.textContent='Pick the employee.';return}
+ if(!PAD){er.textContent='Please sign on the screen first.';return}
+ var secs=[].slice.call(document.querySelectorAll('#f_secs textarea')).map(function(t){return{h:t.getAttribute('data-h'),t:t.value}}).filter(function(x){return x.t.trim()});
+ if(!secs.length){er.textContent='Write the notice first.';return}
+ var isDir=/director/i.test(s.role||'')||/^(honey|sanchita|sheena|madhumita)/i.test(s.name);
+ if(!confirm('Send this '+document.getElementById('f_type').value+' to '+s.name+' to read and sign?'))return;
+ call({action:'wu_create',school:document.getElementById('f_school').value,notice:{staffId:s.id,employee:s.name,position:s.role||'',employeeIsDirector:isDir,type:document.getElementById('f_type').value,incidentDate:document.getElementById('f_date').value,sections:secs,ownerName:document.getElementById('f_owner').value,ownerSig:document.getElementById('sg_o').toDataURL('image/png')}}).then(function(){alert(isDir?'Sent. When '+s.name.split(' ')[0]+' signs in to the director portal, a red bar at the bottom asks her to open and sign it.':'Saved. Teachers sign on paper: open it and print.');ownerHome()}).catch(function(e){er.textContent=e.message})}
+/* ---------- director screens (sign my own notice) ---------- */
+function dirHome(){
+ document.getElementById('ttl').textContent='Notices waiting for you';
+ call({action:'wu_list'}).then(function(d){
+  if(!d.notices.length){app.className='msg';app.textContent='You have no written notices.';return}
+  var h='';d.notices.forEach(function(n){h+='<div class="card"><b>'+esc(n.type)+'</b> <span class="pill p-'+n.status+'">'+({pending:'Please read and sign',signed:'Signed',refused:'Closed',withdrawn:'Withdrawn'}[n.status]||n.status)+'</span><div class="mut">Incident '+esc(n.incidentDate)+'</div><button style="margin-top:8px" onclick="dirOpen(\''+n.id+'\')">Open</button></div>'});
+  app.className='';app.innerHTML=h}).catch(function(e){app.className='msg';app.textContent=e.message})}
+function dirOpen(id){call({action:'wu_get',id:id}).then(function(d){var w=d.notice;window._w=w;
+ var h='<div class="noprint card"><button class="ghost" onclick="dirHome()">‹ Back</button> <button class="ghost" onclick="window.print()">Print</button></div>'+docHtml(w);
+ if(w.status==='pending'){h+='<div class="card noprint"><h3 style="margin-top:0">Your reply and signature</h3><label>Your comments (optional)</label><textarea id="e_c" placeholder="Anything you want on the record"></textarea><label>Type your full name</label><input type="text" id="e_n"><label style="font-weight:600"><input type="checkbox" id="e_r"> I read this notice and received a copy. I understand my signature does not mean I agree with it.</label><label>Sign here with your finger or mouse</label>'+sigBox('sg_e')+'<div class="err" id="e_err"></div><p><button class="green" onclick="dirSign(\''+w.id+'\')">Sign and file</button></p></div>'}
+ app.className='';app.innerHTML=h;if(w.status==='pending')pad('sg_e')}).catch(function(e){alert(e.message)})}
+function dirSign(id){var er=document.getElementById('e_err');er.textContent='';var w=window._w;
+ if(!document.getElementById('e_n').value.trim()){er.textContent='Type your name.';return}
+ if(!document.getElementById('e_r').checked){er.textContent='Tick the box to say you read this notice.';return}
+ if(!PAD){er.textContent='Please sign on the screen first.';return}
+ var sig=document.getElementById('sg_e').toDataURL('image/png');
+ var copy=JSON.parse(JSON.stringify(w));copy.status='signed';copy.empName=document.getElementById('e_n').value.trim();copy.empComment=document.getElementById('e_c').value;copy.empSig=sig;copy.signedAt=new Date().toISOString();
+ var pdf;try{pdf=pdfOf(copy)}catch(e){er.textContent='Could not make the signed copy. Try again.';return}
+ call({action:'wu_sign',id:id,name:copy.empName,comment:copy.empComment,sig:sig,read:true,pdf:pdf}).then(function(r){app.className='msg';app.innerHTML='Thank you. Your signed copy is saved'+(r.filedTo?' in your Staff File':'')+'.<br><br><a class="btn" href="director.html">Back to portal</a>'}).catch(function(e){er.textContent=e.message})}
+/* ---------- start ---------- */
+if(!PIN){app.textContent='Please open this from your Bear’s Den portal.'}
+else call({action:'whoami'}).then(function(w){ROLE=w.role;SCHOOL=w.school;if(w.role==='owner')ownerHome();else dirHome()}).catch(function(e){app.textContent=e.message});
+</script></body></html>
