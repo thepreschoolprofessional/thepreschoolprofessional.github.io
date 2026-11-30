@@ -27,7 +27,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 var app=document.getElementById('app');
 try{var now=Date.now();for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf('hiveOwnerPinHandoff_')===0){var ts=+k.split('_')[1];if(now-ts<60000&&!PIN){PIN=localStorage.getItem(k);ROLE='owner'}localStorage.removeItem(k)}}}catch(e){}
 if(!PIN){try{PIN=sessionStorage.getItem('hivePin');ROLE='director'}catch(e){}}
-function call(b){b.pin=PIN;return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(j){if(j.error)throw new Error(j.error);return j})}
+function call(b){if(ROLE==='teacher'){b.bpin=BPIN;b.school=SCHOOL}else b.pin=PIN;return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(j){if(j.error)throw new Error(j.error);return j})}
 function fmtD(s){return s?new Date(s+'T12:00:00').toLocaleDateString([], {weekday:'long',year:'numeric',month:'long',day:'numeric'}):''}
 function fmtT(s){return s?new Date(s).toLocaleString([], {month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):''}
 /* ---------- signature pad ---------- */
@@ -76,7 +76,7 @@ function ownerOpen(id,school){call({action:'wu_get',id:id,school:school}).then(f
  var h='<div class="noprint card"><button class="ghost" onclick="ownerHome()">‹ All notices</button> <button class="ghost" onclick="window.print()">Print</button> '
  +(w.status==='signed'?'<button class="ghost" onclick="dl(\''+w.id+'\')">Download PDF</button>':'')
  +(w.status==='pending'?' <button class="ghost" onclick="refuse(\''+w.id+'\',\''+esc(w.school)+'\')">Employee declined to sign</button> <button class="red" onclick="withdraw(\''+w.id+'\',\''+esc(w.school)+'\')">Withdraw this notice</button>':'')
- +(w.status==='pending'?'<div class="mut" style="margin-top:8px">To sign: '+(w.employeeIsDirector?'the director signs in to the director portal and opens the red banner at the bottom of the screen.':'give the teacher this code in person: <b style="font-size:20px;color:#000;letter-spacing:3px">'+esc(w.accessCode||'(none)')+'</b>. They sign in to the teacher portal, tap <i>Written notice from the owner</i>, enter the code, read it and sign. You can also print it for a paper signature.')+'</div>':'')+'</div>'+docHtml(w);
+ +(w.status==='pending'?'<div class="mut" style="margin-top:8px">To sign: '+(w.employeeIsDirector?'the director signs in to the director portal and opens the red banner at the bottom of the screen, or uses her Bear Line staff PIN on the staff signing page.':'the employee opens the teacher portal, taps <i>Written notice from the owner</i>, picks the school, types their own Bear Line staff PIN, and the notice shows on screen to read and sign. You can also print it for a paper signature.')+'</div>':'')+'</div>'+docHtml(w);
  app.className='';app.innerHTML=h;window._w=w}).catch(function(e){alert(e.message)})}
 function dl(){var w=window._w;var a=document.createElement('a');a.href='data:application/pdf;base64,'+pdfOf(w);a.download='Written-Notice-'+w.employee.replace(/[^A-Za-z]/g,'')+'-'+w.incidentDate+'.pdf';a.click()}
 function refuse(id,school){var n=prompt('Optional note (for example, who was present):','');if(n===null)return;call({action:'wu_refuse',id:id,school:school,note:n}).then(function(){ownerOpen(id,school)}).catch(function(e){alert(e.message)})}
@@ -102,13 +102,22 @@ function issue(){var er=document.getElementById('f_err');er.textContent='';var s
  if(!secs.length){er.textContent='Write the notice first.';return}
  var isDir=/director/i.test(s.role||'')||/^(honey|sanchita|sheena|madhumita)/i.test(s.name);
  if(!confirm('Send this '+document.getElementById('f_type').value+' to '+s.name+' to read and sign?'))return;
- call({action:'wu_create',school:document.getElementById('f_school').value,notice:{staffId:s.id,employee:s.name,position:s.role||'',employeeIsDirector:isDir,type:document.getElementById('f_type').value,incidentDate:document.getElementById('f_date').value,sections:secs,ownerName:document.getElementById('f_owner').value,ownerSig:document.getElementById('sg_o').toDataURL('image/png')}}).then(function(r){alert(isDir?'Sent. When '+s.name.split(' ')[0]+' signs in to the director portal, a red bar at the bottom asks her to open and sign it.':'Saved. Give '+s.name+' this code in person: '+r.code+'. They sign in to the teacher portal, tap Written notice from the owner, and enter it. You can see the code again by opening the notice.');ownerHome()}).catch(function(e){er.textContent=e.message})}
-/* ---------- teacher: open with the owner's code ---------- */
-function teacherHome(){
- document.getElementById('ttl').textContent='Written notice from the owner';var b=document.getElementById('back');b.href='teacher.html';
- app.className='';app.innerHTML='<div class="card"><p>The owner will give you a 6-digit code in person. Type it to read and sign your notice. This page only shows your own notice.</p><label>Notice code</label><input type="text" id="t_code" inputmode="numeric" maxlength="6" autocomplete="off" style="max-width:220px;font-size:22px;letter-spacing:4px"><div class="err" id="t_err"></div><p><button onclick="teacherOpen()">Open my notice</button></p></div>'}
-function teacherOpen(){var c=document.getElementById('t_code').value.replace(/\D/g,'');window._code=c;call({action:'wu_open',code:c}).then(function(d){showSignable(d.notice)}).catch(function(e){document.getElementById('t_err').textContent=e.message})}
-function backHome(){if(ROLE==='teacher')teacherHome();else dirHome()}
+ call({action:'wu_create',school:document.getElementById('f_school').value,notice:{staffId:s.id,employee:s.name,position:s.role||'',employeeIsDirector:isDir,type:document.getElementById('f_type').value,incidentDate:document.getElementById('f_date').value,sections:secs,ownerName:document.getElementById('f_owner').value,ownerSig:document.getElementById('sg_o').toDataURL('image/png')}}).then(function(){alert(isDir?'Sent. When '+s.name.split(' ')[0]+' signs in to the director portal, a red bar at the bottom asks her to open and sign it.':'Sent. '+s.name+' opens the teacher portal, taps Written notice from the owner, types their own Bear Line staff PIN, and the notice shows on screen to read and sign.');ownerHome()}).catch(function(e){er.textContent=e.message})}
+/* ---------- staff: own Bear Line PIN, notice shows on screen ---------- */
+var BPIN='',TN=[];
+function teacherHome(msg){
+ ROLE='teacher';document.getElementById('ttl').textContent='Written notice from the owner';var b=document.getElementById('back');b.href='teacher.html';b.textContent='Back to portal';
+ var sc='';try{sc=sessionStorage.getItem('hiveSchool')||localStorage.getItem('hiveSchool')||''}catch(e){}
+ app.className='';app.innerHTML='<div class="card"><p>Choose your school and type your own Bear Line staff PIN. Any notice from the owner that is waiting for you will show on screen to read and sign. You only ever see your own.</p>'
+ +'<label>School</label><select id="t_school"><option'+(sc==='Sanford'?' selected':'')+'>Sanford</option><option'+(sc==='DeLand 2'?' selected':'')+'>DeLand 2</option></select>'
+ +'<label>Your Bear Line staff PIN</label><input type="password" id="t_pin" inputmode="numeric" maxlength="4" autocomplete="off" style="max-width:200px;font-size:22px;letter-spacing:6px">'
+ +'<div class="err" id="t_err">'+esc(msg||'')+'</div><p><button onclick="teacherLogin()">Show my notices</button></p></div>'}
+function teacherLogin(){BPIN=document.getElementById('t_pin').value.replace(/\D/g,'');SCHOOL=document.getElementById('t_school').value;teacherList()}
+function teacherList(){call({action:'tw_list'}).then(function(d){TN=d.notices||[];
+ if(!TN.length){app.className='msg';app.innerHTML='Hi '+esc(d.name)+'. You have no written notices waiting.<br><br><a class="btn" href="teacher.html">Back to portal</a>';return}
+ var h='<div class="card">Hi '+esc(d.name)+'. These are waiting for you:</div>';TN.forEach(function(n,i){h+='<div class="card"><b>'+esc(n.type)+'</b> <span class="pill p-pending">Please read and sign</span><div class="mut">Incident '+esc(n.incidentDate)+'</div><button style="margin-top:8px" onclick="showSignable(TN['+i+'])">Open</button></div>'});
+ app.className='';app.innerHTML=h}).catch(function(e){teacherHome(e.message)})}
+function backHome(){if(ROLE==='teacher')teacherList();else dirHome()}
 /* ---------- director screens (sign my own notice) ---------- */
 function dirHome(){
  document.getElementById('ttl').textContent='Notices waiting for you';document.getElementById('back').href='director.html';
@@ -128,8 +137,9 @@ function dirSign(id){var er=document.getElementById('e_err');er.textContent='';v
  var sig=document.getElementById('sg_e').toDataURL('image/png');
  var copy=JSON.parse(JSON.stringify(w));copy.status='signed';copy.empName=document.getElementById('e_n').value.trim();copy.empComment=document.getElementById('e_c').value;copy.empSig=sig;copy.signedAt=new Date().toISOString();
  var pdf;try{pdf=pdfOf(copy)}catch(e){er.textContent='Could not make the signed copy. Try again.';return}
- call({action:'wu_sign',id:id,code:window._code||'',name:copy.empName,comment:copy.empComment,sig:sig,read:true,pdf:pdf}).then(function(r){app.className='msg';app.innerHTML='Thank you. Your signed copy is saved'+(r.filedTo?' in your Staff File':'')+'.<br><br><a class="btn" href="'+(ROLE==='teacher'?'teacher.html':'director.html')+'">Back to portal</a>'}).catch(function(e){er.textContent=e.message})}
+ call({action:(ROLE==='teacher'?'tw_sign':'wu_sign'),id:id,name:copy.empName,comment:copy.empComment,sig:sig,read:true,pdf:pdf}).then(function(r){app.className='msg';app.innerHTML='Thank you. Your signed copy is saved'+(r.filedTo?' in your Staff File':'')+'.<br><br><a class="btn" href="'+(ROLE==='teacher'?'teacher.html':'director.html')+'">Back to portal</a>'}).catch(function(e){er.textContent=e.message})}
 /* ---------- start ---------- */
-if(!PIN){app.textContent='Please open this from your Bear’s Den portal.'}
-else call({action:'whoami'}).then(function(w){ROLE=w.role;SCHOOL=w.school;if(w.role==='owner')ownerHome();else if(w.role==='teacher')teacherHome();else dirHome()}).catch(function(e){app.textContent=e.message});
+if(location.hash==='#staff'){teacherHome()}
+else if(!PIN){app.textContent='Please open this from your Bear’s Den portal.'}
+else call({action:'whoami'}).then(function(w){ROLE=w.role;SCHOOL=w.school;if(w.role==='owner')ownerHome();else dirHome()}).catch(function(e){app.textContent=e.message});
 </script></body></html>

@@ -83,38 +83,40 @@ function wu_do_sign($school, $f, $w, $input){
 if (AIRTABLE_TOKEN === 'PASTE_YOUR_AIRTABLE_TOKEN_HERE') fail('The Airtable token has not been added yet.', 503);
 $input = json_decode(file_get_contents('php://input'), true);
 if (!$input) fail('Bad request');
+/* ---------- Staff (teachers, and directors too) sign in with their OWN Bear Line staff PIN ----------
+The PIN is checked by asking that school's Bear Line (the same login the tablet uses). They see and sign only notices whose employee name matches
+the person Bear Line says they are. Nothing else here is reachable without the owner or director Hive PIN. */
+$BL = ['Sanford'=>'https://bearphonicsacademy.com/elc-94f077be04/bearline-api.php', 'DeLand 2'=>'https://bearphonicsacademy.com/elc-1ce53ee46c/bearline-api.php'];
+function name_tokens($n){ $n = strtolower(preg_replace('/[^a-z ]+/i', ' ', (string)$n)); $o = []; foreach (preg_split('/\s+/', trim($n)) as $t){ if ($t === '' || in_array($t, ['ms', 'mrs', 'miss', 'mr', 'teacher', 'director'], true)) continue; $o[] = $t; } return $o; }
+function same_person($a, $b){ $x = name_tokens($a); $y = name_tokens($b); if (!$x || !$y) return false; if ($x[0] === $y[0]) return true; foreach ($x as $t){ if (strlen($t) > 2 && in_array($t, $y, true)) return true; } return false; }
+if (in_array($input['action'] ?? '', ['tw_list', 'tw_sign'], true)){
+  $tsch = txt($input['school'] ?? '', 20); if (!isset($BL[$tsch])) fail('Pick your school.');
+  $bpin = preg_replace('/\D/', '', (string)($input['bpin'] ?? '')); if (strlen($bpin) !== 4){ usleep(600000); fail('Type your 4-digit Bear Line PIN.', 401); }
+  $ip = preg_replace('/[^0-9a-f:.]/i', '_', $_SERVER['REMOTE_ADDR'] ?? 'x'); $rf = sys_get_temp_dir().'/wu_rate_'.md5($ip).'.json'; $rl = jread($rf, []);
+  $cut = time() - 600; $rl = array_values(array_filter((array)$rl, function($t) use ($cut){ return $t > $cut; }));
+  if (count($rl) >= 12) fail('Too many tries. Wait ten minutes, then try again.', 429);
+  $ctx = stream_context_create(['http'=>['method'=>'POST', 'header'=>"Content-Type: application/json\r\n", 'content'=>json_encode(['action'=>'login', 'pin'=>$bpin]), 'ignore_errors'=>true, 'timeout'=>15]]);
+  $raw = @file_get_contents($BL[$tsch], false, $ctx); if ($raw === false) fail('Could not reach Bear Line right now. Try again in a minute.', 502);
+  $lr = json_decode($raw, true);
+  if (!is_array($lr) || empty($lr['ok']) || ($lr['role'] ?? '') !== 'staff' || trim((string)($lr['name'] ?? '')) === ''){ $rl[] = time(); jwrite($rf, $rl); usleep(800000); fail("That PIN isn't right for $tsch. Use your own Bear Line staff PIN.", 401); }
+  $myname = trim((string)$lr['name']);
+  $mine = []; foreach (wlist($tsch) as $w){ if (($w['status'] ?? '') === 'pending' && same_person($w['employee'], $myname)) $mine[] = $w; }
+  if ($input['action'] === 'tw_list'){ foreach ($mine as &$m){ unset($m['accessCode']); } unset($m); echo json_encode(['name'=>$myname, 'notices'=>$mine]); exit; }
+  $wid = (string)($input['id'] ?? ''); $hit = null; foreach ($mine as $m){ if ($m['id'] === $wid) $hit = $m; }
+  if (!$hit) fail('That notice is not yours, or it was already signed.', 403);
+  if (!same_person((string)($input['name'] ?? ''), $myname) && !same_person((string)($input['name'] ?? ''), $hit['employee'])) fail('Type your own full name.');
+  wu_do_sign($tsch, wdir($tsch).'/'.$hit['id'].'.json', $hit, $input);
+}
+
 $pin = strtoupper(trim($input['pin'] ?? ''));
 $pins = get_pins();
 if (!$pin || !isset($pins[$pin])){ usleep(400000); fail("That PIN isn't right.", 401); }
 $role = $pins[$pin];
 $DIR = ['director-sanford'=>'Sanford', 'director-deland'=>'DeLand 2'];
-$isOwner = ($role === 'owner'); $isDir = isset($DIR[$role]); $isTeacher = ($role === 'teacher');
-if (!$isOwner && !$isDir && !$isTeacher) fail('Written notices are only available to the owner, directors and teachers with a notice code.', 403);
+$isOwner = ($role === 'owner'); $isDir = isset($DIR[$role]);
+if (!$isOwner && !$isDir) fail('Written notices are only available to the owner and directors.', 403);
 $action = $input['action'] ?? '';
-if ($action === 'whoami'){ echo json_encode(['role'=>$isOwner ? 'owner' : ($isTeacher ? 'teacher' : 'director'), 'school'=>$isDir ? $DIR[$role] : '']); exit; }
-
-/* ---------- Teacher: opens ONLY their own notice with the 6-digit code the owner gives them in person ---------- */
-if ($isTeacher){
-  $code = preg_replace('/[^0-9]/', '', (string)($input['code'] ?? ''));
-  $find = function($code, $id = ''){
-    if (strlen($code) !== 6){ return null; }
-    foreach (['Sanford', 'DeLand 2'] as $s){ foreach (wlist($s) as $w){
-      if (($w['status'] ?? '') === 'pending' && empty($w['employeeIsDirector']) && !empty($w['accessCode']) && hash_equals((string)$w['accessCode'], $code) && ($id === '' || $id === $w['id'])) return [$s, $w];
-    } }
-    return null;
-  };
-  if ($action === 'wu_open'){
-    $r = $find($code); if (!$r){ usleep(1200000); fail('That code was not found, or the notice was already signed. Ask the owner.', 404); }
-    $w = $r[1]; unset($w['accessCode']); echo json_encode(['notice'=>$w]); exit;
-  }
-  if ($action === 'wu_sign'){
-    $r = $find($code, (string)($input['id'] ?? '')); if (!$r){ usleep(1200000); fail('That code was not found, or the notice was already signed.', 404); }
-    $first = strtolower(preg_split('/\s+/', trim(preg_replace('/^(ms|mrs|miss|mr)\.?\s+/i', '', $r[1]['employee'])))[0] ?? '');
-    if ($first !== '' && stripos((string)($input['name'] ?? ''), $first) === false) fail('Type your own full name.');
-    wu_do_sign($r[0], wdir($r[0]).'/'.$r[1]['id'].'.json', $r[1], $input);
-  }
-  fail('Unknown action');
-}
+if ($action === 'whoami'){ echo json_encode(['role'=>$isOwner ? 'owner' : 'director', 'school'=>$isDir ? $DIR[$role] : '']); exit; }
 
 /* ---------- Director: only notices about the director of their own school ---------- */
 if ($isDir){
@@ -162,9 +164,8 @@ if ($action === 'wu_create'){
   $w = ['id'=>$id, 'school'=>$sch, 'staffId'=>txt($n['staffId'] ?? '', 40), 'employee'=>$emp, 'position'=>txt($n['position'] ?? '', 60),
         'employeeIsDirector'=>!empty($n['employeeIsDirector']), 'type'=>txt($n['type'] ?? 'Written warning', 60), 'incidentDate'=>preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($n['incidentDate'] ?? '')) ? $n['incidentDate'] : date('Y-m-d'),
         'sections'=>$secs, 'ownerName'=>txt($n['ownerName'] ?? 'Mrs. Bear', 60), 'ownerSig'=>$n['ownerSig'], 'createdAt'=>gmdate('c'), 'status'=>'pending'];
-  if (empty($w['employeeIsDirector'])) $w['accessCode'] = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
   if (!jwrite(wdir($sch).'/'.$id.'.json', $w)) fail('Could not save.', 500);
-  echo json_encode(['ok'=>true, 'id'=>$id, 'code'=>$w['accessCode'] ?? '']); exit;
+  echo json_encode(['ok'=>true, 'id'=>$id]); exit;
 }
 if ($action === 'wu_refuse'){
   if (!$okSchool) fail('Pick a school.');
