@@ -158,6 +158,20 @@ if ($op==='pincheck' || $op==='roster'){
   }
   out(['ok'=>true,'who'=>$who,'board'=>$board,'catchup'=>$catch]);
 }
+/* ---------- One month of Rooms-board times for one school (End of Month Reconciliation, added 11/30/26) ----------
+   Read only. Bear Line's bearline-eom.php asks for it (same private code) so parents see the classroom record. */
+if ($op==='board_month'){
+  $school=trim($_POST['school'] ?? ''); if(!in_array($school,['Sanford','DeLand 2'],true)) out(['ok'=>false,'error'=>'bad_school'],400);
+  $m=(string)($_POST['month'] ?? ''); if(!preg_match('/^\d{4}-\d{2}$/',$m)) out(['ok'=>false,'error'=>'bad_month'],400);
+  $sq=str_replace("'","\\'",$school); $rows=[]; $off='';
+  for($i=0;$i<40;$i++){
+    $q='pageSize=100&fields%5B%5D=Child&fields%5B%5D=Date&fields%5B%5D=Arrival&fields%5B%5D=Departure&filterByFormula='.rawurlencode("AND({School}='$sq',DATETIME_FORMAT({Date},'YYYY-MM')='$m')").($off!==''?'&offset='.rawurlencode($off):'');
+    $r=at('GET',rawurlencode('Room Attendance').'?'.$q); if(isset($r['error'])) out(['ok'=>false,'error'=>'airtable'],502);
+    foreach(($r['records']??[]) as $x){ $f=$x['fields']; $rows[]=['c'=>(string)($f['Child']??''),'d'=>(string)($f['Date']??''),'a'=>(string)($f['Arrival']??''),'p'=>(string)($f['Departure']??'')]; }
+    $off=(string)($r['offset']??''); if($off==='') break;
+  }
+  out(['ok'=>true,'school'=>$school,'month'=>$m,'rows'=>$rows]);
+}
 /* ---------- Director clock-out check: every attendance ratio box and sweep initial filled in (added 11/25/26) ----------
    att_check  -> per room, the boxes still empty on today's official Attendance Roster (Room Day Mgmt + transition sweep initials)
    att_initial -> the director's initials go into every empty box (Mgmt is director-only, same as the Rooms board) */

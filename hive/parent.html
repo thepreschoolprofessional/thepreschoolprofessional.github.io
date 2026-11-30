@@ -67,6 +67,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="tab" style="background:#c62828" onclick="show('sick',this);PPA.show('sick')">🤒 When Your Child Is Sick</div>
 <div class="tab" style="background:#1565c0" onclick="show('pick',this);PPA.show('pick')">🚪 Drop-Off &amp; Pick-Up</div>
 <div class="tab" style="background:#4a3a30" onclick="show('sheet',this)">📝 Sign-In/Out Sheet</div>
+<div class="tab" style="background:#b26a00" onclick="show('eom',this)">✅ End of Month Reconciliation</div>
 <div class="tab" style="background:#6a1b9a" onclick="show('learn',this);PPA.show('learn')">🎓 Parent Orientation</div>
 <div class="tab t-res active" onclick="show('res',this)">📚 Documents &amp; Registration</div>
 <div class="tab" style="background:#2e7d6b" onclick="show('forms',this);PPA.show('forms')">🥗 Food Program Forms</div>
@@ -169,6 +170,15 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <p><b>How:</b> pick your school, then type the 4-digit family PIN you use on the tablet at school. It is <b>view only</b>, so nothing can be changed. You can see this month and the 2 months before it. Older sheets are kept in your child&rsquo;s file at the school.</p>
 <p>Each parent or guardian can use their own PIN. Need one? Ask the front office.</p>
 <p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><a href="https://bearphonicsacademy.com/elc-94f077be04/parent-forms.html" target="_blank" rel="noopener noreferrer" style="background:#4a3a30;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;text-decoration:none">Sanford</a> <a href="https://bearphonicsacademy.com/elc-1ce53ee46c/parent-forms.html" target="_blank" rel="noopener noreferrer" style="background:#4a3a30;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;text-decoration:none">DeLand 2</a></p>
+</div>
+</div>
+<div class="panel" id="p-eom">
+<div class="result" style="border-top-color:#b26a00">
+<h2>End of Month Reconciliation</h2>
+<p>See every school day this month for your child: the days they were signed in and out, the days they were out, and the days the school was closed.</p>
+<p><b>Days that need you are highlighted.</b> Tap one to sign it, or to tell us why your child was not here. If your child was here but we have no record, you can enter the drop-off and pick-up times and sign. One signature can cover all the days that only need a signature.</p>
+<p><b>How:</b> pick your school, then type the same 4-digit family PIN you use on the tablet at school. Please finish in the first few days of the next month, so your childPlease finish by the last school day of the month (we close the month by the 3rd of the next month).rsquo;s sheet is complete when it goes to ELC.</p>
+<p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><a href="https://bearphonicsacademy.com/elc-94f077be04/eom.html" target="_blank" rel="noopener noreferrer" style="background:#b26a00;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;text-decoration:none">Sanford</a> <a href="https://bearphonicsacademy.com/elc-1ce53ee46c/eom.html" target="_blank" rel="noopener noreferrer" style="background:#b26a00;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;text-decoration:none">DeLand 2</a></p>
 </div>
 </div>
 <div class="panel" id="p-pay">
@@ -370,6 +380,7 @@ window.HIVE_CARDS={prompt:'What do you want to see?',order:[
  {k:'When Your Child Is Sick',s:'When to stay home, medicine',c:'#c62828'},
  {k:'Drop-Off',s:'Drop-off, pick-up and safety',c:'#1565c0'},
  {k:'Sign-In/Out Sheet',s:'Your child\'s official sheet (view only)',c:'#4a3a30'},
+ {k:'End of Month Reconciliation',s:'See every day and sign missing days',c:'#b26a00'},
  {k:'Parent Orientation',s:'Short lessons about our school',c:'#6a1b9a'},
  {k:'Food Program Forms',s:'Dietary, infant and meal forms',c:'#2e7d6b'},
  {k:'Documents',s:'Handbook, registration, forms',c:'#5aa9ff'},
