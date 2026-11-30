@@ -137,9 +137,9 @@ $sch = txt($input['school'] ?? '', 20);
 $okSchool = in_array($sch, ['Sanford', 'DeLand 2'], true);
 if ($action === 'wu_staff'){
   if (!$okSchool) fail('Pick a school.');
-  $res = at_get('Staff Roster', ['filterByFormula'=>"AND({School}='".str_replace("'", '', $sch)."',{Active})", 'pageSize'=>100]); $o = [];
-  foreach (($res['records'] ?? []) as $r){ $f = $r['fields']; $n = trim($f['Name'] ?? ''); if ($n !== '') $o[] = ['id'=>$r['id'], 'name'=>$n, 'role'=>(string)($f['Role'] ?? '')]; }
-  usort($o, function($a, $b){ return strcasecmp($a['name'], $b['name']); });
+  $res = at_get('Staff Roster', ['filterByFormula'=>"{School}='".str_replace("'", '', $sch)."'", 'pageSize'=>100]); $o = [];
+  foreach (($res['records'] ?? []) as $r){ $f = $r['fields']; $n = trim($f['Name'] ?? ''); if ($n !== '') $o[] = ['id'=>$r['id'], 'name'=>$n, 'role'=>(string)($f['Role'] ?? ''), 'active'=>!empty($f['Active'])]; }
+  usort($o, function($a, $b){ if ($a['active'] !== $b['active']) return $a['active'] ? -1 : 1; return strcasecmp($a['name'], $b['name']); });
   echo json_encode(['staff'=>$o]); exit;
 }
 if ($action === 'wu_drafts'){
