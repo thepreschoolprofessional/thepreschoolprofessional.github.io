@@ -13,7 +13,7 @@ window.BL_ICONS.den="<path d=\"M1 58C2 30 15 9 32 9s30 21 31 49z\" fill=\"#8d5a0
 window.BL_ICONS.talk="<path d=\"M33 2h25a5 5 0 0 1 5 5v15a5 5 0 0 1-5 5H45l-7 6 1.5-6H33a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5z\" fill=\"#7b1fa2\"/><rect x=\"35.5\" y=\"11\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#fff\"/><rect x=\"40.5\" y=\"7.5\" width=\"3\" height=\"14\" rx=\"1.5\" fill=\"#fff\"/><rect x=\"45.5\" y=\"9.5\" width=\"3\" height=\"10\" rx=\"1.5\" fill=\"#fff\"/><rect x=\"50.5\" y=\"6\" width=\"3\" height=\"17\" rx=\"1.5\" fill=\"#fff\"/><rect x=\"55.5\" y=\"11\" width=\"3\" height=\"7\" rx=\"1.5\" fill=\"#fff\"/><image href=\"bp-logo.png\" x=\"0\" y=\"15\" width=\"36.75\" height=\"49\"/>";
 (function(){
 try{
-var SCHOOL_COLORS={sanford:'#c98a0b',deland:'#e0457b'}, DIRECTOR='#6a3fb5', TEACHER='#2e8b57';
+var SCHOOL_COLORS={sanford:'#c98a0b',deland:'#e0457b'}, DIRECTOR='#6a3fb5', TEACHER='#2e8b57', WELCOME='#1565c0'; /* Welcome doors = blue for new families (Mrs. Bear 11/30/26) */
 var path=(location.pathname.split('/').pop()||'index.html').toLowerCase();
 var ss=function(k){try{return sessionStorage.getItem(k)||''}catch(e){return ''}};
 var sch=(ss('hiveSchool')+' '+ss('hiveRole')+' '+path).toLowerCase();
@@ -22,6 +22,7 @@ var DIRP=/^(director-pins|dcf|reporting|rooms|fte|payroll|contacts|staff-contact
 var barTitle=/[?&]embed=1\b/.test(location.search)?'Classroom Pack':DIRP.test(path)?'Director Portal':TEACHP.test(path)?'Teacher Portal':'';
 var kind=/^parent/.test(path)?'parent':path==='director.html'?'director':path==='teacher.html'?'teacher':path==='index.html'||path===''?'front':'';
 var col=barTitle==='Classroom Pack'?TEACHER:barTitle==='Director Portal'?DIRECTOR:barTitle==='Teacher Portal'?TEACHER:barTitle==='Owner Hub'?'#f26a0f':kind==='director'?DIRECTOR:kind==='teacher'?TEACHER:(school?SCHOOL_COLORS[school]:'#c98a0b');
+if(path==='welcome.html')col=WELCOME;
 var houseKey=school==='deland'?'house_d':'house_s';
 var MAP=window.BL_MAP={'🗣':'talk','🛖':'den','🧑‍🏫':'hire','📸':'camera','🔗':'link','💛':'fund','👪':'people','📑':'news','🥦':'food','🥗':'food','🍽':'food','📰':'news','📬':'news','🎉':'events','📅':'events','📌':'board','💬':'board','📲':'phone','🧸':'bear','🍎':'lessons','📋':'lessons','🚨':'alert','🗂':'folder','📁':'folder','📥':'folder','⏱':'clock','⏰':'clock','🕒':'clock','🗄':'chart','📊':'chart','👑':'crown','🏠':'H','🏡':'H','🚌':'bus','🏫':'tablet','🎓':'grad','🐝':'bee','📚':'books','📖':'books','📘':'books','🧹':'broom','🚪':'door','📞':'call','👥':'people','🧒':'people','🧑':'people','🤝':'people','🔑':'key','🔐':'key','🧮':'calc','🌟':'star','💵':'money','🎒':'bag','✉':'mail','📤':'mail','📦':'box','🖊':'pen','📝':'pen','📄':'lessons','🐻':'bear','📱':'phone'};
 var f=document.createElement('link');f.rel='stylesheet';f.href='https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap';document.head.appendChild(f);
@@ -64,7 +65,8 @@ if(kind==='front'){
   var map=[['director',DIRECTOR,'Bear Line Director Portal'],['teacher',TEACHER,'Bear Line Teacher Portal']];
   document.querySelectorAll('.door').forEach(function(d){
     var h2=d.querySelector('h2'),t=(h2&&h2.textContent)||'',c=null,nt=null;
-    if(/director/i.test(t)){c=DIRECTOR;nt='Bear Line Director Portal'}
+    if(d.classList.contains('welcome')){c=WELCOME;nt='Bear Line Welcomes You! · '+(/deland/i.test(t)?'DeLand 2':'Sanford');d.querySelector('.big').setAttribute('data-w','1')}
+    else if(/director/i.test(t)){c=DIRECTOR;nt='Bear Line Director Portal'}
     else if(/teacher/i.test(t)){c=TEACHER;nt='Bear Line Teacher Portal'}
     else if(/sanford/i.test(t)){c=SCHOOL_COLORS.sanford;nt='Bear Line Parent Portal · Sanford';d.querySelector('.big').setAttribute('data-h','s')}
     else if(/deland/i.test(t)){c=SCHOOL_COLORS.deland;nt='Bear Line Parent Portal · DeLand 2';d.querySelector('.big').setAttribute('data-h','d')}
@@ -72,6 +74,7 @@ if(kind==='front'){
     h2.textContent=nt;h2.style.fontFamily='Fredoka,sans-serif';d.style.borderTopColor=c;d.style.borderTop='8px solid '+c;
     var tag=d.querySelector('.tag');if(tag){tag.style.background=c;tag.style.color='#fff';}
   });
+  document.querySelectorAll('.door .big[data-w]').forEach(function(b){var ic=svg('star',72);if(ic){b.textContent='';b.appendChild(ic);}});
   document.querySelectorAll('.door .big[data-h]').forEach(function(b){var k=b.getAttribute('data-h')==='d'?'house_d':'house_s';var ic=svg(k,72);if(ic){b.textContent='';b.appendChild(ic);}});
 }
 if(barTitle&&!document.querySelector('.bl-bar')){var bar=document.createElement('div');bar.className='bl-bar';bar.innerHTML='<img src="bp-logo.png" alt=""><b>Bear Line <span>'+barTitle+'</span></b>';document.body.insertBefore(bar,document.body.firstChild);}
