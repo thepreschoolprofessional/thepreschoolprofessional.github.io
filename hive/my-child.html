@@ -58,28 +58,29 @@ label.q{display:block;font-weight:800;margin:14px 0 5px}
 <script src="packet-kc.js?v=1"></script>
 <script>
 var HPIN=sessionStorage.getItem('hivePin')||'';
-var TOK=sessionStorage.getItem('mcTok')||'', SCHOOL=sessionStorage.getItem('mcSchool')||'', WHO='', KIDS=[], DUE='2026-12-18';
+/* The school comes from the parent portal door they signed in through (Sanford or DeLand 2 parent portal). Parents never pick a school here. */
+var DOORS={sanford:'Sanford',deland:'DeLand 2'};
+var TOK=sessionStorage.getItem('mcTok')||'', SCHOOL=sessionStorage.getItem('hiveSchool')||DOORS[sessionStorage.getItem('hiveDoor')||'']||'', WHO='', KIDS=[], DUE='2026-12-18';
 var K=null, D={}, SIGS={}, DATES={}, PROM={}, PHOTO=null, STEP=0, LOCKED=false, SR=false;
 var $=function(i){return document.getElementById(i);};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function bi(t){var p=String(t).split('|');return esc(p[0])+(p[1]?'<span class="es">'+esc(p[1])+'</span>':'');}
-if(!HPIN){location.href='index.html';}
+if(!HPIN||!SCHOOL){location.href='index.html';}
+if(TOK&&sessionStorage.getItem('mcSchool')!==SCHOOL){TOK='';sessionStorage.removeItem('mcTok');}
 async function api(action,extra){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:HPIN,school:SCHOOL,token:TOK,action:action},extra||{}))});var j;try{j=await r.json();}catch(e){throw new Error('The server did not answer. Please try again.');}if(j.error){if(r.status===401&&action!=='mc_login'){TOK='';sessionStorage.removeItem('mcTok');}throw new Error(j.error);}return j;}
 function app(h){$('app').innerHTML=h;window.scrollTo(0,0);}
 
 /* ---------------- Login ---------------- */
 function loginView(msg){
   app('<div class="card"><h2>'+bi('See your child and finish your paperwork|Vea a su hijo y complete sus documentos')+'</h2>'
-  +'<p class="note">'+bi('Pick your school, then type the same 4-digit PIN you use on the sign-in tablet at school.|Elija su escuela y escriba el mismo PIN de 4 dígitos que usa en la tableta de la escuela.')+'</p>'
-  +'<div class="sch"><button id="sS" onclick="pickS(\'Sanford\')">Sanford</button><button id="sD" onclick="pickS(\'DeLand 2\')">DeLand 2</button></div>'
+  +'<p class="note"><b>Kid City USA '+esc(SCHOOL)+'</b></p><p class="note">'+bi('Type the same 4-digit PIN you use on the sign-in tablet at school.|Escriba el mismo PIN de 4 dígitos que usa en la tableta de la escuela.')+'</p>'
   +'<input class="inp pin" id="bp" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" onkeydown="if(event.key===\'Enter\')doLogin()">'
   +'<button class="go" onclick="doLogin()">'+bi('Open My Child|Abrir Mi Hijo')+'</button><div class="err" id="lerr">'+esc(msg||'')+'</div>'
   +'<p class="note">'+bi('View only for attendance: you can only sign your child in or out at school.|Solo para ver: la entrada y salida se firma en la escuela.')+'</p>'
   +'<p class="note">'+bi('No PIN? Ask the front office.|¿No tiene PIN? Pregunte en la oficina.')+'</p></div>');
-  if(SCHOOL)pickS(SCHOOL);
+  $('hsub').textContent='Kid City USA '+SCHOOL;
 }
-function pickS(s){SCHOOL=s;$('sS').classList.toggle('on',s==='Sanford');$('sD').classList.toggle('on',s==='DeLand 2');}
-async function doLogin(){var p=($('bp').value||'').replace(/\D/g,'');if(!SCHOOL){$('lerr').textContent='Pick your school first.';return;}if(p.length!==4){$('lerr').textContent='Type your 4-digit PIN.';return;}
+async function doLogin(){var p=($('bp').value||'').replace(/\D/g,'');if(p.length!==4){$('lerr').textContent='Type your 4-digit PIN.';return;}
   $('lerr').textContent='Checking…';try{var j=await api('mc_login',{blpin:p});TOK=j.token;WHO=j.who;sessionStorage.setItem('mcTok',TOK);sessionStorage.setItem('mcSchool',SCHOOL);home();}catch(e){$('lerr').textContent=e.message;}}
 
 /* ---------------- Home ---------------- */
@@ -144,7 +145,7 @@ var STEPS=[
    ['u_black','How many BLACK shirts|Camisas NEGRAS','txt','u'],['u_bsize','Black size|Talla negra','radio',['2T','3T','4T','5','6','7','8','10','12'],'u'],['u_yellow','How many YELLOW shirts|Camisas AMARILLAS','txt','u'],['u_ysize','Yellow size|Talla amarilla','radio',['2T','3T','4T','5','6','7','8','10','12'],'u'],
    ['u_pay','Payment|Pago','radio',[['once','One-time payment'],['plan','Payments']],'u'],['u_once','One-time amount ($)|Monto','txt','u'],['u_n','Number of payments|Número de pagos','txt','u'],['u_each','Amount of each payment ($)|Monto de cada pago','txt','u'],['u_comments','Comments|Comentarios','txt','u']]},
  {t:'Food Program: Free & Reduced meal application|Programa de comida: solicitud',n:'The Food Program (CACFP) asks every family once a year. It helps pay for your child’s meals at school and does not change what your child eats. Fill in what applies.|El Programa de Alimentos lo pide cada año.',f:[
-   ['hrsFrom','Usual drop-off time|Hora de llegada'],['hrsTo','Usual pick-up time|Hora de salida'],['_days','Days in care|Días','checks',[['day_M','Mon'],['day_T','Tue'],['day_W','Wed'],['day_TH','Thu'],['day_F','Fri']]],
+   ['_days','Days in care|Días','checks',[['day_M','Mon'],['day_T','Tue'],['day_W','Wed'],['day_TH','Thu'],['day_F','Fri']]],
    ['h','Step 1: all children 18 and under in your home|Todos los niños de 18 años o menos','head'],
    ['k0name','Child 1 (Last, First)|Niño 1 (Apellido, Nombre)'],['k0dob','Date of birth|Fecha de nacimiento'],['k0att','Attends this center?|¿Asiste aquí?','radio',['Yes','No']],['k0fos','Foster child?|¿Niño de crianza?','radio',['Yes','No']],['k0mig','Migrant?|¿Migrante?','radio',['Yes','No']],['k0hom','Homeless / runaway?|¿Sin hogar?','radio',['Yes','No']],
    ['k1name','Child 2 (Last, First)|Niño 2'],['k1dob','Date of birth|Fecha'],['k1att','Attends this center?|¿Asiste aquí?','radio',['Yes','No']],['k1fos','Foster?','radio',['Yes','No']],['k1mig','Migrant?','radio',['Yes','No']],['k1hom','Homeless?','radio',['Yes','No']],

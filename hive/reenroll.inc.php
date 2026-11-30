@@ -144,7 +144,7 @@ $nm = $names[$key]; $p = re_find_child($school, $key); $st = re_state($school, $
 if ($action === 'mc_get'){
   $D = $st['data'] ?? null;
   if (!$D){ $D = re_prefill($school, $key); }
-  $D['center'] = re_center($school); $D['cshort'] = $nm;
+  $D['school'] = $school; $D['cshort'] = $nm;
   if (empty($D['cname'])) $D['cname'] = $nm; if (empty($D['dob']) && !empty($p['dob'])) $D['dob'] = date('m/d/Y', strtotime($p['dob']));
   if (empty($D['p1name']) && $tk['w'] !== '') $D['p1name'] = $tk['w'];
   $photo = is_file(re_dir($school, 'kids').'/'.$key.'-photo.jpg') ? 'data:image/jpeg;base64,'.base64_encode(file_get_contents(re_dir($school, 'kids').'/'.$key.'-photo.jpg')) : null;
