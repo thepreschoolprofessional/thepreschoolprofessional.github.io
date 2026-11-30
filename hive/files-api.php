@@ -15,6 +15,7 @@ if (file_exists($__f)){ include $__f; if (defined('HIVE_TOKEN') && HIVE_TOKEN !=
 }
 }
 define('AIRTABLE_TOKEN', $__t);
+define('HIVE_FILES_API', 1);
 define('BASE_ID', 'app2HNkUSJqx9IkYZ');
 define('PIN_TABLE', 'Portal Access');
 define('PIN_CACHE', sys_get_temp_dir() . '/hive_pins_cache.json');
@@ -481,7 +482,7 @@ $isOwner = ($role === 'owner'); /* the owner PIN acts for whichever school the r
 $isDir = isset($ROLE_SCHOOL[$role]) || $isOwner;
 $isTeacher = (strpos($role, 'teacher') === 0);
 $isParent = (strpos($role, 'parent') === 0);
-if ($isParent && !in_array(($input['action'] ?? ''), ['bios_public', 'sop_public', 'pp_list', 'pp_get', 'pp_orient_sign', 'pp_orient_start', 'pp_auto', 'pp_ev_list', 'pp_ev_claim', 'pp_doc_send', 'pp_req_list'], true)) fail('Files are only available with a director PIN.', 403);
+if ($isParent && !in_array(($input['action'] ?? ''), ['bios_public', 'sop_public', 'pp_list', 'pp_get', 'pp_orient_sign', 'pp_orient_start', 'pp_auto', 'pp_ev_list', 'pp_ev_claim', 'pp_doc_send', 'pp_req_list'], true) && strpos((string)($input['action'] ?? ''), 'mc_') !== 0) fail('Files are only available with a director PIN.', 403);
 if (!$isDir && !$isTeacher && !$isParent) fail('Files are only available with a director PIN.', 403);
 $PARENT_SCHOOL = ['parent-sanford' => 'Sanford', 'parent-deland' => 'DeLand 2'];
 $school = $isDir ? ($isOwner ? trim($input['school'] ?? '') : $ROLE_SCHOOL[$role]) : (isset($TEACHER_SCHOOL[$role]) ? $TEACHER_SCHOOL[$role] : (isset($PARENT_SCHOOL[$role]) ? $PARENT_SCHOOL[$role] : trim($input['school'] ?? '')));
@@ -501,6 +502,8 @@ function rq_all($school){ $d = up_dir($school); $o = []; if (!$d) return $o; for
 function rq_find($school, $id){ $id = preg_replace('/[^a-z0-9]/', '', strtolower((string)$id)); if ($id === '' || strpos($id, 'rq') !== 0) return [null, null]; $d = up_dir($school); if (!$d) return [null, null]; $f = $d.'/'.$id.'.json'; if (!is_file($f)) return [null, null]; $x = json_decode(file_get_contents($f), true); return is_array($x) ? [$x, $f] : [null, null]; }
 function rq_close($school, $x, $to){ if (empty($x['reqId'])) return; list($q, $qf) = rq_find($school, $x['reqId']); if ($q && in_array($q['status'], ['open', 'received'], true)){ $q['status'] = $to; $q['on'] = gmdate('c'); jwrite($qf, $q); } }
 function rq_label($x, $T){ return ($x['doc'] === 'other') ? (($x['other'] ?? '') ?: 'Something else') : ($T[$x['doc']] ?? $x['doc']); }
+/* 2026-27 re-enrollment (Kid City USA packet signed on screen, My Child, director signing). Built 11/30/26. */
+if (strpos($action, 're_') === 0 || strpos($action, 'mc_') === 0){ require __DIR__.'/reenroll.inc.php'; exit; }
 if ($action === 'pp_req_list'){
 if (!$isParent) fail('Families only.', 403);
 $o = []; foreach (rq_all($school) as $x){ if (($x['status'] ?? '') !== 'open') continue; $o[] = ['id'=>$x['id'], 'child'=>short_child($x['childName']), 'doc'=>$x['doc'], 'label'=>rq_label($x, $UP_TYPES), 'note'=>$x['note'] ?? '']; }
@@ -1319,13 +1322,18 @@ bl_left_retry($school);
   foreach (($rqc['list'] ?? []) as $rq){ $rd = strtotime((string)($rq['date'] ?? '')); $rn = trim((string)($rq['by'] ?? '')) !== '' ? ucfirst(strtolower(preg_split('/\s+/', trim((string)$rq['by']))[0])) : ucfirst((string)($rq['sid'] ?? 'Staff'));
     $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'blstaffreq', 'href'=>'files.html', 'label'=>trim($rn).' asked for a time change on '.($rd ? date('D n/j', $rd) : 'a day').'. Open the Bear Line, Staff hours tab, fix it and tap Mark fixed', 'status'=>'missing', 'red'=>true]; } }
 { $d0 = school_dir($school); foreach (($d0 ? jread($d0.'/bl-left-pending.json', []) : []) as $lp) $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'blleft', 'href'=>'files.html?kind='.(($lp['kind'] ?? '') === 'staff' ? 'staff' : 'student'), 'label'=>($lp['kind'] === 'staff' ? short_child($lp['name']) : short_child($lp['name'])).' was removed in the Bear’s Den but is still on the Bear Line. Bear’s Den keeps trying; tell Mrs. Bear if this stays here', 'status'=>'missing', 'red'=>true]; }
+{ $rd0 = school_dir($school); $rn0 = 0; foreach (($rd0 ? (glob($rd0.'/reenroll/kids/*.json') ?: []) : []) as $rf0){ $rs0 = json_decode(file_get_contents($rf0), true); if (is_array($rs0) && ($rs0['status'] ?? '') === 'parent') $rn0++; }
+if ($rn0) $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'reenroll', 'href'=>'reenroll.html', 'label'=>$rn0.' re-enrollment packet'.($rn0 === 1 ? ' is' : 's are').' signed by the family and waiting for your signature. Open Re-Enrollment and sign your lines', 'status'=>'missing', 'red'=>true]; }
 foreach (en_list_all($school) as $enb){ if (($enb['status'] ?? '') === 'approved' && isset($enb['bearline']) && empty($enb['bearline']['ok']) && strtotime($enb['approvedAt'] ?? 'now') > time() - 60 * 86400) $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'enroll', 'href'=>'enroll.html', 'label'=>short_child(($enb['child']['first'] ?? '').' '.($enb['child']['last'] ?? '')).' is on the roster but NOT set up on the Bear Line sign-in yet. Open the packet and press Add to Bear Line', 'status'=>'missing', 'red'=>true]; }
 foreach (nh_list_all($school) as $nhb){ if (($nhb['status'] ?? '') === 'added' && isset($nhb['bearline']) && empty($nhb['bearline']['ok'])) $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'newhire', 'href'=>'newhires.html', 'label'=>($nhb['name'] ?? 'A new hire').' has no Bear Line clock PIN yet. Open New Hires and press Get Bear Line PIN', 'status'=>'missing', 'red'=>true]; }
 foreach (en_list_all($school) as $en0){ if (($en0['status'] ?? '') === 'new') $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'enroll', 'href'=>'enroll.html', 'label'=>'New enrollment packet: '.($en0['child']['first'] ?? '').' '.mb_substr($en0['child']['last'] ?? '', 0, 1).'. — review and approve', 'status'=>'missing', 'red'=>false]; }
 $upn = 0; foreach (up_all($school) as $uq){ if (($uq['status'] ?? '') === 'new') $upn++; }
 if ($upn) $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'upload', 'href'=>'uploads.html', 'label'=>$upn.' document'.($upn === 1 ? '' : 's').' sent by parents to check and file', 'status'=>'missing', 'red'=>false];
 foreach (pp_status_list($school) as $ps){ if ($ps['ok']) continue; $isNext = ($ps['month'] !== date('Y-m')); $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'pp', 'href'=>'parent-manage.html', 'label'=>'Parent portal: '.$ps['monthName'].' '.$ps['label'].' not posted yet'.($isNext ? ' (month ends soon)' : ''), 'status'=>'missing', 'red'=>(!$isNext && (int)date('j') >= 5)]; }
-echo json_encode(['school'=>$school, 'items'=>$items]); exit;
+echo json_encode(['school'=>$school, 'items'=>$items]);
+/* After the answer is sent: refresh the re-enrollment tablet reminders once a day (does nothing if already done today). */
+if (date('Y-m-d') <= '2027-01-15' && (function_exists('litespeed_finish_request') || function_exists('fastcgi_finish_request'))){ if (function_exists('litespeed_finish_request')) @litespeed_finish_request(); else @fastcgi_finish_request(); @set_time_limit(120); if (!function_exists('re_push_notes')){ define('RE_LIB_ONLY', 1); include __DIR__.'/reenroll.inc.php'; } @re_push_notes($school); }
+exit;
 }
 
 if ($action === 'school_dates_get'){

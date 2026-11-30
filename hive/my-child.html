@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>My Child · Kid City USA</title>
+<style>
+:root{--blue:#1d7fd1;--green:#2e8b57;--red:#c62828;--pink:#e0457b;--purple:#6a1b9a;--ink:#4a3a30;--soft:#8a7566;--bg:#fff7ef}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--ink);padding-bottom:60px}
+header{background:linear-gradient(90deg,#2e8b57,#1d7fd1);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20}
+header img{width:40px;height:40px;border-radius:50%;background:#fff}
+header h1{font-size:1.15rem;flex:1}header small{display:block;font-weight:500;opacity:.9;font-size:.78rem}
+header a,header button{color:#fff;background:rgba(255,255,255,.2);border:0;border-radius:10px;padding:7px 10px;font-weight:800;text-decoration:none;font-size:.82rem;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:14px}
+.card{background:#fff;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 6px 18px rgba(74,58,48,.12)}
+.card h2{font-size:1.2rem;margin-bottom:6px}.card h3{font-size:1rem;margin:14px 0 6px}
+.es{display:block;color:var(--soft);font-size:.82rem;font-weight:500;font-style:italic}
+.note{color:var(--soft);font-size:.9rem;margin:6px 0;line-height:1.4}
+.go{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-size:1rem;font-weight:900;color:#fff;background:var(--green);cursor:pointer;margin-top:12px;text-align:center;text-decoration:none}
+.go.sec{background:#eee;color:var(--ink)}.go.blue{background:var(--blue)}.go.pur{background:var(--purple)}.go.red{background:var(--red)}
+.go:disabled{opacity:.55}
+.row2{display:flex;gap:10px}.row2>*{flex:1}
+.inp,select,textarea{width:100%;font-size:1rem;padding:11px 12px;border:2px solid #e3d6cb;border-radius:12px;background:#fff;color:var(--ink)}
+textarea{min-height:70px}
+label.q{display:block;font-weight:800;margin:14px 0 5px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts label{display:flex;align-items:center;gap:6px;background:#f6efe8;border-radius:12px;padding:9px 12px;font-weight:700;cursor:pointer}
+.opts input{width:20px;height:20px}
+.pin{font-size:2rem;letter-spacing:14px;text-align:center;font-weight:900}
+.sch{display:flex;gap:10px;margin:10px 0}.sch button{flex:1;padding:16px;border-radius:14px;border:3px solid #e3d6cb;background:#fff;font-size:1.05rem;font-weight:900;cursor:pointer;color:var(--ink)}
+.sch button.on{border-color:var(--green);background:#eaf8ee}
+.todo{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;margin:8px 0;background:#f6f2ee}
+.todo.red{background:#fff0f0;border:2px solid #f3b4b4}.todo.ok{background:#eaf8ee}
+.todo .t{flex:1;font-weight:800}.todo .acts{display:flex;flex-direction:column;gap:6px}
+.todo button,.mini{border:0;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer;background:var(--blue);color:#fff;font-size:.88rem}
+.mini.g{background:#eee;color:var(--ink)}.mini.on{background:#ffb13d;color:#3a2a00}
+.att{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:6px}.att td,.att th{padding:6px;border-bottom:1px solid #eee;text-align:left}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}.steps span{flex:1;min-width:28px;height:8px;border-radius:5px;background:#e8ddd3}.steps span.on{background:var(--green)}
+.signrow{display:flex;align-items:center;gap:10px;background:#fff8f0;border:2px solid #ffd9b3;border-radius:14px;padding:12px;margin:8px 0}
+.signrow.done{background:#effaf3;border-color:#9ad9b2}.signrow .t{flex:1;font-weight:800}.signrow .t small{display:block;font-weight:600;color:var(--soft)}
+.signrow button{border:none;border-radius:12px;padding:10px 14px;font-weight:900;color:#fff;background:var(--purple);cursor:pointer}
+.signrow.done button{background:var(--green)}
+#mod{display:none;position:fixed;inset:0;background:rgba(40,30,20,.65);z-index:50;overflow:auto;padding:10px}
+#mod .box{background:#fff;border-radius:18px;max-width:900px;margin:0 auto;padding:14px}
+#pv canvas{width:100%;border:1px solid #ccc;border-radius:8px;margin-bottom:8px}
+#sgp{border:2px dashed #999;border-radius:12px;width:100%;height:160px;touch-action:none;background:#fff}
+.err{color:var(--red);font-weight:800;margin-top:8px;min-height:1.2em}
+.grid{width:100%;border-collapse:collapse;font-size:.88rem}.grid td,.grid th{padding:5px 3px;border-bottom:1px solid #eee;text-align:center}.grid td:first-child{text-align:left;font-weight:700}
+.grid input{width:20px;height:20px}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:900;color:#fff;background:#999}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><img src="kc-logo.png" alt=""><h1>My Child<small id="hsub">Kid City USA · Bear Line</small></h1><a href="parent.html" id="back">← Portal</a></header>
+<main id="app"><div class="card">Loading… 🐝</div></main>
+<div id="mod"><div class="box" id="mbox"></div></div>
+<script src="pdf-lib.min.js?v=117"></script>
+<script src="packet-kc.js?v=1"></script>
+<script>
+var HPIN=sessionStorage.getItem('hivePin')||'';
+var TOK=sessionStorage.getItem('mcTok')||'', SCHOOL=sessionStorage.getItem('mcSchool')||'', WHO='', KIDS=[], DUE='2026-12-18';
+var K=null, D={}, SIGS={}, DATES={}, PROM={}, PHOTO=null, STEP=0, LOCKED=false, SR=false;
+var $=function(i){return document.getElementById(i);};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function bi(t){var p=String(t).split('|');return esc(p[0])+(p[1]?'<span class="es">'+esc(p[1])+'</span>':'');}
+if(!HPIN){location.href='index.html';}
+async function api(action,extra){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:HPIN,school:SCHOOL,token:TOK,action:action},extra||{}))});var j;try{j=await r.json();}catch(e){throw new Error('The server did not answer. Please try again.');}if(j.error){if(r.status===401&&action!=='mc_login'){TOK='';sessionStorage.removeItem('mcTok');}throw new Error(j.error);}return j;}
+function app(h){$('app').innerHTML=h;window.scrollTo(0,0);}
+
+/* ---------------- Login ---------------- */
+function loginView(msg){
+  app('<div class="card"><h2>'+bi('See your child and finish your paperwork|Vea a su hijo y complete sus documentos')+'</h2>'
+  +'<p class="note">'+bi('Pick your school, then type the same 4-digit PIN you use on the sign-in tablet at school.|Elija su escuela y escriba el mismo PIN de 4 dígitos que usa en la tableta de la escuela.')+'</p>'
+  +'<div class="sch"><button id="sS" onclick="pickS(\'Sanford\')">Sanford</button><button id="sD" onclick="pickS(\'DeLand 2\')">DeLand 2</button></div>'
+  +'<input class="inp pin" id="bp" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" onkeydown="if(event.key===\'Enter\')doLogin()">'
+  +'<button class="go" onclick="doLogin()">'+bi('Open My Child|Abrir Mi Hijo')+'</button><div class="err" id="lerr">'+esc(msg||'')+'</div>'
+  +'<p class="note">'+bi('View only for attendance: you can only sign your child in or out at school.|Solo para ver: la entrada y salida se firma en la escuela.')+'</p>'
+  +'<p class="note">'+bi('No PIN? Ask the front office.|¿No tiene PIN? Pregunte en la oficina.')+'</p></div>');
+  if(SCHOOL)pickS(SCHOOL);
+}
+function pickS(s){SCHOOL=s;$('sS').classList.toggle('on',s==='Sanford');$('sD').classList.toggle('on',s==='DeLand 2');}
+async function doLogin(){var p=($('bp').value||'').replace(/\D/g,'');if(!SCHOOL){$('lerr').textContent='Pick your school first.';return;}if(p.length!==4){$('lerr').textContent='Type your 4-digit PIN.';return;}
+  $('lerr').textContent='Checking…';try{var j=await api('mc_login',{blpin:p});TOK=j.token;WHO=j.who;sessionStorage.setItem('mcTok',TOK);sessionStorage.setItem('mcSchool',SCHOOL);home();}catch(e){$('lerr').textContent=e.message;}}
+
+/* ---------------- Home ---------------- */
+var DOCNAME={imm:'Shot record (DH 680)|Registro de vacunas',phys:'Physical exam (DH 3040)|Examen físico',pid:'Copy of your photo ID|Copia de su identificación',elcpay:'ELC payment certificate|Certificado de pago de ELC',cust:'Custody papers|Papeles de custodia'};
+async function home(){
+  app('<div class="card">Loading your child… 🐝</div>');
+  var j;try{j=await api('mc_home');}catch(e){return loginView(e.message);}
+  KIDS=j.kids;DUE=j.due;$('hsub').textContent=SCHOOL+(j.who?' · '+j.who:'');
+  var h='';
+  KIDS.forEach(function(k,i){
+    h+='<div class="card"><h2>'+esc(k.name)+' <span class="pill" style="background:'+({new:'#c62828',draft:'#e07b00',parent:'#1d7fd1',done:'#2e8b57'}[k.status])+'">'+({new:'Packet not started',draft:'Packet started',parent:'Signed: waiting for director',done:'Complete'}[k.status])+'</span></h2>'
+      +(k.room?'<div class="note">'+esc(k.room)+'</div>':'')
+      +'<h3>'+bi('To do|Pendiente')+'</h3>';
+    k.todo.forEach(function(t){
+      if(t.kind==='packet')h+='<div class="todo red"><div class="t">📝 '+bi(t.en+'|'+t.es)+'</div><div class="acts"><button onclick="openPacket('+i+')">'+(k.status==='draft'?'Continue':'Start')+'</button></div></div>';
+      else if(t.kind==='info')h+='<div class="todo ok"><div class="t">✅ '+bi(t.en+'|'+t.es)+'</div>'+(k.status!=='new'&&k.status!=='draft'?'<div class="acts"><button class="mini g" onclick="openPacket('+i+')">View</button></div>':'')+'</div>';
+      else if(t.kind==='doc'||t.kind==='req'){var doc=t.doc;
+        h+='<div class="todo '+(t.sent?'ok':'red')+'"><div class="t">'+(t.sent?'📨 ':'📄 ')+bi(t.en+'|'+t.es)+(t.sent?'<span class="es">Sent. The director is checking it.</span>':'<span class="es" style="color:#c62828;font-style:normal">Needed by Fri Dec 18 · Antes del 18 de dic.</span>')+'</div>'
+          +(t.sent?'':'<div class="acts"><button onclick="upPick(\''+k.key+'\',\''+doc+'\',\''+(t.req||'')+'\')">📷 Upload</button>'+(t.kind==='doc'?'<button class="mini '+(t.promised?'on':'g')+'" onclick="promise(\''+k.key+'\',\''+doc+'\','+(t.promised?0:1)+')">'+(t.promised?'✓ I will upload by Dec 18':'I will upload by Dec 18')+'</button>':'')+'</div>')+'</div>';}
+    });
+    h+='<h3>'+bi('Attendance (last 3 weeks)|Asistencia (últimas 3 semanas)')+'</h3>';
+    if(!k.att.length)h+='<p class="note">No sign-ins in the last 3 weeks yet.</p>';
+    else h+='<table class="att"><tr><th>Day</th><th>In</th><th>Out</th></tr>'+k.att.map(function(a){var d=new Date(a.date+'T12:00:00');return '<tr><td>'+d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+'</td><td>'+esc(a.in||'–')+'</td><td>'+esc(a.out||'–')+'</td></tr>';}).join('')+'</table>';
+    h+='<a class="go sec" href="https://bearphonicsacademy.com/'+(SCHOOL==='Sanford'?'elc-94f077be04':'elc-1ce53ee46c')+'/parent-forms.html" target="_blank" rel="noopener">'+bi('Official monthly sign-in/out sheet|Hoja oficial de entrada y salida')+'</a></div>';
+  });
+  h+='<button class="go sec" onclick="logout()">'+bi('Sign out of My Child|Salir')+'</button>';
+  app(h);
+}
+function logout(){TOK='';sessionStorage.removeItem('mcTok');loginView('');}
+async function promise(key,doc,on){try{await api('mc_promise',{kid:key,doc:doc,on:!!on});home();}catch(e){alert(e.message);}}
+
+/* ---------------- Uploads ---------------- */
+var UPK=null;
+function upPick(key,doc,req){UPK={key:key,doc:doc,req:req};var f=document.createElement('input');f.type='file';f.accept='image/*,application/pdf';f.onchange=function(){if(f.files[0])upSend(f.files[0]);};f.click();}
+function shrink(file){return new Promise(function(res){if(!/^image\//.test(file.type)||file.size<1400000){var r=new FileReader();r.onload=function(){res(r.result.split(',')[1]);};r.readAsDataURL(file);return;}
+  var im=new Image();im.onload=function(){var s=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82).split(',')[1]);};im.src=URL.createObjectURL(file);});}
+async function upSend(file){var b=await shrink(file);try{await api('mc_upload',{kid:UPK.key,doc:UPK.doc,req:UPK.req,b64:b,name:file.name});alert('Thank you! It was sent to the director. / ¡Gracias! Se envió a la directora.');if(K&&STEP===STEPS.length-1){K=null;}home();}catch(e){alert(e.message);}}
+
+/* ---------------- Packet wizard ---------------- */
+var STEPS=[
+ {t:'About your child|Sobre su hijo',f:[['cname','Child’s full name|Nombre completo del niño'],['dob','Date of birth (mm/dd/yyyy)|Fecha de nacimiento'],['gender','Gender|Sexo','radio',['Male','Female','Prefer not to answer']],['addr','Home address (street, apt, city, zip)|Dirección'],['lang','Primary language at home|Idioma principal en casa'],['_photo','A photo of your child for the Emergency Data card (optional)|Foto de su hijo (opcional)','photo']]},
+ {t:'Parents / guardians|Padres o tutores',f:[['h','Parent / guardian 1|Padre o tutor 1','head'],['p1name','Full name|Nombre completo'],['p1addr1','Address (street, apt)|Dirección'],['p1addr2','City, state, zip|Ciudad, estado, código postal'],['p1cell','Cell phone|Celular'],['p1carrier','Cell carrier (AT&T, T-Mobile…)|Compañía'],['p1work','Work phone|Teléfono del trabajo'],['p1home','Home phone|Teléfono de casa'],['p1emp','Place of employment|Lugar de trabajo'],['p1email','Email|Correo'],
+   ['h','Parent / guardian 2 (if any)|Padre o tutor 2 (si hay)','head'],['p2name','Full name|Nombre completo'],['p2addr1','Address (street, apt)|Dirección'],['p2addr2','City, state, zip|Ciudad, estado, código postal'],['p2cell','Cell phone|Celular'],['p2carrier','Cell carrier|Compañía'],['p2work','Work phone|Teléfono del trabajo'],['p2home','Home phone|Teléfono de casa'],['p2emp','Place of employment|Lugar de trabajo'],['p2email','Email|Correo'],
+   ['h','Health insurance|Seguro médico','head'],['insurance','Insurance company|Compañía de seguro'],['policy','Policy or group number|Número de póliza']]},
+ {t:'Emergency contacts and pickup|Contactos de emergencia',n:'These people can be called and can pick up your child with a picture ID.|Estas personas pueden recoger a su hijo con identificación.',f:[0,1,2,3].reduce(function(a,i){return a.concat([['h','Contact '+(i+1)+'|Contacto '+(i+1),'head'],['e'+i+'n','Name|Nombre'],['e'+i+'r','Relationship|Parentesco'],['e'+i+'p','Cell phone|Celular'],['e'+i+'w','Work phone (optional)|Trabajo (opcional)'],['e'+i+'h','Home phone (optional)|Casa (opcional)']]);},[])},
+ {t:'Health, allergies and food|Salud, alergias y comida',f:[['allergies','Special needs or allergies (write "None" if none)|Necesidades especiales o alergias','area'],['_cond','Medical conditions (check any)|Condiciones médicas','checks',[['h_asthma','Asthma'],['h_conv','Convulsions / Epilepsy'],['h_diab','Diabetes'],['h_heart','Heart defect'],['h_bleed','Bleeding / clotting disorder']]],['h_other','Other medical condition|Otra condición'],
+   ['foodGive','Food activities (cooking projects, gardening, celebrations, birthdays)|Actividades con comida','radio',[['give','I give permission'],['decline','I decline']]],
+   ['food','Pick one|Elija una','radio',[['1','No food allergy. May participate.'],['2','No food allergy. May NOT participate.'],['3','Has a food allergy. May participate but may not eat or handle the items listed.'],['4','Has a food allergy. May NOT participate.']]],
+   ['foodList','Items my child may not eat or handle|Alimentos que no puede comer','area'],
+   ['carePlan','Does your child need an Allergy / Special Need Emergency Care Plan?|¿Necesita un plan de emergencia?','radio',[['no','No'],['yes','Yes']]],
+   ['cp_need','Special need / allergy|Necesidad o alergia','area','cp'],['cp_signs','Signs and symptoms of a reaction|Señales y síntomas','area','cp'],['cp_prevent','Preventative measures|Medidas preventivas','area','cp'],['cp_care','Emergency care if exposed|Cuidado de emergencia','area','cp'],['cp_meds','Emergency medication instructions|Instrucciones de medicamento','area','cp']]},
+ {t:'What makes my child special|Lo que hace especial a mi hijo',f:[['cared','Before Kid City, my child was cared for|Antes, mi hijo estaba cuidado','radio',[['daycare','In a home daycare'],['center','At another center'],['home','Home with me'],['relative','By a relative, friend or neighbor']]],
+   ['lives','My child lives with|Mi hijo vive con','radio',['Mom & Dad','Mom','Dad','Other']],['livesOther','If other, who?|Si es otro, ¿quién?'],['sibsYN','Any siblings?|¿Hermanos?','radio',['Yes','No']],['sibs','Siblings’ names and ages|Nombres y edades'],
+   ['dayType','My child’s day is usually|El día de mi hijo es','radio',[['structured','Structured'],['unstructured','Unstructured']]],['newSit','In new situations, my child tends to|En situaciones nuevas, mi hijo'],
+   ['appetite','Good appetite?|¿Buen apetito?','radio',['Yes','No']],['feeds','Feeds himself / herself?|¿Come solo?','radio',['Yes','No']],['favFoods','Foods my child likes|Comidas que le gustan'],['dislikes','Foods my child dislikes|Comidas que no le gustan'],
+   ['naps','Naps per day|Siestas al día'],['napFrom','Nap from (time)|Siesta desde'],['napTo','Nap to (time)|Siesta hasta'],['sleepFrom','Night sleep from (p.m.)|Duerme desde (p.m.)'],['sleepTo','Night sleep to (a.m.)|Hasta (a.m.)'],['comfort','Special sleep items (doll, blanket)|Objetos para dormir'],['rest','Hints to help at nap time|Consejos para la siesta'],['activities','Activities my child likes|Actividades favoritas','area']]},
+ {t:'Development and more|Desarrollo y más',f:[['_dev','How is your child doing? (one per row)|¿Cómo va su hijo?','dev'],['potty','Fully potty trained?|¿Ya usa el baño solo?','radio',['Yes','No']],['asks','Asks to use the bathroom?|¿Pide ir al baño?','radio',['Yes','No']],['helpBath','Needs help in the bathroom?|¿Necesita ayuda en el baño?','radio',['Yes','No']],['toilet','If potty training is in progress, what routine do you use?|Si está aprendiendo, ¿qué rutina usa?','area'],
+   ['goals','Your goals for your child at Kid City USA|Sus metas para su hijo','area'],['friendsYN','Friends at this school?|¿Amigos en esta escuela?','radio',['Yes','No']],['friends','If yes, who?|¿Quiénes?'],['describe','I would describe my child as (shy, outgoing, a leader…)|Describiría a mi hijo como'],['anything','Anything else that helps us meet your child’s needs|Algo más que debamos saber','area'],
+   ['_vol','How would you like to take part? (optional)|¿Cómo le gustaría participar?','checks',[['vol_share','Share a special skill or interest'],['vol_help','Assist with classroom activities'],['vol_events','Join us for special events']]],['volOther','Other|Otro']]},
+ {t:'Photos and uniforms|Fotos y uniformes',f:[['photo','May Kid City USA record, video or photograph your child for educational, security and/or publicity purposes?|¿Permite fotos y videos?','radio',['Yes','No']],
+   ['uniform','Do you want to order uniform shirts now? (5 for $80 or $18 each)|¿Desea pedir camisas del uniforme?','radio',[['no','No, not now'],['yes','Yes']]],
+   ['u_black','How many BLACK shirts|Camisas NEGRAS','txt','u'],['u_bsize','Black size|Talla negra','radio',['2T','3T','4T','5','6','7','8','10','12'],'u'],['u_yellow','How many YELLOW shirts|Camisas AMARILLAS','txt','u'],['u_ysize','Yellow size|Talla amarilla','radio',['2T','3T','4T','5','6','7','8','10','12'],'u'],
+   ['u_pay','Payment|Pago','radio',[['once','One-time payment'],['plan','Payments']],'u'],['u_once','One-time amount ($)|Monto','txt','u'],['u_n','Number of payments|Número de pagos','txt','u'],['u_each','Amount of each payment ($)|Monto de cada pago','txt','u'],['u_comments','Comments|Comentarios','txt','u']]},
+ {t:'Food Program: Free & Reduced meal application|Programa de comida: solicitud',n:'The Food Program (CACFP) asks every family once a year. It helps pay for your child’s meals at school and does not change what your child eats. Fill in what applies.|El Programa de Alimentos lo pide cada año.',f:[
+   ['hrsFrom','Usual drop-off time|Hora de llegada'],['hrsTo','Usual pick-up time|Hora de salida'],['_days','Days in care|Días','checks',[['day_M','Mon'],['day_T','Tue'],['day_W','Wed'],['day_TH','Thu'],['day_F','Fri']]],
+   ['h','Step 1: all children 18 and under in your home|Todos los niños de 18 años o menos','head'],
+   ['k0name','Child 1 (Last, First)|Niño 1 (Apellido, Nombre)'],['k0dob','Date of birth|Fecha de nacimiento'],['k0att','Attends this center?|¿Asiste aquí?','radio',['Yes','No']],['k0fos','Foster child?|¿Niño de crianza?','radio',['Yes','No']],['k0mig','Migrant?|¿Migrante?','radio',['Yes','No']],['k0hom','Homeless / runaway?|¿Sin hogar?','radio',['Yes','No']],
+   ['k1name','Child 2 (Last, First)|Niño 2'],['k1dob','Date of birth|Fecha'],['k1att','Attends this center?|¿Asiste aquí?','radio',['Yes','No']],['k1fos','Foster?','radio',['Yes','No']],['k1mig','Migrant?','radio',['Yes','No']],['k1hom','Homeless?','radio',['Yes','No']],
+   ['k2name','Child 3 (Last, First)|Niño 3'],['k2dob','Date of birth|Fecha'],['k2att','Attends this center?|¿Asiste aquí?','radio',['Yes','No']],['k2fos','Foster?','radio',['Yes','No']],['k2mig','Migrant?','radio',['Yes','No']],['k2hom','Homeless?','radio',['Yes','No']],
+   ['h','Step 2: SNAP (food assistance) or TANF? If yes, enter one case number and skip to Step 5|SNAP o TANF','head'],['snap','SNAP case number|Número de caso SNAP'],['tanf','TANF case number|Número de caso TANF'],
+   ['h','Step 3: children’s income (skip if you gave a case number)|Ingresos de los niños','head'],['kidInc','Total children’s income ($)|Ingresos totales ($)'],['kidIncFreq','How often?|¿Con qué frecuencia?','radio',['Weekly','Bi-Weekly','Twice a Month','Monthly','Annually']],
+   ['h','Step 4: adults in the home and income before taxes, whole dollars (skip if you gave a case number)|Adultos e ingresos','head'],
+   ['a0name','Adult 1 (Last, First)|Adulto 1'],['a0earn','Earnings from work ($)|Ingresos del trabajo'],['a0earnF','How often?','radio',['Weekly','Biweekly','Twice a Month','Monthly','Annually']],['a0pub','Public assistance / child support / alimony ($)|Asistencia pública'],['a0pubF','How often?','radio',['Weekly','Biweekly','Twice a Month','Monthly','Annually']],['a0pen','Pensions / retirement / other ($)|Pensiones / otros'],['a0penF','How often?','radio',['Weekly','Biweekly','Twice a Month','Monthly','Annually']],
+   ['a1name','Adult 2 (Last, First)|Adulto 2'],['a1earn','Earnings from work ($)|Ingresos del trabajo'],['a1earnF','How often?','radio',['Weekly','Biweekly','Twice a Month','Monthly','Annually']],['a1pub','Public assistance / child support / alimony ($)|Asistencia pública'],['a1pubF','How often?','radio',['Weekly','Biweekly','Twice a Month','Monthly','Annually']],['a1pen','Pensions / retirement / other ($)|Pensiones / otros'],['a1penF','How often?','radio',['Weekly','Biweekly','Twice a Month','Monthly','Annually']],
+   ['hhSize','Total household members (children + adults)|Total de personas en el hogar'],
+   ['ssn4','Last 4 digits of the SSN of the adult signing (only if you listed income). This goes on the form only; we do not save it.|Últimos 4 dígitos del SSN (no se guarda)','ssn'],['ssnNone','No SSN? Type "none"|¿No tiene SSN? Escriba "none"'],
+   ['h','Optional: child’s ethnicity and race|Opcional: etnia y raza','head'],['eth','Ethnicity|Etnia','radio',['Hispanic','Not Hispanic']],['_race','Race (check any)|Raza','checks',[['race_ai','American Indian or Alaskan Native'],['race_as','Asian'],['race_bl','Black or African American'],['race_nh','Native Hawaiian or Other Pacific Islander'],['race_wh','White']]]]},
+ {t:'Read and sign|Leer y firmar',sign:true},
+ {t:'Documents|Documentos',docs:true}
+];
+function show(f){if(!f[4]&&!(f[3]&&typeof f[3]==='string'))return true;var g=f[4]||f[3];if(g==='cp')return D.carePlan==='yes';if(g==='u')return D.uniform==='yes';return true;}
+function fieldHTML(f){
+  var k=f[0],l=f[1],t=f[2]||'txt',o=f[3];if(typeof o==='string'){o=null;}
+  if(t==='head')return '<h3>'+bi(l)+'</h3>';
+  if(!show(f))return '';
+  var h='<label class="q">'+bi(l)+'</label>';
+  if(t==='txt')return h+'<input class="inp" data-k="'+k+'" value="'+esc(D[k]||'')+'">';
+  if(t==='ssn')return h+'<input class="inp" data-k="ssn4" inputmode="numeric" maxlength="4" autocomplete="off" value="'+esc(D.ssn4||'')+'">';
+  if(t==='area')return h+'<textarea data-k="'+k+'">'+esc(D[k]||'')+'</textarea>';
+  if(t==='radio')return h+'<div class="opts">'+o.map(function(x){var v=Array.isArray(x)?x[0]:x,lb=Array.isArray(x)?x[1]:x;return '<label><input type="radio" name="'+k+'" data-k="'+k+'" value="'+esc(v)+'"'+(String(D[k])===v?' checked':'')+' onchange="rd()">'+esc(lb)+'</label>';}).join('')+'</div>';
+  if(t==='checks')return h+'<div class="opts">'+o.map(function(x){return '<label><input type="checkbox" data-k="'+x[0]+'"'+(D[x[0]]?' checked':'')+'>'+esc(x[1])+'</label>';}).join('')+'</div>';
+  if(t==='photo')return h+'<div id="phbox">'+(PHOTO?'<img src="'+PHOTO+'" style="max-width:140px;border-radius:10px;display:block;margin:6px 0">':'')+'</div><input type="file" accept="image/*" onchange="phPick(this)">';
+  if(t==='dev'){var R=['Climbs','Walks','Runs','Hops on one foot','Jumps','Uses words to express self','Speaks clearly','Understands directions','Uses scissors','Uses crayons','Uses pencils'],O=['Good','Average','Needs Help','Not Applicable'];
+    return h+'<table class="grid"><tr><th></th><th>Good</th><th>Average</th><th>Needs help</th><th>N/A</th></tr>'+R.map(function(r,i){return '<tr><td>'+r+'</td>'+O.map(function(v){return '<td><input type="radio" name="dev'+i+'" data-k="dev'+i+'" value="'+v+'"'+(D['dev'+i]===v?' checked':'')+'></td>';}).join('')+'</tr>';}).join('')+'</table>';}
+  return '';
+}
+function phPick(inp){var f=inp.files[0];if(!f)return;var im=new Image();im.onload=function(){var s=Math.min(1,700/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);PHOTO=c.toDataURL('image/jpeg',.8);$('phbox').innerHTML='<img src="'+PHOTO+'" style="max-width:140px;border-radius:10px;display:block;margin:6px 0">';PHOTO_NEW=true;};im.src=URL.createObjectURL(f);}
+var PHOTO_NEW=false;
+function collect(){document.querySelectorAll('#app [data-k]').forEach(function(el){var k=el.getAttribute('data-k');if(el.type==='radio'){if(el.checked)D[k]=el.value;}else if(el.type==='checkbox'){D[k]=el.checked?1:'';}else D[k]=el.value.trim();});derive();}
+function rd(){collect();var y=window.scrollY;renderStep();window.scrollTo(0,y);}
+function ageOf(dob){var m=String(dob||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(!m)return '';var b=new Date(+m[3],+m[1]-1,+m[2]),n=new Date(),a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a>=0&&a<20?String(a):'';}
+function lastFirst(n){var p=String(n||'').trim().split(/\s+/);if(p.length<2)return n||'';return p[p.length-1]+', '+p.slice(0,-1).join(' ');}
+function derive(){D.age=ageOf(D.dob);D.u_name=D.cname;D.frChild=lastFirst(D.cname);D.printed=D.p1name;D.homeAddr=D.addr;
+  var ph=String(D.p1cell||'').replace(/\D/g,'').slice(-10);if(ph.length===10){D.phoneArea=ph.slice(0,3);D.phone3=ph.slice(3,6);D.phone4=ph.slice(6);}
+  if(!D.k0name)D.k0name=lastFirst(D.cname);if(!D.k0dob)D.k0dob=D.dob;if(!D.k0att)D.k0att='Yes';
+  D.meal_BR=1;D.meal_LU=1;D.meal_AS=1;
+  D.foodList3=D.food==='3'?(D.foodList||''):'';D.foodList4=D.food==='4'?(D.foodList||''):'';
+  if(String(D.ssn4||'').length===4)D.ssnNone='';}
+async function openPacket(i){K=KIDS[i];app('<div class="card">Opening the packet… 🐝</div>');
+  try{var j=await api('mc_get',{kid:K.key});}catch(e){alert(e.message);return home();}
+  D=j.data||{};SIGS=j.sigs||{};DATES=j.dates||{};PROM=j.promised||{};PHOTO=j.photo;LOCKED=j.locked;SR=j.sr;STEP=LOCKED?STEPS.length-2:Math.min(j.step||0,STEPS.length-1);PHOTO_NEW=false;
+  if(D.day_M===undefined){D.day_M=D.day_T=D.day_W=D.day_TH=D.day_F=1;}
+  derive();renderStep();}
+function renderStep(){
+  var s=STEPS[STEP],h='<div class="card"><div class="steps">'+STEPS.map(function(x,i){return '<span class="'+(i<=STEP?'on':'')+'"></span>';}).join('')+'</div>'
+   +'<div class="note">'+esc(K.name)+' · Step '+(STEP+1)+' of '+STEPS.length+'</div><h2>'+bi(s.t)+'</h2>'+(s.n?'<p class="note">'+bi(s.n)+'</p>':'');
+  if(LOCKED)h+='<p class="note" style="color:#2e8b57;font-weight:800">This packet is signed. You can read it here. Call the office if something needs to change.</p>';
+  if(s.f){if(STEP===0)h+='<p class="note">'+bi('We filled in what we already have. Please check every answer and fix anything that changed.|Ya llenamos lo que tenemos. Revise y corrija lo que cambió.')+'</p>';h+=s.f.map(fieldHTML).join('');}
+  if(s.sign)h+=signList();
+  if(s.docs)h+=docsList();
+  h+='<div class="err" id="werr"></div><div class="row2">'+(STEP>0?'<button class="go sec" onclick="nav(-1)">← Back</button>':'<button class="go sec" onclick="saveExit()">Save & exit</button>')
+   +(STEP<STEPS.length-1?'<button class="go" onclick="nav(1)">Next →</button>':(LOCKED?'<button class="go" onclick="home()">Done</button>':'<button class="go" id="subBtn" onclick="submitPk()">Submit my packet</button>'))+'</div>'
+   +(STEP>0&&!LOCKED?'<button class="go sec" onclick="saveExit()">Save & finish later</button>':'')+'</div>';
+  app(h);
+  if(LOCKED)document.querySelectorAll('#app [data-k]').forEach(function(el){el.disabled=true;});
+}
+async function save(){if(LOCKED)return;collect();var pl={kid:K.key,data:D,sigs:SIGS,dates:DATES,promised:PROM,step:STEP};if(PHOTO_NEW&&PHOTO){pl.photo=PHOTO;}await api('mc_save',pl);PHOTO_NEW=false;}
+async function nav(d){try{if(!LOCKED){collect();if(d>0&&STEP===0&&(!D.cname||!D.dob)){$('werr').textContent='Please fill in your child’s name and birth date.';return;}if(d>0&&STEP===1&&!D.p1name){$('werr').textContent='Please fill in at least one parent name.';return;}await save();}STEP=Math.max(0,Math.min(STEPS.length-1,STEP+d));renderStep();}catch(e){$('werr').textContent=e.message;}}
+async function saveExit(){try{await save();}catch(e){alert(e.message);}K=null;home();}
+
+/* ---------------- Signing ---------------- */
+function slots(){return KC.parentSlots(D);}
+function signList(){var sl=slots(),n=sl.filter(function(s){return SIGS[s.slot];}).length;
+  var h='<p class="note">'+bi('Tap each form to read it, then sign with your finger. Your answers are already filled in on the real Kid City USA pages.|Toque cada formulario para leerlo y firme con el dedo.')+'</p><p class="note"><b>'+n+' of '+sl.length+' signed</b></p>';
+  h+=sl.map(function(s){var d=!!SIGS[s.slot];return '<div class="signrow'+(d?' done':'')+'"><div class="t">'+(d?'✅ ':'')+esc(s.name)+'<small>'+(s.slot==='p11'?'Signing adds your initials to all 10 items':(s.read&&s.read.length>1?'Pages '+s.read.join(', '):'Page '+s.p))+(d?' · signed '+esc(DATES[s.slot]||''):'')+'</small></div><button type="button" onclick="signOpen(\''+s.slot+'\')">'+(d||LOCKED?'View':'Read & sign')+'</button></div>';}).join('');
+  if(!LOCKED&&n>0&&n<sl.length)h+='<button class="go pur" onclick="signAll()">'+bi('Use my signature on all the other forms|Usar mi firma en los demás formularios')+'</button>';
+  return h;}
+var SG={slot:null,drawn:false,pts:[]};
+async function signOpen(slot){collect();var s=slots().filter(function(x){return x.slot===slot;})[0];SG={slot:slot,drawn:false};
+  $('mod').style.display='block';$('mbox').innerHTML='<div class="row2" style="align-items:center"><h2 style="flex:3">'+esc(s.name)+'</h2><button class="mini g" style="flex:0" onclick="closeMod()">✕</button></div><div id="pv"><p class="note">Loading the page…</p></div><div id="sgarea"></div>';
+  var pages=s.read||[s.p],W=Math.min(1100,Math.round(document.documentElement.clientWidth*1.6));
+  var tmp=Object.assign({},SIGS);if(!tmp[slot]&&!LOCKED)tmp[slot]=null;
+  $('pv').innerHTML='';for(var i=0;i<pages.length;i++){try{var cv=await KC.renderPage(pages[i],D,SIGS,{width:W,dates:DATES,photo:PHOTO});$('pv').appendChild(cv);}catch(e){$('pv').innerHTML+='<p class="err">'+esc(e.message)+'</p>';}}
+  if(LOCKED||SIGS[slot]){$('sgarea').innerHTML=(LOCKED?'':'<button class="go sec" onclick="unsign(\''+slot+'\')">Sign this page again</button>')+'<button class="go" onclick="closeMod()">Close</button>';return;}
+  $('sgarea').innerHTML='<div class="note" style="margin-top:10px">'+bi('Sign in the box with your finger or mouse:|Firme en el cuadro:')+'</div><canvas id="sgp" width="900" height="240"></canvas><div class="err" id="sgErr"></div><div class="row2"><button class="go sec" onclick="sgClear()">Clear</button><button class="go" onclick="signSave()">'+bi('Sign this page|Firmar')+'</button></div>';
+  pad();}
+function closeMod(){$('mod').style.display='none';renderStep();}
+function unsign(slot){delete SIGS[slot];delete DATES[slot];signOpen(slot);}
+function pad(){var c=$('sgp'),x=c.getContext('2d'),dn=false;x.lineWidth=5;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#111';
+  function pt(e){var r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];}
+  c.onpointerdown=function(e){dn=true;c.setPointerCapture(e.pointerId);var p=pt(e);x.beginPath();x.moveTo(p[0],p[1]);};
+  c.onpointermove=function(e){if(!dn)return;var p=pt(e);x.lineTo(p[0],p[1]);x.stroke();SG.drawn=true;};
+  c.onpointerup=c.onpointercancel=function(){dn=false;};}
+function sgClear(){var c=$('sgp');c.getContext('2d').clearRect(0,0,c.width,c.height);SG.drawn=false;}
+function sigPng(){var c=$('sgp'),x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data,minX=c.width,minY=c.height,maxX=-1,maxY=-1;
+  for(var y=0;y<c.height;y++)for(var i=0;i<c.width;i++){if(d[(y*c.width+i)*4+3]>20){if(i<minX)minX=i;if(i>maxX)maxX=i;if(y<minY)minY=y;if(y>maxY)maxY=y;}}
+  if(maxX<0)return null;var pad=6,w=maxX-minX+pad*2,h=maxY-minY+pad*2,o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(c,minX-pad,minY-pad,w,h,0,0,w,h);return o.toDataURL('image/png');}
+function today(){var d=new Date();return (d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear();}
+async function signSave(){if(!SG.drawn){$('sgErr').textContent='Please sign in the box.';return;}var png=sigPng();if(!png){$('sgErr').textContent='Please sign in the box.';return;}
+  SIGS[SG.slot]=png;DATES[SG.slot]=today();try{await save();}catch(e){}closeMod();}
+async function signAll(){var first=null;slots().some(function(s){if(SIGS[s.slot]){first=SIGS[s.slot];return true;}});if(!first)return;
+  if(!confirm('Use your signature on every other form? Please make sure you have read them. You can still open any form to read it.\n\n¿Usar su firma en los demás formularios?'))return;
+  slots().forEach(function(s){if(!SIGS[s.slot]){SIGS[s.slot]=first;DATES[s.slot]=today();}});try{await save();}catch(e){}renderStep();}
+
+/* ---------------- Documents + submit ---------------- */
+function docsList(){var t=(K.todo||[]).filter(function(x){return x.kind==='doc'||x.kind==='req';});
+  var h='<p class="note">'+bi('Upload what you have now with your phone camera. If you do not have it yet, tap "I will upload by Dec 18". It stays on your My Child list and you will see a reminder on the sign-in tablet.|Suba lo que tenga ahora. Si no lo tiene, toque "Lo subiré antes del 18 de dic."')+'</p>';
+  if(!t.length)h+='<p class="note" style="color:#2e8b57;font-weight:800">✅ Nothing else is needed right now. Thank you!</p>';
+  t.forEach(function(x){h+='<div class="todo '+(x.sent?'ok':'red')+'"><div class="t">'+bi(x.en+'|'+x.es)+(x.sent?'<span class="es">Sent ✓</span>':'')+'</div>'+(x.sent?'':'<div class="acts"><button onclick="upPick(\''+K.key+'\',\''+x.doc+'\',\''+(x.req||'')+'\')">📷 Upload</button>'+(x.kind==='doc'?'<button class="mini '+(PROM[x.doc]?'on':'g')+'" onclick="PROM[\''+x.doc+'\']=!PROM[\''+x.doc+'\'];rd()">'+(PROM[x.doc]?'✓ I will upload by Dec 18':'I will upload by Dec 18')+'</button>':'')+'</div>')+'</div>';});
+  h+='<label class="q">'+bi('Other papers (custody, court, ELC) are optional. Upload any you have:|Otros papeles (opcional):')+'</label><button class="mini" onclick="upPick(\''+K.key+'\',\'cust\',\'\')">📎 Upload custody / court papers</button>'+(SR?' <button class="mini" onclick="upPick(\''+K.key+'\',\'elcpay\',\'\')">📎 Upload ELC certificate</button>':'');
+  return h;}
+async function submitPk(){collect();var sl=slots(),miss=sl.filter(function(s){return !SIGS[s.slot];});
+  if(miss.length){$('werr').textContent='Please sign these first: '+miss.map(function(s){return s.name;}).join(', ')+'. (Step '+(STEPS.length-1)+')';return;}
+  $('subBtn').disabled=true;$('werr').style.color='#7a5a2a';$('werr').textContent='Building your signed packet… this takes a few seconds 🐝';
+  try{var bytes=await KC.pdf(D,SIGS,{dates:DATES,photo:PHOTO,width:1100});var b='';for(var i=0;i<bytes.length;i+=8192)b+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    var pl={kid:K.key,data:D,sigs:SIGS,dates:DATES,promised:PROM,step:STEP,pdf:btoa(b)};if(PHOTO_NEW&&PHOTO)pl.photo=PHOTO;
+    await api('mc_submit',pl);
+    app('<div class="card"><h2>🎉 '+bi('Thank you!|¡Gracias!')+'</h2><p class="note">'+bi(K.name+'’s 2026-27 enrollment packet was signed and sent to the director. They will sign their lines and it goes into your child’s file.|El paquete fue firmado y enviado a la directora.')+'</p>'
+      +(Object.keys(PROM).filter(function(k){return PROM[k];}).length?'<p class="note"><b>'+bi('Remember: please upload the papers you promised by Friday, Dec 18. They are on your My Child list.|Recuerde subir los documentos antes del 18 de dic.')+'</b></p>':'')
+      +'<button class="go" onclick="K=null;home()">'+bi('Back to My Child|Volver')+'</button></div>');
+  }catch(e){$('werr').style.color='';$('werr').textContent=e.message;$('subBtn').disabled=false;}}
+
+/* start */
+if(TOK)home();else loginView('');
+</script>
+</body>
+</html>

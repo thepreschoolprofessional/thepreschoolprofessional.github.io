@@ -66,6 +66,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="tab" style="background:#1b7a43" onclick="show('pay',this)">💳 Pay on ProCare</div>
 <div class="tab" style="background:#c62828" onclick="show('sick',this);PPA.show('sick')">🤒 When Your Child Is Sick</div>
 <div class="tab" style="background:#1565c0" onclick="show('pick',this);PPA.show('pick')">🚪 Drop-Off &amp; Pick-Up</div>
+<div class="tab" style="background:#2e8b57" onclick="show('mychild',this)">👧 My Child</div>
 <div class="tab" style="background:#4a3a30" onclick="show('sheet',this)">📝 Sign-In/Out Sheet</div>
 <div class="tab" style="background:#b26a00" onclick="show('eom',this)">✅ End of Month Reconciliation</div>
 <div class="tab" style="background:#6a1b9a" onclick="show('learn',this);PPA.show('learn')">🎓 Parent Orientation</div>
@@ -163,6 +164,16 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 </div>
 
 <div class="panel" id="p-docs"><div id="docsBox"></div></div>
+<div class="panel" id="p-mychild">
+<div class="result" style="border-top-color:#2e8b57">
+<h2>👧 My Child</h2>
+<p><b>2026-27 enrollment packets are due Friday, December 18.</b> Every family fills out and signs the updated Kid City USA packet once a year. We already filled in what we have; you check it, fix what changed, and sign each page with your finger.</p>
+<p>In My Child you can also see your child&rsquo;s sign-in and sign-out times and anything the school needs from you (shot record, physical, ID), and upload it right from your phone. Signing your child in and out still happens only at school.</p>
+<p><b>How:</b> tap the button, pick your school, and type the same 4-digit PIN you use on the sign-in tablet.</p>
+<p style="color:#8a7566"><i>Paquete de inscripción 2026-27: complételo antes del viernes 18 de diciembre. Toque el botón y escriba el PIN de 4 dígitos que usa en la tableta.</i></p>
+<p style="margin-top:14px"><a href="my-child.html" style="display:inline-block;background:#2e8b57;color:#fff;padding:14px 24px;border-radius:14px;font-weight:900;text-decoration:none">Open My Child</a></p>
+</div>
+</div>
 <div class="panel" id="p-sheet">
 <div class="result" style="border-top-color:#4a3a30">
 <h2>Your Child&rsquo;s Sign-In/Out Sheet</h2>
@@ -366,6 +377,7 @@ init().then(deepLink, deepLink);
 
 <script>
 window.HIVE_CARDS={prompt:'What do you want to see?',order:[
+ {k:'My Child',s:'Your child, attendance, and the 2026-27 packet (due Dec 18)',c:'#2e8b57',l:['Type your Bear Line tablet PIN','Fill out and sign the 2026-27 enrollment packet','See sign-in and sign-out times','Upload the shot record, physical or ID from your phone']},
  {k:'Menu',s:'This month\'s menu',c:'#2e8b57'},
  {k:'Newsletter',s:'News from your school',c:'#1d7fd1'},
  {k:'Lesson Plans',s:'Updated automatically each month',c:'#3a9d5d'},

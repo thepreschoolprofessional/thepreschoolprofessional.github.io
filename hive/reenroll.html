@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Re-Enrollment 2026-27 · Bear’s Den</title>
+<style>
+:root{--green:#2e8b57;--blue:#1d7fd1;--red:#c62828;--orange:#e07b00;--purple:#6a1b9a;--ink:#4a3a30;--soft:#8a7566}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:#fff7ef;color:var(--ink);padding:14px}
+.wrap{max-width:1000px;margin:0 auto}
+a.back{display:inline-block;margin-bottom:8px;color:var(--blue);font-weight:800;text-decoration:none}
+h1{font-size:1.4rem}.sub{color:var(--soft);font-size:.9rem;margin:4px 0}
+.sec{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 4px 14px rgba(74,58,48,.1)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{border-radius:14px;padding:14px;color:#fff;cursor:pointer;border:0;text-align:left;font-weight:800}
+.tile b{display:block;font-size:1.8rem}.tile.on{outline:4px solid #4a3a30}
+.row{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid #eee;flex-wrap:wrap;cursor:pointer}
+.row:hover{background:#faf5f0}.row .nm{font-weight:800;min-width:150px}.row .rm{color:var(--soft);font-size:.85rem;min-width:120px}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:900;color:#fff}
+.chip{display:inline-block;border-radius:8px;padding:2px 8px;font-size:.75rem;font-weight:800;margin:2px;background:#fff0f0;color:var(--red);border:1px solid #f3b4b4}
+.chip.s{background:#eaf8ee;color:var(--green);border-color:#9ad9b2}.chip.p{background:#fff6e0;color:#8a5a00;border-color:#f0d08a}
+button.b{border:0;border-radius:12px;padding:11px 14px;font-weight:900;color:#fff;background:var(--green);cursor:pointer;margin:4px 4px 0 0}
+button.b.sec{background:#eee;color:var(--ink)}button.b.blue{background:var(--blue)}button.b.red{background:var(--red)}button.b.pur{background:var(--purple)}
+.inp,select,textarea{width:100%;font-size:1rem;padding:9px 11px;border:2px solid #e3d6cb;border-radius:10px;background:#fff}
+label.q{display:block;font-weight:800;margin:10px 0 4px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts label{display:flex;gap:6px;align-items:center;background:#f6efe8;border-radius:10px;padding:7px 10px;font-weight:700}
+#pv canvas{width:100%;border:1px solid #ccc;border-radius:8px;margin:6px 0}
+#sgp{border:2px dashed #999;border-radius:12px;width:100%;height:150px;touch-action:none;background:#fff}
+.msg{font-weight:800;margin-top:8px}.msg.err{color:var(--red)}.msg.ok{color:var(--green)}
+pre.copy{white-space:pre-wrap;background:#f6f2ee;border-radius:12px;padding:12px;font-size:.9rem;font-family:inherit}
+</style>
+</head>
+<body><div class="wrap">
+<a class="back" href="director.html">← Director Dashboard</a>
+<h1>📝 Re-Enrollment 2026-27 <span id="sch" class="sub"></span></h1>
+<div class="sub">Every family re-signs the Kid City USA registration packet on screen (Parent Portal → My Child → their Bear Line PIN). Due <b>Friday, December 18</b>. You sign your lines here and the packet is filed in the child’s Student File.</div>
+<div id="out"><div class="sec">Loading… 🐝</div></div>
+</div>
+<script src="pdf-lib.min.js?v=117"></script>
+<script src="packet-kc.js?v=1"></script>
+<script>
+var PIN=sessionStorage.getItem('hivePin');if(!PIN||sessionStorage.getItem('hiveRole')!=='director')location.href='index.html';
+var L=null,FILTER='parent',CUR=null,ST=null,PHOTO=null,SG={drawn:false};
+var $=function(i){return document.getElementById(i);};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+async function api(action,extra){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:action},extra||{}))});var j=await r.json();if(j.error)throw new Error(j.error);return j;}
+var COL={new:'#c62828',draft:'#e07b00',parent:'#1d7fd1',done:'#2e8b57'},LBL={new:'Not started',draft:'Started',parent:'Needs your signature',done:'Complete'};
+var DOC={imm:'Shot record',phys:'Physical',pid:'Parent ID',elcpay:'ELC certificate',cust:'Custody'};
+async function load(){try{L=await api('re_list');}catch(e){$('out').innerHTML='<div class="sec msg err">'+esc(e.message)+'</div>';return;}draw();}
+function draw(){var c=L.counts;$('sch').textContent='· '+L.school;
+  var h='<div class="sec"><div class="tiles">'+[['parent','Needs your signature',c.parent,COL.parent],['new','Not started',c.new,COL.new],['draft','Started',c.draft,COL.draft],['done','Complete',c.done,COL.done],['docs','Missing papers',c.docs,'#8d5a00'],['all','All children',c.total,'#455a64']].map(function(t){return '<button class="tile'+(FILTER===t[0]?' on':'')+'" style="background:'+t[3]+'" onclick="FILTER=\''+t[0]+'\';draw()"><b>'+t[2]+'</b>'+t[1]+'</button>';}).join('')+'</div>'
+   +'<div class="sub" style="margin-top:8px">'+c.done+' of '+c.total+' complete · '+(c.parent+c.done)+' families have signed.'+(L.notes?' Tablet reminders last updated '+new Date(L.notes.at).toLocaleString()+(L.notes.added?' ('+L.notes.added+' new)':'')+'.':'')+'</div></div>';
+  var rows=L.rows.filter(function(r){return FILTER==='all'||(FILTER==='docs'?r.miss.length:r.status===FILTER);});
+  h+='<div class="sec"><h3>'+(FILTER==='docs'?'Children still missing papers':FILTER==='all'?'All children':LBL[FILTER])+' ('+rows.length+')</h3>'
+   +(rows.length?rows.map(function(r){return '<div class="row" onclick="openKid(\''+r.key+'\')"><span class="nm">'+esc(r.name)+'</span><span class="rm">'+esc(r.room)+'</span><span class="pill" style="background:'+COL[r.status]+'">'+LBL[r.status]+'</span>'
+     +r.miss.map(function(m){return '<span class="chip'+(m.sent?' s':(m.promised?' p':''))+'">'+DOC[m.doc]+(m.sent?' sent':(m.promised?' promised':(m.status==='expired'?' expired':' missing')))+'</span>';}).join('')
+     +(r.parentAt?'<span class="sub">signed '+new Date(r.parentAt).toLocaleDateString()+'</span>':'')+'</div>';}).join(''):'<p class="sub">Nobody here right now.</p>')+'</div>';
+  h+='<div class="sec"><h3>Invite families</h3><p class="sub">Send this through ProCare or email (it is also on the tablet for every family that still has something to do).</p><pre class="copy" id="inv"></pre><button class="b blue" onclick="navigator.clipboard.writeText($(\'inv\').textContent);this.textContent=\'Copied ✓\'">Copy the message</button>'
+   +'<button class="b sec" onclick="remind(this)">Refresh tablet reminders now</button></div>';
+  h+='<div class="sec"><h3>Family details for the pre-filled packets</h3><p class="sub">'+(L.prefill.n?L.prefill.n+' children loaded from ProCare (as of '+esc(L.prefill.asOf)+'). Families see these answers already filled in and only fix what changed.':'Not loaded yet: families will start with blank pages.')+'</p><input type="file" accept=".json" onchange="prefill(this)"><div id="pfm" class="msg"></div></div>';
+  $('out').innerHTML=h;
+  $('inv').textContent='Hello Kid City USA families! It is time to update your child’s enrollment packet for 2026-27. Please complete it by Friday, December 18.\n\n1. Open the Parent Portal:\nhttps://thepreschoolprofessional.net/hive/\n\n2. Tap My Child, pick '+L.school+', and type the same 4-digit PIN you use on the sign-in tablet.\n\n3. Check the answers we filled in, sign each page with your finger, and upload your child’s shot record and physical if we ask for them. If you do not have a paper yet, tap “I will upload by Dec 18”.\n\nIt takes about 15 minutes. You can stop and finish later. Thank you!\n\nHola familias: por favor actualicen el paquete de inscripción 2026-27 antes del viernes 18 de diciembre en el Portal de Padres > Mi Hijo, con su PIN de la tableta.';
+}
+async function remind(b){b.disabled=true;b.textContent='Updating…';try{var j=await api('re_remind');var r=j.result||{};b.textContent=r.skipped?'Already up to date ✓':('Done ✓ '+(r.added||0)+' reminders posted'+(r.partial?' (more on the next refresh)':''));}catch(e){b.textContent=e.message;}}
+function prefill(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=async function(){try{var j=await api('re_prefill_set',{json:r.result});$('pfm').className='msg ok';$('pfm').textContent=j.n+' children loaded ✓';load();}catch(e){$('pfm').className='msg err';$('pfm').textContent=e.message;}};r.readAsText(f);}
+
+/* ---------- one child ---------- */
+async function openKid(key){CUR=key;$('out').innerHTML='<div class="sec">Opening… 🐝</div>';
+  try{var j=await api('re_get',{key:key});}catch(e){$('out').innerHTML='<div class="sec msg err">'+esc(e.message)+'</div>';return;}
+  ST=j.state;PHOTO=j.photo;var row=L.rows.filter(function(r){return r.key===key;})[0]||{};var D=ST.data||{};
+  var h='<div class="sec"><button class="b sec" onclick="draw()">← All children</button><h2 style="margin-top:8px">'+esc(row.name)+' <span class="pill" style="background:'+COL[ST.status]+'">'+LBL[ST.status]+'</span></h2><div class="sub">'+esc(row.room||'')+'</div>';
+  if(ST.status==='new'||ST.status==='draft'){h+='<p class="sub" style="margin-top:8px">The family has not signed yet'+(ST.status==='draft'?' (they started it)':'')+'. Remind them: Parent Portal → My Child → their Bear Line PIN. The tablet shows them a reminder too.</p></div>';$('out').innerHTML=h;return;}
+  h+='<p class="sub">Signed by <b>'+esc(ST.signer)+'</b> on '+new Date(ST.parentAt).toLocaleString()+(ST.status==='done'?' · You signed '+new Date(ST.dirAt).toLocaleString()+' ('+esc(ST.dirName)+'), filed in the Student File.':'')+'</p>'
+   +'<button class="b blue" onclick="openPdf()">📄 Open the signed packet (PDF)</button>'+(ST.status==='parent'?'<button class="b sec" onclick="reopen()">Send back to the family</button>':'')+'</div>';
+  if(ST.status==='parent'){
+    h+='<div class="sec"><h3>Your lines</h3><p class="sub">You sign two places: <b>Emergency Data</b> (Director’s signature) and the <b>Free & Reduced meal application</b> (Determining Official). Fill in the “For contractor use only” part first.</p>'
+     +'<div class="sub" style="margin:8px 0">Family wrote: household members <b>'+esc(D.hhSize||'?')+'</b>'+(D.snap?' · SNAP case '+esc(D.snap):'')+(D.tanf?' · TANF case '+esc(D.tanf):'')+' · adult income: '+[0,1].map(function(i){return D['a'+i+'name']?esc(D['a'+i+'name'])+' $'+esc(D['a'+i+'earn']||0)+' '+esc(D['a'+i+'earnF']||''):'';}).filter(Boolean).join('; ')+'</div>'
+     +'<label class="q">Categorical eligibility</label><div class="opts"><label><input type="radio" name="catElig" value="">None</label><label><input type="radio" name="catElig" value="SNAP">FAP/SNAP or TANF household</label><label><input type="radio" name="catElig" value="Foster">Foster child</label></div>'
+     +'<div style="display:flex;gap:10px"><div style="flex:1"><label class="q">Total household size</label><input class="inp" id="d_hhSize" value="'+esc(D.hhSize||'')+'"></div><div style="flex:1"><label class="q">Total household income ($)</label><input class="inp" id="d_hhInc"></div></div>'
+     +'<label class="q">Eligibility determination</label><div class="opts"><label><input type="radio" name="elig" value="Free">Free</label><label><input type="radio" name="elig" value="Reduced">Reduced-price</label><label><input type="radio" name="elig" value="Non-needy">Non-needy</label></div>'
+     +'<label class="q">How often income is received</label><div class="opts">'+['Weekly','Biweekly','Twice a Month','Monthly','Annually'].map(function(f){return '<label><input type="radio" name="d_freq" value="'+f+'">'+f+'</label>';}).join('')+'</div>'
+     +'<label class="q">Reason for non-needy (if non-needy)</label><div class="opts"><label><input type="radio" name="nonNeedy" value="">—</label><label><input type="radio" name="nonNeedy" value="High">Income too high</label><label><input type="radio" name="nonNeedy" value="Incomplete">Incomplete application</label><label><input type="radio" name="nonNeedy" value="Other">Other</label></div><input class="inp" id="d_otherReason" placeholder="Other reason">'
+     +'<label class="q">Your name</label><input class="inp" id="dn"><label class="q">Sign here</label><canvas id="sgp" width="900" height="220"></canvas><button class="b sec" onclick="sgClear()">Clear</button>'
+     +'<div><button class="b" id="dsb" onclick="dsign()">✍️ Sign and file in the Student File</button></div><div id="dmsg" class="msg"></div></div>';
+  }
+  h+='<div class="sec"><h3>Read the packet</h3><div class="opts">'+KC.PAGES.filter(function(p){return p!==6||D.carePlan==='yes';}).map(function(p){return '<button class="b sec" onclick="pv('+p+')">'+p+'. '+esc(KC.NAMES[p])+'</button>';}).join('')+'</div><div id="pv"></div></div>';
+  $('out').innerHTML=h;if(ST.status==='parent')pad();}
+async function pv(p){$('pv').innerHTML='<p class="sub">Loading…</p>';var c=await KC.renderPage(p,ST.data||{},ST.sigs||{},{width:1100,dates:ST.dates||{},photo:PHOTO});$('pv').innerHTML='';$('pv').appendChild(c);c.scrollIntoView({behavior:'smooth'});}
+async function openPdf(){try{var j=await api('re_pdf',{key:CUR});var bin=atob(j.b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);window.open(URL.createObjectURL(new Blob([u],{type:'application/pdf'})),'_blank');}catch(e){alert(e.message);}}
+async function reopen(){var n=prompt('What should the family fix? (they will see their answers again and sign again)','');if(n===null)return;try{await api('re_reopen',{key:CUR,note:n});await load();}catch(e){alert(e.message);}}
+function pad(){var c=$('sgp'),x=c.getContext('2d'),dn=false;x.lineWidth=5;x.lineCap='round';x.strokeStyle='#111';SG.drawn=false;
+  function pt(e){var r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];}
+  c.onpointerdown=function(e){dn=true;c.setPointerCapture(e.pointerId);var p=pt(e);x.beginPath();x.moveTo(p[0],p[1]);};c.onpointermove=function(e){if(!dn)return;var p=pt(e);x.lineTo(p[0],p[1]);x.stroke();SG.drawn=true;};c.onpointerup=c.onpointercancel=function(){dn=false;};}
+function sgClear(){var c=$('sgp');c.getContext('2d').clearRect(0,0,c.width,c.height);SG.drawn=false;}
+function sigPng(){var c=$('sgp'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,a=c.width,b=c.height,X=-1,Y=-1;for(var y=0;y<c.height;y++)for(var i=0;i<c.width;i++)if(d[(y*c.width+i)*4+3]>20){if(i<a)a=i;if(i>X)X=i;if(y<b)b=y;if(y>Y)Y=y;}if(X<0)return null;var w=X-a+12,h=Y-b+12,o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(c,a-6,b-6,w,h,0,0,w,h);return o.toDataURL('image/png');}
+function radio(n){var e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:'';}
+async function dsign(){var nm=$('dn').value.trim();if(!nm){$('dmsg').className='msg err';$('dmsg').textContent='Type your name.';return;}if(!SG.drawn){$('dmsg').className='msg err';$('dmsg').textContent='Sign in the box.';return;}
+  if(!radio('elig')){$('dmsg').className='msg err';$('dmsg').textContent='Pick the eligibility determination (Free, Reduced or Non-needy).';return;}
+  var sig=sigPng(),dd={catElig:radio('catElig'),d_hhSize:$('d_hhSize').value,d_hhInc:$('d_hhInc').value,elig:radio('elig'),d_freq:radio('d_freq'),nonNeedy:radio('nonNeedy'),d_otherReason:$('d_otherReason').value};
+  $('dsb').disabled=true;$('dmsg').className='msg';$('dmsg').textContent='Building the final packet…';
+  try{var D=Object.assign({},ST.data,dd),S=Object.assign({},ST.sigs,{d5:sig,d18:sig}),T=Object.assign({},ST.dates);var t=new Date();T.d5=T.d18=(t.getMonth()+1)+'/'+t.getDate()+'/'+t.getFullYear();
+    var pj=await api('re_pdf',{key:CUR}),pb=atob(pj.b64),pu=new Uint8Array(pb.length);for(var k=0;k<pb.length;k++)pu[k]=pb.charCodeAt(k);
+    var bytes=await KC.stampDirector(pu,D,S,{dates:T}),b='';for(var i=0;i<bytes.length;i+=8192)b+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    var j=await api('re_dsign',{key:CUR,sig:sig,name:nm,dirData:dd,pdf:btoa(b)});$('dmsg').className='msg ok';$('dmsg').textContent='Signed and filed in the Student File ✓';
+    await load();openKid(CUR);}catch(e){$('dmsg').className='msg err';$('dmsg').textContent=e.message;$('dsb').disabled=false;}}
+load();
+</script>
+</body>
+</html>
