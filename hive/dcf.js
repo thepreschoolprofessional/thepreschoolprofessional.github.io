@@ -60,7 +60,7 @@ function isSchoolDay(s){ var w=dow(s); return w>=1&&w<=5 && CLOSED.indexOf(s)<0;
 function toast(m,bad){ var t=$('toast'); t.textContent=m; t.className='toast show'+(bad?' bad':''); clearTimeout(toast.h); toast.h=setTimeout(function(){t.className='toast';},3200); }
 function api(action,table,extra){
   var body={pin:PIN,action:action,table:table||''}; for(var k in (extra||{})) body[k]=extra[k];
-  return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();}).then(function(j){ if(j&&j.error) throw new Error(j.error); return j; });
+  return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();}).then(function(j){ if(j&&j.error) throw new Error(typeof j.error==='string'?j.error:(j.error.message||JSON.stringify(j.error))); return j; });
 }
 function directorName(){
   if(S.name) return S.name;
@@ -379,12 +379,13 @@ function openCell(k,date,room,recId){
   else h+='<div class="miss">Not recorded. Fill it in below if it was done (every box starts checked &mdash; uncheck anything that was not OK).</div>';
   h+='<div class="items">'+items.map(function(it,i){ return '<label class="it"><input type="checkbox" class="ck" data-i="'+i+'" '+(it.ok?'checked':'')+'> <span>'+esc(it.text)+'</span></label>'; }).join('')+'</div>';
   h+='<label class="lbl">Note (optional)</label><input class="inp" id="mnote" value="'+esc(details)+'" placeholder="Anything that needs attention">';
+  h+='<label class="lbl">Who is signing? Type YOUR full name</label><input class="inp" id="msigner" value="" placeholder="Your full name" autocomplete="off">';
   h+='<div id="merr" class="err"></div><div class="mrow"><button class="btn sec" data-a="mclose">Close</button><button class="btn grn" id="msave">'+(rec?'Save changes':'Save as done')+'</button></div></div></div>';
   $('modal').innerHTML=h;
   $('msave').onclick=function(){ saveCell(k,date,room,rec,items,rm); };
 }
 function saveCell(k,date,room,rec,items,rm){
-  var f=FORMS[k], nm=directorName(); if(!nm){ $('merr').textContent='Enter your name first.'; return; }
+  var f=FORMS[k], sgi=$('msigner'), nm=sgi?sgi.value.trim():directorName(); if(sgi){ S.name=nm; if(typeof paintSigner==='function') paintSigner(); } if(!nm){ $('merr').textContent='Type your full name in the "Who is signing?" box first.'; if(sgi) sgi.focus(); return; }
   var cks=document.querySelectorAll('.ck'), lines=[], bad=0;
   items.forEach(function(it,i){ var on=cks[i].checked; if(!on) bad++; lines.push((on?'✅ ':'⚠️ ')+it.text); });
   var note=($('mnote').value||'').trim(); var over=bad?'⚠️ Issues Flagged':'✅ All OK';
@@ -400,7 +401,7 @@ function saveCell(k,date,room,rec,items,rm){
   p.then(function(res){
     var r=res.records?res.records[0]:res; if(r&&r.id){ S.subs[r.id]=r; }
     $('modal').innerHTML=''; toast('Saved. It now shows everywhere this form is used.'); render();
-  }).catch(function(e){ btn.disabled=false; btn.textContent='Save'; $('merr').textContent=e.message; });
+  }).catch(function(e){ btn.disabled=false; btn.textContent='Save'; if($('merr')) $('merr').textContent='Not saved: '+e.message; else toast('Not saved: '+e.message,true); });
 }
 function addDrill(d){ drillForm(/^\d{4}-\d{2}-\d{2}$/.test(d||'')?d:todayNY()); }
 
@@ -1065,7 +1066,7 @@ document.addEventListener('click',function(e){
   var el=e.target.closest('[data-cell],[data-tab],[data-a],[data-adddrill],[data-pf],[data-goto]'); if(!el) return;
   if(el.hasAttribute('data-goto')){ S.tab='pack'; S.pk.form=el.getAttribute('data-goto'); render(); return; }
   if(el.hasAttribute('data-pf')){ var a2=el.getAttribute('data-pf'),pk=S.pk; if(a2==='parone'){ parPick(el.getAttribute('data-v')); return; } if(a2==='vault'){ flushSave().then(function(){ foodVault(); }); return; } if(a2==='sendfp'){ sendFoodEmail(); return; } if(a2==='gmailfp'){ sendGmail(); return; } if(a2==='prev'||a2==='next'){ flushSave().then(function(){ pk.parView=''; pk.month=shiftMonth(pk.month,a2==='prev'?-1:1); pk.loaded=''; render(); }); } else if(a2==='form'){ var fv=el.getAttribute('data-v'); flushSave().then(function(){ pk.form=fv; render(); }); } else if(a2==='save') savePacket(); else if(a2==='submit') submitPacket(); else if(a2==='parfill') parFill(); else if(a2==='parmulti') parMulti(); else if(a2==='pmgo') parMultiGo(); else if(a2==='parclear') parClear(); else if(a2==='print'){ var ls=pk.form==='EXPEND', stt=$('pgst'); if(!stt){ stt=document.createElement('style'); stt.id='pgst'; document.head.appendChild(stt); } stt.textContent='@page{size:letter '+(ls?'landscape':'portrait')+';margin:'+(/^(SITEINFO|CHECKLIST|ENTRANCES|MEDICAL|DIETARY|INFANTFEED|PAR|LABOR|EXPEND)$/.test(pk.form)?'0':'0.4in')+'}'; window.print(); } return; }
-  if(el.getAttribute('data-a')==='mclose' && e.target.closest('[data-stop]') && !e.target.classList.contains('btn')) return;
+  if(el.getAttribute('data-a')==='mclose' && e.target.closest('[data-stop]') && (!e.target.classList.contains('btn') || /^(msave|dsave)$/.test(e.target.id||''))) return; /* 12/1/26: Save no longer closes the box before the save finishes */
   if(el.hasAttribute('data-adddrill')){ var ad=el.getAttribute('data-adddrill'); addDrill(ad.length===7?ad+'-'+todayNY().slice(8):ad); return; }
   if(el.hasAttribute('data-cell')){ var p=el.getAttribute('data-cell').split('|'); openCell(p[0],p[1],p[2],p[3]); return; }
   if(el.hasAttribute('data-tab')){ S.tab=el.getAttribute('data-tab'); var d=el.getAttribute('data-d'); if(d) S.date=d; render(); if(d) ensureData(); return; }
