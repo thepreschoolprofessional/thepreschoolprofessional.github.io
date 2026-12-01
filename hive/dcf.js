@@ -915,11 +915,12 @@ function parTotals(root){
 /* ---------- FORMS TO PRINT (prefilled, fillable PDFs + month-end forms) ---------- */
 var RECEIPTS={'2026-10':[['Sep 30 order, delivered Oct 1 &middot; $813.01','secdoc:receipt-2026-10-walmart-sep30-order.pdf'],['Sep 21 order, Oct 2 delivery only (It\'s Delish) &middot; $19.99','secdoc:receipt-2026-10-walmart-sep21-itsdelish.pdf'],['Oct 15 order, delivered Oct 19 &middot; $564.65','secdoc:receipt-2026-10-walmart-oct15-order.pdf'],['Oct 30 order, delivery Nov 3 &middot; $1,005.13','secdoc:receipt-2026-10-walmart-oct30-order.pdf']]};
 var CNLABELS={};
-/* Receipts uploaded by directors (or Charles) live behind the director PIN: dcf-api rcupload/getfile, one Monthly Forms row per file (Form=RECEIPT). */
+/* Receipts uploaded by directors live behind the director PIN: dcf-api rcupload/getfile, one Monthly Forms row per file (Form=RECEIPT).
+   Charles's Friday Walmart-receipts task saves the PDF in the school's private Food Program Drive folder and adds a RECEIPT row with Data.url (no file on the server). */
 var RC_STORES=['Walmart','Sam\u2019s Club','Publix','Aldi','Milk / dairy delivery','Other store'];
 function rcUploaded(){ var out=[]; Object.keys(S.pk.recs).forEach(function(k){ var r=S.pk.recs[k]; if(r.fields.Form!=='RECEIPT') return; var d; try{ d=JSON.parse(r.fields.Data||'{}'); }catch(e){ return; } if(d.removed) return; d._key=k; d._rid=r.id; out.push(d); }); return out.sort(function(a,b){ return (a.date||'')<(b.date||'')?-1:1; }); }
 function rcLabel(d){ var dt=d.date?new Date(d.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):''; return esc(d.store||'Receipt')+(dt?' '+esc(dt):'')+(d.amount?' &middot; $'+esc(d.amount):'')+(d.note?' &middot; '+esc(d.note):''); }
-function rcList(){ var st=(S.school==='DeLand 2'?RECEIPTS[S.pk.month]:RECEIPTS['S|'+S.pk.month])||[]; return st.concat(rcUploaded().map(function(d){ return [rcLabel(d),'rcfile:'+d.file,d]; })); }
+function rcList(){ var st=(S.school==='DeLand 2'?RECEIPTS[S.pk.month]:RECEIPTS['S|'+S.pk.month])||[]; return st.concat(rcUploaded().filter(function(d){ return d.file||/^https:\/\//.test(d.url||''); }).map(function(d){ return [rcLabel(d),d.file?'rcfile:'+d.file:d.url,d]; })); }
 function rcOpen(fid){
   var w=window.open('','_blank');
   api('getfile','',{id:fid}).then(function(r){ var bin=atob(r.b64), a=new Uint8Array(bin.length); for(var k=0;k<bin.length;k++) a[k]=bin.charCodeAt(k); var mt=/\.pdf$/.test(fid)?'application/pdf':/\.png$/.test(fid)?'image/png':'image/jpeg'; var u=URL.createObjectURL(new Blob([a],{type:mt})); if(w) w.location.href=u; else location.href=u; }).catch(function(e){ if(w) w.close(); toast(e.message,true); });
