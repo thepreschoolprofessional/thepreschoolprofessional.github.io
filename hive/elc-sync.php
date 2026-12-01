@@ -165,9 +165,9 @@ if ($op==='board_month'){
   $m=(string)($_POST['month'] ?? ''); if(!preg_match('/^\d{4}-\d{2}$/',$m)) out(['ok'=>false,'error'=>'bad_month'],400);
   $sq=str_replace("'","\\'",$school); $rows=[]; $off='';
   for($i=0;$i<40;$i++){
-    $q='pageSize=100&fields%5B%5D=Child&fields%5B%5D=Date&fields%5B%5D=Arrival&fields%5B%5D=Departure&filterByFormula='.rawurlencode("AND({School}='$sq',DATETIME_FORMAT({Date},'YYYY-MM')='$m')").($off!==''?'&offset='.rawurlencode($off):'');
+    $q='pageSize=100&fields%5B%5D=Child&fields%5B%5D=Date&fields%5B%5D=Arrival&fields%5B%5D=Departure&fields%5B%5D=B&fields%5B%5D=L&fields%5B%5D=P&fields%5B%5D=Home%20Room&filterByFormula='.rawurlencode("AND({School}='$sq',DATETIME_FORMAT({Date},'YYYY-MM')='$m')").($off!==''?'&offset='.rawurlencode($off):'');
     $r=at('GET',rawurlencode('Room Attendance').'?'.$q); if(isset($r['error'])) out(['ok'=>false,'error'=>'airtable'],502);
-    foreach(($r['records']??[]) as $x){ $f=$x['fields']; $rows[]=['c'=>(string)($f['Child']??''),'d'=>(string)($f['Date']??''),'a'=>(string)($f['Arrival']??''),'p'=>(string)($f['Departure']??'')]; }
+    foreach(($r['records']??[]) as $x){ $f=$x['fields']; $rows[]=['c'=>(string)($f['Child']??''),'d'=>(string)($f['Date']??''),'a'=>(string)($f['Arrival']??''),'p'=>(string)($f['Departure']??''),'b'=>!empty($f['B'])?1:0,'l'=>!empty($f['L'])?1:0,'s'=>!empty($f['P'])?1:0,'r'=>(string)($f['Home Room']??'')]; }
     $off=(string)($r['offset']??''); if($off==='') break;
   }
   out(['ok'=>true,'school'=>$school,'month'=>$m,'rows'=>$rows]);

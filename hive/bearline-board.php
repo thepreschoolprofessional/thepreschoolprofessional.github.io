@@ -2,6 +2,8 @@
 // Bear Line -> Rooms board connector. Receives today's parent/staff sign-in times from the Bear Line server
 // (authorised by the private ELC sync code) and writes Arrival / Departure on the Room Attendance board.
 // Earliest arrival wins (ProCare or Bear Line); latest departure wins. Never touches meals or notes.
+// Exception (Mrs. Bear 12/1/26): an item with "set":true is a DIRECTOR CORRECTION from Month-End Reconciliation.
+// Its times replace the board's exactly (a 5:30 PM auto sign-out becomes the real 4:30 PM).
 header('Content-Type: application/json'); header('Cache-Control: no-store'); header('X-Robots-Tag: noindex');
 function out($a,$c=200){ http_response_code($c); echo json_encode($a); exit; }
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') out(['ok'=>false,'error'=>'post_only'],405);
@@ -44,8 +46,10 @@ foreach ($items as $it){
   if ($rec){
     $cur=$rec['fields']; $upd=[];
     $ca=hm($cur['Arrival'] ?? ''); $cd=hm($cur['Departure'] ?? '');
-    if ($in!=='' && ($ca==='' || $in<$ca)){ $upd['Arrival']=$in; $upd['Arrival By']=$inBy; }
-    if ($outT!=='' && ($cd==='' || $outT>$cd)){ $upd['Departure']=$outT; $upd['Departure By']=$outBy; }
+    $set=!empty($it['set']);
+    if (!$set && (stripos((string)($cur['Arrival By'] ?? ''),'Director correction')!==false || stripos((string)($cur['Departure By'] ?? ''),'Director correction')!==false)){ $same++; continue; }   // a director already corrected this day: leave it
+    if ($in!=='' && ($ca==='' || $in<$ca || ($set && $in!==$ca))){ $upd['Arrival']=$in; $upd['Arrival By']=$inBy; }
+    if ($outT!=='' && ($cd==='' || $outT>$cd || ($set && $outT!==$cd))){ $upd['Departure']=$outT; $upd['Departure By']=$outBy; }
     if (!$upd){ $same++; continue; }
     list($c2,)=at('PATCH',"https://api.airtable.com/v0/$BASE/$TBL/".$rec['id'],['fields'=>$upd,'typecast'=>true]);
     if ($c2===200) $changed++; else $errs++;
