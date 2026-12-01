@@ -63,7 +63,9 @@ var DOORS={sanford:'Sanford',deland:'DeLand 2'};
 /* New Family Enrollment uses this same page with ?new=1 (no Bear Line PIN yet: the family gets a 6-letter code to come back). */
 var NEWM=/[?&]new=1/.test(location.search), TK=NEWM?'neTok':'mcTok';
 var PROMTXT=NEWM?'I will bring it before the first day':'I will upload by Dec 18', NEEDTXT=NEWM?'Needed before your child’s first day · Antes del primer día':'Needed by Fri Dec 18 · Antes del 18 de dic.';
-var TOK=sessionStorage.getItem(TK)||'', SCHOOL=sessionStorage.getItem('hiveSchool')||DOORS[sessionStorage.getItem('hiveDoor')||'']||'', WHO='', KIDS=[], DUE='2026-12-18';
+/* 12/1/26 Mrs. Bear: ask for the PIN (or packet code) EVERY time My Child opens. Never reuse an earlier sign-in. */
+try{sessionStorage.removeItem('mcTok');sessionStorage.removeItem('neTok');}catch(e){}
+var TOK='', SCHOOL=sessionStorage.getItem('hiveSchool')||DOORS[sessionStorage.getItem('hiveDoor')||'']||'', WHO='', KIDS=[], DUE='2026-12-18';
 var K=null, D={}, SIGS={}, DATES={}, PROM={}, PHOTO=null, STEP=0, LOCKED=false, SR=false;
 var $=function(i){return document.getElementById(i);};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
