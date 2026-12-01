@@ -453,7 +453,7 @@ function packView(){
   var lk=isLocked(), st=pkStatus();
   var h='<div class="card noprint"><div class="ct">Month-end Food Program packet</div><div class="sub">Yellow boxes are required. Everything saves as you type. When all tabs show a check, open <b>Review &amp; Submit</b>.</div>';
   h+='<div class="bar"><button class="btn sec sm" data-pf="prev">&lsaquo;</button><b>'+mLabel(pk.month)+'</b><button class="btn sec sm" data-pf="next">&rsaquo;</button><span id="svst" class="hint" style="margin-left:auto"></span></div>';
-  if(lk){ var sd=pkData('SUBMITTED')||{}; h+='<div class="okline">&#128274; Submitted'+(sd.by?' by '+esc(sd.by):'')+(sd.at?' on '+esc(new Date(sd.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})):'')+'. This month is locked; Charles is preparing the email draft.</div>'; }
+  if(lk) h+=submittedCard();
   h+='<div class="tabs">';
   PFORMS.forEach(function(f){ var s=st[f[0]]; var mark=s==null?'':(s.ok?' &#10003;':' <span class="red">&#9679;</span>'); h+='<button class="tab'+(pk.form===f[0]?' on':'')+'" data-pf="form" data-v="'+f[0]+'">'+f[1]+mark+'</button>'; });
   h+='</div></div>';
@@ -783,21 +783,54 @@ function sendFoodEmail(){
   if(!ck.kids&&!skipOn('q_kids')) un.push('children\u2019s forms'); if(parIssues().length&&!skipOn('q_pars')) un.push('PARs ('+parIssues().join('; ')+')'); if(!skipOn('q_rcpt')) wk.forEach(function(w){ if(!ck['w'+w.mon]) un.push('receipts, week of '+w.label); }); if(!ck.cover&&!skipOn('q_cover')) un.push('cover page');
   var st=pkStatus(), miss=[]; Object.keys(st).forEach(function(k){ if(st[k]&&!st[k].ok&&st[k].why) miss.push(st[k].why); });
   var msg=''; if(un.length) msg+='Not confirmed yet:\n- '+un.join('\n- ')+'\n\n'; if(miss.length) msg+='Still missing in the packet:\n- '+miss.join('\n- ')+'\n\n';
-  if(msg){ if(!confirm(msg+'Submit the food program email anyway? The month will be locked.')) return; } else if(!confirm(noMail?'Mark '+mLabel(pk.month)+' ready and lock it? You will submit the claim in KidKare.':'Submit '+mLabel(pk.month)+' and request the email to '+to+'?')) return;
+  askYes(msg?msg+'Submit the food program email anyway? The month will be locked.':(noMail?'Mark '+mLabel(pk.month)+' ready and lock it? You will submit the claim in KidKare.':'Submit '+mLabel(pk.month)+' now? The month will be locked and the email will be ready to send.'), function(){
   flushSave();
   var now=new Date().toISOString(), data={by:nm,at:now,missing:miss,unconfirmed:un,excluded:skipList(),school:S.school,email:{to:to,from:OFFICE_MAIL[S.school]||'',subject:sendSubject(),requested:!noMail},kidkare:noMail};
   sendSaveChk({to:to,requested:!noMail,by:nm,at:now}).then(function(){
     return api('create','Monthly Forms',{fields:{Entry:S.school+' · '+pk.month+' · SUBMITTED',Month:pk.month,Form:'SUBMITTED',Employee:'',Data:JSON.stringify(data),'Updated By':nm,'Updated At':now}});
-  }).then(function(res){ var r=res.records?res.records[0]:res; if(r&&r.id){ pk.recs[pkKey('SUBMITTED','')]=r; toast(noMail?'Marked ready and locked. Submit the claim in KidKare.':'Submitted. Charles is building the email to '+to+'.'); render(); foodVault(true); } else toast('Did not submit',true); }).catch(function(e){ toast(e.message,true); });
+  }).then(function(res){ var r=res.records?res.records[0]:res; if(r&&r.id){ pk.recs[pkKey('SUBMITTED','')]=r; toast(noMail?'Marked ready and locked. Submit the claim in KidKare.':'Submitted! Now download the packet and send the email (steps at the top).'); render(); window.scrollTo(0,0); foodVault(true); } else toast('Did not submit',true); }).catch(function(e){ toast(e.message,true); });
+  });
+}
+/* 12/1/26: some browsers (the Claude side panel, some tablets) block confirm()/prompt(); askYes falls back to an on-page box. */
+function askYes(msg,onYes){ var r; try{ r=confirm(msg); }catch(e){ return yesBox(msg,onYes); } if(r) onYes(); }
+function yesBox(msg,onYes){ var ov=document.createElement('div'); ov.className='padov noprint'; ov.innerHTML='<div class="padbox" style="max-width:520px"><div class="ct">Please confirm</div><div style="white-space:pre-wrap;margin:8px 0;max-height:50vh;overflow:auto">'+esc(msg)+'</div><div class="mrow"><button class="btn sec" data-yb="no">Cancel</button><button class="btn grn" data-yb="yes">Yes, continue</button></div></div>'; document.body.appendChild(ov); ov.addEventListener('click',function(e){ var a=e.target.getAttribute&&e.target.getAttribute('data-yb'); if(!a) return; ov.remove(); if(a==='yes') onYes(); }); }
+/* After Submit: one clear card with the 3 steps. A web page cannot attach files to an email, so step 1 downloads ONE packet PDF and step 2 opens a ready-to-send Gmail message from the office account. */
+function pkMailBody(){ var c=sendCfg(), sh=parSheets(), rc=rcList(), m=mLabel(S.pk.month);
+  var lines=['Hello,','','Attached is the '+m+' CCFP claim packet for '+(HDR[S.school]||[S.school])[0]+'.','','Included in the attached packet PDF:'];
+  PFORMS.forEach(function(f){ if(f[0]==='REVIEW') return; var st=pkStatus()[f[0]]; if(st&&st.ok&&!skipOn('f_'+f[0])) lines.push('- '+f[1]); });
+  if(sh.length) lines.push('- Personnel Activity Reports: '+sh.join(', '));
+  if(rc.length){ lines.push('- Receipts:'); rc.forEach(function(r){ lines.push('   '+String(r[0]).replace(/<[^>]*>/g,'').replace(/&middot;/g,'-').replace(/&amp;/g,'&')); }); }
+  lines.push('','Please let us know if you need anything else.','','Thank you!',directorName()||'',(HDR[S.school]||[S.school])[0]); return lines.join('\n'); }
+function pkMailUrl(){ var c=sendCfg(), to=c.to||SPONSOR_TO[S.school]||'', from=OFFICE_MAIL[S.school]||''; return 'https://mail.google.com/mail/?authuser='+encodeURIComponent(from)+'&view=cm&fs=1&to='+encodeURIComponent(to)+'&su='+encodeURIComponent(sendSubject())+'&body='+encodeURIComponent(pkMailBody()); }
+function submittedCard(){ var sd=pkData('SUBMITTED')||{}, c=sendCfg(), when=sd.at?new Date(sd.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+  var h='<div class="card" style="border:3px solid #2e7d32;background:#f1f8e9"><div class="ct" style="color:#1b5e20">&#10004; '+esc(mLabel(S.pk.month))+' was submitted'+(sd.by?' by '+esc(sd.by):'')+(when?' on '+esc(when):'')+'</div><div class="sub">The month is locked. Finish these steps to send it to the sponsor.</div>';
+  if(sd.kidkare){ return h+'<div class="line ok">Submit the claim in KidKare (Sanford does not email a packet).</div></div>'; }
+  h+='<div class="line '+(c.dl?'ok':'')+'"><b>1.</b> <button class="btn grn" data-pkx="dl">'+(S.pkDl?'Building the packet&hellip;':'Download the packet (one PDF)')+'</button> <span class="hint">Every saved form, PAR and uploaded receipt in one file'+(c.dl?' &middot; downloaded '+esc(c.dl):'')+'.</span></div>';
+  h+='<div class="line"><b>2.</b> <a class="btn" style="background:#1565c0;color:#fff" target="_blank" rel="noopener" href="'+esc(pkMailUrl())+'">Open the email (ready to send)</a> <span class="hint">Opens Gmail from '+esc(OFFICE_MAIL[S.school]||'the office account')+' with the address, subject and message filled in. Drag the packet PDF from step 1 into it (plus any paper forms you scanned), then press Send.</span></div>';
+  h+='<div class="line '+(c.sentAt?'ok':'bad')+'"><b>3.</b> '+(c.sentAt?'Email sent '+esc(new Date(c.sentAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+(c.sentBy?' by '+esc(c.sentBy):'')+'. &#10004;':'<button class="btn sec" data-pkx="sent">I sent the email</button> <span class="hint">Tap after you press Send so everyone can see it went out.</span>')+'</div>';
+  return h+'</div>';
+}
+function packetPdf(){ var pk=S.pk, m=pk.month; S.pkDl=true; render();
+  return loadLibs().then(function(){ var L=PDFLib, jobs=[];
+    Object.keys(pk.recs).forEach(function(k){ var p=k.split('|'); if(p[0]!==m||['SUBMITTED','SIGNED','PREFILL','PARENTFORMS','RECEIPT','SENDCHK'].indexOf(p[1])>-1) return; var form=p[1], emp=p[2], d=pkData(form,emp)||{};
+      if(form==='PAR') jobs.push(function(){ return parPdf(emp,d,m); }); else { var lbl=(PFORMS.filter(function(x){return x[0]===form;})[0]||[form,form])[1]; jobs.push(function(){ return plainPdf(lbl+(emp?' - '+emp:'')+' - '+S.school+' - '+m,flat(d,'',[])); }); } });
+    rcUploaded().forEach(function(d){ if(!d.file) return; jobs.push(function(){ return api('getfile','',{id:d.file}).then(function(r){ var bin=atob(r.b64), a=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return {raw:a,ext:d.file.split('.').pop()}; }); }); });
+    return L.PDFDocument.create().then(function(out){ return jobs.reduce(function(pr,j){ return pr.then(function(){ return j().then(function(x){
+        if(x&&x.raw&&x.ext!=='pdf'){ return (x.ext==='png'?out.embedPng(x.raw):out.embedJpg(x.raw)).then(function(img){ var w=612, h=792, sc=Math.min((w-40)/img.width,(h-40)/img.height); var pg=out.addPage([w,h]); pg.drawImage(img,{x:20,y:h-20-img.height*sc,width:img.width*sc,height:img.height*sc}); }); }
+        var bytes=x&&x.raw?x.raw:x; return L.PDFDocument.load(bytes).then(function(src){ return out.copyPages(src,src.getPageIndices()).then(function(pp){ pp.forEach(function(q){ out.addPage(q); }); }); });
+      }).catch(function(){}); }); },Promise.resolve()).then(function(){ return out.save(); }); });
+  }).then(function(u8){ var b=new Blob([u8],{type:'application/pdf'}), a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=sendSubject()+'.pdf'; document.body.appendChild(a); a.click(); a.remove();
+    S.pkDl=false; var now=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'}); return sendSaveChk({dl:now}).then(function(){ toast('Packet downloaded. Now open the email (step 2) and drag it in.'); render(); }); })
+  .catch(function(e){ S.pkDl=false; render(); toast('Could not build the packet: '+e.message,true); });
 }
 function submitPacket(){
   var st=pkStatus(), miss=[]; Object.keys(st).forEach(function(k){ if(st[k]&&!st[k].ok&&st[k].why) miss.push(st[k].why); });
   var nm=directorName(); if(!nm) return toast('Enter your name first.',true);
-  if(miss.length && !confirm('Still missing:\n- '+miss.join('\n- ')+'\n\nSubmit anyway? The month will be locked.')) return;
-  if(!miss.length && !confirm('Submit '+mLabel(S.pk.month)+' and lock it?')) return;
+  askYes(miss.length?'Still missing:\n- '+miss.join('\n- ')+'\n\nSubmit anyway? The month will be locked.':'Submit '+mLabel(S.pk.month)+' and lock it?', function(){
   flushSave();
   var now=new Date().toISOString(), pk=S.pk, data={by:nm,at:now,missing:miss,excluded:skipList(),school:S.school};
-  api('create','Monthly Forms',{fields:{Entry:S.school+' · '+pk.month+' · SUBMITTED',Month:pk.month,Form:'SUBMITTED',Employee:'',Data:JSON.stringify(data),'Updated By':nm,'Updated At':now}}).then(function(res){ var r=res.records?res.records[0]:res; if(r&&r.id){ pk.recs[pkKey('SUBMITTED','')]=r; toast('Submitted. Month locked.'); render(); foodVault(true); } else toast('Did not submit',true); }).catch(function(e){ toast(e.message,true); });
+  api('create','Monthly Forms',{fields:{Entry:S.school+' · '+pk.month+' · SUBMITTED',Month:pk.month,Form:'SUBMITTED',Employee:'',Data:JSON.stringify(data),'Updated By':nm,'Updated At':now}}).then(function(res){ var r=res.records?res.records[0]:res; if(r&&r.id){ pk.recs[pkKey('SUBMITTED','')]=r; toast('Submitted. Month locked.'); render(); window.scrollTo(0,0); foodVault(true); } else toast('Did not submit',true); }).catch(function(e){ toast(e.message,true); });
+  });
 }
 /* ----- required highlighting + lock ----- */
 function postPack(){
@@ -947,9 +980,10 @@ function rcUpload(files){
   chain.then(function(){ toast(ok+' receipt file'+(ok===1?'':'s')+' uploaded for '+mLabel(S.pk.month)+'.'); }).catch(function(e){ toast(e.message,true); }).then(function(){ S.rcBusy=false; render(); });
 }
 function rcRemove(key){
-  var r=S.pk.recs[key]; if(!r||isLocked()) return; if(!confirm('Remove this receipt from the packet? It is set aside, not erased.')) return;
+  var r=S.pk.recs[key]; if(!r||isLocked()) return; askYes('Remove this receipt from the packet? It is set aside, not erased.', function(){
   var d={}; try{ d=JSON.parse(r.fields.Data||'{}'); }catch(e){} d.removed=true; d.removedBy=directorName()||'Director'; d.removedAt=new Date().toISOString();
   api('update','Monthly Forms',{recordId:r.id,fields:{Data:JSON.stringify(d),'Updated By':d.removedBy,'Updated At':d.removedAt}}).then(function(res){ var x=res.records?res.records[0]:res; if(x&&x.id) S.pk.recs[key]=x; toast('Removed.'); render(); }).catch(function(e){ toast(e.message,true); });
+  });
 }
 var BLANKS={'DeLand 2':[['Free &amp; Reduced-Price Meal Application (blank, DeLand 2)','files/food-program/deland2-free-reduced-application-blank.pdf'],['Infant Feeding Form (blank, DeLand 2)','files/food-program/deland2-infant-feeding-form-blank.pdf']],
  'Sanford':[['Free &amp; Reduced-Price Meal Application (blank, Sanford)','files/food-program/sanford-free-reduced-application-blank.pdf'],['Infant Feeding Form (blank, 4C)','https://4cflorida.org/wp-content/uploads/2023/09/Infant-Feeding-Form-FINAL-fillable-1.pdf'],['Dietary Preference Request Form (blank, 4C)','https://4cflorida.org/wp-content/uploads/2025/07/Dietary-Preference-Request-Form-2025.pdf'],['Parent Request for Milk Substitution (blank, 4C)','https://4cflorida.org/wp-content/uploads/2023/09/Parent-Request-For-Milk-Substitution.pdf'],['Parent Request for Food Substitution (blank, 4C)','https://4cflorida.org/wp-content/uploads/2024/07/Food-Substitution-Request-20190624.pdf'],['Meal Count Summary (blank, 4C)','https://4cflorida.org/wp-content/uploads/2024/07/Meal-Count-Summary-Blank-02242021.pdf']]};
@@ -1058,6 +1092,7 @@ document.addEventListener('change',function(e){ var t=e.target; if(t.classList&&
 document.addEventListener('change',function(e){ if(e.target.id==='rcFile'){ rcUpload(e.target.files); return; } if(e.target.classList&&e.target.classList.contains('pfup')){ var fl=e.target.files; uploadSigned(fl,+e.target.getAttribute('data-i')); return; } if(e.target.classList&&e.target.classList.contains('pfdone')){ var dd=pkData('PARENTFORMS')||{items:[]}; var it=dd.items[+e.target.getAttribute('data-i')]; if(it){ it.done=e.target.checked; savePF(dd); } return; } if(e.target.id==='pEmp'){ parPick(e.target.value); } });
 document.addEventListener('click',function(e){
   var rco=e.target.closest&&e.target.closest('[data-rcfile]'); if(rco){ e.preventDefault(); rcOpen(rco.getAttribute('data-rcfile')); return; }
+  var pkx=e.target.closest&&e.target.closest('[data-pkx]'); if(pkx){ e.preventDefault(); var a=pkx.getAttribute('data-pkx'); if(a==='dl'){ if(!S.pkDl) packetPdf(); } else if(a==='sent'){ askYes('Did you press Send on the email to the sponsor?', function(){ sendSaveChk({sentAt:new Date().toISOString(),sentBy:directorName()||'Director'}).then(function(){ toast('Marked as sent.'); render(); }); }); } return; }
   var rcd=e.target.closest&&e.target.closest('[data-rcdel]'); if(rcd){ e.preventDefault(); rcRemove(rcd.getAttribute('data-rcdel')); return; }
   var sdo=e.target.closest&&e.target.closest('[data-secdoc]'); if(sdo){ e.preventDefault(); secdocOpen(sdo.getAttribute('data-secdoc')); return; }
   var pfo=e.target.closest&&e.target.closest('[data-pfopen]'); if(pfo){ e.preventDefault(); pfOpenFile(pfo.getAttribute('data-pfopen')); return; }
