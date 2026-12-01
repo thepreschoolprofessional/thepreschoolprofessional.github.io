@@ -125,7 +125,7 @@ function drillMissing(monthIso){
   if(ms>t) return false;
   /* due by the end of the month; flag once the month is over, or after the 25th for the current month */
   if(me<t || t.slice(0,7)===monthIso.slice(0,7) && +t.slice(8)>=25 ){
-    return !Object.keys(S.subs).some(function(id){ var x=S.subs[id].fields; return sv(x['Form Type'])===FORMS.drl.type && x.Date>=ms && x.Date<=me && (drillInfo(S.subs[id]).type==='Fire'); });
+    return !Object.keys(S.subs).some(function(id){ var x=S.subs[id].fields; return sv(x['Form Type'])===FORMS.drl.type && x.Date>=ms && x.Date<=me && (['Fire','Nap-time','Alternate route'].indexOf(drillInfo(S.subs[id]).type)>-1); });
   }
   return false;
 }
@@ -193,7 +193,7 @@ function drillView(){
   h+='<div style="margin:8px 0">'+DTYPES.slice(1,5).map(function(ty){ var n=yrows.filter(function(r){return r.type===ty;}).length; return '<span style="display:inline-block;margin:2px 4px 2px 0;padding:4px 10px;border-radius:12px;font-weight:700;background:'+(n?'#e3f4e8':'#fdeaea')+';color:'+(n?'#1c7c3f':'#b71c1c')+'">'+(n?'&#10003; ':'&#9679; ')+ty+': '+(n?n+' done':'needed in '+yr)+'</span>'; }).join('')+'</div>';
   h+='<div class="tbl" style="overflow:auto"><table class="gr" style="font-size:12px;border-collapse:collapse"><tr><th>Month</th><th>Date</th><th>Time</th><th>Type</th><th>Adults</th><th>Children</th><th>Time to clear</th><th>Route</th><th>Extinguisher checked</th><th>Comments</th><th>Dir.</th><th></th></tr>';
   for(var m=1;m<=12;m++){ var mk=yr+'-'+(m<10?'0':'')+m, mr=yrows.filter(function(r){return r.date.slice(0,7)===mk;}), mn=d2(mk+'-01').toLocaleDateString('en-US',{month:'short'});
-    var fires=mr.filter(function(r){return r.type==='Fire';}).length;
+    var fires=mr.filter(function(r){return r.type==='Fire'||r.type==='Nap-time'||r.type==='Alternate route';}).length;
     if(!mr.length) h+='<tr><td><b>'+mn+'</b></td><td colspan="10" style="color:'+(mk<t.slice(0,7)||(mk===t.slice(0,7)&&+t.slice(8)>=25)?'#b71c1c':'#999')+'">'+(mk<=t.slice(0,7)?'No drill logged':'&mdash;')+'</td><td>'+(mk<=t.slice(0,7)?'<button class="btn sec sm" data-adddrill="'+mk+'">Add</button>':'')+'</td></tr>';
     else mr.forEach(function(r,i){ h+='<tr><td>'+(i?'':'<b>'+mn+'</b>')+'</td><td>'+nice(r.date)+'</td><td>'+esc(r.time||'')+'</td><td>'+esc(r.type)+'</td><td>'+esc(r.adults||'')+'</td><td>'+esc(r.kids||'')+'</td><td>'+esc(r.clear||'')+'</td><td>'+esc(r.route||'')+'</td><td>'+esc(r.ext||'')+'</td><td>'+esc(r.note||'')+'</td><td>'+esc(r.init||'')+'</td><td><button class="btn sec sm" data-cell="drl|'+r.date+'|(building)|'+r.id+'">open</button></td></tr>'; }); }
   h+='</table></div><div class="mrow" style="margin-top:8px"><button class="btn grn" data-adddrill="'+t+'">Log a drill</button> <button class="btn" data-ofgo="drill">See &amp; print the official fire log</button> <button class="btn sec" data-dact="vault">Save log to vault</button> <label class="btn sec" style="margin:0;cursor:pointer">Upload a paper log (photo or PDF)<input type="file" accept="image/*,application/pdf" style="display:none" data-dact="upload"></label></div></div>';

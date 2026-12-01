@@ -1381,11 +1381,11 @@ if ($k === 'staff'){ foreach ((jread(pdir($school, 'staff', $p['id']).'/certs.js
 $today0 = date('Y-m-d'); $sc0 = str_replace("'", "", $school);
 $dr = at_request('GET', ['Facility Submissions'], http_build_query(['filterByFormula'=>"AND({School}='".$sc0."',FIND('DRILL:',{Details})>0)", 'pageSize'=>100]));
 if (is_array($dr) && !isset($dr['error'])){
-$drills = []; foreach (($dr['records'] ?? []) as $r0){ $f0 = $r0['fields'] ?? []; $dj = json_decode(substr($f0['Details'] ?? '', 6), true); $dd0 = $f0['Date'] ?? ''; if ($dd0 === '' || !is_array($dj)) continue; $drills[] = ['date'=>$dd0, 'type'=>($dj['type'] ?? 'Fire')]; }
+$drills = []; foreach (($dr['records'] ?? []) as $r0){ $f0 = $r0['fields'] ?? []; $dj = json_decode(explode("\n", substr($f0['Details'] ?? '', 6))[0], true); $dd0 = $f0['Date'] ?? ''; if ($dd0 === '' || !is_array($dj)) continue; $drills[] = ['date'=>$dd0, 'type'=>($dj['type'] ?? 'Fire')]; }
 $sch = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School'];
 if (!$drills){ $items[] = array_merge($sch, ['doc'=>'drill', 'href'=>'dcf.html?tab=drill', 'label'=>'No fire drill log on file. Enter your drills or upload the paper fire drill log', 'status'=>'missing', 'red'=>true]); }
 else {
-$mk = date('Y-m'); $fire = 0; foreach ($drills as $d0){ if ($d0['type'] === 'Fire' && substr($d0['date'], 0, 7) === $mk) $fire++; }
+$mk = date('Y-m'); $fire = 0; foreach ($drills as $d0){ if (in_array($d0['type'], ['Fire', 'Nap-time', 'Alternate route'], true) && substr($d0['date'], 0, 7) === $mk) $fire++; }
 if (!$fire){ $late = (int)date('j') >= 20; $items[] = array_merge($sch, ['doc'=>'drill', 'href'=>'dcf.html?tab=drill', 'label'=>'Fire drill for '.date('F').' not logged yet'.($late ? ' (month ends soon)' : ''), 'status'=>'missing', 'red'=>$late]); }
 $since = date('Y-m-d', strtotime('-365 days')); $yr = ['Alternate route', 'Nap-time', 'Lockdown', 'Inclement weather'];
 foreach ($yr as $ty){ $have = false; foreach ($drills as $d0){ if ($d0['type'] === $ty && $d0['date'] >= $since) $have = true; } if (!$have) $items[] = array_merge($sch, ['doc'=>'drill', 'href'=>'dcf.html?tab=drill', 'label'=>'Yearly '.strtolower($ty).' drill not logged in the last 12 months', 'status'=>'soon', 'red'=>false]); }
@@ -1452,8 +1452,8 @@ $dt0 = $sd[$k0] ?? ''; if ($dt0 === ''){ $nodate[] = $lb0; continue; } if ($dt0 
 $sc0 = str_replace("'", "", $school);
 $dr = at_request('GET', ['Facility Submissions'], http_build_query(['filterByFormula'=>"AND({School}='".$sc0."',FIND('DRILL:',{Details})>0)", 'pageSize'=>100]));
 if (is_array($dr) && !isset($dr['error'])){
-$last = []; foreach (($dr['records'] ?? []) as $r0){ $f0 = $r0['fields'] ?? []; $dj = json_decode(substr($f0['Details'] ?? '', 6), true); $dd0 = $f0['Date'] ?? ''; if ($dd0 === '' || !is_array($dj)) continue; $ty = $dj['type'] ?? 'Fire'; if (!isset($last[$ty]) || $dd0 > $last[$ty]) $last[$ty] = $dd0; }
-$fm = date('Y-m'); $fl = $last['Fire'] ?? '';
+$last = []; foreach (($dr['records'] ?? []) as $r0){ $f0 = $r0['fields'] ?? []; $dj = json_decode(explode("\n", substr($f0['Details'] ?? '', 6))[0], true); $dd0 = $f0['Date'] ?? ''; if ($dd0 === '' || !is_array($dj)) continue; $ty = $dj['type'] ?? 'Fire'; if (!isset($last[$ty]) || $dd0 > $last[$ty]) $last[$ty] = $dd0; }
+$fm = date('Y-m'); $fl = max($last['Fire'] ?? '', $last['Nap-time'] ?? '', $last['Alternate route'] ?? '');
 if (substr($fl, 0, 7) !== $fm) $rows[] = ['date'=>date('Y-m-t'), 'kind'=>'drill', 'who'=>$school, 'label'=>'Fire drill for '.date('F').' (last one: '.($fl ?: 'none on file').')', 'href'=>'dcf.html?tab=drill'];
 foreach (['Alternate route', 'Nap-time', 'Lockdown', 'Inclement weather'] as $ty){ $l0 = $last[$ty] ?? ''; $due = $l0 ? date('Y-m-d', strtotime($l0.' +365 days')) : $today0; if ($due <= $lim) $rows[] = ['date'=>$due, 'kind'=>'drill', 'who'=>$school, 'label'=>'Yearly '.strtolower($ty).' drill (last one: '.($l0 ?: 'none on file').')', 'href'=>'dcf.html?tab=drill']; }
 }
