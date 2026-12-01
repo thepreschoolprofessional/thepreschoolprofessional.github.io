@@ -47,7 +47,7 @@ main{max-width:820px;margin:0 auto;padding:8px 16px;}
 a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800;color:var(--soft);}
 </style>
 <script>/* stale-page guard: if this browser is showing an old saved copy, load the fresh one */
-(function(){var V='20261118b';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+'?v='+m[1]);}});}catch(e){}})();</script>
+(function(){var V='20261201a';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+'?v='+m[1]);}});}catch(e){}})();</script>
 <script src="bl-brand.js?v=20261123c" defer></script>
 </head>
 <body>
@@ -61,6 +61,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="tab" data-icon="chat-logo.png" style="background:#d81b60" onclick="location.href='teacher-chat.html'">💬 Teacher Bear Chat</div>
 <div class="tab" data-icon="bp-logo.png" style="background:#9b6bff" onclick="window.open('https://bearphonicsacademy.com/online/demo.html?teach=bpa-classroom-26','_blank','noopener')">🎓 Bear Phonics Academy Online</div>
 <div class="tab" style="background:#e91e63" onclick="location.href='parent.html'">🏡 Parent Portal</div>
+<div class="tab t-send" style="background:#00897b" onclick="show('send',this);sendInit()">📤 Send Something to Parents</div>
   <div class="tab" style="background:#e8573f" onclick="show('daily',this)">📅 Daily Plans</div>
 <div class="tab" style="background:#1565c0" onclick="window.open('https://childcaretraining.myflfamilies.com/studentsite/admin/signin','_blank','noopener')">🎓 DCF Login</div>
 <div class="tab" style="background:#4a154b" onclick="window.open('https://slack.com/signin','_blank','noopener')">💬 Slack</div>
@@ -136,6 +137,25 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="note" style="margin-top:12px">Teacher Mode, the Concert tab and the daily plans are in your room's Teacher Hub.</div>
 </div>
 </div>
+<div class="panel" id="p-send">
+<style>#p-send label{display:block;font-weight:700;margin:12px 0 4px}#p-send input,#p-send select,#p-send textarea{width:100%;box-sizing:border-box;padding:10px;border:2px solid #e5d9c8;border-radius:10px;font:inherit;font-size:1rem;background:#fff}#p-send textarea{min-height:70px}#p-send .sbtn{margin-top:16px;padding:12px 22px;border:0;border-radius:12px;background:#00897b;color:#fff;font-weight:800;font-size:1.05rem;cursor:pointer}#p-send .sbtn:disabled{opacity:.6}#p-send .srow{display:flex;justify-content:space-between;gap:10px;background:#fff;border-left:5px solid #00897b;border-radius:10px;padding:10px 12px;margin:6px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}#p-send .smsg{margin-top:12px;font-weight:700}</style>
+<div class="result show" style="border-top-color:#00897b">
+<h2>📤 Send a newsletter, flyer or note to parents</h2>
+<div class="note">Upload it here. Your director looks at it first. Once it is approved, it shows up on the Parent Portal card you pick below. Nothing goes to parents until the director approves it.</div>
+<div id="sdSchoolBox" style="display:none"><label for="sdSchool">Your school</label><select id="sdSchool"><option value="">Pick your school…</option><option>Sanford</option><option>DeLand 2</option></select></div>
+<label for="sdName">Your name</label><input id="sdName" placeholder="First and last name" maxlength="40">
+<label for="sdSubject">What is it called?</label><input id="sdSubject" placeholder="Example: December Tutoring Newsletter" maxlength="100">
+<label for="sdKind">What kind of item is it?</label><select id="sdKind"><option>Newsletter</option><option>Flyer</option><option>Update or note for families</option><option>Event or reminder</option><option>Other</option></select>
+<label for="sdWant">Where should it go on the Parent Portal?</label><select id="sdWant"><option value="tutor">📖 Reading &amp; Math Tutor</option><option value="news">📰 Newsletter</option><option value="board">📌 Message Board &amp; Reminders</option><option value="lessons">📚 Lesson Plans</option></select>
+<label for="sdNote">Note for the director (optional)</label><textarea id="sdNote" maxlength="600" placeholder="Anything the director should know"></textarea>
+<label for="sdFile">Choose the file (PDF, or a JPG/PNG picture, up to 10 MB)</label><input id="sdFile" type="file" accept="application/pdf,image/jpeg,image/png">
+<div style="font-size:.85rem;color:#7a6a5e;margin-top:4px">Made it in Word, Canva or Google Docs? Save or download it as a PDF first, then upload the PDF.</div>
+<button class="sbtn" id="sdBtn" onclick="sendIt()">Send to my director for approval</button>
+<div class="smsg" id="sdMsg"></div>
+</div>
+<div class="step" style="margin-top:22px">📋 What I have sent</div>
+<div id="sdMine" class="empty">Type your name above to see what you have sent.</div>
+</div>
 <div class="panel" id="p-fund">
 <img src="files/fundraiser-banner.svg" alt="Year-Round Fundraiser — help our hive grow" style="width:100%;border-radius:20px;margin-bottom:16px;box-shadow:0 8px 24px rgba(74,58,48,.14)">
 <div class="result show" style="border-top-color:#ffb13d">
@@ -155,6 +175,25 @@ function show(id, el){ document.querySelectorAll('.panel').forEach(p=>p.classLis
 document.getElementById('p-'+id).classList.add('show');
 document.querySelectorAll('nav .tab').forEach(t=>t.classList.remove('active')); el.classList.add('active'); }
 
+
+// ---- SEND SOMETHING TO PARENTS (staff flyers -> director approval -> Parent Portal card), added 12/1/26 ----
+function sdSchool(){ var s=window.HIVE_SCHOOL||sessionStorage.getItem('hiveSchool')||localStorage.getItem('hiveSchool')||''; if(!s){ var el=document.getElementById('sdSchool'); s=el?el.value:''; } return s; }
+async function fapi(payload){ const r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:PIN,school:sdSchool(),...payload})}); let j={}; try{ j=await r.json(); }catch(e){ throw new Error('The server did not answer. Try again in a minute.'); } if(!r.ok||j.error) throw new Error(j.error||'Something went wrong.'); return j; }
+window.sendInit=function(){ var n=document.getElementById('sdName'); if(n&&!n.value) n.value=localStorage.getItem('hiveName')||''; document.getElementById('sdSchoolBox').style.display=(window.HIVE_SCHOOL||sessionStorage.getItem('hiveSchool')||localStorage.getItem('hiveSchool'))?'none':'block'; if(/lori/i.test(n.value)) document.getElementById('sdWant').value='tutor'; sendMine(); };
+window.sendMine=async function(){ var box=document.getElementById('sdMine'), nm=(document.getElementById('sdName').value||'').trim(); if(nm.length<2){ box.className='empty'; box.textContent='Type your name above to see what you have sent.'; return; } if(!sdSchool()){ box.className='empty'; box.textContent='Pick your school above.'; return; }
+ try{ const j=await fapi({action:'sub_mine',name:nm}); if(!j.items.length){ box.className='empty'; box.textContent='Nothing sent yet.'; return; } box.className=''; box.innerHTML=j.items.map(function(x){ var st=x.status==='approved'?'✅ Posted on '+esc(x.card):(x.status==='declined'?'Not posted'+(x.reason?': '+esc(x.reason):''):'⏳ Waiting for the director'); return '<div class="srow"><span><b>'+esc(x.subject)+'</b> <small>('+esc(x.kind)+') · '+esc(String(x.at).slice(0,10))+'</small></span><span>'+st+'</span></div>'; }).join(''); }catch(e){ box.className='empty'; box.textContent=e.message; } };
+document.addEventListener('change',function(e){ if(e.target&&(e.target.id==='sdName'||e.target.id==='sdSchool')) sendMine(); });
+window.sendIt=async function(){ var g=function(id){return document.getElementById(id);}, msg=g('sdMsg'), btn=g('sdBtn'); var say=function(t,bad){ msg.textContent=t; msg.style.color=bad?'#c62828':'#2e7d32'; };
+ var nm=(g('sdName').value||'').trim(), subj=(g('sdSubject').value||'').trim(), f=g('sdFile').files[0];
+ if(!sdSchool()) return say('Pick your school first.',1); if(nm.length<2) return say('Type your name.',1); if(!subj) return say('Tell us what it is called.',1); if(!f) return say('Choose the file to send.',1);
+ if(!/^(application\/pdf|image\/jpeg|image\/png)$/.test(f.type)&&!/\.(pdf|jpe?g|png)$/i.test(f.name)) return say('Please send a PDF or a JPG/PNG picture. Save Word or Canva files as a PDF first.',1);
+ if(f.size>10*1024*1024) return say('That file is too big (10 MB max).',1);
+ btn.disabled=true; say('Sending…');
+ try{ const b64=await new Promise(function(res,rej){ var rd=new FileReader(); rd.onload=function(){ res(String(rd.result).split(',')[1]||''); }; rd.onerror=function(){ rej(new Error('Could not read that file.')); }; rd.readAsDataURL(f); });
+  await fapi({action:'sub_send',name:nm,subject:subj,kind:g('sdKind').value,want:g('sdWant').value,note:(g('sdNote').value||'').trim(),b64:b64});
+  try{ localStorage.setItem('hiveName',nm); }catch(e){}
+  say('Sent! ✅ Your director will look at it. You can see its status below.'); g('sdSubject').value=''; g('sdNote').value=''; g('sdFile').value=''; sendMine();
+ }catch(e){ say(e.message,1); } finally{ btn.disabled=false; } };
 // ---- LESSON PLAN WIZARD ----
 let plans = [], selMonth = null, selAge = null;
 const MONTH_EMOJI = {'January':'⛄','February — Dinosaur Theme':'🦕','February — Real & Make-Believe':'🦄','March':'☘️','April':'🌷','May':'🌞','June':'🏖️','July':'🎆','August':'✏️','September':'🍂','October':'🎃','November':'🦃','December':'🎄','Extra Summer Fun':'🍉'};

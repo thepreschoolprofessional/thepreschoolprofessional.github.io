@@ -788,7 +788,7 @@ $ext = up_sniff($raw); if ($ext === '') fail('Only a picture (JPG or PNG) or a P
 $pend = 0; foreach (sub_all($school) as $x0){ if (($x0['status'] ?? '') === 'pending') $pend++; } if ($pend >= 40) fail('There are already a lot waiting for the director. Please ask the director to check them first.');
 $id = 's'.substr(md5(uniqid('', true)), 0, 9); $fn = $id.'.'.$ext;
 if (file_put_contents($sd.'/'.$fn, $raw) === false) fail('Could not save the file.', 500);
-$rec = ['id'=>$id, 'subject'=>$subject, 'kindText'=>$kindText, 'note'=>$note, 'by'=>$by, 'at'=>gmdate('c'), 'status'=>'pending', 'file'=>$fn, 'ext'=>$ext, 'tutor'=>sub_is_tutor($school, $by)];
+$rec = ['id'=>$id, 'subject'=>$subject, 'kindText'=>$kindText, 'note'=>$note, 'by'=>$by, 'at'=>gmdate('c'), 'status'=>'pending', 'file'=>$fn, 'ext'=>$ext, 'tutor'=>sub_is_tutor($school, $by), 'want'=>(isset($SUB_CARDS[(string)($input['want'] ?? '')]) ? (string)$input['want'] : '')];
 jwrite($sd.'/'.$id.'.json', $rec);
 hive_notify($school, 'Staff flyer to approve: '.$subject, [$by.' sent a flyer to go to parents: "'.$subject.'" ('.$kindText.').', 'Open the Parent Portal page, "Staff flyers waiting for you", pick which Parent Portal card it goes on, and approve it.']);
 echo json_encode(['ok'=>true, 'id'=>$id]); exit;
@@ -801,7 +801,7 @@ echo json_encode(['ok'=>true, 'items'=>$out]); exit;
 }
 if (!$isDir) fail('Only the director can review these.', 403);
 if ($action === 'sub_list'){
-$pend = []; $done = []; foreach (sub_all($school) as $x){ $row = ['id'=>$x['id'], 'subject'=>$x['subject'], 'kind'=>$x['kindText'], 'note'=>($x['note'] ?? ''), 'by'=>$x['by'], 'at'=>$x['at'], 'ext'=>$x['ext'], 'tutor'=>!empty($x['tutor']), 'status'=>$x['status'], 'card'=>($x['cardLabel'] ?? ''), 'reason'=>($x['reason'] ?? '')]; if (($x['status'] ?? '') === 'pending') $pend[] = $row; elseif (count($done) < 12) $done[] = $row; }
+$pend = []; $done = []; foreach (sub_all($school) as $x){ $row = ['id'=>$x['id'], 'subject'=>$x['subject'], 'kind'=>$x['kindText'], 'note'=>($x['note'] ?? ''), 'by'=>$x['by'], 'at'=>$x['at'], 'ext'=>$x['ext'], 'tutor'=>!empty($x['tutor']), 'want'=>($x['want'] ?? ''), 'status'=>$x['status'], 'card'=>($x['cardLabel'] ?? ''), 'reason'=>($x['reason'] ?? '')]; if (($x['status'] ?? '') === 'pending') $pend[] = $row; elseif (count($done) < 12) $done[] = $row; }
 echo json_encode(['ok'=>true, 'pending'=>$pend, 'done'=>$done, 'cards'=>$SUB_CARDS]); exit;
 }
 $sid = preg_replace('/[^a-z0-9]/', '', strtolower((string)($input['id'] ?? ''))); $sf = $sid !== '' ? $sd.'/'.$sid.'.json' : ''; $rec = ($sf && is_file($sf)) ? jread($sf, null) : null;

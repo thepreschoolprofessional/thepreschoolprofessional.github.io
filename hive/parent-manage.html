@@ -63,13 +63,13 @@ async function rmb(id){if(!confirm('Remove this note?'))return;try{await call('p
 let SFC={};
 async function sfLoad(){try{const j=await call('sub_list');SFC=j.cards||{};$('sfn').textContent=j.pending.length;
 const opts=Object.keys(SFC).map(k=>'<option value="'+k+'">'+esc(SFC[k])+'</option>').join('');
-$('sfl').innerHTML=(j.pending.length?j.pending.map(x=>'<div class="row" style="display:block"><div><b>'+esc(x.subject)+'</b> <small>('+esc(x.kind)+') from '+esc(x.by)+' · '+esc(String(x.at).slice(0,10))+'</small>'+(x.note?'<br><small>Note: '+esc(x.note)+'</small>':'')+'</div>'
+$('sfl').innerHTML=(j.pending.length?j.pending.map(x=>'<div class="row" style="display:block"><div><b>'+esc(x.subject)+'</b> <small>('+esc(x.kind)+') from '+esc(x.by)+' · '+esc(String(x.at).slice(0,10))+'</small>'+(x.want&&SFC[x.want]?'<br><small>Teacher asked for: <b>'+esc(SFC[x.want])+'</b></small>':'')+(x.note?'<br><small>Note: '+esc(x.note)+'</small>':'')+'</div>'
 +'<div id="sv_'+x.id+'" style="margin:6px 0"><button class="s" onclick="sfView(\''+x.id+'\')">👁 Look at it</button></div>'
 +'<label>Which Parent Portal card does it go on?</label><select id="sc_'+x.id+'">'+opts+'</select>'
 +'<label>Title parents will see</label><input id="st_'+x.id+'" value="'+esc(x.subject)+'">'
 +'<button class="g" onclick="sfOk(\''+x.id+'\')">Approve and post</button> <button class="r" onclick="sfNo(\''+x.id+'\')">Don\'t post</button></div>').join(''):'<div class="hint">Nothing waiting. ✅</div>')
 +(j.done.length?'<div class="hint" style="margin-top:10px"><b>Recently handled</b></div>'+j.done.map(x=>'<div class="row"><span>'+esc(x.subject)+' · '+esc(x.by)+'</span><span>'+(x.status==='approved'?'✅ '+esc(x.card):'Not posted')+'</span></div>').join(''):'');
-j.pending.forEach(x=>{if(x.tutor&&$('sc_'+x.id))$('sc_'+x.id).value='tutor'});
+j.pending.forEach(x=>{const el=$('sc_'+x.id);if(!el)return;if(x.want&&SFC[x.want])el.value=x.want;else if(x.tutor)el.value='tutor'});
 }catch(e){$('sfl').textContent=e.message}}
 async function sfView(id){try{const j=await call('sub_file',{id});const u='data:'+(j.ext==='pdf'?'application/pdf':j.ext==='png'?'image/png':'image/jpeg')+';base64,'+j.b64;
 $('sv_'+id).innerHTML=j.ext==='pdf'?'<iframe src="'+u+'" style="width:100%;height:60vh;border:1px solid #ccc;border-radius:10px"></iframe>':'<img src="'+u+'" style="max-width:100%;border-radius:10px;border:1px solid #ccc">'}catch(e){say(e.message,1)}}
