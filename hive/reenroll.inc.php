@@ -171,13 +171,25 @@ if ($action === 'mc_new_start'){
 if ($action === 'mc_new_resume'){
   $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($input['code'] ?? ''))); if (strlen($code) !== 6) fail('Type the 6-letter code you got when you started.');
   list($rf, $ra, $over) = re_rate('ner', 10); if ($over) fail('Too many tries. Please wait 10 minutes, or call the office.', 429);
-  $h = re_code_hash($code); $hit = null; foreach (re_new_all($school) as $st0){ if (hash_equals((string)($st0['code'] ?? ''), $h)){ $hit = $st0; break; } }
-  if (!$hit){ $ra[] = time(); file_put_contents($rf, json_encode($ra)); fail('That code did not match a packet at '.$school.'. Check the code, or start a new packet.', 401); }
-  echo json_encode(['token'=>re_tok_make(['s'=>$school, 'k'=>[$hit['key']], 'n'=>['New child'], 'w'=>'', 'new'=>1, 'exp'=>time() + 14400]), 'key'=>$hit['key']]); exit;
+  /* One code covers every child in the family (brothers and sisters added with mc_new_add share the code). */
+  $h = re_code_hash($code); $hits = []; foreach (re_new_all($school) as $st0){ if (hash_equals((string)($st0['code'] ?? ''), $h)) $hits[] = $st0; }
+  if (!$hits){ $ra[] = time(); file_put_contents($rf, json_encode($ra)); fail('That code did not match a packet at '.$school.'. Check the code, or start a new packet.', 401); }
+  usort($hits, function($a, $b){ return strcmp((string)($a['createdAt'] ?? ''), (string)($b['createdAt'] ?? '')); });
+  $ks = array_map(function($x){ return $x['key']; }, $hits);
+  echo json_encode(['token'=>re_tok_make(['s'=>$school, 'k'=>$ks, 'n'=>array_fill(0, count($ks), 'New child'), 'w'=>'', 'new'=>1, 'exp'=>time() + 14400]), 'key'=>$ks[0]]); exit;
 }
 $tk = re_tok_read($input['token'] ?? ''); if (!$tk || $tk['s'] !== $school) fail('Your My Child sign-in timed out. Please type your PIN again.', 401);
 $names = array_combine($tk['k'], $tk['n']); $NEW = !empty($tk['new']);
 if (defined('RE_PUBLIC') && !$NEW) fail('Please open My Child from the Parent Portal.', 403);
+if ($action === 'mc_new_add'){ /* new family: add a brother or sister under the same 6-letter code (12/1/26) */
+  if (!$NEW) fail('Only new families can add a child here. Call the office.', 403);
+  $ks = array_keys($names); if (count($ks) >= 8) fail('Please call the office to add more children.');
+  $st0 = re_state($school, $ks[0]); $ch = (string)($st0['code'] ?? ''); if ($ch === '' || empty($st0['new'])) fail('That packet was not found.', 404);
+  $key = 'n-'.substr(bin2hex(random_bytes(5)), 0, 8);
+  re_save_state($school, ['key'=>$key, 'status'=>'new', 'new'=>true, 'code'=>$ch, 'name'=>'', 'createdAt'=>gmdate('c')]);
+  $ks[] = $key;
+  echo json_encode(['token'=>re_tok_make(['s'=>$school, 'k'=>$ks, 'n'=>array_fill(0, count($ks), 'New child'), 'w'=>'', 'new'=>1, 'exp'=>time() + 14400]), 'key'=>$key]); exit;
+}
 $key = (string)($input['kid'] ?? ''); if ($action !== 'mc_home' && !isset($names[$key])) fail('That child is not on your PIN.', 403);
 if ($action === 'mc_home'){
   $out = [];

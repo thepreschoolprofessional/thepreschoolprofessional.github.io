@@ -116,7 +116,7 @@ async function home(){
   KIDS=j.kids;DUE=j.due;$('hsub').textContent=SCHOOL+(j.who?' · '+j.who:'');
   var h='';
   KIDS.forEach(function(k,i){
-    h+='<div class="card"><h2>'+esc(k.name)+' <span class="pill" style="background:'+({new:'#c62828',draft:'#e07b00',parent:'#1d7fd1',done:'#2e8b57'}[k.status])+'">'+({new:'Packet not started',draft:'Packet started',parent:'Signed: waiting for director',done:'Complete'}[k.status])+'</span></h2>'
+    h+='<div class="card"><h2>'+esc(kidLabel(k,i))+' <span class="pill" style="background:'+({new:'#c62828',draft:'#e07b00',parent:'#1d7fd1',done:'#2e8b57'}[k.status])+'">'+({new:'Packet not started',draft:'Packet started',parent:'Signed: waiting for director',done:'Complete'}[k.status])+'</span></h2>'
       +(k.room?'<div class="note">'+esc(k.room)+'</div>':'')
       +(k.imp&&k.imp.note?'<div class="todo red"><div class="t">⚠️ '+bi(k.imp.note.en+'|'+k.imp.note.es)+'</div><div class="acts"><button onclick="upPick(\''+k.key+'\',\'elcpay\',\'\')">📷 Upload</button></div></div>':'')
       +'<h3>'+bi('To do|Pendiente')+'</h3>';
@@ -134,9 +134,10 @@ async function home(){
     else h+='<table class="att"><tr><th>Day</th><th>In</th><th>Out</th></tr>'+k.att.map(function(a){var d=new Date(a.date+'T12:00:00');return '<tr><td>'+d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+'</td><td>'+esc(a.in||'–')+'</td><td>'+esc(a.out||'–')+'</td></tr>';}).join('')+'</table>';
     h+='<a class="go sec" href="https://bearphonicsacademy.com/'+(SCHOOL==='Sanford'?'elc-94f077be04':'elc-1ce53ee46c')+'/parent-forms.html" target="_blank" rel="noopener">'+bi('Official monthly sign-in/out sheet|Hoja oficial de entrada y salida')+'</a></div>';
   });
-  h+=(NEWM?'<p class="note">'+bi('Enrolling more than one child? Each child gets their own packet: sign out and tap Start a new packet.|¿Más de un niño? Cada niño tiene su propio paquete.')+'</p>':'')+'<button class="go sec" onclick="logout()">'+bi((NEWM?'Sign out':'Sign out of My Child')+'|Salir')+'</button>';
+  h+=(NEWM?'<div class="card"><h2>'+bi('Enrolling a brother or sister?|¿Inscribe a un hermano?')+'</h2><p class="note">'+bi('Each child gets their own packet, under the same code. Your family answers (parents, contacts, insurance, food program) copy over, so you only fill in what is different for each child.|Cada niño tiene su paquete con el mismo código. Las respuestas de la familia se copian.')+'</p><button class="go" onclick="addKid()">➕ '+bi('Add another child|Agregar otro niño')+'</button></div>':'')+'<button class="go sec" onclick="logout()">'+bi((NEWM?'Sign out':'Sign out of My Child')+'|Salir')+'</button>';
   app(h);
 }
+async function addKid(){try{var j=await api('mc_new_add');TOK=j.token;sessionStorage.setItem(TK,TOK);await home();var i=KIDS.findIndex(function(k){return k.key===j.key;});if(i>-1)openPacket(i);}catch(e){alert(e.message);}}
 function logout(){TOK='';sessionStorage.removeItem(TK);sessionStorage.removeItem('neCode');loginView('');}
 async function promise(key,doc,on){try{await api('mc_promise',{kid:key,doc:doc,on:!!on});home();}catch(e){alert(e.message);}}
 
@@ -146,6 +147,28 @@ function upPick(key,doc,req){UPK={key:key,doc:doc,req:req};var f=document.create
 function shrink(file){return new Promise(function(res){if(!/^image\//.test(file.type)||file.size<1400000){var r=new FileReader();r.onload=function(){res(r.result.split(',')[1]);};r.readAsDataURL(file);return;}
   var im=new Image();im.onload=function(){var s=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82).split(',')[1]);};im.src=URL.createObjectURL(file);});}
 async function upSend(file){var b=await shrink(file);try{await api('mc_upload',{kid:UPK.key,doc:UPK.doc,req:UPK.req,b64:b,name:file.name});alert('Thank you! It was sent to the director. / ¡Gracias! Se envió a la directora.');if(K&&STEP===STEPS.length-1){K=null;}home();}catch(e){alert(e.message);}}
+
+/* ---------------- Brothers and sisters (12/1/26) ----------------
+   Each child has their own packet, but family answers carry over: when a sibling's packet already has answers,
+   a not-started packet copies them automatically, and any packet can tap "Copy family info". Child-only answers
+   (name, birthday, health, allergies, routines, photo/uniform, days) never copy. A signature made for one child
+   can be reused for the others (the parent still reads each form). */
+var FAM=['addr','lang','insurance','policy','lives','livesOther','sibsYN','sibs','vol_share','vol_help','vol_events','volOther','snap','tanf','kidInc','kidIncFreq','hhSize','ssnNone','eth','race_ai','race_as','race_bl','race_nh','race_wh'];
+['p1','p2'].forEach(function(p){['name','addr1','addr2','cell','carrier','work','home','emp','email'].forEach(function(x){FAM.push(p+x);});});
+[0,1,2,3].forEach(function(i){['n','r','p','w','h'].forEach(function(x){FAM.push('e'+i+x);});});
+[0,1,2].forEach(function(i){['name','dob','att','fos','mig','hom'].forEach(function(x){FAM.push('k'+i+x);});});
+[0,1].forEach(function(i){['name','earn','earnF','pub','pubF','pen','penF'].forEach(function(x){FAM.push('a'+i+x);});});
+var LASTSIG=null,LASTSIGFROM='';
+function kidLabel(k,i){return (k.name&&k.name!=='Your child')?k.name:('Child '+(i+1));}
+function sibOf(){if(!K||KIDS.length<2)return null;var best=null;KIDS.forEach(function(k){if(k.key===K.key)return;if(k.status!=='new'&&(!best||({parent:3,done:3,draft:1}[k.status]||0)>({parent:3,done:3,draft:1}[best.status]||0)))best=k;});return best;}
+async function copyFam(sib,auto){var j=await api('mc_get',{kid:sib.key});var S=j.data||{},n=0;
+  FAM.forEach(function(f){if(S[f]!==undefined&&S[f]!==null&&S[f]!==''){if(D[f]!==S[f])n++;D[f]=S[f];}});
+  D._famFrom=sib.name||'';return n;}
+async function copyFamBtn(){var sib=sibOf();if(!sib)return;try{collect();var n=await copyFam(sib);await save();FAMNOTE=bi('Copied '+n+' family answers from '+sib.name+'’s packet. Please check them.|Se copiaron las respuestas de la familia.');renderStep();}catch(e){alert(e.message);}}
+var FAMNOTE='';
+function famBanner(){if(LOCKED||STEP>2)return '';var sib=sibOf();if(!sib)return '';
+  if(FAMNOTE)return '<div class="todo ok"><div class="t">✅ '+FAMNOTE+'</div></div>';
+  return '<div class="todo"><div class="t">👨‍👩‍👧 '+bi('Same family as '+esc(sib.name)+'? Parents, address, phones, insurance, emergency contacts and the food program answers can be copied from '+esc(sib.name)+'’s packet.|¿Misma familia? Copie las respuestas de la familia.')+'</div><div class="acts"><button onclick="copyFamBtn()">'+bi('Copy family info|Copiar')+'</button></div></div>';}
 
 /* ---------------- Packet wizard ---------------- */
 var STEPS=[
@@ -221,11 +244,14 @@ async function openPacket(i){K=KIDS[i];app('<div class="card">Opening the packet
   try{var j=await api('mc_get',{kid:K.key});}catch(e){alert(e.message);return home();}
   D=j.data||{};SIGS=j.sigs||{};DATES=j.dates||{};PROM=j.promised||{};PHOTO=j.photo;LOCKED=j.locked;SR=j.sr;STEP=LOCKED?STEPS.length-2:Math.min(j.step||0,STEPS.length-1);PHOTO_NEW=false;
   if(D.day_M===undefined){D.day_M=D.day_T=D.day_W=D.day_TH=D.day_F=1;}
+  FAMNOTE='';var sib=sibOf();
+  if(sib&&!LOCKED&&K.status==='new'&&!D._famFrom){try{var n=await copyFam(sib,true);await save();FAMNOTE=bi('We copied '+n+' family answers from '+sib.name+'’s packet (parents, contacts, insurance, food program). Please check them, and fill in this child’s own answers.|Copiamos las respuestas de la familia. Revíselas.');}catch(e){}}
   derive();renderStep();}
 function renderStep(){
   var s=STEPS[STEP],h='<div class="card"><div class="steps">'+STEPS.map(function(x,i){return '<span class="'+(i<=STEP?'on':'')+'"></span>';}).join('')+'</div>'
    +'<div class="note">'+esc(NEWM&&D.cname?D.cname:K.name)+' · Step '+(STEP+1)+' of '+STEPS.length+'</div><h2>'+bi(s.t)+'</h2>'+(s.n?'<p class="note">'+bi(s.n)+'</p>':'');
   if(LOCKED)h+='<p class="note" style="color:#2e8b57;font-weight:800">This packet is signed. You can read it here. Call the office if something needs to change.</p>';
+  if(s.f)h+=famBanner();
   if(s.f){if(STEP===0)h+='<p class="note">'+bi(NEWM?'Please fill in every answer you can. Fields you skip stay blank on the forms.|Por favor llene todas las respuestas que pueda.':'We filled in what we already have. Please check every answer and fix anything that changed.|Ya llenamos lo que tenemos. Revise y corrija lo que cambió.')+'</p>';h+=s.f.map(fieldHTML).join('');}
   if(s.sign)h+=signList();
   if(s.docs)h+=docsList();
@@ -244,6 +270,7 @@ function slots(){return KC.parentSlots(D);}
 function signList(){var sl=slots(),n=sl.filter(function(s){return SIGS[s.slot];}).length;
   var h='<p class="note">'+bi('Tap each form to read it, then sign with your finger. Your answers are already filled in on the real Kid City USA pages.|Toque cada formulario para leerlo y firme con el dedo.')+'</p><p class="note"><b>'+n+' of '+sl.length+' signed</b></p>';
   h+=sl.map(function(s){var d=!!SIGS[s.slot];return '<div class="signrow'+(d?' done':'')+'"><div class="t">'+(d?'✅ ':'')+esc(s.name)+'<small>'+(s.slot==='p11'?'Signing adds your initials to all 10 items':(s.read&&s.read.length>1?'Pages '+s.read.join(', '):'Page '+s.p))+(d?' · signed '+esc(DATES[s.slot]||''):'')+'</small></div><button type="button" onclick="signOpen(\''+s.slot+'\')">'+(d||LOCKED?'View':'Read & sign')+'</button></div>';}).join('');
+  if(!LOCKED&&n===0&&LASTSIG)h+='<button class="go pur" onclick="signAll(1)">'+bi('Use the signature you made for '+esc(LASTSIGFROM)+' on these forms|Usar la misma firma')+'</button>';
   if(!LOCKED&&n>0&&n<sl.length)h+='<button class="go pur" onclick="signAll()">'+bi('Use my signature on all the other forms|Usar mi firma en los demás formularios')+'</button>';
   return h;}
 var SG={slot:null,drawn:false,pts:[]};
@@ -268,8 +295,8 @@ function sigPng(){var c=$('sgp'),x=c.getContext('2d'),d=x.getImageData(0,0,c.wid
   if(maxX<0)return null;var pad=6,w=maxX-minX+pad*2,h=maxY-minY+pad*2,o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(c,minX-pad,minY-pad,w,h,0,0,w,h);return o.toDataURL('image/png');}
 function today(){var d=new Date();return (d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear();}
 async function signSave(){if(!SG.drawn){$('sgErr').textContent='Please sign in the box.';return;}var png=sigPng();if(!png){$('sgErr').textContent='Please sign in the box.';return;}
-  SIGS[SG.slot]=png;DATES[SG.slot]=today();try{await save();}catch(e){}closeMod();}
-async function signAll(){var first=null;slots().some(function(s){if(SIGS[s.slot]){first=SIGS[s.slot];return true;}});if(!first)return;
+  SIGS[SG.slot]=png;DATES[SG.slot]=today();LASTSIG=png;LASTSIGFROM=(D.cname||K.name||'your other child');try{await save();}catch(e){}closeMod();}
+async function signAll(fromSib){var first=null;if(fromSib)first=LASTSIG;else slots().some(function(s){if(SIGS[s.slot]){first=SIGS[s.slot];return true;}});if(!first)return;
   if(!confirm('Use your signature on every other form? Please make sure you have read them. You can still open any form to read it.\n\n¿Usar su firma en los demás formularios?'))return;
   slots().forEach(function(s){if(!SIGS[s.slot]){SIGS[s.slot]=first;DATES[s.slot]=today();}});try{await save();}catch(e){}renderStep();}
 
