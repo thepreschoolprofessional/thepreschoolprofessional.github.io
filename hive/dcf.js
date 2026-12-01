@@ -282,7 +282,7 @@ function plainPdf(title,lines){
   return loadLibs().then(function(){ var L=PDFLib, rgb=L.rgb; return L.PDFDocument.create().then(function(doc){ return Promise.all([doc.embedFont(L.StandardFonts.Helvetica),doc.embedFont(L.StandardFonts.HelveticaBold)]).then(function(f){
     var pg=doc.addPage([612,792]), y=752; function nl(){ if(y<50){ pg=doc.addPage([612,792]); y=752; } }
     pg.drawText(title,{x:36,y:y,size:13,font:f[1]}); y-=22;
-    lines.forEach(function(ln){ String(ln).match(/.{1,100}(\s|$)|\S+/g).forEach(function(w){ nl(); pg.drawText(w.replace(/[^\x20-\x7E]/g,' '),{x:36,y:y,size:9,font:f[0]}); y-=12; }); });
+    lines.forEach(function(ln){ (String(ln).match(/.{1,100}(\s|$)|\S+/g)||[' ']).forEach(function(w){ nl(); pg.drawText(w.replace(/[^\x20-\x7E]/g,' '),{x:36,y:y,size:9,font:f[0]}); y-=12; }); });
     return doc.save(); }); }); });
 }
 function flat(o,pre,out){ out=out||[]; if(o&&typeof o==='object'){ Object.keys(o).forEach(function(k){ flat(o[k],(pre?pre+' / ':'')+k,out); }); } else if(o!==''&&o!=null&&o!==false){ out.push(pre+': '+o); } return out; }
@@ -764,7 +764,7 @@ function sendPanel(st){
   var kk=(S.school==='Sanford');
   h+='<label class="fl" style="margin-top:8px">'+(kk?'Sponsor email (optional &mdash; Sanford submits through KidKare)':'Send to (sponsor email for '+esc(S.school)+')')+'<input class="fi" id="scTo" value="'+esc(to)+'" placeholder="'+(kk?'Leave blank if you submit in KidKare':'')+'"></label>';
   if(isLocked()) return h+'<div class="okline" style="margin-top:8px">&#128274; Submitted. '+(c.requested?'The email to '+esc(c.to||to)+' has been requested.':(kk?'Marked ready. Submit the claim in KidKare.':''))+'</div></div>';
-  h+='<div class="mrow"><button class="btn grn" data-pf="sendfp">'+(kk?'Mark packet ready (submit in KidKare)':'Submit food program email')+'</button> <button class="btn sec" data-pf="gmailfp">Open a blank email in Gmail</button></div><div class="hint">'+(kk?'With no email address this only locks '+mLabel(pk.month)+' and marks the packet ready; you then submit the claim in KidKare. If you do type an address, Charles builds the email as described next. ':'')+'Locks '+mLabel(pk.month)+'. Charles then builds the email to the address above from the school office account with every saved form and receipt attached, and it waits in Drafts for the final send. Nothing leaves until you press Send in Gmail.</div></div>';
+  h+='<div class="mrow"><button class="btn grn" data-pf="sendfp">'+(kk?'Mark packet ready (submit in KidKare)':'Submit food program email')+'</button> <button class="btn sec" data-pkx="dl">'+(S.pkDl?'Building&hellip;':'Preview the packet PDF')+'</button> <button class="btn sec" data-pf="gmailfp">Open a blank email in Gmail</button></div><div class="hint">Preview first: page 1 lists every piece in order and anything that is missing.</div><div class="hint">'+(kk?'With no email address this only locks '+mLabel(pk.month)+' and marks the packet ready; you then submit the claim in KidKare. If you do type an address, Charles builds the email as described next. ':'')+'Locks '+mLabel(pk.month)+'. Charles then builds the email to the address above from the school office account with every saved form and receipt attached, and it waits in Drafts for the final send. Nothing leaves until you press Send in Gmail.</div></div>';
   return h;
 }
 function sendSaveChk(extra){
@@ -805,22 +805,52 @@ function pkMailUrl(){ var c=sendCfg(), to=c.to||SPONSOR_TO[S.school]||'', from=O
 function submittedCard(){ var sd=pkData('SUBMITTED')||{}, c=sendCfg(), when=sd.at?new Date(sd.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   var h='<div class="card" style="border:3px solid #2e7d32;background:#f1f8e9"><div class="ct" style="color:#1b5e20">&#10004; '+esc(mLabel(S.pk.month))+' was submitted'+(sd.by?' by '+esc(sd.by):'')+(when?' on '+esc(when):'')+'</div><div class="sub">The month is locked. Finish these steps to send it to the sponsor.</div>';
   if(sd.kidkare){ return h+'<div class="line ok">Submit the claim in KidKare (Sanford does not email a packet).</div></div>'; }
-  h+='<div class="line '+(c.dl?'ok':'')+'"><b>1.</b> <button class="btn grn" data-pkx="dl">'+(S.pkDl?'Building the packet&hellip;':'Download the packet (one PDF)')+'</button> <span class="hint">Every saved form, PAR and uploaded receipt in one file'+(c.dl?' &middot; downloaded '+esc(c.dl):'')+'.</span></div>';
+  h+='<div class="line '+(c.dl?'ok':'')+'"><b>1.</b> <button class="btn grn" data-pkx="dl">'+(S.pkDl?'Building the packet&hellip;':'Download the packet (one PDF)')+'</button> <span class="hint">Every form, PAR, receipt and signed parent form in one file, in order, with a contents page'+(c.dl?' &middot; downloaded '+esc(c.dl):'')+'.</span>'+((c.dlMiss&&c.dlMiss.length)?'<div class="hint" style="color:#c62828">Not in the last download: '+c.dlMiss.map(esc).join('; ')+'. Attach these to the email by hand.</div>':'')+'</div>';
   h+='<div class="line"><b>2.</b> <a class="btn" style="background:#1565c0;color:#fff" target="_blank" rel="noopener" href="'+esc(pkMailUrl())+'">Open the email (ready to send)</a> <span class="hint">Opens Gmail from '+esc(OFFICE_MAIL[S.school]||'the office account')+' with the address, subject and message filled in. Drag the packet PDF from step 1 into it (plus any paper forms you scanned), then press Send.</span></div>';
   h+='<div class="line '+(c.sentAt?'ok':'bad')+'"><b>3.</b> '+(c.sentAt?'Email sent '+esc(new Date(c.sentAt).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+(c.sentBy?' by '+esc(c.sentBy):'')+'. &#10004;':'<button class="btn sec" data-pkx="sent">I sent the email</button> <span class="hint">Tap after you press Send so everyone can see it went out.</span>')+'</div>';
   return h+'</div>';
 }
+/* 12/1/26: ONE packet PDF, always in the same order, with a contents page first.
+   Order: 1 Site Information, 2 Provider Check List, 3 Entrances, 4 Terminations, 5 PARs, 6 Infant/Medical/Dietary forms,
+   7 Expenditure Worksheet, 8 Labor Summary, 9 Receipts (oldest first), 10 Signed parent forms (Free & Reduced, Infant Feeding).
+   Anything that could not be put in (e.g. a receipt that only exists as a Drive link) is listed in red on the contents page. */
+var PK_ORDER=['SITEINFO','CHECKLIST','ENTRANCES','TERMS','PAR','INFANTFEED','MEDICAL','DIETARY','EXPEND','LABOR'];
+function b64u8(b){ var bin=atob(b), a=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }
+function packetParts(){
+  var pk=S.pk, m=pk.month, parts=[];
+  var keys=Object.keys(pk.recs).filter(function(k){ var p=k.split('|'); return p[0]===m && PK_ORDER.indexOf(p[1])>-1; });
+  keys.sort(function(x,y){ var a=x.split('|'), b=y.split('|'), d=PK_ORDER.indexOf(a[1])-PK_ORDER.indexOf(b[1]); return d||((a[2]||'')<(b[2]||'')?-1:1); });
+  keys.forEach(function(k){ var p=k.split('|'), form=p[1], emp=p[2], d=pkData(form,emp)||{}, lbl=(PFORMS.filter(function(x){return x[0]===form;})[0]||[form,form])[1];
+    parts.push({sec:lbl+(emp?' - '+emp:''), job:form==='PAR'?function(){ return parPdf(emp,d,m); }:function(){ return plainPdf(lbl+(emp?' - '+emp:'')+' - '+S.school+' - '+m,flat(d,'',[])); }}); });
+  var st=(S.school==='DeLand 2'?RECEIPTS[m]:RECEIPTS['S|'+m])||[], rc=[];
+  st.forEach(function(r){ var n=/^secdoc:(.+)$/.exec(r[1]); rc.push({date:'', sec:'Receipt - '+r[0].replace(/&middot;/g,'-').replace(/&[a-z]+;/g,''), job:n?function(){ return api('secdoc','',{name:n[1]}).then(function(x){ return {raw:b64u8(x.b64),ext:'pdf'}; }); }:null}); });
+  rcUploaded().forEach(function(d){ var dt=d.date?new Date(d.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+    var sec='Receipt - '+(d.store||'Store')+(dt?' '+dt:'')+(d.amount?' - $'+d.amount:'');
+    rc.push({date:d.date||'', sec:sec, job:d.file?function(){ return api('getfile','',{id:d.file}).then(function(x){ return {raw:b64u8(x.b64),ext:d.file.split('.').pop().toLowerCase()}; }); }:null, why:d.file?'':'only saved as a Drive link - upload the file in Forms > Receipts'}); });
+  rc.sort(function(a,b){ return (a.date||'')<(b.date||'')?-1:(a.date||'')>(b.date||'')?1:0; }); parts=parts.concat(rc);
+  Object.keys(pk.recs).forEach(function(k){ var r=pk.recs[k]; if(k.split('|')[0]!==m||r.fields.Form!=='SIGNED') return; var d; try{ d=JSON.parse(r.fields.Data||'{}'); }catch(e){ return; } if(!d.file) return;
+    parts.push({sec:(d.kind==='INFANT'?'Infant Feeding Form':'Free & Reduced Application')+' - '+(d.child||''), job:function(){ return api('getfile','',{id:d.file}).then(function(x){ return {raw:b64u8(x.b64),ext:d.file.split('.').pop().toLowerCase()}; }); }}); });
+  return parts;
+}
 function packetPdf(){ var pk=S.pk, m=pk.month; S.pkDl=true; render();
-  return loadLibs().then(function(){ var L=PDFLib, jobs=[];
-    Object.keys(pk.recs).forEach(function(k){ var p=k.split('|'); if(p[0]!==m||['SUBMITTED','SIGNED','PREFILL','PARENTFORMS','RECEIPT','SENDCHK'].indexOf(p[1])>-1) return; var form=p[1], emp=p[2], d=pkData(form,emp)||{};
-      if(form==='PAR') jobs.push(function(){ return parPdf(emp,d,m); }); else { var lbl=(PFORMS.filter(function(x){return x[0]===form;})[0]||[form,form])[1]; jobs.push(function(){ return plainPdf(lbl+(emp?' - '+emp:'')+' - '+S.school+' - '+m,flat(d,'',[])); }); } });
-    rcUploaded().forEach(function(d){ if(!d.file) return; jobs.push(function(){ return api('getfile','',{id:d.file}).then(function(r){ var bin=atob(r.b64), a=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return {raw:a,ext:d.file.split('.').pop()}; }); }); });
-    return L.PDFDocument.create().then(function(out){ return jobs.reduce(function(pr,j){ return pr.then(function(){ return j().then(function(x){
-        if(x&&x.raw&&x.ext!=='pdf'){ return (x.ext==='png'?out.embedPng(x.raw):out.embedJpg(x.raw)).then(function(img){ var w=612, h=792, sc=Math.min((w-40)/img.width,(h-40)/img.height); var pg=out.addPage([w,h]); pg.drawImage(img,{x:20,y:h-20-img.height*sc,width:img.width*sc,height:img.height*sc}); }); }
-        var bytes=x&&x.raw?x.raw:x; return L.PDFDocument.load(bytes).then(function(src){ return out.copyPages(src,src.getPageIndices()).then(function(pp){ pp.forEach(function(q){ out.addPage(q); }); }); });
-      }).catch(function(){}); }); },Promise.resolve()).then(function(){ return out.save(); }); });
+  var parts=packetParts(), toc=[];
+  return loadLibs().then(function(){ var L=PDFLib;
+    return L.PDFDocument.create().then(function(out){
+      return parts.reduce(function(pr,pt){ return pr.then(function(){ var start=out.getPageCount()+2;
+        if(!pt.job){ toc.push({t:pt.sec,miss:pt.why||'not available'}); return; }
+        return pt.job().then(function(x){
+          if(x&&x.raw&&x.ext!=='pdf'){ return (x.ext==='png'?out.embedPng(x.raw):out.embedJpg(x.raw)).then(function(img){ var w=612, h=792, sc=Math.min((w-40)/img.width,(h-40)/img.height); var pg=out.addPage([w,h]); pg.drawImage(img,{x:20,y:h-20-img.height*sc,width:img.width*sc,height:img.height*sc}); }); }
+          var bytes=x&&x.raw?x.raw:x; return L.PDFDocument.load(bytes).then(function(src){ return out.copyPages(src,src.getPageIndices()).then(function(pp){ pp.forEach(function(q){ out.addPage(q); }); }); });
+        }).then(function(){ toc.push({t:pt.sec,p:start}); }).catch(function(e){ toc.push({t:pt.sec,miss:'could not be added ('+(e&&e.message||'error')+')'}); });
+      }); },Promise.resolve()).then(function(){
+        var lines=['Contents (page numbers count this page as page 1):',''];
+        toc.forEach(function(c,i){ lines.push((i+1)+'. '+c.t+(c.miss?'   ** NOT IN THIS PDF: '+c.miss:'   ... page '+c.p)); });
+        var miss=toc.filter(function(c){return c.miss;}).length; lines.push(''); lines.push(miss?miss+' item(s) are NOT in this PDF. Add them to the portal and download again, or attach them to the email.':'Everything is in this PDF.');
+        return plainPdf(S.school+' - CCFP Monthly Claim Packet - '+mLabel(m),lines).then(function(cb){ return L.PDFDocument.load(cb).then(function(cv){ return out.copyPages(cv,cv.getPageIndices()).then(function(pp){ pp.forEach(function(q,i){ out.insertPage(i,q); }); return out.save(); }); }); });
+      }); });
   }).then(function(u8){ var b=new Blob([u8],{type:'application/pdf'}), a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=sendSubject()+'.pdf'; document.body.appendChild(a); a.click(); a.remove();
-    S.pkDl=false; var now=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'}); return sendSaveChk({dl:now}).then(function(){ toast('Packet downloaded. Now open the email (step 2) and drag it in.'); render(); }); })
+    S.pkDl=false; var miss=toc.filter(function(c){return c.miss;}); var now=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    return sendSaveChk({dl:now,dlMiss:miss.map(function(c){return c.t;})}).then(function(){ toast(miss.length?miss.length+' item(s) could not go in the PDF. See page 1.':'Packet downloaded with everything in it. Now open the email (step 2) and drag it in.',!!miss.length); render(); }); })
   .catch(function(e){ S.pkDl=false; render(); toast('Could not build the packet: '+e.message,true); });
 }
 function submitPacket(){
@@ -1073,6 +1103,7 @@ function formsView(){
     var RC=rcList();
     h+='<div class="card" id="rcCard"><div class="ct">Receipts (food, supplies, milk)</div><div class="sub">Every receipt for '+mLabel(pk.month)+'. Charles adds the weekly Walmart orders he places; when a director places an order or shops in person, upload the receipt here.</div>';
     if(!RC.length) h+='<div class="hint" style="color:#c62828">No receipts for '+mLabel(pk.month)+' yet.</div>';
+    rcUploaded().filter(function(d){ return !d.file; }).forEach(function(d){ h+='<div class="line bad">'+rcLabel(d)+' <span class="hint" style="color:#c62828">is only a Drive link, so it can&rsquo;t go in the packet PDF. Open it, save it, and upload it below.</span></div>'; });
     RC.forEach(function(r){ h+='<div class="line">'+docA(r[1],'Open &amp; print','btn sm')+' '+r[0]+(r[2]?' <span class="hint">(uploaded by '+esc(r[2].by||'')+')</span>'+(isLocked()?'':' <button class="btn sec sm" data-rcdel="'+esc(r[2]._key)+'">remove</button>'):'')+'</div>'; });
     h+=rcUploadForm()+'</div>';
     h+='<div class="card"><div class="ct">CN Labels / Product Formulation Statements</div>';
