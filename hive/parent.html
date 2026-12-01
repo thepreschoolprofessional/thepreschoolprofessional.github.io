@@ -188,7 +188,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <h2>End of Month Reconciliation</h2>
 <p>See every school day this month for your child: the days they were signed in and out, the days they were out, and the days the school was closed.</p>
 <p><b>Days that need you are highlighted.</b> Tap one to sign it, or to tell us why your child was not here. If your child was here but we have no record, you can enter the drop-off and pick-up times and sign. One signature can cover all the days that only need a signature.</p>
-<p><b>How:</b> pick your school, then type the same 4-digit family PIN you use on the tablet at school. Please finish in the first few days of the next month, so your childPlease finish by the last school day of the month (we close the month by the 3rd of the next month).rsquo;s sheet is complete when it goes to ELC.</p>
+<p><b>How:</b> pick your school, then type the same 4-digit family PIN you use on the tablet at school. Please finish by the last school day of the month (we close the month by the 3rd of the next month), so your child&rsquo;s sheet is complete when it goes to ELC.</p>
 <p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><a href="https://bearphonicsacademy.com/elc-94f077be04/eom.html" target="_blank" rel="noopener noreferrer" style="background:#b26a00;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;text-decoration:none">Sanford</a> <a href="https://bearphonicsacademy.com/elc-1ce53ee46c/eom.html" target="_blank" rel="noopener noreferrer" style="background:#b26a00;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;text-decoration:none">DeLand 2</a></p>
 </div>
 </div>
@@ -355,9 +355,9 @@ Details: document.getElementById('mDetails').value,
 Submitted: new Date().toISOString(),
 Status: 'New'
 };
-const d = await api({action:'create', table:'Parent Messages', fields});
+let d = {}; try{ d = await api({action:'create', table:'Parent Messages', fields}); }catch(x){ d = {}; }
 if(d.records){ sent.textContent = '✅ Got it — thank you! We\'ll be in touch soon.'; e.target.reset(); if(mySchool){ document.getElementById('mSchool').value = mySchool; } typeChanged(); }
-else { sent.textContent = '😕 Hmm, something went wrong — please try again.'; }
+else { sent.textContent = '😕 That did not send. Please check your internet and tap Send again, or email your school office (addresses above).'; }
 return false;
 }
 /* Open one card straight away from a link like parent.html#card=events&school=Sanford (used by Bear Chat answers). */
