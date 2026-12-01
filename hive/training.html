@@ -65,27 +65,40 @@ const MODS=[
  ask:['Does ELC need anything else on the sheet or form that we do not record? (for example a staff initial, a time the child left early, a reason code)','Is there a step you do each month that is not listed above?','What do you do today when a parent forgets to sign out, or cannot sign? We will add it as a step.','Which days or children are tricky (late pick-ups, split custody, early drop-offs)?']
 },
 {id:'food',tab:'Food Program',title:'🍽 Food Program (CACFP) from daily meals to the claim',
- what:'The food program pays us back for meals served to eligible children. The state requires proof every month: meals counted every day, receipts, staff time, and forms. Everything below is what has to exist before the claim is sent. Rules are the same at both schools. Only the sponsor is different: Sanford goes through 4C, DeLand 2 through Child Care of Southwest Florida.',
+ what:'The food program pays us back for meals served to eligible children. Every month the sponsor needs proof: meals counted every day, receipts, staff time on the PARs, and parent forms. The claim is due by the 8th. Rules are the same at both schools. Only the sponsor is different: DeLand 2 = Child Care of Southwest Florida (ccfp@ccswfl.org), Sanford = 4C. Everything lives in ONE place: Reporting → Food Program → Open the Month-End Packet. If it is in the portal, it goes in the packet PDF.',
+ find:[
+  ['Month-End Packet (all the forms)','Reporting → Food Program → Open the Month-End Packet. Tabs across the top: Provider Check List, Entrances, Terminations, PAR, Infant Feeding, Medical, Dietary, Expenditure, Labor, Review & Submit.'],
+  ['Receipts','Month-End Packet → Forms to Print → "Receipts (food, supplies, milk)". Walmart orders are added for you every Friday. Upload any other receipt there.'],
+  ['Parent forms (Free & Reduced, Infant Feeding)','Month-End Packet → Forms to Print → "Forms for parents to sign". Print, or Upload signed copy on the child\'s line.'],
+  ['Daily meal marks','DCF Binder → Attendance tab: the Weekly Attendance and Meal Count form for each classroom.'],
+  ['Print one form','Open its tab and press "Print this form". It prints only the official form, nothing else.'],
+  ['The whole packet as one PDF','Review & Submit → "Preview the packet PDF", or after Submit, step 1 on the green card.'],
+  ['Who submitted and when','The green card at the top of the Month-End Packet: "submitted by … on …" and "Email sent".'],
+  ['KidKare (meals + the claim)','foodprogram.kidkare.com. DeLand 2 login deland238, Sanford login sanford. Claims → List Claims shows every month, the amount claimed and the date submitted.'],
+  ['Pending children','KidKare home page (Dashboard) → Pending Child. Pending = the sponsor has not approved the paperwork yet.']
+ ],
+ guides:[
+  ['Month-end in 15 minutes (by the 8th)',['Open Reporting → Food Program → Open the Month-End Packet and pick LAST month with the arrows.','Go to Review & Submit. Every red line says why it is red. Fix them: usually PAR hours or a signature, Entrances, Terminations.','On the PAR tab, each person signs their own box and the director signs the director box (tap the box, type your name, sign with your finger).','Press "Preview the packet PDF" and look through it. Every page is the official form.','Press "Submit food program email", type your name, press "Yes, continue". The month locks and a green card shows it was submitted.','On the green card: 1 Download the packet. 2 Open the email (it opens Gmail from the office account with everything written). Drag the PDF in and press Send. 3 Press "I sent the email".','Submit the claim in KidKare (next guide).']],
+  ['Submit the claim in KidKare',['Sign in to KidKare. Left menu: Claims → List Claims.','Find last month and press Submit.','A box shows "Days With Children" and "Children Claimed". They should match the Rooms board for the month.','If KidKare says "Inconsistent Claim Info" (menu days are more than attendance days), that is normal when we were closed on a day that had a menu. Press Yes if the difference equals the closed days.','"Agree to Submit": press Yes. "Verify Information": check the name and address, press OK.','You will see "Your claim has been submitted to your Sponsor" and the Submitted column shows today\'s date.']],
+  ['Upload a receipt',['Month-End Packet → Forms to Print → Receipts.','Pick the store, the ORDER date (the day the order was placed), the total.','Press "Choose receipt file(s) and upload" and pick the photo or PDF. Several pages can go at once.','It shows in the list right away and goes in the packet PDF.']],
+  ['New child or a child who left',['New child: Entrances fills in from the Rooms board. Give the family a Free & Reduced application (and an Infant Feeding form for a baby). Upload the signed copy on the child\'s line and mail the original to the sponsor.','Child left: Terminations fills in from the Rooms board. If the child still shows Pending in KidKare, ask the sponsor to remove them in the claim email.']],
+  ['How we get paid',['The sponsor pays by direct deposit. KidKare does not show the payment (it always says "Not paid"). Mrs. Bear checks the bank.','More Free & Reduced applications = more money per meal. Every family should fill one out.']]
+ ],
  steps:[
-  [ 't','Daily: teachers keep the meal counts accurate. Breakfast 7 to 9 AM, lunch 11 AM to 1 PM, PM snack 2 to 4 PM. A child who arrives after a window closes, or leaves before it opens, misses that meal.'],
-  [ 'c','Through the day (12:45, 3:45 and 5:45 PM): Charles reads check-in and check-out times from ProCare and fills the Rooms board for you. Breakfast goes to children who arrived before 9, lunch to children here between 11 and 1, snack to children here between 2 and 4. A child still clocked in gets the meals for the times they were here. School-agers get snack only on school days. Charles only adds marks and never removes one a teacher or director made.'],
-  [ 'c','Catch-up: if a day\'s breakfast, lunch or snack marks were missed, Charles fills them in from the arrival and departure times (adds marks only, never removes one) and updates both schools. The director then checks the day in DCF Binder, Attendance.'],
-  [ 'd','Check or fix the day in DCF Binder, Attendance tab: the Weekly Attendance and Meal Count form (same as KidKare, one per classroom). Tap any box to add or remove a mark, and tap Print to print it. The form is white.'],
-  [ 'c','Afternoon (3 PM Sanford, 4 PM DeLand 2): Charles reads the Rooms board, shows you the day, and after you say it looks good records the meals in KidKare and clicks Save only. Charles never clicks Submit.'],
-  [ 'd','Check KidKare for gaps. If a day is missing, tell Mrs. Bear or Charles and it gets filled from ProCare times.'],
-  [ 'd','Keep every receipt: food, non-food supplies, milk. Upload them in Reporting under Food Program for the month. ELC and Food Program now live together in Monthly Reporting, so start there.'],
-  [ 'd','Enrollment: new children show as Pending in KidKare until paper forms (and the Infant Feeding Form for babies) reach the sponsor. Mail them on time. Infants, medical statements, and dietary requests each need their own form.'],
-  [ 'd','Free and Reduced applications: DeLand 2 forms print on light blue paper (the food program office requires it); Sanford forms stay white. A parent can sign right on the screen: Reporting, Food Program, tap Parent signs on screen, pick the child\'s form, sign with a finger. Or print, sign, and upload the signed copy. File signed copies in Reporting under Food Program.'],
-  [ 'd','Month-End Packet (Reporting, Food Program section, Open the Month-End Packet): fill every form that is highlighted yellow. Site Information, Provider Check List, Entrances and Terminations, Personnel Activity Report, Infant Feeding, Medical Statement, Dietary Preference, Expenditure Worksheet, Labor Summary. Everything saves by itself, and Reporting shows which forms are done and which are still open.'],
-  [ 'd','On the Review and Submit page, press Submit. This locks the month. Only Charles can unlock it.'],
-  [ 'c','Charles builds one Gmail draft with all the forms and receipts and puts it in front of you and Mrs. Bear. Nothing is sent to the sponsor automatically.'],
-  [ 'd','Check the draft, then send the packet to your sponsor by the 5th of the month. DeLand 2 also emails ccfp@ccswfl.org. For Sanford, confirm 4C\'s exact due date.'],
-  [ 'd','Submit the claim yourself in KidKare. Check 50% spend-down: food spending must be at least half of last month\'s reimbursement.'],
+  [ 't','Daily: teachers keep meal marks accurate. Breakfast 7 to 9 AM, lunch 11 AM to 1 PM, PM snack from 2 PM. A child who arrives after a window closes, or leaves before it opens, misses that meal. School-agers never get lunch.'],
+  [ 'c','Through the day Charles fills the Rooms board meal marks from sign-in and sign-out times (adds marks only, never removes one a teacher or director made).'],
+  [ 'd','Check or fix any day in DCF Binder → Attendance: the Weekly Attendance and Meal Count form for each classroom.'],
+  [ 'c','Every afternoon Charles records the day\'s meals in KidKare and presses Save only, so KidKare matches the Rooms board.'],
+  [ 'c','Every Friday Charles puts both schools\' Walmart receipts into the Month-End Packet as files.'],
+  [ 'd','Upload any other receipt (in-person shopping, milk) in the Month-End Packet → Receipts.'],
+  [ 'd','Parent forms: give new families a Free & Reduced application (DeLand 2 prints on light blue, Sanford on white). Upload the signed copy on the child\'s line; mail the original to the sponsor.'],
+  [ 'd','By the 8th: finish the Month-End Packet, Preview, Submit, download the PDF, send the ready-made email, press "I sent the email" (see the guide above).'],
+  [ 'd','Submit the claim in KidKare (see the guide above).'],
   [ 'd','Tick the Food Program items in Reporting.']
  ],
- rec:['Daily meal counts by meal and child.','Receipts with payee, food, non-food, services, milk gallons.','Hours worked on the program (Personnel Activity Report, Labor Summary).','Signed parent forms. Records must be kept the current year plus 5 years.'],
- stop:'Charles records and saves meals only. The director submits the claim. Never type a PIN or password into a form. No packet goes to the sponsor without a director sending it.',
- ask:['Is any form or document your sponsor asks for missing from the Month-End Packet?','What do you do the last 3 days of the month that is not written here?','Where do receipts get lost or late?','Anything that changes between a regular month and a month with new enrollments or infants?']
+ rec:['Daily meal counts by meal and child.','Receipts (as files in the portal) with store, order date and total.','Hours worked on the program (PARs) and the Labor Summary.','Signed parent forms. Records are kept the current year plus 5 years.'],
+ stop:'Never send a receipt only as a Drive link (it cannot go in the packet). Never type a PIN or password into a form. Charles saves meals daily but does not submit the claim unless Mrs. Bear says so.',
+ ask:['Is any form or document your sponsor asks for missing from the Month-End Packet?','What do you do the last 3 days of the month that is not written here?','Where do receipts get lost or late?','Anything that changes in a month with new enrollments or infants?']
 },
 {id:'vault',tab:'Reporting Vault',title:'🗄️ Reporting and Audit Vault',
  what:'The vault is the one place every monthly file lives, back to January 2021. Nothing is ever erased, because records must be kept 5 years and an inspector or auditor can ask for any month. Files are private. Only the director PIN for your school opens them.',
@@ -157,6 +170,8 @@ function overview(){
 function modHtml(m){
  let h='<div class="card"><h2>'+m.title+'</h2><div class="sub">'+m.what+'</div>';
  if(m.id==='elc'&&LINK[SCHOOL])h+='<div class="tip"><b>Your school\'s tablet page:</b> <a href="'+LINK[SCHOOL]+'" target="_blank" rel="noopener">'+LINK[SCHOOL]+'</a><br>Keep it for your own tablet only. Tip: Add to Home Screen.</div>';
+ if(m.find)h+='<h3>Where to find things</h3><table class="fnd" style="width:100%;border-collapse:collapse">'+m.find.map(f=>'<tr><td style="padding:6px 8px;border-bottom:1px solid #eee;font-weight:700;vertical-align:top;width:34%">'+esc(f[0])+'</td><td style="padding:6px 8px;border-bottom:1px solid #eee">'+esc(f[1])+'</td></tr>').join('')+'</table>';
+ if(m.guides)h+='<h3>How-to guides</h3>'+m.guides.map(g=>'<details style="margin:6px 0;border:1px solid #ddd;border-radius:8px;padding:8px 10px;background:#fffdf5"><summary style="font-weight:700;cursor:pointer">'+esc(g[0])+'</summary><ol class="steps">'+g[1].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></details>').join('');
  h+='<h3>Step by step</h3><ol class="steps">'+m.steps.map(s=>'<li>'+W(s[0])+esc(s[1])+'</li>').join('')+'</ol>';
  h+='<h3>What gets recorded</h3><ul class="rec">'+m.rec.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
  h+='<div class="stop"><b>Do not:</b> '+esc(m.stop)+'</div>';
