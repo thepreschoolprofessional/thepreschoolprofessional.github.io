@@ -459,7 +459,7 @@ function packView(){
   if(pk.form==='CHECKLIST') body=chkOv(); else if(pk.form==='ENTRANCES') body=entOv(); else if(pk.form==='TERMS') body=termForm(); else if(pk.form==='PAR') body=parOv(); else if(pk.form==='SITEINFO') body=siteOv(); else if(KF[pk.form]) body=kidOv(pk.form); else if(pk.form==='EXPEND') body=expOv(); else if(pk.form==='LABOR') body=labOv(); else body=reviewForm(st);
   if(pk.form==='REVIEW') return h+'<div class="card" id="paper">'+body+'</div>';
   h+='<div class="card paper'+(/^(SITEINFO|CHECKLIST|ENTRANCES|MEDICAL|DIETARY|INFANTFEED|PAR|LABOR|EXPEND)$/.test(pk.form)?' ovwrap '+(pk.form==='EXPEND'?'land':'port'):'')+'" id="paper">'+body+'</div>';
-  h+='<div class="mrow noprint"><button class="btn sec" data-pf="print">Print / Save PDF</button>'+'<button class="btn grn" data-pf="save">Save now</button>'+'<button class="btn sec" data-pf="vault">File this month\'s Food Program papers as PDFs in the vault</button>'+'</div>';
+  h+='<div class="mrow noprint"><button class="btn" style="background:#1565c0;color:#fff" data-pf="printof">Print this form</button>'+'<button class="btn grn" data-pf="save">Save now</button>'+'<button class="btn sec" data-pf="vault">File this month\'s Food Program papers as PDFs in the vault</button>'+'</div>';
   return h;
 }
 function fld(key,label,req,val,ph){ return '<label class="fl">'+esc(label)+(req?' <span class="rq">*</span>':'')+'<input class="fi'+(req?' rq-in':'')+'" data-f="'+key+'" data-req="'+(req?1:0)+'" value="'+esc(val||'')+'" placeholder="'+esc(ph||'')+'"></label>'; }
@@ -871,6 +871,21 @@ function officialList(){
   ['EXPEND','LABOR'].forEach(function(f){ if(!skipOn(f)) out.push([f,'']); });
   return out;
 }
+/* 12/1/26: "Print this form" on every packet tab prints ONLY the official form (no buttons, tabs or bars), drawn the same way as the packet. */
+function printOfficial(){
+  var pk=S.pk, f=pk.form, list;
+  if(f==='REVIEW') return;
+  if(f==='PAR') list=(pk.parView==='all'?parSheets():[pk.emp||parSheets()[0]]).filter(Boolean).map(function(n){return ['PAR',n];});
+  else if(KF[f]) list=[[f,pk.kid||'']]; else list=[[f,'']];
+  if(!list.length) return toast('Pick a person first.',true);
+  busyOv(true);
+  loadLibs().then(function(){ var L=PDFLib; return L.PDFDocument.create().then(function(out){
+    return list.reduce(function(pr,x){ return pr.then(function(){ return officialFormPdf(x[0],x[1]).then(function(b){ return L.PDFDocument.load(b).then(function(src){ return out.copyPages(src,src.getPageIndices()).then(function(pp){ pp.forEach(function(q){ out.addPage(q); }); }); }); }); }); },Promise.resolve()).then(function(){ return out.save(); }); }); })
+  .then(function(u8){ busyOv(false); render(); var url=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));
+    var fr=document.createElement('iframe'); fr.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; fr.src=url; document.body.appendChild(fr);
+    fr.onload=function(){ try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){ var a=document.createElement('a'); a.href=url; a.download=S.school+' - '+((PFORMS.filter(function(z){return z[0]===f;})[0]||[f,f])[1])+' - '+pk.month+'.pdf'; document.body.appendChild(a); a.click(); a.remove(); toast('Downloaded. Open it and print.'); } setTimeout(function(){ fr.remove(); },60000); }; })
+  .catch(function(e){ busyOv(false); render(); toast('Could not print: '+e.message,true); });
+}
 var PK_ORDER=['SITEINFO','CHECKLIST','ENTRANCES','TERMS','PAR','INFANTFEED','MEDICAL','DIETARY','EXPEND','LABOR'];
 function b64u8(b){ var bin=atob(b), a=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }
 function packetParts(){
@@ -951,7 +966,7 @@ function collectAll(form,every){
   var out=[]; document.querySelectorAll('.parsheet').forEach(function(r){ var e=r.getAttribute('data-emp'); if(!e) return; if(!every&&!PARDIRTY[e]) return; out.push(parCollect(r)); }); return out;
 }
 function writeRec(c,silent){
-  var pk=S.pk, nm=directorName()||'Director', ex=pk.recs[pkKey(c.form,c.emp)], now=new Date().toISOString(), p;
+  var pk=S.pk, nm=S.name||(silent?(localStorage.getItem('hiveName')||'Director'):(directorName()||'Director')), ex=pk.recs[pkKey(c.form,c.emp)], now=new Date().toISOString(), p;
   if(ex) p=api('update','Monthly Forms',{recordId:ex.id,fields:{Data:JSON.stringify(c.data),'Updated By':nm,'Updated At':now}});
   else p=api('create','Monthly Forms',{fields:{Entry:S.school+' · '+pk.month+' · '+c.form+(c.emp?' · '+c.emp:''),Month:pk.month,Form:c.form,Employee:c.emp,Data:JSON.stringify(c.data),'Updated By':nm,'Updated At':now}});
   return p.then(function(res){ var r=res.records?res.records[0]:res; if(r&&r.id){ pk.recs[pkKey(c.form,c.emp)]=r; var e=$('svst'); if(e) e.textContent='Saved '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); if(!silent){ toast('Saved.'); render(); } } else toast('Did not save',true); }).catch(function(e){ toast(e.message,true); });
@@ -1074,7 +1089,7 @@ function rcRemove(key){
 var BLANKS={'DeLand 2':[['Free &amp; Reduced-Price Meal Application (blank, DeLand 2)','files/food-program/deland2-free-reduced-application-blank.pdf'],['Infant Feeding Form (blank, DeLand 2)','files/food-program/deland2-infant-feeding-form-blank.pdf']],
  'Sanford':[['Free &amp; Reduced-Price Meal Application (blank, Sanford)','files/food-program/sanford-free-reduced-application-blank.pdf'],['Infant Feeding Form (blank, 4C)','https://4cflorida.org/wp-content/uploads/2023/09/Infant-Feeding-Form-FINAL-fillable-1.pdf'],['Dietary Preference Request Form (blank, 4C)','https://4cflorida.org/wp-content/uploads/2025/07/Dietary-Preference-Request-Form-2025.pdf'],['Parent Request for Milk Substitution (blank, 4C)','https://4cflorida.org/wp-content/uploads/2023/09/Parent-Request-For-Milk-Substitution.pdf'],['Parent Request for Food Substitution (blank, 4C)','https://4cflorida.org/wp-content/uploads/2024/07/Food-Substitution-Request-20190624.pdf'],['Meal Count Summary (blank, 4C)','https://4cflorida.org/wp-content/uploads/2024/07/Meal-Count-Summary-Blank-02242021.pdf']]};
 function savePF(data){
-  var pk=S.pk, nm=directorName()||'Director', ex=pk.recs[pkKey('PARENTFORMS','')], now=new Date().toISOString(), p;
+  var pk=S.pk, nm=S.name||(silent?(localStorage.getItem('hiveName')||'Director'):(directorName()||'Director')), ex=pk.recs[pkKey('PARENTFORMS','')], now=new Date().toISOString(), p;
   if(ex) p=api('update','Monthly Forms',{recordId:ex.id,fields:{Data:JSON.stringify(data),'Updated By':nm,'Updated At':now}});
   else p=api('create','Monthly Forms',{fields:{Entry:S.school+' · '+pk.month+' · PARENTFORMS',Month:pk.month,Form:'PARENTFORMS',Employee:'',Data:JSON.stringify(data),'Updated By':nm,'Updated At':now}});
   return p.then(function(res){ var r=res.records?res.records[0]:res; if(r&&r.id){ pk.recs[pkKey('PARENTFORMS','')]=r; toast('Saved.'); } else toast('Did not save',true); render(); }).catch(function(e){ toast(e.message,true); });
@@ -1187,7 +1202,7 @@ document.addEventListener('click',function(e){
   var dl=e.target.closest&&e.target.closest('[data-dl]'); if(dl){ e.preventDefault(); downloadSigned(dl.getAttribute('data-dl'),dl.getAttribute('data-nm')); return; }
   var el=e.target.closest('[data-cell],[data-tab],[data-a],[data-adddrill],[data-pf],[data-goto]'); if(!el) return;
   if(el.hasAttribute('data-goto')){ S.tab='pack'; S.pk.form=el.getAttribute('data-goto'); render(); return; }
-  if(el.hasAttribute('data-pf')){ var a2=el.getAttribute('data-pf'),pk=S.pk; if(a2==='parone'){ parPick(el.getAttribute('data-v')); return; } if(a2==='vault'){ flushSave().then(function(){ foodVault(); }); return; } if(a2==='sendfp'){ sendFoodEmail(); return; } if(a2==='gmailfp'){ sendGmail(); return; } if(a2==='prev'||a2==='next'){ flushSave().then(function(){ pk.parView=''; pk.month=shiftMonth(pk.month,a2==='prev'?-1:1); pk.loaded=''; render(); }); } else if(a2==='form'){ var fv=el.getAttribute('data-v'); flushSave().then(function(){ pk.form=fv; render(); }); } else if(a2==='save') savePacket(); else if(a2==='submit') submitPacket(); else if(a2==='parfill') parFill(); else if(a2==='parmulti') parMulti(); else if(a2==='pmgo') parMultiGo(); else if(a2==='parclear') parClear(); else if(a2==='print'){ var ls=pk.form==='EXPEND', stt=$('pgst'); if(!stt){ stt=document.createElement('style'); stt.id='pgst'; document.head.appendChild(stt); } stt.textContent='@page{size:letter '+(ls?'landscape':'portrait')+';margin:'+(/^(SITEINFO|CHECKLIST|ENTRANCES|MEDICAL|DIETARY|INFANTFEED|PAR|LABOR|EXPEND)$/.test(pk.form)?'0':'0.4in')+'}'; window.print(); } return; }
+  if(el.hasAttribute('data-pf')){ var a2=el.getAttribute('data-pf'),pk=S.pk; if(a2==='parone'){ parPick(el.getAttribute('data-v')); return; } if(a2==='printof'){ flushSave().then(printOfficial); return; } if(a2==='vault'){ flushSave().then(function(){ foodVault(); }); return; } if(a2==='sendfp'){ sendFoodEmail(); return; } if(a2==='gmailfp'){ sendGmail(); return; } if(a2==='prev'||a2==='next'){ flushSave().then(function(){ pk.parView=''; pk.month=shiftMonth(pk.month,a2==='prev'?-1:1); pk.loaded=''; render(); }); } else if(a2==='form'){ var fv=el.getAttribute('data-v'); flushSave().then(function(){ pk.form=fv; render(); }); } else if(a2==='save') savePacket(); else if(a2==='submit') submitPacket(); else if(a2==='parfill') parFill(); else if(a2==='parmulti') parMulti(); else if(a2==='pmgo') parMultiGo(); else if(a2==='parclear') parClear(); else if(a2==='print'){ var ls=pk.form==='EXPEND', stt=$('pgst'); if(!stt){ stt=document.createElement('style'); stt.id='pgst'; document.head.appendChild(stt); } stt.textContent='@page{size:letter '+(ls?'landscape':'portrait')+';margin:'+(/^(SITEINFO|CHECKLIST|ENTRANCES|MEDICAL|DIETARY|INFANTFEED|PAR|LABOR|EXPEND)$/.test(pk.form)?'0':'0.4in')+'}'; window.print(); } return; }
   if(el.getAttribute('data-a')==='mclose' && e.target.closest('[data-stop]') && (!e.target.classList.contains('btn') || /^(msave|dsave)$/.test(e.target.id||''))) return; /* 12/1/26: Save no longer closes the box before the save finishes */
   if(el.hasAttribute('data-adddrill')){ var ad=el.getAttribute('data-adddrill'); addDrill(ad.length===7?ad+'-'+todayNY().slice(8):ad); return; }
   if(el.hasAttribute('data-cell')){ var p=el.getAttribute('data-cell').split('|'); openCell(p[0],p[1],p[2],p[3]); return; }
@@ -1908,7 +1923,7 @@ function peVault(silent){
   return pePdf(yr).then(function(u8){ return vaultCall('remove',{month:month,cat:'dcf',name:name}).catch(function(){}).then(function(){ return vaultCall('upload',{month:month,cat:'dcf',name:name,b64:bytesB64(u8)}); }); })
   .then(function(j){ if(j&&j.error) throw new Error(j.error); toast('Physical environment sheet filed in the vault (DCF / Licensing, '+month+').'); }).catch(function(e){ toast('Saved, but the vault copy failed: '+e.message,true); });
 }
-OFS.penv={label:'Physical Environment Inspection Log',custom:'penv',per:'one',span:'year',sign:false};
+try{ (window.__dcfOf.OFS).penv={label:'Physical Environment Inspection Log',custom:'penv',per:'one',span:'year',sign:false}; }catch(e){}
 var _drillView0=drillView; drillView=function(){ return _drillView0()+peView(); };
 document.addEventListener('click',function(e){
   var el=e.target.closest&&e.target.closest('[data-addpe],[data-peact]'); if(!el) return; e.preventDefault();
