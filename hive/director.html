@@ -194,17 +194,10 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 
   <div class="panel" id="p-auto">
     <div class="card" style="border-left-color:var(--navy)">
-      <div class="sect">✉️ Send an email automation</div>
-      <div style="color:var(--soft);font-size:.88rem;margin-bottom:10px;">Pick the email, add the parent's address(es), hit send — it goes out from <b id="fromEmail">your office inbox</b> within the hour.</div>
-      <form onsubmit="return sendAuto(event)">
-        <div class="frow"><label>1 · Pick the email</label><div class="codes" id="autoCodes"></div></div>
-        <div class="frow"><label>2 · Parent email(s) — one or many</label>
-          <textarea id="aEmails" required placeholder="parent1@email.com, parent2@email.com&#10;(commas, spaces, or new lines — each gets its own email)"></textarea></div>
-        <div class="frow"><label>Your name</label><input type="text" id="aBy" required placeholder="So Charles knows who sent it"></div>
-        <button class="submit" style="background:linear-gradient(90deg,var(--navy),#2f6bb0)">▶ Send Email Now</button>
-      </form>
+      <div class="sect">✉️ Email automations</div>
+      <div style="color:var(--soft);font-size:.88rem;margin-bottom:12px;">Tap an email. It opens in <b id="fromEmail">your office Gmail</b> with the pretty email copied. In Gmail, click the message box, paste (Ctrl + V), add the address, press Send.</div>
+      <div id="autoCodes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;"></div>
     </div>
-    <div class="sect">📨 Recent sends</div><div id="autoList" class="empty">Loading…</div>
   </div>
 
   <div class="panel" id="p-hours">
@@ -474,22 +467,11 @@ async function toggle(id, el){ const on = !el.classList.contains('on');
 async function saveNote(id){ const v = document.getElementById('n-'+id).value;
   await api({action:'update', table:'Briefing Checklist', recordId:id, fields:{'Director Notes':v}}); toast('Saved — Charles will see it 📝'); }
 
-// ---- EMAIL AUTOMATIONS ----
-const CODES = ['inquiry','enrolled','onboard','tour','registration','sams','teacher hub','management hub'];
-let selCode = null;
-function renderCodes(){ document.getElementById('autoCodes').innerHTML = CODES.map(c=>`<div class="code ${c===selCode?'on':''}" onclick="selCode='${c}';renderCodes()">${c}</div>`).join(''); }
-async function sendAuto(e){ e.preventDefault();
-  if(!selCode){ toast('Pick which email first! ✉️'); return false; }
-  const emails = document.getElementById('aEmails').value.trim();
-  await api({action:'create', table:'Email Automation Requests', fields:{
-    'Request': selCode + ' → ' + emails.split(/[\s,;]+/)[0] + (emails.split(/[\s,;]+/).length>1?' +'+(emails.split(/[\s,;]+/).length-1)+' more':''),
-    'Template': selCode, 'Parent Emails': emails,
-    'Requested By': document.getElementById('aBy').value, 'Requested At': new Date().toISOString(),
-    'Status':'🟡 New — waiting for Charles'}});
-  e.target.reset(); selCode=null; renderCodes(); toast('Queued! Charles sends it within the hour ✉️'); loadAuto(); return false; }
-async function loadAuto(){ const d = await api({action:'list', table:'Email Automation Requests', sortField:'Requested At', sortDir:'desc', maxRecords:8});
-  const box = document.getElementById('autoList'); box.classList.remove('empty');
-  box.innerHTML = (d.records||[]).map(r=>{const f=r.fields; return `<div class="taskchip"><div><b>${esc(sel(f.Template))}</b> · ${esc((f['Parent Emails']||'').split(/[\s,;]+/)[0])}<br><span style="color:var(--soft);font-size:.8rem">${esc(f['Requested By']||'')}</span></div><span class="tstat ${sel(f.Status).includes('✅')?'s-done':sel(f.Status).includes('⛔')?'s-miss':'s-pend'}">${esc(sel(f.Status))}</span></div>`;}).join('') || '<div class="empty">No sends yet — your history will show here ✨</div>'; }
+// ---- EMAIL AUTOMATIONS (12/1/26: each tile opens email-automations.html, which copies the HTML email and opens the office Gmail) ----
+const CODES = [['inquiry','💌','Inquiry','#e8573f'],['tour','🏫','Tour','#2e8b57'],['registration','📝','Registration','#6a1b9a'],['enrolled','🎒','Enrolled','#d9822b'],['onboard','🌟','Onboarding (staff)','#00838f'],['teacher hub','📚','Teacher Hub','#2e7d32'],['management hub','📂','Management Hub','#5a4cc9'],['sams','🛒','Sam’s Club Order','#0b6e99']];
+function renderCodes(){ const s = SCHOOL==='Sanford' ? 'sanford' : 'deland';
+  document.getElementById('autoCodes').innerHTML = CODES.map(c=>`<a href="email-automations.html?s=${s}#${encodeURIComponent(c[0])}" target="_blank" style="display:block;text-decoration:none;color:#fff;background:${c[3]};border-radius:16px;padding:14px;font-weight:800;box-shadow:0 4px 12px rgba(74,58,48,.15);"><span style="font-size:1.5rem;display:block;">${c[1]}</span>${c[2]}</a>`).join(''); }
+function loadAuto(){}
 
 // ---- STAFF HOURS ----
 async function loadHours(){
