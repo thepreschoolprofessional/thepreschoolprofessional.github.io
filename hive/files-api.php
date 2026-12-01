@@ -851,7 +851,7 @@ if ($action === 'pp_ev_claim'){ $pl['event'] = (string)($input['event'] ?? ''); 
 $ctx = stream_context_create(['http'=>['method'=>'POST', 'header'=>"Content-Type: application/json\r\n", 'content'=>json_encode($pl), 'timeout'=>15, 'ignore_errors'=>true]]);
 $r = @file_get_contents($bl, false, $ctx); $j = json_decode($r ?: '', true);
 if (!is_array($j)) fail('Could not reach the events list right now. Please try again in a minute.', 502);
-if ($action === 'pp_ev_list'){ /* PRIVACY 12/1/26: never send who signed up (family / child names) to the shared Parent Portal. */
+{ /* PRIVACY 12/1/26: never send who signed up (family / child names) to the shared Parent Portal (list AND claim replies). */
   $scrub = function($v) use (&$scrub){ if (!is_array($v)) return $v; $o = []; foreach ($v as $k => $x){ if (is_string($k) && preg_match('/^(claims?|claimed_?by|by|who|family|families|kids|child|children|parent|parents|signups?|people|takers?|log)$/i', $k)) continue; $o[$k] = $scrub($x); } return $o; };
   $j = $scrub($j);
 }
@@ -909,7 +909,11 @@ $out = ['school'=>$school, 'month'=>$mk, 'monthName'=>$mname, 'weekly'=>$weekly,
 $j = json_encode($out); @file_put_contents($cf, $j); echo $j; exit;
 }
 if ($action === 'pp_get'){
-$d = pp_dir($school); $name = basename($input['name'] ?? ''); if (!$d || !preg_match('/^[a-z0-9._-]+$/', $name) || $name === 'items.json' || $name === 'board.json') fail('File not found', 404);
+$d = pp_dir($school); $name = basename($input['name'] ?? ''); if (!$d || !preg_match('/^[a-z0-9._-]+\.(pdf|jpg|png)$/i', $name)) fail('File not found', 404);
+/* PRIVACY 12/1/26 (Mrs. Bear QC): the shared Parent Portal PIN may only open files a director actually POSTED (listed in items.json and not expired).
+   Before this, any file in the parent folder could be asked for by name, including orientation.json (every family's names, phones, emails). */
+$okNames = []; $td0 = date('Y-m-d'); foreach (jread($d.'/items.json', []) as $x0){ if (!empty($x0['file']) && (empty($x0['expires']) || $x0['expires'] >= $td0)) $okNames[basename((string)$x0['file'])] = true; }
+if ($isParent && !isset($okNames[$name])) fail('File not found', 404);
 $path = $d.'/'.$name; if (!is_file($path)) fail('File not found', 404);
 echo json_encode(['b64'=>base64_encode(file_get_contents($path)), 'name'=>$name]); exit;
 }
