@@ -1092,7 +1092,7 @@ function rcRemove(key){
 var BLANKS={'DeLand 2':[['Free &amp; Reduced-Price Meal Application (blank, DeLand 2)','files/food-program/deland2-free-reduced-application-blank.pdf'],['Infant Feeding Form (blank, DeLand 2)','files/food-program/deland2-infant-feeding-form-blank.pdf']],
  'Sanford':[['Free &amp; Reduced-Price Meal Application (blank, Sanford)','files/food-program/sanford-free-reduced-application-blank.pdf'],['Infant Feeding Form (blank, 4C)','https://4cflorida.org/wp-content/uploads/2023/09/Infant-Feeding-Form-FINAL-fillable-1.pdf'],['Dietary Preference Request Form (blank, 4C)','https://4cflorida.org/wp-content/uploads/2025/07/Dietary-Preference-Request-Form-2025.pdf'],['Parent Request for Milk Substitution (blank, 4C)','https://4cflorida.org/wp-content/uploads/2023/09/Parent-Request-For-Milk-Substitution.pdf'],['Parent Request for Food Substitution (blank, 4C)','https://4cflorida.org/wp-content/uploads/2024/07/Food-Substitution-Request-20190624.pdf'],['Meal Count Summary (blank, 4C)','https://4cflorida.org/wp-content/uploads/2024/07/Meal-Count-Summary-Blank-02242021.pdf']]};
 function savePF(data){
-  var pk=S.pk, nm=S.name||(silent?(localStorage.getItem('hiveName')||'Director'):(directorName()||'Director')), ex=pk.recs[pkKey('PARENTFORMS','')], now=new Date().toISOString(), p;
+  var pk=S.pk, nm=S.name||localStorage.getItem('hiveName')||'Director', ex=pk.recs[pkKey('PARENTFORMS','')], now=new Date().toISOString(), p;
   if(ex) p=api('update','Monthly Forms',{recordId:ex.id,fields:{Data:JSON.stringify(data),'Updated By':nm,'Updated At':now}});
   else p=api('create','Monthly Forms',{fields:{Entry:S.school+' · '+pk.month+' · PARENTFORMS',Month:pk.month,Form:'PARENTFORMS',Employee:'',Data:JSON.stringify(data),'Updated By':nm,'Updated At':now}});
   return p.then(function(res){ var r=res.records?res.records[0]:res; if(r&&r.id){ pk.recs[pkKey('PARENTFORMS','')]=r; toast('Saved.'); } else toast('Did not save',true); render(); }).catch(function(e){ toast(e.message,true); });
@@ -1927,7 +1927,7 @@ function peVault(silent){
   .then(function(j){ if(j&&j.error) throw new Error(j.error); toast('Physical environment sheet filed in the vault (DCF / Licensing, '+month+').'); }).catch(function(e){ toast('Saved, but the vault copy failed: '+e.message,true); });
 }
 try{ (window.__dcfOf.OFS).penv={label:'Physical Environment Inspection Log',custom:'penv',per:'one',span:'year',sign:false}; }catch(e){}
-var _drillView0=drillView; drillView=function(){ return _drillView0()+peView(); };
+try{ var _drillView0=drillView; drillView=function(){ return _drillView0()+peView(); }; }catch(e){}
 document.addEventListener('click',function(e){
   var el=e.target.closest&&e.target.closest('[data-addpe],[data-peact]'); if(!el) return; e.preventDefault();
   if(el.hasAttribute('data-peact')){ peVault(); return; }
