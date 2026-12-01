@@ -815,7 +815,9 @@ function submittedCard(){ var sd=pkData('SUBMITTED')||{}, c=sendCfg(), when=sd.a
 /* 12/1/26 evening: the packet and the vault copies are drawn ON THE OFFICIAL FORMS, exactly as the form tabs show them
    (form picture + every box in its place, signatures included), not typed out. Each form is opened in the page, then painted into the PDF. */
 function u8FromDataUrl(u){ var b=u.split(',')[1]||''; return b64u8(b); }
-function imgBytes(src){ if(/^data:/.test(src)) return Promise.resolve({b:u8FromDataUrl(src),png:/^data:image\/png/.test(src)}); return fetch(src).then(function(r){ return r.arrayBuffer(); }).then(function(a){ var u=new Uint8Array(a); return {b:u,png:u[0]===0x89}; }); }
+function imgBytes(el){ var src=el.src||''; if(/^data:image\/(png|jpe?g)/.test(src)) return Promise.resolve({b:u8FromDataUrl(src),png:/^data:image\/png/.test(src)});
+  /* the web host may send pictures as WebP, so copy the picture the page already shows into a JPEG */
+  return (el.decode?el.decode().catch(function(){}):Promise.resolve()).then(function(){ var c=document.createElement('canvas'); c.width=el.naturalWidth||1; c.height=el.naturalHeight||1; var x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(el,0,0); return {b:u8FromDataUrl(c.toDataURL('image/jpeg',0.92)),png:false}; }); }
 function pdfTxt(t){ return String(t||'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/ /g,' ').replace(/[^\x20-\x7E\xA0-\xFF]/g,''); }
 function vis(el){ if(el.closest('.noprint')) return false; var r=el.getBoundingClientRect(); return r.width>0&&r.height>0; }
 function paintRoot(doc,root,fonts,land){
@@ -829,12 +831,12 @@ function paintRoot(doc,root,fonts,land){
     var tw=f.widthOfTextAtSize(t,fs), x=center?b.x+(b.w-tw)/2:b.x+pad, y=b.y+(b.h-fs*0.72)/2;
     pg.drawText(t,{x:x,y:y,size:fs,font:f,color:color||ink}); }
   var jobs=[];
-  if(bg) jobs.push(imgBytes(bg.src).then(function(x){ return (x.png?doc.embedPng(x.b):doc.embedJpg(x.b)).then(function(im){ var b=box(bg.getBoundingClientRect()); pg.drawImage(im,{x:b.x,y:b.y,width:b.w,height:b.h}); }); }));
+  if(bg) jobs.push(imgBytes(bg).then(function(x){ return (x.png?doc.embedPng(x.b):doc.embedJpg(x.b)).then(function(im){ var b=box(bg.getBoundingClientRect()); pg.drawImage(im,{x:b.x,y:b.y,width:b.w,height:b.h}); }); }));
   return Promise.all(jobs).then(function(){
     root.querySelectorAll('.ovwhite').forEach(function(e){ var b=box(e.getBoundingClientRect()); pg.drawRectangle({x:b.x,y:b.y,width:b.w,height:b.h,color:L.rgb(1,1,1)}); });
     root.querySelectorAll('td,th,table').forEach(function(e){ if(!vis(e)) return; var cs=getComputedStyle(e); if(cs.borderTopStyle==='none'&&cs.borderLeftStyle==='none') return; var b=box(e.getBoundingClientRect()); pg.drawRectangle({x:b.x,y:b.y,width:b.w,height:b.h,borderColor:blk,borderWidth:0.6}); });
     var imgs=[].filter.call(root.querySelectorAll('img'),function(i){ return i!==bg&&vis(i)&&i.src; });
-    return imgs.reduce(function(pr,i){ return pr.then(function(){ return imgBytes(i.src).then(function(x){ return (x.png?doc.embedPng(x.b):doc.embedJpg(x.b)).then(function(im){ var b=box(i.getBoundingClientRect()), k=Math.min(b.w/im.width,b.h/im.height), w=im.width*k, h=im.height*k; pg.drawImage(im,{x:b.x+(b.w-w)/2,y:b.y+(b.h-h)/2,width:w,height:h}); }); }).catch(function(){}); }); },Promise.resolve());
+    return imgs.reduce(function(pr,i){ return pr.then(function(){ return imgBytes(i).then(function(x){ return (x.png?doc.embedPng(x.b):doc.embedJpg(x.b)).then(function(im){ var b=box(i.getBoundingClientRect()), k=Math.min(b.w/im.width,b.h/im.height), w=im.width*k, h=im.height*k; pg.drawImage(im,{x:b.x+(b.w-w)/2,y:b.y+(b.h-h)/2,width:w,height:h}); }); }).catch(function(){}); }); },Promise.resolve());
   }).then(function(){
     var tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null), n;
     while((n=tw.nextNode())){ var el=n.parentElement; if(!el||!n.nodeValue.trim()||/^(SCRIPT|STYLE|OPTION|SELECT|BUTTON|LABEL)$/.test(el.tagName)||el.closest('.noprint,.ovsig,select,button')) continue; var rg=document.createRange(); rg.selectNodeContents(n); var rs=rg.getClientRects(); if(!rs.length) continue;
