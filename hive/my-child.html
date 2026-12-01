@@ -30,7 +30,7 @@ label.q{display:block;font-weight:800;margin:14px 0 5px}
 .sch button.on{border-color:var(--green);background:#eaf8ee}
 .todo{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;margin:8px 0;background:#f6f2ee}
 .todo.red{background:#fff0f0;border:2px solid #f3b4b4}.todo.ok{background:#eaf8ee}
-.todo .t{flex:1;font-weight:800}.todo .acts{display:flex;flex-direction:column;gap:6px}
+.todo .t{flex:1;font-weight:800}.bigstart{width:100%;margin-top:10px;padding:16px!important;font-size:1.15rem!important;border-radius:14px!important;background:#2e8b57!important;color:#fff;box-shadow:0 3px 0 #1d6b40}.bigstart .es{color:#e8fff0!important}.todo .acts{display:flex;flex-direction:column;gap:6px}
 .todo button,.mini{border:0;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer;background:var(--blue);color:#fff;font-size:.88rem}
 .mini.g{background:#eee;color:var(--ink)}.mini.on{background:#ffb13d;color:#3a2a00}
 .att{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:6px}.att td,.att th{padding:6px;border-bottom:1px solid #eee;text-align:left}
@@ -121,7 +121,7 @@ async function home(){
       +(k.imp&&k.imp.note?'<div class="todo red"><div class="t">⚠️ '+bi(k.imp.note.en+'|'+k.imp.note.es)+'</div><div class="acts"><button onclick="upPick(\''+k.key+'\',\'elcpay\',\'\')">📷 Upload</button></div></div>':'')
       +'<h3>'+bi('To do|Pendiente')+'</h3>';
     k.todo.forEach(function(t){
-      if(t.kind==='packet')h+='<div class="todo red"><div class="t">📝 '+bi(t.en+'|'+t.es)+'</div><div class="acts"><button onclick="openPacket('+i+')">'+(k.status==='draft'?'Continue':'Start')+'</button></div></div>';
+      if(t.kind==='packet')h+='<div class="todo red pk" onclick="openPacket('+i+')" style="flex-direction:column;cursor:pointer"><div class="t">📝 '+bi(t.en+'|'+t.es)+'</div><button class="bigstart" onclick="event.stopPropagation();openPacket('+i+')">'+(k.status==='draft'?bi('✏️ Continue the packet|Continuar el paquete'):bi('✏️ Start the packet|Empezar el paquete'))+'</button></div>';
       else if(t.kind==='info')h+='<div class="todo ok"><div class="t">✅ '+bi(t.en+'|'+t.es)+'</div>'+(k.status!=='new'&&k.status!=='draft'?'<div class="acts"><button class="mini g" onclick="openPacket('+i+')">View</button></div>':'')+'</div>';
       else if(t.kind==='doc'||t.kind==='req'){var doc=t.doc;
         h+='<div class="todo '+(t.sent?'ok':'red')+'"><div class="t">'+(t.sent?'📨 ':'📄 ')+bi(t.en+'|'+t.es)+(t.sent?'<span class="es">Sent. The director is checking it.</span>':'<span class="es" style="color:#c62828;font-style:normal">'+NEEDTXT+'</span>')+'</div>'
