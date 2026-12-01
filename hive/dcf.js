@@ -1581,6 +1581,7 @@ function schedPdf(kind){
 function buildCustom(F,collect){
   return loadLibs().then(function(){
     if(F.custom==='drill') return drillPdf(S.date.slice(0,4));
+    if(F.custom==='penv') return pePdf(S.date.slice(0,4));
     if(F.custom==='sched'||F.custom==='rsched') return schedPdf(F.custom);
     return logPdf(F.fk,monthStart(S.date));
   }).then(function(bytes){ return {bytes:bytes,texts:[]}; });
@@ -1617,6 +1618,7 @@ function paint(bytes,texts){
 function hashOf(){
   var mon=monday(S.date), ms=monthStart(S.date), F=OFS[OF.form], bits=[OF.form,OF.room,OF.trip,S.school,S.date];
   if(F.fk){ var from=F.span==='month'?ms:mon, to=F.span==='month'?monthEnd(ms):addDays(mon,4); subsOf(F.fk,OF.room,from,to).forEach(function(s){ bits.push(s.id+(s.fields.Items||'').length+(s.fields['Staff Name']||'')); }); }
+  else if(F.custom==='penv'){ var yp=S.date.slice(0,4); bits.push(S.loaded['pe|'+yp]===true); peRows(yp+'-01-01',yp+'-12-31').forEach(function(r){ bits.push(r.id+JSON.stringify(r).length); }); }
   else if(F.custom==='drill'){ var yy=S.date.slice(0,4); bits.push(S.loaded['drl|'+yy]===true); drillRows(yy+'-01-01',yy+'-12-31').forEach(function(r){ bits.push(r.id+JSON.stringify(r).length); }); }
   else tripsOf(mon).forEach(function(t){ bits.push(t.id+JSON.stringify(t.fields).length); });
   if(F.sign){ var d=sgData(OF.form,mon,OF.form==='out'?'Playground':OF.room); bits.push(d?d.date+d.sig.length:'nosig'); }
@@ -1641,7 +1643,7 @@ function detailCard(fk){
   return h+'</table></div></div>';
 }
 function ofView(){
-  var F=OFS[OF.form], mon=monday(S.date); sgEnsure(); if(F.custom==='drill') drillEnsure(S.date.slice(0,4));
+  var F=OFS[OF.form], mon=monday(S.date); sgEnsure(); if(F.custom==='drill') drillEnsure(S.date.slice(0,4)); if(F.custom==='penv') peEnsure(S.date.slice(0,4));
   var rooms=CLASSROOMS[S.school]||[]; if(F.per==='room'&&(!OF.room||rooms.indexOf(OF.room)<0)) OF.room=rooms[0];
   var h='<div class="card"><div class="ct">Official forms &mdash; the real paper forms, filled in</div><div class="sub">These are the same Kid City / Bee System forms DCF expects to see, filled in from what staff entered on the portal. Blank = not done or not entered yet. Use the &lsaquo; &rsaquo; buttons above for the week or month.</div><div class="rpbar">';
   Object.keys(OFS).forEach(function(k){ h+='<button class="btn'+(OF.form===k?'':' sec')+' sm" data-of="form" data-v="'+k+'">'+OFS[k].label+'</button>'; });
@@ -1692,3 +1694,102 @@ document.addEventListener('change',function(e){ var el=e.target; if(el&&el.getAt
 window.__dcf={S:S,cellState:cellState,missingList:missingList,drillMissing:drillMissing,parseItems:parseItems};
 /* 12/1/26 fix v2: the DCF Binder never remembers a signer on the device. Every signature (Sign & date, Sign again, official form sign, tap-to-sign boxes, Save as done) asks WHO is signing, fresh, with a blank name box. */ try{ localStorage.removeItem('dcfSigner'); }catch(e){} function directorName(){ if(S.name) return S.name; return askSigner(); } function askSigner(){ var n=(prompt('Who is signing? Type YOUR full name.','')||'').trim(); S.name=n; paintSigner(); return n; } function paintSigner(){ var b=document.getElementById('dcfSignerBar'); if(!b){ b=document.createElement('div'); b.id='dcfSignerBar'; b.className='noprint'; b.style.cssText='position:fixed;left:10px;bottom:10px;z-index:50;padding:8px 12px;border-radius:20px;border:1px solid #bbb;background:#fff;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.15)'; document.body.appendChild(b); } b.textContent=S.name?('Last signed by '+S.name+'. Each new signature asks for a name.'):'Each signature asks who is signing.'; } window.addEventListener('click',function(e){ var t=e.target; if(!t||!t.closest) return; var g=t.closest('[data-wk="sign"], .rpscroll .wsig, [data-of="sign"], #msave, .ovsig'); if(!g) return; S.name=''; if(g.classList.contains('ovsig')){ if(!askSigner()){ e.stopPropagation(); e.preventDefault(); } } },true); paintSigner();
 })();
+
+/* ===== 12/1/26: Physical Environment monthly inspection log (DCF form: indoor recommended monthly, outdoor playground REQUIRED monthly).
+   Stored in Facility Submissions, Form Type "🏢 Physical Environment", Details "PHYSENV:{json}". Shown under the drill log; official sheet in Official Forms. ===== */
+var PE_TYPE='🏢 Physical Environment';
+var PE_IN=['Heating & air conditioner vents','Air vents','Filters','Exhaust fans','Ceiling fans','Dryer vents','Smoke detector','Other'];
+var PE_OUT=['Connectors','Moving parts','Fall zones','Other'];
+function peInfo(r){ var d=String(r.fields.Details||''), i=d.indexOf('PHYSENV:'), o={}; if(i>-1){ try{ o=JSON.parse(d.slice(i+8).split('\n')[0]); }catch(e){} } o.extra=i>-1?d.slice(i+8).split('\n').slice(1).join(' ').trim():''; o.date=r.fields.Date; o.id=r.id; o.by=r.fields['Staff Name']||''; o['in']=o['in']||[]; o.out=o.out||[]; return o; }
+function peRows(from,to){ var rows=[]; for(var id in S.subs){ var x=S.subs[id]; if(sv(x.fields['Form Type'])===PE_TYPE && x.fields.Date>=from && x.fields.Date<=to) rows.push(peInfo(x)); } rows.sort(function(a,b){return a.date<b.date?-1:1;}); return rows; }
+function peEnsureP(yr){
+  var key='pe|'+yr; if(S.loaded[key]===true) return Promise.resolve(); if(S.loaded[key]&&S.loaded[key].then) return S.loaded[key];
+  S.loaded[key]=api('list','Facility Submissions',{from:yr+'-01-01',to:yr+'-12-31',formType:'pe'}).then(function(res){ (res.records||[]).forEach(function(x){ S.subs[x.id]=x; }); S.loaded[key]=true; }).catch(function(e){ S.loaded[key]='err'; toast('Could not load the physical environment log: '+e.message,true); });
+  return S.loaded[key];
+}
+function peEnsure(yr){ if(S.loaded['pe|'+yr]) return; peEnsureP(yr).then(function(){ render(); }); }
+function peMarks(a,n){ var s=0; for(var i=0;i<n;i++) if(a[i]) s++; return s; }
+function peView(){
+  var t=todayNY(), yr=S.date.slice(0,4); peEnsure(yr);
+  var ld=S.loaded['pe|'+yr]!==true&&S.loaded['pe|'+yr]!=='err', rows=peRows(yr+'-01-01',yr+'-12-31');
+  var h='<div class="card"><div class="ct">Physical environment inspections &mdash; '+yr+'</div>'+(ld?'<div class="sub"><b>Loading&hellip;</b></div>':'');
+  h+='<div class="sub">DCF: indoor check (vents, filters, fans, dryer vents, smoke detectors) recommended monthly. <b>Outdoor playground check (connectors, moving parts, fall zones) is required every month.</b></div>';
+  h+='<div class="tbl" style="overflow:auto"><table class="gr" style="font-size:12px;border-collapse:collapse"><tr><th>Month</th><th>Date</th><th>Indoor</th><th>Outdoor (required)</th><th>Comments</th><th>Dir.</th><th></th></tr>';
+  for(var m=1;m<=12;m++){ var mk=yr+'-'+(m<10?'0':'')+m, mr=rows.filter(function(r){return r.date.slice(0,7)===mk;}), mn=d2(mk+'-01').toLocaleDateString('en-US',{month:'short'});
+    if(!mr.length){ var past=mk<t.slice(0,7)||(mk===t.slice(0,7)&&+t.slice(8)>=20); h+='<tr><td><b>'+mn+'</b></td><td colspan="5" style="color:'+(past?'#b71c1c':'#999')+'">'+(mk<=t.slice(0,7)?'No inspection logged':'&mdash;')+'</td><td>'+(mk<=t.slice(0,7)?'<button class="btn sec sm" data-addpe="'+mk+'">Add</button>':'')+'</td></tr>'; continue; }
+    mr.forEach(function(r,i){ var a=peMarks(r['in'],8), b=peMarks(r.out,4); h+='<tr><td>'+(i?'':'<b>'+mn+'</b>')+'</td><td>'+nice(r.date)+'</td><td style="color:'+(a?'#1c7c3f':'#999')+'">'+a+' of 8 checked</td><td style="color:'+(b>=3?'#1c7c3f':'#b71c1c')+'">'+b+' of 4 checked</td><td>'+esc(r.note||'')+'</td><td>'+esc(r.init||'')+'</td><td><button class="btn sec sm" data-addpe="'+r.date+'|'+r.id+'">open</button></td></tr>'; }); }
+  h+='</table></div><div class="mrow" style="margin-top:8px"><button class="btn grn" data-addpe="'+t+'">Log an inspection</button> <button class="btn" data-ofgo="penv">See &amp; print the official physical environment sheet</button> <button class="btn sec" data-peact="vault">Save sheet to vault</button></div></div>';
+  return h;
+}
+function peForm(date,recId){
+  var rec=recId&&S.subs[recId], o=rec?peInfo(rec):{'in':[1,1,1,1,1,1,1,1],out:[1,1,1,0],date:date}, nm=directorName();
+  function box(id,lbl,on){ return '<label style="display:block;margin:3px 0"><input type="checkbox" id="'+id+'"'+(on?' checked':'')+'> '+esc(lbl)+'</label>'; }
+  var h='<div class="mback" data-a="mclose"><div class="mbox" data-stop="1"><h3>Physical environment inspection</h3>';
+  h+='<label class="lbl">Date</label><input class="inp" type="date" id="pdd" value="'+esc(o.date||date)+'">';
+  h+='<label class="lbl">Indoor (check what was inspected and is clean / working)</label>'+PE_IN.map(function(x,i){ return box('pi'+i,x,o['in'][i]); }).join('');
+  h+='<label class="lbl">Outdoor playground (required monthly)</label>'+PE_OUT.map(function(x,i){ return box('po'+i,x,o.out[i]); }).join('');
+  h+='<label class="lbl">Comments (anything that needs fixing)</label><input class="inp" id="pnt" value="'+esc(o.note||'')+'">';
+  h+='<label class="lbl">Director initials</label><input class="inp" id="pin2" value="'+esc(rec?(o.init||''):(nm||'').split(' ').map(function(w){return w[0]||'';}).join('').toUpperCase())+'">';
+  h+='<div id="merr" class="err"></div><div class="mrow"><button class="btn sec" data-a="mclose">Close</button><button class="btn grn" id="psave">Save inspection</button></div></div></div>';
+  $('modal').innerHTML=h;
+  $('psave').onclick=function(){
+    if(!nm){ $('merr').textContent='Enter your name first.'; return; }
+    var d=$('pdd').value; if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ $('merr').textContent='Pick the date.'; return; }
+    var j={'in':PE_IN.map(function(x,i){ return $('pi'+i).checked?1:0; }),out:PE_OUT.map(function(x,i){ return $('po'+i).checked?1:0; }),note:$('pnt').value.trim(),init:$('pin2').value.trim()};
+    var miss=PE_IN.filter(function(x,i){return !j['in'][i];}).concat(PE_OUT.filter(function(x,i){return !j.out[i]&&x!=='Other';}).map(function(x){return 'Playground '+x.toLowerCase();}));
+    var items='✅ Physical environment inspection · indoor '+peMarks(j['in'],8)+'/8 · outdoor '+peMarks(j.out,4)+'/4'+(j.note?' · '+j.note:'');
+    var det='PHYSENV:'+JSON.stringify(j)+(rec&&peInfo(rec).extra?'\n'+peInfo(rec).extra:''), btn=$('psave'); btn.disabled=true; btn.textContent='Saving...';
+    var p=rec?api('update','Facility Submissions',{recordId:rec.id,fields:{Items:items,Details:det,Date:d}}):api('create','Facility Submissions',{fields:{Submission:S.school+' · Physical Environment · '+d.slice(5).replace('-','/'),'Room / Classroom':BLDG,'Form Type':PE_TYPE,'Staff Name':nm,Date:d,'Submitted At':new Date().toISOString(),Items:items,'Overall Status':'✅ All OK',Details:det,Status:'🟡 Pending'}});
+    p.then(function(res){ var r=res.records?res.records[0]:res; if(r&&r.id) S.subs[r.id]=r; $('modal').innerHTML=''; toast('Inspection saved.'+(miss.length?' Not checked: '+miss.join(', ')+'.':'')); render(); peVault(true); }).catch(function(e){ btn.disabled=false; btn.textContent='Save inspection'; $('merr').textContent=e.message; });
+  };
+}
+function pePdf(yr){ return peEnsureP(yr).then(loadLibs).then(function(){ return pePdf0(yr); }); }
+function pePdf0(yr){
+  var rows=peRows(yr+'-01-01',yr+'-12-31'), L=PDFLib, rgb=L.rgb;
+  return L.PDFDocument.create().then(function(doc){ return Promise.all([doc.embedFont(L.StandardFonts.Helvetica),doc.embedFont(L.StandardFonts.HelveticaBold)]).then(function(f){
+    var F=f[0], B=f[1], PER=14, pages=Math.max(1,Math.ceil(rows.length/PER)), H=612, blue=rgb(.1,.1,.55);
+    function mdy(s){ var q=String(s||'').split('-'); return q.length===3?q[1]+'/'+q[2]+'/'+q[0].slice(2):''; }
+    function tick(pg,x,y){ pg.drawLine({start:{x:x-4,y:y+1},end:{x:x-1,y:y-3},thickness:1.4,color:blue}); pg.drawLine({start:{x:x-1,y:y-3},end:{x:x+6,y:y+6},thickness:1.4,color:blue}); }
+    var cols=[['DATE (MM/DD/YY)',60,'d']].concat(PE_IN.map(function(x,i){ return [(i===0?'HEATING & AIR CONDITIONER VENTS':x.toUpperCase()),30,'i'+i]; }),[['',14,'g']],PE_OUT.map(function(x,i){ return [x.toUpperCase(),30,'o'+i]; }),[['COMMENTS',0,'c'],['INITIALS',44,'n']]);
+    var used=cols.reduce(function(s,c){return s+c[1];},0); cols.forEach(function(c){ if(c[2]==='c') c[1]=732-used; });
+    for(var pg=0;pg<pages;pg++){
+      var page=doc.addPage([792,612]), x0=30;
+      page.drawText('NAME OF FACILITY/HOME:',{x:30,y:H-40,size:10,font:B}); page.drawText('Kid City USA '+ascii(S.school),{x:178,y:H-40,size:13,font:F}); page.drawText(String(yr),{x:690,y:H-40,size:14,font:F});
+      page.drawLine({start:{x:30,y:H-46},end:{x:762,y:H-46},thickness:1});
+      var y=H-58; page.drawRectangle({x:x0,y:y-22,width:732,height:22,color:rgb(.94,.94,.45),borderColor:rgb(0,0,0),borderWidth:1});
+      page.drawText('PHYSICAL ENVIRONMENT',{x:396-B.widthOfTextAtSize('PHYSICAL ENVIRONMENT',12)/2,y:y-16,size:12,font:B});
+      var desc='Conduct indoor inspections (recommended monthly) to include, but not limited to, heating and air conditioner vents, air vents, filters, exhaust fans, ceiling fans and dryer vents, if applicable, to ensure areas are clean and free from dust or lint build-up and properly working. Conduct inspections of the outdoor playground equipment (required every month), such as connectors, moving parts and fall zones.';
+      var words=desc.split(' '), line='', ly=y-33; words.forEach(function(wd){ if(F.widthOfTextAtSize(line+wd,7.5)>722){ page.drawText(line,{x:x0+5,y:ly,size:7.5,font:F}); ly-=9; line=''; } line+=wd+' '; }); page.drawText(line,{x:x0+5,y:ly,size:7.5,font:F});
+      var hy=y-56, cx=x0, inW=8*30, outW=4*30, gx=x0+60;
+      page.drawRectangle({x:gx,y:hy-16,width:inW,height:16,borderColor:rgb(0,0,0),borderWidth:.7,color:rgb(.93,.93,.93)}); page.drawText('INDOOR (Recommended Monthly)',{x:gx+inW/2-B.widthOfTextAtSize('INDOOR (Recommended Monthly)',7)/2,y:hy-11,size:7,font:B});
+      var ox=gx+inW+14; page.drawRectangle({x:ox,y:hy-16,width:outW,height:16,borderColor:rgb(0,0,0),borderWidth:.7,color:rgb(.93,.93,.93)}); page.drawText('OUTDOOR (Required monthly)',{x:ox+outW/2-B.widthOfTextAtSize('OUTDOOR (Required monthly)',6.5)/2,y:hy-11,size:6.5,font:B});
+      var hh=118, top=hy-16;
+      cols.forEach(function(c){ var g=c[2]==='g'; page.drawRectangle({x:cx,y:top-hh,width:c[1],height:hh,borderColor:rgb(0,0,0),borderWidth:.7,color:g?rgb(.6,.6,.6):rgb(.97,.97,.97)}); if(c[0]){ if(c[2]==='c') page.drawText(c[0],{x:cx+c[1]/2-B.widthOfTextAtSize(c[0],7)/2,y:top-hh+6,size:7,font:B}); else page.drawText(c[0],{x:cx+c[1]/2+3,y:top-hh+4,size:c[2]==='d'?6.5:5.6,font:B,rotate:L.degrees(90)}); } cx+=c[1]; });
+      var ry=top-hh;
+      for(var i=0;i<PER;i++){ var r=rows[pg*PER+i], cx2=x0; ry-=21;
+        cols.forEach(function(c){ var g=c[2]==='g'; page.drawRectangle({x:cx2,y:ry,width:c[1],height:21,borderColor:rgb(0,0,0),borderWidth:.7,color:g?rgb(.6,.6,.6):undefined});
+          if(r){ var k=c[2];
+            if(k==='d') page.drawText(mdy(r.date),{x:cx2+5,y:ry+7,size:9,font:F,color:blue});
+            else if(k.charAt(0)==='i'&&r['in'][+k.slice(1)]) tick(page,cx2+c[1]/2,ry+9);
+            else if(k.charAt(0)==='o'&&r.out[+k.slice(1)]) tick(page,cx2+c[1]/2,ry+9);
+            else if(k==='c'||k==='n'){ var t=ascii(k==='c'?r.note:r.init), sz=8.5; while(sz>5&&F.widthOfTextAtSize(t,sz)>c[1]-6) sz-=.5; page.drawText(t,{x:cx2+3,y:ry+7,size:sz,font:F,color:blue}); }
+          }
+          cx2+=c[1]; }); }
+      page.drawText('Page '+(pg+1)+' of '+pages+'. Generated from the Bear’s Den physical environment log.',{x:30,y:14,size:7,font:F,color:rgb(.4,.4,.4)});
+    }
+    return doc.save();
+  }); });
+}
+function peVault(silent){
+  var yr=S.date.slice(0,4), month=todayNY().slice(0,7), name='Physical Environment Log '+yr+' - '+S.school+'.pdf';
+  return pePdf(yr).then(function(u8){ return vaultCall('remove',{month:month,cat:'dcf',name:name}).catch(function(){}).then(function(){ return vaultCall('upload',{month:month,cat:'dcf',name:name,b64:bytesB64(u8)}); }); })
+  .then(function(j){ if(j&&j.error) throw new Error(j.error); toast('Physical environment sheet filed in the vault (DCF / Licensing, '+month+').'); }).catch(function(e){ toast('Saved, but the vault copy failed: '+e.message,true); });
+}
+OFS.penv={label:'Physical Environment Inspection Log',custom:'penv',per:'one',span:'year',sign:false};
+var _drillView0=drillView; drillView=function(){ return _drillView0()+peView(); };
+document.addEventListener('click',function(e){
+  var el=e.target.closest&&e.target.closest('[data-addpe],[data-peact]'); if(!el) return; e.preventDefault();
+  if(el.hasAttribute('data-peact')){ peVault(); return; }
+  var p=el.getAttribute('data-addpe').split('|'), d=p[0]; if(d.length===7) d=d+'-'+(d===todayNY().slice(0,7)?todayNY().slice(8):'15');
+  peForm(d,p[1]);
+});

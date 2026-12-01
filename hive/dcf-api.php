@@ -106,7 +106,7 @@ $formulas = ["{School}='" . $school . "'"];
 if (isset($DATE_FIELD[$table])){
 $from = $input['from'] ?? ''; $to = $input['to'] ?? '';
 if (!valid_date($from) || !valid_date($to)) fail('Bad date range');
-$ftok = ['drl'=>'Drills & Emergency','eod'=>'End of Day','tmp'=>'Temp & Safety','sec'=>'Security','san'=>'Sanitation'];
+$ftok = ['drl'=>'Drills & Emergency','pe'=>'Physical Environment','eod'=>'End of Day','tmp'=>'Temp & Safety','sec'=>'Security','san'=>'Sanitation'];
 $ft = $input['formType'] ?? '';
 if ($table === 'Facility Submissions' && $ft !== '' && isset($ftok[$ft])){
 if ((strtotime($to) - strtotime($from)) > 400 * 86400) fail('Date range too long');
