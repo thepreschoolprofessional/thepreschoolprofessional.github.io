@@ -290,11 +290,13 @@ window.HIVE_CARDS={prompt:'Welcome! What would you like to see?',order:[
  {k:'New Family Orientation',s:'Short lessons, then sign',c:'#6a1b9a'},
  {k:'What to Bring',s:'Your first-day list',c:'#ef6c00'},
  KC?{k:'Enrollment Packet',s:'Get the Kid City USA packet',c:'#2e8b57'}:{k:'Register Online',s:'Fill out and sign on the screen',c:'#2e8b57'},
+ {k:'BOOK IT!',s:'Our in-class reading project',c:'#c8102e',l:['We read every day in class','Teachers track each child\'s reading','Children earn Pizza Hut rewards','Nothing for families to send in']},
  {k:'Follow Us',s:'TikTok, Facebook, Instagram',c:'#5aa9ff'},
  {k:'Contact Us',s:'Call or email the office',c:'#c62828'}
 ]};
 </script>
 <script src="parent-pp.js?v=12"></script>
+<script src="bookit.js?v=1"></script>
 <script src="hive-cards.js?v=7"></script>
 <script>/* welcome.html#reg opens Register Online straight away (Bear Chat links here) */
 (function(){var m=(location.hash||'').match(/^#(reg|learn|fees|contact)$/);if(!m)return;var t=[].slice.call(document.querySelectorAll('nav .tab')).filter(function(x){return (x.getAttribute('onclick')||'').indexOf("show('"+m[1]+"'")>-1;})[0];if(t)t.click();})();</script>
