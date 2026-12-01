@@ -3,7 +3,7 @@ Same pattern as buzz.js: loads after the page's inline script and reuses api()/e
 One shared tab on BOTH portals. Data lives in Airtable "Transportation Trips" + "Transportation Riders".
 Flow per trip: Start (departure location + time) → riders IN → Arrive (arrival time) → riders OUT →
 Driver signs (name + DATE only) → 2nd staff confirms the visual sweep + signs (name + DATE only) → Complete.
-Rules from Mrs. Bear: signatures carry the date only (no timestamps); departure location is always Kid City.
+Rules from Mrs. Bear: signatures carry the date only (no timestamps); 12/1/26: finger-drawn signature pad required for driver + 2nd staff; departure location is always Kid City.
 Week-at-a-glance grid, any past day can be opened and back-filled.
 v2 (10/7/26): AM run = Kid City → school; PM run = school → Kid City (departure/arrival swap). Signatures print with DATE only on the paper log.
 v3 (10/7/26): time fields start BLANK with a ⏱ Now button — tap Now when it's happening live, or type the real time when catching up late. Nothing is auto-stamped.
@@ -48,7 +48,7 @@ var css = ''
 + '.tr-riders{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0;}'
 + '.tr-rider{display:flex;align-items:center;justify-content:space-between;background:#fbf7f2;border-radius:12px;padding:8px 10px;font-weight:800;font-size:.85rem;color:#4a3a30;}'
 + '.tr-tog{border:none;border-radius:10px;padding:6px 10px;font-weight:900;cursor:pointer;font-size:.72rem;background:#e7ddd0;color:#9b8576;min-width:44px;} .tr-tog.on{background:#46c97f;color:#fff;}'
-+ '.tr-sig{background:#fbf7f2;border-radius:12px;padding:10px 12px;margin-top:6px;} .tr-sigok{color:#2a9d5c;font-weight:900;}'
++ '.tr-sig{background:#fbf7f2;border-radius:12px;padding:10px 12px;margin-top:6px;} .tr-sigok{color:#2a9d5c;font-weight:900;} .tr-pad{display:block;width:100%;max-width:420px;height:130px;background:#fff;border:2px dashed #d9c6b2;border-radius:12px;touch-action:none;margin-top:6px;} .tr-sigimg{display:block;max-width:260px;height:70px;object-fit:contain;background:#fff;border-radius:8px;margin-top:4px;} .tr-padbar{display:flex;gap:8px;align-items:center;margin-top:4px;font-size:.75rem;color:#9b8576;font-weight:700;}'
 + '.tr-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#4a3a30;color:#fff;padding:10px 18px;border-radius:14px;font-weight:800;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.25);}'
 + '.tr-back{cursor:pointer;font-weight:900;color:#9b6bff;margin-bottom:8px;display:inline-block;}'
 + '.tr-warn{background:#fff3e0;border-radius:12px;padding:8px 12px;font-size:.8rem;color:#8a5a1a;font-weight:700;margin:8px 0;}';
@@ -140,6 +140,20 @@ area.querySelectorAll('.tr-cell').forEach(function(el){ el.onclick=function(){ o
 function openTrip(date,dest,run){ open={date:date,dest:dest,run:run,rec:findTrip(date,dest,run)}; renderTrip(); }
 function closeTrip(){ open=null; refresh(); }
 
+
+function padHtml(id){ return '<div class="tr-lbl" style="margin-top:8px">Sign with your finger</div><canvas class="tr-pad" id="'+id+'" width="840" height="260"></canvas><div class="tr-padbar"><button class="tr-btn sec" type="button" data-clear="'+id+'" style="padding:5px 12px;font-size:.75rem">Clear</button><span>Required: draw your signature in the box.</span></div>'; }
+function sigImg(d){ return d&&String(d).indexOf('data:image/png;base64,')===0 ? '<img class="tr-sigimg" alt="signature" src="'+d+'">' : ''; }
+var PADS={};
+function initPad(id){ var c=document.getElementById(id); if(!c) return; var ctx=c.getContext('2d'); ctx.lineWidth=5; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle='#1a1a1a'; var st={drawn:false,down:false};
+ PADS[id]=st;
+ function pt(e){ var r=c.getBoundingClientRect(); return {x:(e.clientX-r.left)*c.width/r.width, y:(e.clientY-r.top)*c.height/r.height}; }
+ c.addEventListener('pointerdown',function(e){ e.preventDefault(); st.down=true; try{c.setPointerCapture(e.pointerId);}catch(x){} var p=pt(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x+0.1,p.y+0.1); ctx.stroke(); });
+ c.addEventListener('pointermove',function(e){ if(!st.down) return; e.preventDefault(); var p=pt(e); ctx.lineTo(p.x,p.y); ctx.stroke(); st.drawn=true; });
+ var up=function(){ st.down=false; }; c.addEventListener('pointerup',up); c.addEventListener('pointercancel',up); c.addEventListener('pointerleave',up);
+ var b=document.querySelector('[data-clear="'+id+'"]'); if(b) b.onclick=function(){ ctx.clearRect(0,0,c.width,c.height); st.drawn=false; };
+}
+function padData(id){ var c=document.getElementById(id); var st=PADS[id]; if(!c||!st||!st.drawn) return '';
+ var t=document.createElement('canvas'); t.width=420; t.height=130; var x=t.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,420,130); x.drawImage(c,0,0,420,130); return t.toDataURL('image/png'); }
 function renderTrip(){
 var area=document.getElementById('trArea'); var o=open; var f=o.rec?o.rec.f:null; var t=today();
 var isPast=o.date<t, isToday=o.date===t;
@@ -176,14 +190,14 @@ if(inL.length && missing.length) html+='<div class="tr-warn">Still on the bus: '
 // STEP 5 — Driver signature
 var dSigned=!!(f['Driver Name']&&f['Driver Date']);
 html+='<div class="tr-step'+(dSigned?' ok':'')+'"><b>5</b> Driver — visual sweep done, sign</div><div class="tr-sig">';
-if(dSigned) html+='<div class="tr-sigok">✓ '+esc(f['Driver Name'])+' · '+esc(sel(f['Driver Date']))+'</div>';
-else html+='<div class="tr-row"><div><span class="tr-lbl">Driver name</span><input class="tr-inp" id="trDrvName" value="'+esc(myName())+'"></div><div><span class="tr-lbl">Date</span><input class="tr-inp" id="trDrvDate" type="date" value="'+o.date+'"></div><div style="flex:0;align-self:flex-end"><button class="tr-btn" id="trDrvSign">Sign as driver</button></div></div><div class="tr-sub" style="margin:6px 0 0">By signing: all rows, seats and under seats were physically inspected and all children exited the vehicle.</div>';
+if(dSigned){ html+='<div class="tr-sigok">✓ '+esc(f['Driver Name'])+' · '+esc(sel(f['Driver Date']))+'</div>'+sigImg(f['Driver Signature']); if(!f['Driver Signature'] && o.date===today()) html+=padHtml('trDrvPad')+'<button class="tr-btn" id="trDrvAddSig" style="margin-top:6px">Save driver finger signature</button>'; }
+else html+='<div class="tr-row"><div><span class="tr-lbl">Driver name</span><input class="tr-inp" id="trDrvName" value="'+esc(myName())+'"></div><div><span class="tr-lbl">Date</span><input class="tr-inp" id="trDrvDate" type="date" value="'+o.date+'"></div><div style="flex:0;align-self:flex-end"><button class="tr-btn" id="trDrvSign">Sign as driver</button></div></div>'+padHtml('trDrvPad')+'<div class="tr-sub" style="margin:6px 0 0">By signing: all rows, seats and under seats were physically inspected and all children exited the vehicle.</div>';
 html+='</div>';
 // STEP 6 — 2nd staff signature
 var sSigned=!!(f['Second Staff Name']&&f['Second Staff Date']);
 html+='<div class="tr-step'+(sSigned?' ok':'')+'"><b>6</b> 2nd staff — visual sweep done, sign</div><div class="tr-sig">';
-if(sSigned) html+='<div class="tr-sigok">✓ '+esc(f['Second Staff Name'])+' · '+esc(sel(f['Second Staff Date']))+'</div>';
-else html+='<div class="tr-row"><div><span class="tr-lbl">2nd staff name</span><input class="tr-inp" id="trSecName" value="'+(dSigned&&myName()!==f['Driver Name']?esc(myName()):'')+'"></div><div><span class="tr-lbl">Date</span><input class="tr-inp" id="trSecDate" type="date" value="'+o.date+'"></div><div style="flex:0;align-self:flex-end"><button class="tr-btn pur" id="trSecSign">Sign as 2nd staff</button></div></div><div class="tr-sub" style="margin:6px 0 0">The 2nd staff member must do their own physical inspection and visual sweep before signing.</div>';
+if(sSigned){ html+='<div class="tr-sigok">✓ '+esc(f['Second Staff Name'])+' · '+esc(sel(f['Second Staff Date']))+'</div>'+sigImg(f['Second Staff Signature']); if(!f['Second Staff Signature'] && o.date===today()) html+=padHtml('trSecPad')+'<button class="tr-btn pur" id="trSecAddSig" style="margin-top:6px">Save 2nd staff finger signature</button>'; }
+else html+='<div class="tr-row"><div><span class="tr-lbl">2nd staff name</span><input class="tr-inp" id="trSecName" value="'+(dSigned&&myName()!==f['Driver Name']?esc(myName()):'')+'"></div><div><span class="tr-lbl">Date</span><input class="tr-inp" id="trSecDate" type="date" value="'+o.date+'"></div><div style="flex:0;align-self:flex-end"><button class="tr-btn pur" id="trSecSign">Sign as 2nd staff</button></div></div>'+padHtml('trSecPad')+'<div class="tr-sub" style="margin:6px 0 0">The 2nd staff member must do their own physical inspection and visual sweep before signing.</div>';
 html+='</div>';
 html+='<div class="tr-row" style="margin-top:12px"><div><span class="tr-lbl">Notes (optional)</span><input class="tr-inp" id="trNotes" value="'+esc(f.Notes||'')+'"></div><div style="flex:0;align-self:flex-end"><button class="tr-btn sec" id="trSave">Save</button></div></div>';
 if(status==='Complete') html+='<div class="tr-sigok" style="margin-top:10px;font-size:1rem">✅ Trip complete — both signatures in.</div>';
@@ -205,8 +219,11 @@ var ao=document.getElementById('trAllOut'); if(ao) ao.onclick=function(){ var in
 var co=document.getElementById('trClearOut'); if(co) co.onclick=function(){ if(confirm('Clear all OUT marks for this trip?')) saveFields({'Riders Out':''}, 'OUT marks cleared'); };
 document.getElementById('trAddExtra').onclick=function(){ var n=(document.getElementById('trExtra').value||'').trim(); if(!n) return; toggleRider('in',n); };
 document.getElementById('trArrive').onclick=function(){ var v=(document.getElementById('trArrTime').value||'').trim(); if(!v){ toast('Tap ⏱ Now or type the arrival time'); return; } saveFields({'Arrival Time':v, 'Departure Location':val('trDepLoc'), 'Departure Time':val('trDepTime'), 'Status': nextStatus(f,{arr:v})}, 'Arrival marked'); };
-var ds=document.getElementById('trDrvSign'); if(ds) ds.onclick=function(){ var n=val('trDrvName'), d=val('trDrvDate'); if(!n||!d){toast('Name and date, please'); return;} localStorage.setItem('hiveName',n); saveFields({'Driver Name':n,'Driver Date':d,'Sweep Confirmed':true,'Status':nextStatus(f,{drv:1})}, 'Signed as driver'); };
-var ss=document.getElementById('trSecSign'); if(ss) ss.onclick=function(){ var n=val('trSecName'), d=val('trSecDate'); if(!n||!d){toast('Name and date, please'); return;} if(f['Driver Name'] && n.trim().toLowerCase()===(f['Driver Name']||'').trim().toLowerCase()){ toast('2nd staff must be a different person than the driver'); return; } saveFields({'Second Staff Name':n,'Second Staff Date':d,'Status':nextStatus(f,{sec:1})}, 'Signed as 2nd staff'); };
+initPad('trDrvPad'); initPad('trSecPad');
+var ds=document.getElementById('trDrvSign'); if(ds) ds.onclick=function(){ var n=val('trDrvName'), d=val('trDrvDate'); if(!n||!d){toast('Name and date, please'); return;} var sg=padData('trDrvPad'); if(!sg){toast('Please sign in the box with your finger'); return;} localStorage.setItem('hiveName',n); saveFields({'Driver Name':n,'Driver Date':d,'Driver Signature':sg,'Sweep Confirmed':true,'Status':nextStatus(f,{drv:1})}, 'Signed as driver'); };
+var da=document.getElementById('trDrvAddSig'); if(da) da.onclick=function(){ var sg=padData('trDrvPad'); if(!sg){toast('Please sign in the box with your finger'); return;} saveFields({'Driver Signature':sg}, 'Driver signature saved'); };
+var sa=document.getElementById('trSecAddSig'); if(sa) sa.onclick=function(){ var sg=padData('trSecPad'); if(!sg){toast('Please sign in the box with your finger'); return;} saveFields({'Second Staff Signature':sg}, '2nd staff signature saved'); };
+var ss=document.getElementById('trSecSign'); if(ss) ss.onclick=function(){ var n=val('trSecName'), d=val('trSecDate'); if(!n||!d){toast('Name and date, please'); return;} if(f['Driver Name'] && n.trim().toLowerCase()===(f['Driver Name']||'').trim().toLowerCase()){ toast('2nd staff must be a different person than the driver'); return; } var sg=padData('trSecPad'); if(!sg){toast('Please sign in the box with your finger'); return;} saveFields({'Second Staff Name':n,'Second Staff Date':d,'Second Staff Signature':sg,'Status':nextStatus(f,{sec:1})}, 'Signed as 2nd staff'); };
 document.getElementById('trSave').onclick=function(){ saveFields({'Departure Location':val('trDepLoc'),'Departure Time':val('trDepTime'),'Arrival Time':val('trArrTime'),'Notes':val('trNotes')}, 'Saved'); };
 }
 function val(id){ var e=document.getElementById(id); return e?(e.value||'').trim():''; }
