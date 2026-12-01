@@ -287,7 +287,7 @@ function plainPdf(title,lines){
 }
 function flat(o,pre,out){ out=out||[]; if(o&&typeof o==='object'){ Object.keys(o).forEach(function(k){ flat(o[k],(pre?pre+' / ':'')+k,out); }); } else if(o!==''&&o!=null&&o!==false){ out.push(pre+': '+o); } return out; }
 function foodVault(silent){
-  var pk=S.pk, m=pk.month, keys=Object.keys(pk.recs).filter(function(k){ var p=k.split('|'); return p[0]===m && p[1]!=='SUBMITTED' && p[1]!=='SIGNED' && p[1]!=='PREFILL' && p[1]!=='PARENTFORMS'; });
+  var pk=S.pk, m=pk.month, keys=Object.keys(pk.recs).filter(function(k){ var p=k.split('|'); return p[0]===m && p[1]!=='SUBMITTED' && p[1]!=='SIGNED' && p[1]!=='PREFILL' && p[1]!=='PARENTFORMS' && p[1]!=='RECEIPT'; });
   var jobs=[]; keys.forEach(function(k){ var p=k.split('|'), form=p[1], emp=p[2], d=pkData(form,emp)||{};
     if(form==='PAR') jobs.push({name:'Food Program PAR hours sheet - '+emp+' - '+m+'.pdf',make:function(){ return parPdf(emp,d,m); }});
     else { var lbl=(PFORMS.filter(function(x){return x[0]===form;})[0]||[form,form])[1]; jobs.push({name:'Food Program '+lbl+(emp?' - '+emp:'')+' - '+m+'.pdf',make:function(){ return plainPdf(lbl+(emp?' - '+emp:'')+' - '+S.school+' - '+m,flat(d,'',[])); }}); } });
@@ -593,7 +593,7 @@ function openPad(box){
       if(dm){ var kind=dm.split(':')[0], did=dm.split(":")[1], sc=box.closest('.parsheet')||document.querySelector('#paper'), de=sc.querySelector(kind==='f'?'[data-f="'+did+'"]':'[data-sp="'+did+'"]'); if(de&&!de.value) de.value=todayUS(); }
       hid.dispatchEvent(new Event('input',{bubbles:true})); ov.remove(); postPack(); schedSave(); } });
 }
-document.addEventListener('change',function(e){ var t=e.target; if(t.classList&&t.classList.contains('skp')){ if(isLocked()){ t.checked=!t.checked; return; } var c0=sendCfg(), sk=c0.skip||{}; sk[t.getAttribute('data-k')]=t.checked; sendSaveChk({skip:sk,to:($('scTo')||{value:c0.to||''}).value.trim()}).then(function(){ render(); }); return; } if(t.classList&&t.classList.contains('sc')){ if(isLocked()){ t.checked=!t.checked; return; } var c=sendCfg(); c.c[t.getAttribute('data-k')]=t.checked; sendSaveChk({to:($('scTo')||{value:c.to||''}).value.trim()}).then(function(){ render(); }); return; } if(t.id&&/^qf-.-d$/.test(t.id)){ var c=$(t.id.replace(/-d$/,'-c')); if(c) c.style.display=t.value==='cus'?'':'none'; } });
+document.addEventListener('change',function(e){ var t=e.target; if(t.classList&&t.classList.contains('skp')){ if(isLocked()){ t.checked=!t.checked; return; } var c0=sendCfg(), sk=c0.skip||{}; sk[t.getAttribute('data-k')]=t.checked; sendSaveChk({skip:sk,to:($('scTo')||{value:c0.to||''}).value.trim()}).then(function(){ render(); }); return; } if(t.classList&&t.classList.contains('sc')){ if(isLocked()){ t.checked=!t.checked; return; } var c=sendCfg(); c.c[t.getAttribute('data-k')]=t.checked; sendSaveChk({c:c.c,to:($('scTo')||{value:c.to||''}).value.trim()}).then(function(){ render(); }); return; } if(t.id&&/^qf-.-d$/.test(t.id)){ var c=$(t.id.replace(/-d$/,'-c')); if(c) c.style.display=t.value==='cus'?'':'none'; } });
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('.ovsig'); if(b) openPad(b); });
 function parSheet(emp,stk){
   var pk=S.pk, m=pk.month, d=pkData('PAR',emp)||{days:{}}, sp=d.sp||{}, dim=new Date(+m.slice(0,4),+m.slice(5),0).getDate();
@@ -613,6 +613,7 @@ function parSheet(emp,stk){
   var li=h.lastIndexOf('</div>'); h=h.slice(0,li)+'<div class="ovx ovwhite" style="left:4.3%;top:'+(656/792*100).toFixed(3)+'%;width:91%;height:'+(62/792*100).toFixed(3)+'%"></div>'+h.slice(li);
   return h+'<div class="hint noprint">Part A (hourly staff) fills in as you type; wages are filled in for you (type over them if one changes). Part B is not used. The sponsor/director signs the printed copy.</div>';
 }
+function parIssues(){ var sh=parSheets(), out=[]; if(!sh.length) return ['No PAR has hours saved yet (open PARs and type the hours; it saves by itself)']; sh.forEach(function(n){ var d=pkData('PAR',n)||{}, sp=d.sp||{}; if(!sp.sigD) out.push(n+'\u2019s PAR is not signed by the director yet (tap the signature box on the PAR)'); }); return out; }
 function parHas(n){ var d=pkData('PAR',n); return !!(d&&d.days&&Object.keys(d.days).length); }
 function parSheets(){ var pk=S.pk, seen={}, out=[]; (pk.staff||[]).forEach(function(n){ if(parHas(n)){ seen[n]=1; out.push(n); } }); Object.keys(pk.recs).forEach(function(k){ var p=k.split('|'); if(p[1]==='PAR'&&p[2]&&!seen[p[2]]&&parHas(p[2])){ seen[p[2]]=1; out.push(p[2]); } }); return out; }
 function parOv(){
@@ -709,11 +710,11 @@ function pkStatus(){
   var ck=pkData('CHECKLIST'); var need=[0,2,4,5,6,7]; s.CHECKLIST={ok:!!ck&&need.every(function(i){return ck.c&&ck.c[i];}), why:'Check list items still unchecked'};
   var en=pkData('ENTRANCES'); s.ENTRANCES={ok:!!en&&((en.rows&&en.rows.length)||en.none), why:'Entrances not reviewed (add rows or tick "none this month")'};
   var tm=pkData('TERMS'); s.TERMS={ok:!!tm&&((tm.rows&&tm.rows.length)||tm.none), why:'Terminations not reviewed (add rows or tick "none this month")'};
-  s.PAR={ok:parSheets().length>0, why:'No Personnel Activity Report with hours saved'};
+  var pi=parIssues(); s.PAR={ok:pi.length===0, why:pi.join('; ')};
   var pf=pkData('PARENTFORMS')||{items:[]}; var openPF=(pf.items||[]).filter(function(i){return !i.done;});
   s.INFANTFEED={ok:true}; s.MEDICAL={ok:true}; s.DIETARY={ok:true};
   s.PARENTSIGN={ok:openPF.length===0, why:openPF.length+' parent form(s) not returned signed'};
-  var RC=(S.school==='DeLand 2'?RECEIPTS[pk.month]:RECEIPTS['S|'+pk.month])||[]; s.RECEIPTS={ok:RC.length>0, why:'No receipts loaded for the month'};
+  var RC=rcList(); s.RECEIPTS={ok:RC.length>0, why:'No receipts loaded for the month'};
   var hasv=function(f){ var d=pkData(f); return !!d&&(d.rows||[]).some(function(r){return r.some(function(v){return v;});}); }; s.EXPEND={ok:hasv('EXPEND'), why:'Expenditure worksheet not filled in'}; s.LABOR={ok:hasv('LABOR'), why:'Labor summary not filled in'};
   return s;
 }
@@ -747,7 +748,7 @@ function pfLinks(){
   h+='<div class="hint" style="margin-top:6px"><button class="btn sec sm" data-tab="forms">All forms to print</button> <a class="btn sec sm" target="_blank" href="files.html?kind=student">Student files (applications on file)</a>'+(BLANKS[S.school]||[]).map(function(b){ return ' <a class="btn sec sm" target="_blank" href="'+b[1]+'">'+b[0]+'</a>'; }).join('')+'</div>';
   return h;
 }
-function rcLinks(){ var RC=(S.school==='DeLand 2'?RECEIPTS[S.pk.month]:RECEIPTS['S|'+S.pk.month])||[]; return RC.length?'<div class="hint">'+RC.map(function(r){ return docA(r[1],r[0],''); }).join(' &middot; ')+' <button class="btn sec sm" data-tab="forms">receipts page</button></div>':'<div class="hint" style="color:#c62828">No receipts are loaded yet. They will list here once added. <button class="btn sec sm" data-tab="forms">receipts page</button></div>'; }
+function rcLinks(){ var RC=rcList(); return RC.length?'<div class="hint">'+RC.map(function(r){ return docA(r[1],r[0],''); }).join(' &middot; ')+' <button class="btn sec sm" data-tab="forms">Upload or see receipts</button></div>':'<div class="hint" style="color:#c62828">No receipts yet. <button class="btn sec sm" data-tab="forms">Upload receipts</button></div>'; }
 function sendPanel(st){
   var pk=S.pk, c=sendCfg(), ck=c.c, to=c.to||SPONSOR_TO[S.school]||'', wk=monthWeeks(pk.month);
   var kids=entRows().map(function(r){return r.n;}).filter(Boolean), openPF=((pkData('PARENTFORMS')||{}).items||[]).filter(function(i){return !i.done;});
@@ -756,8 +757,8 @@ function sendPanel(st){
   function box(k,label,extra){ return '<label class="ck2" style="display:block;margin:6px 0"><input type="checkbox" class="sc" data-k="'+k+'"'+(ck[k]?' checked':'')+'> <span>'+label+'</span></label>'+(extra||''); }
   var h='<div class="card" style="border:2px solid #2e7d32;margin-top:14px"><div class="ct">Submit food program email</div><div class="sub">Answer each question below. Then one button locks the month and sends the packet request for the email to the sponsor with every saved form attached.</div>';
   h+='<div class="line '+(skipOn('q_kids')||!((kids.length||openPF.length)&&!ck.kids)?'ok':'bad')+'" style="margin-top:8px"><b>1. Children&rsquo;s forms</b>'+skb('q_kids')+(skipOn('q_kids')?'<div class="hint">Not needed this month &mdash; left out of the email.</div>':(kids.length?'<div class="hint">New this month: '+kids.map(esc).join(', ')+'. Each needs their enrollment / Free-Reduced or Child Participation form.</div>':'<div class="hint">No new children listed under Entrances this month.</div>')+pfLinks()+box('kids','Yes, every child&rsquo;s form is in (or none are needed).'))+'</div>';
-  h+='<div class="line '+(skipOn('q_pars')||ck.pars?'ok':'bad')+'"><b>2. Personnel Activity Reports (PARs)</b>'+skb('q_pars')+(skipOn('q_pars')?'<div class="hint">Not needed this month &mdash; left out of the email.</div>':'<div class="hint">Saved for: '+(sh.length?sh.map(esc).join(', '):'nobody yet')+'.'+(noPar.length?' No sheet for: '+noPar.map(esc).join(', ')+'.':'')+' <button class="btn sec sm" data-pf="form" data-v="PAR">open PARs</button></div>'+box('pars','Yes, I have all the PARs for this month.'))+'</div>';
-  h+='<div class="line '+(skipOn('q_rcpt')||wk.every(function(w){return ck['w'+w.mon];})?'ok':'bad')+'"><b>3. Receipts, week by week</b>'+skb('q_rcpt')+(skipOn('q_rcpt')?'<div class="hint">Not needed this month &mdash; left out of the email.</div>':'<div class="hint">'+((S.school==='DeLand 2'?RECEIPTS[pk.month]:RECEIPTS['S|'+pk.month])||[]).length+' receipt file(s) loaded for the month.</div>'+rcLinks()+wk.map(function(w){ return box('w'+w.mon,'Are all receipts here for the week of '+w.label+'?'); }).join(''))+'</div>';
+  var pIss=parIssues(); h+='<div class="line '+(skipOn('q_pars')||!pIss.length?'ok':'bad')+'"><b>2. Personnel Activity Reports (PARs)</b>'+skb('q_pars')+(skipOn('q_pars')?'<div class="hint">Not needed this month &mdash; left out of the email.</div>':'<div class="hint">Saved for: '+(sh.length?sh.map(esc).join(', '):'nobody yet')+'.'+(noPar.length?' No sheet for: '+noPar.map(esc).join(', ')+'.':'')+' <button class="btn sec sm" data-pf="form" data-v="PAR">open PARs</button></div>'+(pIss.length?'<div class="hint" style="color:#c62828"><b>Why it is still red:</b> '+pIss.map(esc).join('; ')+'.</div>':'<div class="hint" style="color:#1b5e20">&#10003; Every saved PAR has hours and the director signature.</div>')+box('pars','Yes, I have all the PARs for this month.'))+'</div>';
+  h+='<div class="line '+(skipOn('q_rcpt')||wk.every(function(w){return ck['w'+w.mon];})?'ok':'bad')+'"><b>3. Receipts, week by week</b>'+skb('q_rcpt')+(skipOn('q_rcpt')?'<div class="hint">Not needed this month &mdash; left out of the email.</div>':'<div class="hint">'+(rcList()).length+' receipt file(s) loaded for the month.</div>'+rcLinks()+wk.map(function(w){ return box('w'+w.mon,'Are all receipts here for the week of '+w.label+'?'); }).join(''))+'</div>';
   h+='<div class="line '+(skipOn('q_cover')||ck.cover?'ok':'bad')+'"><b>4. Cover page</b>'+skb('q_cover')+(skipOn('q_cover')?'<div class="hint">Not needed this month &mdash; left out of the email.</div>':'<div class="hint">The Monthly Provider Check List is the cover page. <button class="btn sec sm" data-pf="form" data-v="CHECKLIST">open</button></div>'+box('cover','Yes, the cover page is complete and signed.'))+'</div>';
   var kk=(S.school==='Sanford');
   h+='<label class="fl" style="margin-top:8px">'+(kk?'Sponsor email (optional &mdash; Sanford submits through KidKare)':'Send to (sponsor email for '+esc(S.school)+')')+'<input class="fi" id="scTo" value="'+esc(to)+'" placeholder="'+(kk?'Leave blank if you submit in KidKare':'')+'"></label>';
@@ -778,7 +779,7 @@ function sendFoodEmail(){
   var pk=S.pk, nm=directorName(); if(!nm) return toast('Enter your name first.',true);
   var to=($('scTo')||{value:''}).value.trim(), noMail=(S.school==='Sanford'&&!to); if(!noMail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return toast('Type the sponsor email address first.',true);
   var c=sendCfg(), ck=c.c, wk=monthWeeks(pk.month), un=[];
-  if(!ck.kids&&!skipOn('q_kids')) un.push('children\u2019s forms'); if(!ck.pars&&!skipOn('q_pars')) un.push('PARs'); if(!skipOn('q_rcpt')) wk.forEach(function(w){ if(!ck['w'+w.mon]) un.push('receipts, week of '+w.label); }); if(!ck.cover&&!skipOn('q_cover')) un.push('cover page');
+  if(!ck.kids&&!skipOn('q_kids')) un.push('children\u2019s forms'); if(parIssues().length&&!skipOn('q_pars')) un.push('PARs ('+parIssues().join('; ')+')'); if(!skipOn('q_rcpt')) wk.forEach(function(w){ if(!ck['w'+w.mon]) un.push('receipts, week of '+w.label); }); if(!ck.cover&&!skipOn('q_cover')) un.push('cover page');
   var st=pkStatus(), miss=[]; Object.keys(st).forEach(function(k){ if(st[k]&&!st[k].ok&&st[k].why) miss.push(st[k].why); });
   var msg=''; if(un.length) msg+='Not confirmed yet:\n- '+un.join('\n- ')+'\n\n'; if(miss.length) msg+='Still missing in the packet:\n- '+miss.join('\n- ')+'\n\n';
   if(msg){ if(!confirm(msg+'Submit the food program email anyway? The month will be locked.')) return; } else if(!confirm(noMail?'Mark '+mLabel(pk.month)+' ready and lock it? You will submit the claim in KidKare.':'Submit '+mLabel(pk.month)+' and request the email to '+to+'?')) return;
@@ -914,6 +915,40 @@ function parTotals(root){
 /* ---------- FORMS TO PRINT (prefilled, fillable PDFs + month-end forms) ---------- */
 var RECEIPTS={'2026-10':[['Sep 30 order, delivered Oct 1 &middot; $813.01','secdoc:receipt-2026-10-walmart-sep30-order.pdf'],['Sep 21 order, Oct 2 delivery only (It\'s Delish) &middot; $19.99','secdoc:receipt-2026-10-walmart-sep21-itsdelish.pdf'],['Oct 15 order, delivered Oct 19 &middot; $564.65','secdoc:receipt-2026-10-walmart-oct15-order.pdf'],['Oct 30 order, delivery Nov 3 &middot; $1,005.13','secdoc:receipt-2026-10-walmart-oct30-order.pdf']]};
 var CNLABELS={};
+/* Receipts uploaded by directors (or Charles) live behind the director PIN: dcf-api rcupload/getfile, one Monthly Forms row per file (Form=RECEIPT). */
+var RC_STORES=['Walmart','Sam\u2019s Club','Publix','Aldi','Milk / dairy delivery','Other store'];
+function rcUploaded(){ var out=[]; Object.keys(S.pk.recs).forEach(function(k){ var r=S.pk.recs[k]; if(r.fields.Form!=='RECEIPT') return; var d; try{ d=JSON.parse(r.fields.Data||'{}'); }catch(e){ return; } if(d.removed) return; d._key=k; d._rid=r.id; out.push(d); }); return out.sort(function(a,b){ return (a.date||'')<(b.date||'')?-1:1; }); }
+function rcLabel(d){ var dt=d.date?new Date(d.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):''; return esc(d.store||'Receipt')+(dt?' '+esc(dt):'')+(d.amount?' &middot; $'+esc(d.amount):'')+(d.note?' &middot; '+esc(d.note):''); }
+function rcList(){ var st=(S.school==='DeLand 2'?RECEIPTS[S.pk.month]:RECEIPTS['S|'+S.pk.month])||[]; return st.concat(rcUploaded().map(function(d){ return [rcLabel(d),'rcfile:'+d.file,d]; })); }
+function rcOpen(fid){
+  var w=window.open('','_blank');
+  api('getfile','',{id:fid}).then(function(r){ var bin=atob(r.b64), a=new Uint8Array(bin.length); for(var k=0;k<bin.length;k++) a[k]=bin.charCodeAt(k); var mt=/\.pdf$/.test(fid)?'application/pdf':/\.png$/.test(fid)?'image/png':'image/jpeg'; var u=URL.createObjectURL(new Blob([a],{type:mt})); if(w) w.location.href=u; else location.href=u; }).catch(function(e){ if(w) w.close(); toast(e.message,true); });
+}
+function rcUploadForm(){
+  if(isLocked()) return '<div class="hint">This month is submitted and locked.</div>';
+  var t=todayNY(), def=(t.slice(0,7)===S.pk.month)?t:(S.pk.month+'-01');
+  return '<div class="noprint" style="margin-top:10px;padding:10px;border:2px dashed #2e7d32;border-radius:10px;background:#f1f8e9"><b>&#11014; Upload a receipt</b><div class="hint">Photo or PDF of the receipt or the Walmart order page. Use the date the order was placed. One receipt can have several pages: pick them all at once.</div>'
+   +'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px"><label class="fl">Store<select id="rcStore" class="inp">'+RC_STORES.map(function(x){return '<option>'+x+'</option>';}).join('')+'</select></label>'
+   +'<label class="fl">Order date<input id="rcDate" type="date" class="inp" value="'+def+'"></label>'
+   +'<label class="fl">Total $<input id="rcAmt" class="inp" inputmode="decimal" placeholder="0.00" style="width:110px"></label>'
+   +'<label class="fl">Note (optional)<input id="rcNote" class="inp" placeholder="e.g. delivered Nov 18"></label></div>'
+   +'<label class="btn grn" style="display:inline-block;cursor:pointer;margin-top:8px">'+(S.rcBusy?'Uploading&hellip;':'Choose receipt file(s) and upload')+'<input type="file" id="rcFile" accept="image/*,.pdf,application/pdf" multiple style="display:none"'+(S.rcBusy?' disabled':'')+'></label></div>';
+}
+function rcUpload(files){
+  if(!files||!files.length) return; var nm=directorName(); if(!nm) return toast('Enter your name first.',true);
+  var store=($('rcStore')||{}).value||'Walmart', date=($('rcDate')||{}).value||'', amt=(($('rcAmt')||{}).value||'').replace(/[^0-9.]/g,''), note=(($('rcNote')||{}).value||'').trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return toast('Pick the order date first.',true);
+  var chain=Promise.resolve(), ok=0, pg=0, many=files.length>1; S.rcBusy=true; render();
+  Array.prototype.forEach.call(files,function(f){ chain=chain.then(function(){ return fileToB64(f); }).then(function(p){ pg++;
+    return api('rcupload','Monthly Forms',{month:S.pk.month,store:store,date:date,amount:amt,note:note+(many?(note?' · ':'')+'page '+pg:''),name:f.name,b64:p.b64,by:nm}); })
+    .then(function(res){ var r=res.records[0]; S.pk.recs[pkKey('RECEIPT',r.fields.Employee)]=r; ok++; }); });
+  chain.then(function(){ toast(ok+' receipt file'+(ok===1?'':'s')+' uploaded for '+mLabel(S.pk.month)+'.'); }).catch(function(e){ toast(e.message,true); }).then(function(){ S.rcBusy=false; render(); });
+}
+function rcRemove(key){
+  var r=S.pk.recs[key]; if(!r||isLocked()) return; if(!confirm('Remove this receipt from the packet? It is set aside, not erased.')) return;
+  var d={}; try{ d=JSON.parse(r.fields.Data||'{}'); }catch(e){} d.removed=true; d.removedBy=directorName()||'Director'; d.removedAt=new Date().toISOString();
+  api('update','Monthly Forms',{recordId:r.id,fields:{Data:JSON.stringify(d),'Updated By':d.removedBy,'Updated At':d.removedAt}}).then(function(res){ var x=res.records?res.records[0]:res; if(x&&x.id) S.pk.recs[key]=x; toast('Removed.'); render(); }).catch(function(e){ toast(e.message,true); });
+}
 var BLANKS={'DeLand 2':[['Free &amp; Reduced-Price Meal Application (blank, DeLand 2)','files/food-program/deland2-free-reduced-application-blank.pdf'],['Infant Feeding Form (blank, DeLand 2)','files/food-program/deland2-infant-feeding-form-blank.pdf']],
  'Sanford':[['Free &amp; Reduced-Price Meal Application (blank, Sanford)','files/food-program/sanford-free-reduced-application-blank.pdf'],['Infant Feeding Form (blank, 4C)','https://4cflorida.org/wp-content/uploads/2023/09/Infant-Feeding-Form-FINAL-fillable-1.pdf'],['Dietary Preference Request Form (blank, 4C)','https://4cflorida.org/wp-content/uploads/2025/07/Dietary-Preference-Request-Form-2025.pdf'],['Parent Request for Milk Substitution (blank, 4C)','https://4cflorida.org/wp-content/uploads/2023/09/Parent-Request-For-Milk-Substitution.pdf'],['Parent Request for Food Substitution (blank, 4C)','https://4cflorida.org/wp-content/uploads/2024/07/Food-Substitution-Request-20190624.pdf'],['Meal Count Summary (blank, 4C)','https://4cflorida.org/wp-content/uploads/2024/07/Meal-Count-Summary-Blank-02242021.pdf']]};
 function savePF(data){
@@ -930,7 +965,7 @@ function pfOpen(it,i){
   if(/^files\/food-program\//.test(it.file)) return '<a class="btn sm" target="_blank" href="'+esc(it.file)+'">Open &amp; print</a> <button class="btn sm sec" data-pfsec="'+i+'">&#128274; Move behind the PIN</button>';
   return '<a class="btn sm" target="_blank" href="'+esc(it.file)+'">Open &amp; print</a>';
 }
-function docA(u,label,cls){ var m=/^secdoc:(.+)$/.exec(u); if(m) return '<a'+(cls?' class="'+cls+'"':'')+' href="#" data-secdoc="'+esc(m[1])+'">'+label+'</a>'; return '<a'+(cls?' class="'+cls+'"':'')+' target="_blank" href="'+u+'">'+label+'</a>'; }
+function docA(u,label,cls){ var rf=/^rcfile:(.+)$/.exec(u); if(rf) return '<a'+(cls?' class="'+cls+'"':'')+' href="#" data-rcfile="'+esc(rf[1])+'">'+label+'</a>'; var m=/^secdoc:(.+)$/.exec(u); if(m) return '<a'+(cls?' class="'+cls+'"':'')+' href="#" data-secdoc="'+esc(m[1])+'">'+label+'</a>'; return '<a'+(cls?' class="'+cls+'"':'')+' target="_blank" href="'+u+'">'+label+'</a>'; }
 function secdocOpen(name){
   var w=window.open('','_blank');
   api('secdoc','',{name:name}).then(function(r){ var bin=atob(r.b64), a=new Uint8Array(bin.length); for(var k=0;k<bin.length;k++) a[k]=bin.charCodeAt(k); var u=URL.createObjectURL(new Blob([a],{type:'application/pdf'})); if(w) w.location.href=u; else location.href=u; }).catch(function(e){ if(w) w.close(); toast(e.message,true); });
@@ -999,11 +1034,11 @@ function formsView(){
   });
   h+='</div>';
   {
-    var RC=(S.school==='DeLand 2'?RECEIPTS[pk.month]:RECEIPTS['S|'+pk.month])||[];
-    h+='<div class="card"><div class="ct">Walmart receipts</div>';
-    if(!RC.length) h+='<div class="hint">No receipts loaded for '+mLabel(pk.month)+' yet.</div>';
-    RC.forEach(function(r){ h+='<div class="line">'+docA(r[1],'Open &amp; print','btn sm')+' '+r[0]+'</div>'; });
-    h+='</div>';
+    var RC=rcList();
+    h+='<div class="card" id="rcCard"><div class="ct">Receipts (food, supplies, milk)</div><div class="sub">Every receipt for '+mLabel(pk.month)+'. Charles adds the weekly Walmart orders he places; when a director places an order or shops in person, upload the receipt here.</div>';
+    if(!RC.length) h+='<div class="hint" style="color:#c62828">No receipts for '+mLabel(pk.month)+' yet.</div>';
+    RC.forEach(function(r){ h+='<div class="line">'+docA(r[1],'Open &amp; print','btn sm')+' '+r[0]+(r[2]?' <span class="hint">(uploaded by '+esc(r[2].by||'')+')</span>'+(isLocked()?'':' <button class="btn sec sm" data-rcdel="'+esc(r[2]._key)+'">remove</button>'):'')+'</div>'; });
+    h+=rcUploadForm()+'</div>';
     h+='<div class="card"><div class="ct">CN Labels / Product Formulation Statements</div>';
     var CN=CNLABELS[pk.month]||[];
     if(!CN.length) h+='<div class="hint">None on file yet for '+mLabel(pk.month)+'. When a CN label or PFS is added it will show here to print with the receipts.</div>';
@@ -1018,8 +1053,10 @@ function formsView(){
 var PARDIRTY={};
 document.addEventListener('input',function(e){ var t=e.target, ps=t.closest&&t.closest('.parsheet'); if(ps){ PARDIRTY[ps.getAttribute('data-emp')]=1; if(t.classList.contains('pv')) parTotals(ps); if(t.classList.contains('spi')) spCalc(ps); } if(t.closest&&t.closest('#paper')){ if(t.classList.contains('ws')) wsCalc(); postPack(); schedSave(); } });
 document.addEventListener('change',function(e){ var t=e.target; if(t.classList&&t.classList.contains('wsflag')){ var w=pkData('WORKSHEETS')||{}; w[t.getAttribute('data-w')]=t.checked; writeRec({form:'WORKSHEETS',emp:'',data:w},false); return; } if(t.id==='kidSel'){ flushSave().then(function(){ S.pk.kid=t.value; render(); }); return; } if(t.closest&&t.closest('#paper')&&(t.type==='checkbox')&&!t.classList.contains('ws')){ postPack(); schedSave(); } });
-document.addEventListener('change',function(e){ if(e.target.classList&&e.target.classList.contains('pfup')){ var fl=e.target.files; uploadSigned(fl,+e.target.getAttribute('data-i')); return; } if(e.target.classList&&e.target.classList.contains('pfdone')){ var dd=pkData('PARENTFORMS')||{items:[]}; var it=dd.items[+e.target.getAttribute('data-i')]; if(it){ it.done=e.target.checked; savePF(dd); } return; } if(e.target.id==='pEmp'){ parPick(e.target.value); } });
+document.addEventListener('change',function(e){ if(e.target.id==='rcFile'){ rcUpload(e.target.files); return; } if(e.target.classList&&e.target.classList.contains('pfup')){ var fl=e.target.files; uploadSigned(fl,+e.target.getAttribute('data-i')); return; } if(e.target.classList&&e.target.classList.contains('pfdone')){ var dd=pkData('PARENTFORMS')||{items:[]}; var it=dd.items[+e.target.getAttribute('data-i')]; if(it){ it.done=e.target.checked; savePF(dd); } return; } if(e.target.id==='pEmp'){ parPick(e.target.value); } });
 document.addEventListener('click',function(e){
+  var rco=e.target.closest&&e.target.closest('[data-rcfile]'); if(rco){ e.preventDefault(); rcOpen(rco.getAttribute('data-rcfile')); return; }
+  var rcd=e.target.closest&&e.target.closest('[data-rcdel]'); if(rcd){ e.preventDefault(); rcRemove(rcd.getAttribute('data-rcdel')); return; }
   var sdo=e.target.closest&&e.target.closest('[data-secdoc]'); if(sdo){ e.preventDefault(); secdocOpen(sdo.getAttribute('data-secdoc')); return; }
   var pfo=e.target.closest&&e.target.closest('[data-pfopen]'); if(pfo){ e.preventDefault(); pfOpenFile(pfo.getAttribute('data-pfopen')); return; }
   var pfs=e.target.closest&&e.target.closest('[data-pfsec]'); if(pfs){ e.preventDefault(); pfSecure(+pfs.getAttribute('data-pfsec')); return; }

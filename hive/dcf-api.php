@@ -215,6 +215,32 @@ if (empty($out['records'][0]['id'])){ @unlink($dir.'/'.$id); fail('Saved the fil
 echo json_encode($out); exit;
 }
 
+if ($action === 'rcupload'){
+// A receipt (photo or PDF) for the month's food program packet. Directors only, own school only. One Monthly Forms row per file (Form=RECEIPT).
+$m = $input['month'] ?? '';
+$date = $input['date'] ?? '';
+$b64 = $input['b64'] ?? '';
+if (!preg_match('/^\d{4}-\d{2}$/', $m) || !valid_date($date) || $b64 === '') fail('Missing month, order date or file');
+$raw = base64_decode($b64, true);
+if ($raw === false || strlen($raw) < 200) fail('That file could not be read');
+if (strlen($raw) > 6 * 1024 * 1024) fail('File too large (6 MB max) - take the photo again at a lower size');
+if (substr($raw, 0, 4) === "%PDF") { $mime = 'application/pdf'; $ext = 'pdf'; }
+elseif (substr($raw, 0, 3) === "\xFF\xD8\xFF") { $mime = 'image/jpeg'; $ext = 'jpg'; }
+elseif (substr($raw, 0, 8) === "\x89PNG\r\n\x1a\n") { $mime = 'image/png'; $ext = 'png'; }
+else fail('Only photos (JPG/PNG) or PDFs can be uploaded');
+$dir = upload_dir($school);
+if (!$dir) fail('The server could not store the file. Tell Mrs. Bear.', 500);
+$id = bin2hex(random_bytes(12));
+if (file_put_contents($dir.'/'.$id.'.'.$ext, $raw) === false) fail('The server could not save the file', 500);
+$clean = function($v, $n){ return substr(trim(preg_replace('/[^A-Za-z0-9 .,\'\/&()#$:-]/u', '', (string)$v)), 0, $n); };
+$data = ['store'=>$clean($input['store'] ?? 'Walmart', 40), 'date'=>$date, 'amount'=>substr(preg_replace('/[^0-9.]/', '', $input['amount'] ?? ''), 0, 12), 'note'=>$clean($input['note'] ?? '', 120),
+ 'file'=>$id.'.'.$ext, 'name'=>$clean($input['name'] ?? 'receipt', 80), 'mime'=>$mime, 'size'=>strlen($raw), 'at'=>gmdate('c'), 'by'=>$clean($input['by'] ?? '', 60)];
+$f = ['Entry'=>$school.' · '.$m.' · RECEIPT · '.$data['store'].' '.$date, 'School'=>$school, 'Month'=>$m, 'Form'=>'RECEIPT', 'Employee'=>$id, 'Data'=>json_encode($data), 'Updated By'=>$data['by'], 'Updated At'=>$data['at']];
+$out = at_request('POST', ['Monthly Forms'], null, ['records' => [['fields' => $f]], 'typecast' => true]);
+if (empty($out['records'][0]['id'])){ @unlink($dir.'/'.$id.'.'.$ext); fail('Saved the file but could not record it. Try again.', 502); }
+echo json_encode($out); exit;
+}
+
 if ($action === 'secdoc'){
 $n = basename($input['name'] ?? '');
 if (!isset($SECDOCS[$n]) || $SECDOCS[$n] !== $school) fail('Not found', 404);
@@ -226,7 +252,7 @@ echo json_encode(['b64'=>base64_encode(file_get_contents($p)), 'file'=>$n]); exi
 if ($action === 'getfile'){
 $fid = $input['id'] ?? '';
 if (!preg_match('/^[a-f0-9]{24}\.(jpg|png|pdf)$/', $fid)) fail('Bad file');
-$chk = at_request('GET', ['Monthly Forms'], ['maxRecords'=>1, 'filterByFormula'=>"AND({School}='".$school."',OR({Form}='SIGNED',{Form}='PREFILL'),FIND('".$fid."',{Data}))"]);
+$chk = at_request('GET', ['Monthly Forms'], ['maxRecords'=>1, 'filterByFormula'=>"AND({School}='".$school."',OR({Form}='SIGNED',{Form}='PREFILL',{Form}='RECEIPT'),FIND('".$fid."',{Data}))"]);
 if (empty($chk['records'][0])) fail('Not found', 404);
 $dir = upload_dir($school);
 $p = $dir ? $dir.'/'.$fid : '';
