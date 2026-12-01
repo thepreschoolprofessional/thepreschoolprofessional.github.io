@@ -39,6 +39,9 @@ kbd{background:#fff;border:1px solid #c9b8a8;border-bottom-width:3px;border-radi
 .prevlabel{font-weight:900;margin:4px 0 8px;}
 .subj{background:#f7f2ec;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:.95rem;}
 .preview{border:2px dashed #e7d6c5;border-radius:14px;overflow:hidden;background:#fff7ef;}
+.pwrap{position:relative;}
+.copytop{position:absolute;top:10px;right:10px;z-index:3;border:0;border-radius:12px;padding:10px 16px;font-weight:900;font-size:.95rem;color:#fff;background:var(--sch);cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.22);}
+.copytop.done{background:#2e7d32;}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:#4a3a30;color:#fff;padding:12px 20px;border-radius:14px;font-weight:700;transition:.25s;z-index:9;max-width:90vw;text-align:center;}
 .toast.show{transform:translateX(-50%) translateY(0);}
 #copyZone{position:fixed;left:-9999px;top:0;width:640px;}
@@ -83,7 +86,7 @@ kbd{background:#fff;border:1px solid #c9b8a8;border-bottom-width:3px;border-radi
     </div>
     <div class="prevlabel">👀 What they will get</div>
     <div class="subj"><b>Subject:</b> <span id="vSubj"></span></div>
-    <div class="preview" id="preview"></div>
+    <div class="pwrap"><button class="copytop" id="copyTop" onclick="copyTop()">📋 Copy</button><div class="preview" id="preview"></div></div>
   </div>
 </main>
 <div id="copyZone"></div>
@@ -299,6 +302,7 @@ function copyEmail(say){
   if(say) toast(ok?'Copied! Paste it into the Gmail message box 📋':'Could not copy here. Select the preview below and copy it.');
   return ok;
 }
+function copyTop(){ const ok=copyEmail(true); const b=$('copyTop'); if(ok){b.textContent='✅ Copied';b.classList.add('done');setTimeout(()=>{b.textContent='📋 Copy';b.classList.remove('done');},2500);} }
 function toList(){ return ($('toBox').value||'').split(/[\s,;]+/).filter(x=>x.includes('@')).join(','); }
 function openGmail(){
   if(!CUR) return;
