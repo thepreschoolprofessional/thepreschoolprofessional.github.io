@@ -316,7 +316,7 @@ function drillForm(date,recId){
 }
 function missingView(){
   var t=todayNY(), h='';
-  [['Today',t,t],['This week',monday(t),t],['This month',monthStart(t),t]].forEach(function(p){
+  [['Today',t,t],['This week',monday(t),t],['This month',monthStart(t),t],['Last month ('+d2(addDays(monthStart(t),-1)).toLocaleDateString('en-US',{month:'long'})+')',monthStart(addDays(monthStart(t),-1)),addDays(monthStart(t),-1)]].forEach(function(p){ /* 12/1/26: Last month row added so month-end catch-up shows */
     var from=p[1], to=p[2], list=(p[0]==='Today'?missingTodayList(t):missingList(from,to));
     var dm=(p[0]==='This month'&&drillMissing(t));
     h+='<div class="card"><div class="ct">'+p[0]+' <span class="'+((list.length||dm)?'red':'grn')+'">'+(list.length+(dm?1:0))+'</span></div>';

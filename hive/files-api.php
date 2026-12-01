@@ -1234,8 +1234,10 @@ echo json_encode(['count'=>$n,'short'=>$sh,'certs'=>$cw,'newnames'=>$pn]); exit;
 }
 if ($action === 'to_approved'){
 $f = to_file($school); $all = ($f && is_file($f)) ? jread($f, []) : []; $out = [];
-foreach ($all as $r){ if (($r['status'] ?? '') === 'approved') $out[] = ['name'=>$r['name'],'from'=>$r['from'],'to'=>$r['to']]; }
-echo json_encode(['approved'=>$out]); exit;
+$pend = [];
+foreach ($all as $r){ $s0 = $r['status'] ?? ''; if ($s0 === 'approved') $out[] = ['name'=>$r['name'],'from'=>$r['from'],'to'=>$r['to'],'hours'=>(string)($r['hours'] ?? '')]; elseif ($s0 === 'pending') $pend[] = ['from'=>$r['from'],'to'=>$r['to'],'hours'=>(string)($r['hours'] ?? '')]; }
+/* pending requests: dates only, never the name or reason (used for the clash warning) */
+echo json_encode(['approved'=>$out,'pending'=>$pend]); exit;
 }
 if ($action === 'to_list'){
 if (!sop_dir_ok($school, $isDir, $pins, $input['dirpin'] ?? '')) fail('Directors only.', 403);
