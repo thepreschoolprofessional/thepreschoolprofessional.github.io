@@ -288,7 +288,7 @@ function plainPdf(title,lines){
 function flat(o,pre,out){ out=out||[]; if(o&&typeof o==='object'){ Object.keys(o).forEach(function(k){ flat(o[k],(pre?pre+' / ':'')+k,out); }); } else if(o!==''&&o!=null&&o!==false){ out.push(pre+': '+o); } return out; }
 function foodVault(silent){
   var pk=S.pk, m=pk.month;
-  var jobs=officialList().map(function(x){ var form=x[0], emp=x[1], lbl=(PFORMS.filter(function(z){return z[0]===form;})[0]||[form,form])[1]; return {name:'Food Program '+lbl+(emp?' - '+emp:'')+' - '+m+'.pdf',make:function(){ return officialFormPdf(form,emp); }}; });
+  var jobs=officialList(true).map(function(x){ var form=x[0], emp=x[1], lbl=(PFORMS.filter(function(z){return z[0]===form;})[0]||[form,form])[1]; return {name:'Food Program '+lbl+(emp?' - '+emp:'')+' - '+m+'.pdf',make:function(){ return officialFormPdf(form,emp); }}; });
   if(!jobs.length){ if(!silent) toast('Nothing saved for this month yet.',true); return Promise.resolve(); }
   var ok=0, bad=0; busyOv(true);
   return jobs.reduce(function(pr,j){ return pr.then(function(){ return j.make().then(function(u8){ return vaultCall('remove',{month:m,cat:'food',name:j.name}).catch(function(){}).then(function(){ return vaultCall('upload',{month:m,cat:'food',name:j.name,b64:bytesB64(u8)}); }); }).then(function(r){ if(r&&r.error) bad++; else ok++; }).catch(function(){ bad++; }); }); },Promise.resolve())
@@ -809,7 +809,7 @@ function submittedCard(){ var sd=pkData('SUBMITTED')||{}, c=sendCfg(), when=sd.a
   return h+'</div>';
 }
 /* 12/1/26: ONE packet PDF, always in the same order, with a contents page first.
-   Order: 1 Site Information, 2 Provider Check List, 3 Entrances, 4 Terminations, 5 PARs, 6 Infant/Medical/Dietary forms,
+   Order: (no Site Information) Provider Check List, 3 Entrances, 4 Terminations, 5 PARs, 6 Infant/Medical/Dietary forms,
    7 Expenditure Worksheet, 8 Labor Summary, 9 Receipts (oldest first), 10 Signed parent forms (Free & Reduced, Infant Feeding).
    Anything that could not be put in (e.g. a receipt that only exists as a Drive link) is listed in red on the contents page. */
 /* 12/1/26 evening: the packet and the vault copies are drawn ON THE OFFICIAL FORMS, exactly as the form tabs show them
@@ -865,9 +865,10 @@ function officialFormPdf1(form,emp){
   .then(function(u8){ restore(); return u8; },function(e){ restore(); throw e; });
   function restore(){ pk.form=keep.form; pk.kid=keep.kid; pk.emp=keep.emp; pk.parView=keep.parView; S.tab=keep.tab; }
 }
-function officialList(){
+function officialList(vault){
   var pk=S.pk, m=pk.month, out=[];
-  ['SITEINFO','CHECKLIST','ENTRANCES','TERMS'].forEach(function(f){ if(!skipOn(f)) out.push([f,'']); });
+  /* Site Information is NOT part of the monthly packet (Mrs. Bear, 12/1/26); only the vault keeps a copy. */
+  (vault?['SITEINFO','CHECKLIST','ENTRANCES','TERMS']:['CHECKLIST','ENTRANCES','TERMS']).forEach(function(f){ if(!skipOn(f)) out.push([f,'']); });
   if(!skipOn('PAR')) parSheets().forEach(function(n){ out.push(['PAR',n]); });
   ['INFANTFEED','MEDICAL','DIETARY'].forEach(function(f){ Object.keys(pk.recs).forEach(function(k){ var p=k.split('|'); if(p[0]===m&&p[1]===f&&p[2]) out.push([f,p[2]]); }); });
   ['EXPEND','LABOR'].forEach(function(f){ if(!skipOn(f)) out.push([f,'']); });
