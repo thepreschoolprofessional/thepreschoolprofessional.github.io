@@ -515,8 +515,9 @@ function rq_label($x, $T){ return ($x['doc'] === 'other') ? (($x['other'] ?? '')
 if (strpos($action, 're_') === 0 || strpos($action, 'mc_') === 0){ require __DIR__.'/reenroll.inc.php'; exit; }
 if ($action === 'pp_req_list'){
 if (!$isParent) fail('Families only.', 403);
-$o = []; foreach (rq_all($school) as $x){ if (($x['status'] ?? '') !== 'open') continue; $o[] = ['id'=>$x['id'], 'child'=>short_child($x['childName']), 'doc'=>$x['doc'], 'label'=>rq_label($x, $UP_TYPES), 'note'=>$x['note'] ?? '']; }
-echo json_encode(['requests'=>$o]); exit;
+/* PRIVACY FIX 12/1/26 (Mrs. Bear): the Parent Portal PIN is shared by every family, so it must NEVER list any child's needs.
+   Document requests now show ONLY inside My Child, after the parent types their own Bear Line PIN (reenroll.inc.php re_todo, kind 'req'). */
+echo json_encode(['requests'=>[]]); exit;
 }
 if ($action === 'pp_doc_send'){
 if (!$isParent) fail('Only families can send documents here.', 403);
@@ -850,6 +851,10 @@ if ($action === 'pp_ev_claim'){ $pl['event'] = (string)($input['event'] ?? ''); 
 $ctx = stream_context_create(['http'=>['method'=>'POST', 'header'=>"Content-Type: application/json\r\n", 'content'=>json_encode($pl), 'timeout'=>15, 'ignore_errors'=>true]]);
 $r = @file_get_contents($bl, false, $ctx); $j = json_decode($r ?: '', true);
 if (!is_array($j)) fail('Could not reach the events list right now. Please try again in a minute.', 502);
+if ($action === 'pp_ev_list'){ /* PRIVACY 12/1/26: never send who signed up (family / child names) to the shared Parent Portal. */
+  $scrub = function($v) use (&$scrub){ if (!is_array($v)) return $v; $o = []; foreach ($v as $k => $x){ if (is_string($k) && preg_match('/^(claims?|claimed_?by|by|who|family|families|kids|child|children|parent|parents|signups?|people|takers?|log)$/i', $k)) continue; $o[$k] = $scrub($x); } return $o; };
+  $j = $scrub($j);
+}
 if ($action === 'pp_ev_claim' && !empty($j['ok']) && !empty($j['claimed'])){ hive_notify($school, 'Parent Portal event sign-up', ['A parent signed up for an event in the Parent Portal.', 'Family: '.trim((string)($input['family'] ?? '')).' ('.trim((string)($input['kids'] ?? '')).')', 'Bringing: '.implode(', ', $j['claimed']), 'See it in Bear Line > Staff > Events.']); }
 echo json_encode($j); exit;
 }

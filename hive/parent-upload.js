@@ -9,6 +9,7 @@
     '<div class="note">Need to get us a form, a doctor\'s paper, or a copy of an ID? Send it here and it goes straight to the director to put in your child\'s file. You can take a photo with your phone or choose a file.</div>'+
     '<button class="go g1" id="docOpen" style="border:0;cursor:pointer;width:100%">📎 Send a document</button>'+
     (STAFF?'<div class="note" style="margin-top:10px">Staff view: families see the same button. Uploads are reviewed in Parent Uploads on the director dashboard.</div>':'')+
+    '<div class="note" style="margin-top:10px">Did the office ask you for a paper? Open <b>My Child</b> and type your own sign-in PIN to see what your child still needs.</div>'+
     '<div class="note" style="margin-top:12px;font-size:.9rem">Please do not send anything through the portal that is not for your own child. Documents are private and only the school director can see them.</div></div>';
   function close(){var m=document.getElementById('docModal'); if(m) m.remove();}
   var REQ=null;
@@ -69,6 +70,7 @@
   }
   document.getElementById('docOpen').onclick=function(){open();};
   async function loadReqs(){
+    return; /* PRIVACY 12/1/26: requests for a child show only in My Child after the family's own PIN, never on the shared portal. */
     if(STAFF) return;
     try{
       var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:pin,action:'pp_req_list'})}); var j=await r.json(); if(j.error||!j.requests) return;
