@@ -775,23 +775,23 @@ function sendGmail(){
   window.open(u,'_blank');
 }
 function sendFoodEmail(){
-  var pk=S.pk, nm=directorName(); if(!nm) return toast('Enter your name first.',true);
+  var pk=S.pk, nm=S.name||'';
   var to=($('scTo')||{value:''}).value.trim(), noMail=(S.school==='Sanford'&&!to); if(!noMail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return toast('Type the sponsor email address first.',true);
   var c=sendCfg(), ck=c.c, wk=monthWeeks(pk.month), un=[];
   if(!ck.kids&&!skipOn('q_kids')) un.push('children\u2019s forms'); if(parIssues().length&&!skipOn('q_pars')) un.push('PARs ('+parIssues().join('; ')+')'); if(!skipOn('q_rcpt')) wk.forEach(function(w){ if(!ck['w'+w.mon]) un.push('receipts, week of '+w.label); }); if(!ck.cover&&!skipOn('q_cover')) un.push('cover page');
   var st=pkStatus(), miss=[]; Object.keys(st).forEach(function(k){ if(st[k]&&!st[k].ok&&st[k].why) miss.push(st[k].why); });
   var msg=''; if(un.length) msg+='Not confirmed yet:\n- '+un.join('\n- ')+'\n\n'; if(miss.length) msg+='Still missing in the packet:\n- '+miss.join('\n- ')+'\n\n';
   askYes(msg?msg+'Submit the food program email anyway? The month will be locked.':(noMail?'Mark '+mLabel(pk.month)+' ready and lock it? You will submit the claim in KidKare.':'Submit '+mLabel(pk.month)+' now? The month will be locked and the email will be ready to send.'), function(){
-  flushSave();
+  nm=S.name||nm||'Director'; flushSave();
   var now=new Date().toISOString(), data={by:nm,at:now,missing:miss,unconfirmed:un,excluded:skipList(),school:S.school,email:{to:to,from:OFFICE_MAIL[S.school]||'',subject:sendSubject(),requested:!noMail},kidkare:noMail};
   sendSaveChk({to:to,requested:!noMail,by:nm,at:now}).then(function(){
     return api('create','Monthly Forms',{fields:{Entry:S.school+' · '+pk.month+' · SUBMITTED',Month:pk.month,Form:'SUBMITTED',Employee:'',Data:JSON.stringify(data),'Updated By':nm,'Updated At':now}});
   }).then(function(res){ var r=res.records?res.records[0]:res; if(r&&r.id){ pk.recs[pkKey('SUBMITTED','')]=r; toast(noMail?'Marked ready and locked. Submit the claim in KidKare.':'Submitted! Now download the packet and send the email (steps at the top).'); render(); window.scrollTo(0,0); foodVault(true); } else toast('Did not submit',true); }).catch(function(e){ toast(e.message,true); });
-  });
+  },true);
 }
 /* 12/1/26: some browsers (the Claude side panel, some tablets) block confirm()/prompt(); askYes falls back to an on-page box. */
-function askYes(msg,onYes){ var r; try{ r=confirm(msg); }catch(e){ return yesBox(msg,onYes); } if(r) onYes(); }
-function yesBox(msg,onYes){ var ov=document.createElement('div'); ov.className='padov noprint'; ov.innerHTML='<div class="padbox" style="max-width:520px"><div class="ct">Please confirm</div><div style="white-space:pre-wrap;margin:8px 0;max-height:50vh;overflow:auto">'+esc(msg)+'</div><div class="mrow"><button class="btn sec" data-yb="no">Cancel</button><button class="btn grn" data-yb="yes">Yes, continue</button></div></div>'; document.body.appendChild(ov); ov.addEventListener('click',function(e){ var a=e.target.getAttribute&&e.target.getAttribute('data-yb'); if(!a) return; ov.remove(); if(a==='yes') onYes(); }); }
+function askYes(msg,onYes,askName){ yesBox(msg,onYes,askName); } /* 12/1/26: always the on-page box; the Claude side panel silently answers 'no' to confirm() */
+function yesBox(msg,onYes,askName){ var needNm=askName&&!S.name; var ov=document.createElement('div'); ov.className='padov noprint'; ov.innerHTML='<div class="padbox" style="max-width:520px"><div class="ct">Please confirm</div><div style="white-space:pre-wrap;margin:8px 0;max-height:50vh;overflow:auto">'+esc(msg)+'</div>'+(needNm?'<label class="fl">Your full name<input class="inp" id="ybName" autocomplete="off" style="width:100%;font-size:17px" value="'+esc(localStorage.getItem('hiveName')||'')+'"></label><div class="hint" id="ybErr" style="color:#c62828"></div>':'')+'<div class="mrow"><button class="btn sec" data-yb="no">Cancel</button><button class="btn grn" data-yb="yes">Yes, continue</button></div></div>'; document.body.appendChild(ov); ov.addEventListener('click',function(e){ var a=e.target.getAttribute&&e.target.getAttribute('data-yb'); if(!a) return; if(a==='yes'&&needNm){ var n=($('ybName')||{}).value||''; n=n.trim(); if(!n){ $('ybErr').textContent='Type your name first.'; return; } S.name=n; try{ localStorage.setItem('hiveName',n); }catch(x){} } ov.remove(); if(a==='yes') onYes(); }); }
 /* After Submit: one clear card with the 3 steps. A web page cannot attach files to an email, so step 1 downloads ONE packet PDF and step 2 opens a ready-to-send Gmail message from the office account. */
 function pkMailBody(){ var c=sendCfg(), sh=parSheets(), rc=rcList(), m=mLabel(S.pk.month);
   var lines=['Hello,','','Attached is the '+m+' CCFP claim packet for '+(HDR[S.school]||[S.school])[0]+'.','','Included in the attached packet PDF:'];
@@ -926,12 +926,12 @@ function packetPdf(){ var pk=S.pk, m=pk.month; S.pkDl=true; busyOv(true); render
 }
 function submitPacket(){
   var st=pkStatus(), miss=[]; Object.keys(st).forEach(function(k){ if(st[k]&&!st[k].ok&&st[k].why) miss.push(st[k].why); });
-  var nm=directorName(); if(!nm) return toast('Enter your name first.',true);
+  var nm=S.name||'';
   askYes(miss.length?'Still missing:\n- '+miss.join('\n- ')+'\n\nSubmit anyway? The month will be locked.':'Submit '+mLabel(S.pk.month)+' and lock it?', function(){
-  flushSave();
+  nm=S.name||nm||'Director'; flushSave();
   var now=new Date().toISOString(), pk=S.pk, data={by:nm,at:now,missing:miss,excluded:skipList(),school:S.school};
   api('create','Monthly Forms',{fields:{Entry:S.school+' · '+pk.month+' · SUBMITTED',Month:pk.month,Form:'SUBMITTED',Employee:'',Data:JSON.stringify(data),'Updated By':nm,'Updated At':now}}).then(function(res){ var r=res.records?res.records[0]:res; if(r&&r.id){ pk.recs[pkKey('SUBMITTED','')]=r; toast('Submitted. Month locked.'); render(); window.scrollTo(0,0); foodVault(true); } else toast('Did not submit',true); }).catch(function(e){ toast(e.message,true); });
-  });
+  },true);
 }
 /* ----- required highlighting + lock ----- */
 function postPack(){
