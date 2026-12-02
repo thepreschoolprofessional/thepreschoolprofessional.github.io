@@ -432,6 +432,8 @@ function loadPacket(){
     if(r[1]) pk.staff=r[1].records.map(function(x){return x.fields.Name;}).filter(function(n){return n&&n!=='Mrs. Honey';}).sort();
     pk.kids=r[2].records; pk.loaded=m;
     if(!pk.emp){ var d=PAR_DEFAULT[S.school]; pk.emp=(d&&pk.staff.indexOf(d)>-1)?d:(pk.staff[0]||''); }
+    /* 12/2/26: open the PAR tab on someone who HAS a PAR this month (Sanford opened on the first name A-Z, Bre'yana D., whose sheet is empty, so her blank signature boxes showed instead of Madiha's signed PAR). */
+    var shs=parSheets(); if(shs.length&&!parHas(pk.emp)){ pk.emp=shs[0]; pk.parView=shs.length>1?'all':'one'; }
   }).catch(function(e){ toast(e.message,true); }).then(function(){ S.busy--; render(); });
 }
 function pkData(form,emp){ var r=S.pk.recs[pkKey(form,emp)]; if(!r) return null; try{ return JSON.parse(r.fields.Data||'{}'); }catch(e){ return null; } }
