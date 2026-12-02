@@ -44,7 +44,7 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
 </style><script src="bl-brand.js?v=20261113b" defer></script>
 </head>
 <body><div id="app"></div>
-<script>(function(){var V='20261202b';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
+<script>(function(){var V='20261202c';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
 <script src="training-who.js?v=2"></script>
 <script>
 const PIN=sessionStorage.getItem('hivePin'), ROLE=sessionStorage.getItem('hiveRole')||'teacher', TSCH=sessionStorage.getItem('hiveSchool')||'';
@@ -452,7 +452,9 @@ const LESSONS=[
  steps:[
  [ALL,'Pick '+B('Other')+'. A box appears: type the reason in a few words, for example "Grandparent visiting from out of state."'],
  [ALL,'What you type is what prints on the sign-in/out sheet, next to the parent signature. The word "Other" never prints.'],
- [ALL,'This works on the tablet ("Not coming today"), in the parent month calendar, and in the director Whole school month.']
+ [ALL,'This works on the tablet ("Not coming today"), in the parent month calendar, and in the director Whole school month.'],
+ [ALL,'A typed reason always needs the parent\'s signature. On the tablet the signature box opens right away. Otherwise the day stays orange until the parent signs on the tablet or in My Child.'],
+ [ALL,'The '+B('Parent Excuse Note')+' letter prints the typed reason and the parent\'s signature, never the word "Other".']
  ],
  tip:'Keep it short and clear. ELC reads it.',
  stop:'Do not leave the box empty. It will not save without a reason.',
