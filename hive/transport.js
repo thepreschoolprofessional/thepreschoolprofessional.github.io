@@ -3,7 +3,7 @@ Same pattern as buzz.js: loads after the page's inline script and reuses api()/e
 One shared tab on BOTH portals. Data lives in Airtable "Transportation Trips" + "Transportation Riders".
 Flow per trip: Start (departure location + time) → riders IN → Arrive (arrival time) → riders OUT →
 Driver signs (name + DATE only) → 2nd staff confirms the visual sweep + signs (name + DATE only) → Complete.
-Rules from Mrs. Bear: signatures carry the date only (no timestamps); 12/1/26: finger-drawn signature pad required for driver + 2nd staff; departure location is always Kid City.
+Rules from Mrs. Bear: signatures carry the date only (no timestamps); 12/1/26: finger-drawn signature pad required for driver + 2nd staff; 12/2/26: staff sign with their own Bear Line PIN and a saved signature (transport-sig-api.php); departure location is always Kid City.
 Week-at-a-glance grid, any past day can be opened and back-filled.
 v2 (10/7/26): AM run = Kid City → school; PM run = school → Kid City (departure/arrival swap). Signatures print with DATE only on the paper log.
 v3 (10/7/26): time fields start BLANK with a ⏱ Now button — tap Now when it's happening live, or type the real time when catching up late. Nothing is auto-stamped.
@@ -138,7 +138,7 @@ area.querySelectorAll('.tr-cell').forEach(function(el){ el.onclick=function(){ o
 
 // ---------- render: one trip ----------
 function openTrip(date,dest,run){ open={date:date,dest:dest,run:run,rec:findTrip(date,dest,run)}; renderTrip(); }
-function closeTrip(){ open=null; refresh(); }
+function closeTrip(){ open=null; SIGNER={}; refresh(); }
 
 
 function padHtml(id){ return '<div class="tr-lbl" style="margin-top:8px">Sign with your finger</div><canvas class="tr-pad" id="'+id+'" width="840" height="260"></canvas><div class="tr-padbar"><button class="tr-btn sec" type="button" data-clear="'+id+'" style="padding:5px 12px;font-size:.75rem">Clear</button><span>Required: draw your signature in the box.</span></div>'; }
@@ -154,6 +154,73 @@ function initPad(id){ var c=document.getElementById(id); if(!c) return; var ctx=
 }
 function padData(id){ var c=document.getElementById(id); var st=PADS[id]; if(!c||!st||!st.drawn) return '';
  var t=document.createElement('canvas'); t.width=420; t.height=130; var x=t.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,420,130); x.drawImage(c,0,0,420,130); return t.toDataURL('image/png'); }
+// ---------- Saved staff signatures (12/2/26) ----------
+// Like the parent sign-in on the Bear Line: staff type their OWN Bear Line staff PIN, their name fills in from Bear Line,
+// and they tap "Use my saved signature". First time: draw once and it is saved for next time (transport-sig-api.php, kept in the private vault).
+var SIGNER={};  // k ('drv'|'sec') -> {trip, bpin, name, saved, draw, manual}
+var SG={drv:{who:'Driver',btn:'Sign as driver',cls:'',name:'Driver Name',date:'Driver Date',sig:'Driver Signature',pad:'trDrvPad'},
+        sec:{who:'2nd staff',btn:'Sign as 2nd staff',cls:' pur',name:'Second Staff Name',date:'Second Staff Date',sig:'Second Staff Signature',pad:'trSecPad'}};
+function signerState(k){ var st=SIGNER[k]; var id=open&&open.rec?open.rec.id:''; return (st&&st.trip===id)?st:null; }
+async function sigApi(payload){
+  var r=await fetch('transport-sig-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:(typeof PIN!=='undefined'?PIN:''),school:school},payload))});
+  var j={}; try{ j=await r.json(); }catch(e){ j={error:'bearline_down'}; } return j;
+}
+function signerHtml(k,date){
+  var g=SG[k], st=signerState(k), h='';
+  var dateBox='<div><span class="tr-lbl">Date</span><input class="tr-inp" id="trDate_'+k+'" type="date" value="'+date+'"></div>';
+  if(!st){
+    return '<div class="tr-row"><div><span class="tr-lbl">'+g.who+': type your Bear Line staff PIN</span><input class="tr-inp" id="trPin_'+k+'" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="the 4 digits you clock in with"></div><div style="flex:0;align-self:flex-end"><button class="tr-btn'+g.cls+'" id="trPinGo_'+k+'">OK</button></div></div><div class="tr-hint" id="trPinMsg_'+k+'">Your name and saved signature fill in by themselves.</div>';
+  }
+  if(st.manual){
+    return '<div class="tr-warn">Bear Line isn\'t answering right now, so sign by name this one time.</div><div class="tr-row"><div><span class="tr-lbl">'+g.who+' name</span><input class="tr-inp" id="trName_'+k+'" value=""></div>'+dateBox+'<div style="flex:0;align-self:flex-end"><button class="tr-btn'+g.cls+'" id="trSign_'+k+'">'+g.btn+'</button></div></div>'+padHtml(g.pad);
+  }
+  h+='<div class="tr-sigok">Hi, '+esc(st.name)+'! <a href="#" id="trNotMe_'+k+'" style="font-size:.75rem;color:#9b8576;font-weight:700;margin-left:6px">Not you?</a></div>';
+  h+='<div class="tr-row">'+dateBox+'</div>';
+  if(st.saved && !st.draw){
+    h+='<div class="tr-lbl" style="margin-top:8px">Your saved signature</div>'+sigImg(st.saved);
+    h+='<div class="tr-row" style="margin-top:8px"><div style="flex:0"><button class="tr-btn'+g.cls+'" id="trUseSaved_'+k+'">✓ Use my saved signature</button></div><div style="flex:0;align-self:center"><a href="#" id="trDrawNew_'+k+'" style="font-size:.8rem;color:#9b8576;font-weight:700">Draw a new one</a></div></div>';
+  } else {
+    h+=padHtml(g.pad)+'<div class="tr-hint">'+(st.saved?'Your new signature replaces the saved one.':'First time? Sign once. It is saved for next time.')+'</div>';
+    h+='<button class="tr-btn'+g.cls+'" id="trSign_'+k+'" style="margin-top:6px">'+g.btn+'</button>';
+  }
+  return h;
+}
+function samePerson(a,b){ var t=function(n){ return String(n||'').toLowerCase().replace(/\b(ms|mrs|miss|mr|dr)\b\.?/g,' ').replace(/[^a-z ]/g,' ').trim().split(/\s+/).filter(Boolean); }; var x=t(a), y=t(b); return !!(x.length&&y.length&&x[0]===y[0]); }
+function wireSigner(k){
+  var g=SG[k], f=open.rec.f, el=function(id){ return document.getElementById(id); };
+  var go=el('trPinGo_'+k), pinBox=el('trPin_'+k);
+  if(go){
+    var check=async function(){
+      var bp=(pinBox.value||'').replace(/\D/g,''); var msg=el('trPinMsg_'+k);
+      if(bp.length!==4){ toast('Type your 4-digit staff PIN'); return; }
+      go.disabled=true; if(msg) msg.textContent='Checking with Bear Line…';
+      var j=await sigApi({action:'sig_get', bpin:bp}); go.disabled=false;
+      if(j&&j.ok){ SIGNER[k]={trip:open.rec.id, bpin:bp, name:j.name, saved:j.sig||'', draw:!j.sig}; renderTrip(); return; }
+      if(j&&j.error==='bearline_down'){ SIGNER[k]={trip:open.rec.id, manual:true}; renderTrip(); return; }
+      pinBox.value=''; if(msg) msg.textContent=(j&&j.error)||'That PIN didn\'t work. Try again.';
+    };
+    go.onclick=check; pinBox.onkeydown=function(e){ if(e.key==='Enter') check(); };
+    return;
+  }
+  var nm=el('trNotMe_'+k); if(nm) nm.onclick=function(e){ e.preventDefault(); delete SIGNER[k]; renderTrip(); };
+  var dn=el('trDrawNew_'+k); if(dn) dn.onclick=function(e){ e.preventDefault(); SIGNER[k].draw=true; renderTrip(); };
+  var finish=function(name,sig){
+    var d=val('trDate_'+k); if(!name||!d){ toast('Name and date, please'); return; }
+    var other=k==='drv'?f['Second Staff Name']:f['Driver Name'];
+    if(other && samePerson(name,other)){ toast('The driver and the 2nd staff must be two different people'); return; }
+    var x={}; x[g.name]=name; x[g.date]=d; x[g.sig]=sig;
+    if(k==='drv'){ x['Sweep Confirmed']=true; x['Status']=nextStatus(f,{drv:1}); } else x['Status']=nextStatus(f,{sec:1});
+    delete SIGNER[k]; saveFields(x, 'Signed as '+g.who.toLowerCase());
+  };
+  var us=el('trUseSaved_'+k); if(us) us.onclick=function(){ var st=SIGNER[k]; finish(st.name, st.saved); };
+  var sb=el('trSign_'+k); if(sb) sb.onclick=async function(){
+    var st=SIGNER[k]; var sg=padData(g.pad); if(!sg){ toast('Please sign in the box with your finger'); return; }
+    if(st.manual){ finish(val('trName_'+k), sg); return; }
+    sb.disabled=true; var r=await sigApi({action:'sig_save', bpin:st.bpin, sig:sg}); sb.disabled=false;
+    if(!(r&&r.ok)) toast('Signed, but your signature could not be saved for next time.');
+    finish(st.name, sg);
+  };
+}
 function renderTrip(){
 var area=document.getElementById('trArea'); var o=open; var f=o.rec?o.rec.f:null; var t=today();
 var isPast=o.date<t, isToday=o.date===t;
@@ -191,13 +258,13 @@ if(inL.length && missing.length) html+='<div class="tr-warn">Still on the bus: '
 var dSigned=!!(f['Driver Name']&&f['Driver Date']);
 html+='<div class="tr-step'+(dSigned?' ok':'')+'"><b>5</b> Driver — visual sweep done, sign</div><div class="tr-sig">';
 if(dSigned){ html+='<div class="tr-sigok">✓ '+esc(f['Driver Name'])+' · '+esc(sel(f['Driver Date']))+'</div>'+sigImg(f['Driver Signature']); if(!f['Driver Signature'] && o.date===today()) html+=padHtml('trDrvPad')+'<button class="tr-btn" id="trDrvAddSig" style="margin-top:6px">Save driver finger signature</button>'; }
-else html+='<div class="tr-row"><div><span class="tr-lbl">Driver name</span><input class="tr-inp" id="trDrvName" value="'+esc(myName())+'"></div><div><span class="tr-lbl">Date</span><input class="tr-inp" id="trDrvDate" type="date" value="'+o.date+'"></div><div style="flex:0;align-self:flex-end"><button class="tr-btn" id="trDrvSign">Sign as driver</button></div></div>'+padHtml('trDrvPad')+'<div class="tr-sub" style="margin:6px 0 0">By signing: all rows, seats and under seats were physically inspected and all children exited the vehicle.</div>';
+else html+=signerHtml('drv',o.date)+'<div class="tr-sub" style="margin:6px 0 0">By signing: all rows, seats and under seats were physically inspected and all children exited the vehicle.</div>';
 html+='</div>';
 // STEP 6 — 2nd staff signature
 var sSigned=!!(f['Second Staff Name']&&f['Second Staff Date']);
 html+='<div class="tr-step'+(sSigned?' ok':'')+'"><b>6</b> 2nd staff — visual sweep done, sign</div><div class="tr-sig">';
 if(sSigned){ html+='<div class="tr-sigok">✓ '+esc(f['Second Staff Name'])+' · '+esc(sel(f['Second Staff Date']))+'</div>'+sigImg(f['Second Staff Signature']); if(!f['Second Staff Signature'] && o.date===today()) html+=padHtml('trSecPad')+'<button class="tr-btn pur" id="trSecAddSig" style="margin-top:6px">Save 2nd staff finger signature</button>'; }
-else html+='<div class="tr-row"><div><span class="tr-lbl">2nd staff name</span><input class="tr-inp" id="trSecName" value="'+(dSigned&&myName()!==f['Driver Name']?esc(myName()):'')+'"></div><div><span class="tr-lbl">Date</span><input class="tr-inp" id="trSecDate" type="date" value="'+o.date+'"></div><div style="flex:0;align-self:flex-end"><button class="tr-btn pur" id="trSecSign">Sign as 2nd staff</button></div></div>'+padHtml('trSecPad')+'<div class="tr-sub" style="margin:6px 0 0">The 2nd staff member must do their own physical inspection and visual sweep before signing.</div>';
+else html+=signerHtml('sec',o.date)+'<div class="tr-sub" style="margin:6px 0 0">The 2nd staff member must do their own physical inspection and visual sweep before signing.</div>';
 html+='</div>';
 html+='<div class="tr-row" style="margin-top:12px"><div><span class="tr-lbl">Notes (optional)</span><input class="tr-inp" id="trNotes" value="'+esc(f.Notes||'')+'"></div><div style="flex:0;align-self:flex-end"><button class="tr-btn sec" id="trSave">Save</button></div></div>';
 if(status==='Complete') html+='<div class="tr-sigok" style="margin-top:10px;font-size:1rem">✅ Trip complete — both signatures in.</div>';
@@ -220,10 +287,9 @@ var co=document.getElementById('trClearOut'); if(co) co.onclick=function(){ if(c
 document.getElementById('trAddExtra').onclick=function(){ var n=(document.getElementById('trExtra').value||'').trim(); if(!n) return; toggleRider('in',n); };
 document.getElementById('trArrive').onclick=function(){ var v=(document.getElementById('trArrTime').value||'').trim(); if(!v){ toast('Tap ⏱ Now or type the arrival time'); return; } saveFields({'Arrival Time':v, 'Departure Location':val('trDepLoc'), 'Departure Time':val('trDepTime'), 'Status': nextStatus(f,{arr:v})}, 'Arrival marked'); };
 initPad('trDrvPad'); initPad('trSecPad');
-var ds=document.getElementById('trDrvSign'); if(ds) ds.onclick=function(){ var n=val('trDrvName'), d=val('trDrvDate'); if(!n||!d){toast('Name and date, please'); return;} var sg=padData('trDrvPad'); if(!sg){toast('Please sign in the box with your finger'); return;} localStorage.setItem('hiveName',n); saveFields({'Driver Name':n,'Driver Date':d,'Driver Signature':sg,'Sweep Confirmed':true,'Status':nextStatus(f,{drv:1})}, 'Signed as driver'); };
+wireSigner('drv'); wireSigner('sec');
 var da=document.getElementById('trDrvAddSig'); if(da) da.onclick=function(){ var sg=padData('trDrvPad'); if(!sg){toast('Please sign in the box with your finger'); return;} saveFields({'Driver Signature':sg}, 'Driver signature saved'); };
 var sa=document.getElementById('trSecAddSig'); if(sa) sa.onclick=function(){ var sg=padData('trSecPad'); if(!sg){toast('Please sign in the box with your finger'); return;} saveFields({'Second Staff Signature':sg}, '2nd staff signature saved'); };
-var ss=document.getElementById('trSecSign'); if(ss) ss.onclick=function(){ var n=val('trSecName'), d=val('trSecDate'); if(!n||!d){toast('Name and date, please'); return;} if(f['Driver Name'] && n.trim().toLowerCase()===(f['Driver Name']||'').trim().toLowerCase()){ toast('2nd staff must be a different person than the driver'); return; } var sg=padData('trSecPad'); if(!sg){toast('Please sign in the box with your finger'); return;} saveFields({'Second Staff Name':n,'Second Staff Date':d,'Second Staff Signature':sg,'Status':nextStatus(f,{sec:1})}, 'Signed as 2nd staff'); };
 document.getElementById('trSave').onclick=function(){ saveFields({'Departure Location':val('trDepLoc'),'Departure Time':val('trDepTime'),'Arrival Time':val('trArrTime'),'Notes':val('trNotes')}, 'Saved'); };
 }
 function val(id){ var e=document.getElementById(id); return e?(e.value||'').trim():''; }
