@@ -93,6 +93,7 @@ $DEFS = [
  'fin'   => ['Financial agreement', false, true, ''],
  'hb'    => ['Handbook receipt', false, true, ''],
  'por'   => ['Parent orientation completed (signed)', false, false, 'Marked automatically when the parent finishes orientation'],
+ 'vpkb'  => ['VPK winter break sign-up (approved weeks)', false, false, 'Filed automatically when the director approves a VPK winter break sign-up'],
  'dd'    => ['Distracted driver information', true, true, 'Every year (Apr / Sep). Enter the next due date'],
  'flu'   => ['Influenza information', true, true, 'Every year (Aug / Sep). Enter the next due date'],
  'fr'    => ['Free & reduced meal application', true, true, 'Renew every year'],
@@ -221,6 +222,7 @@ $mdocs = (array)($meta['docs'] ?? []);
 $dv = drive_links($school)[$kind.':'.$id] ?? null;
 foreach ($DEFS[$kind] as $k => $def){
 if ($kind === 'student' && $k === 'elcpay' && empty($p['sr'])) continue; // only School Readiness children
+if ($kind === 'student' && $k === 'vpkb' && empty($mdocs['vpkb'])) { $hasv = false; foreach (($meta['files'] ?? []) as $f0){ if (($f0['doc'] ?? '') === 'vpkb') $hasv = true; } if (!$hasv) continue; } // only children with an approved VPK break sign-up
 $fl = []; foreach (($meta['files'] ?? []) as $f){ if (($f['doc'] ?? '') === $k) $fl[] = $f; }
 $exp = $mdocs[$k]['exp'] ?? '';
 $dn = !empty($mdocs[$k]['done']);
@@ -491,7 +493,7 @@ $isOwner = ($role === 'owner'); /* the owner PIN acts for whichever school the r
 $isDir = isset($ROLE_SCHOOL[$role]) || $isOwner;
 $isTeacher = (strpos($role, 'teacher') === 0);
 $isParent = (strpos($role, 'parent') === 0);
-if ($isParent && !in_array(($input['action'] ?? ''), ['bios_public', 'sop_public', 'pp_list', 'pp_get', 'pp_orient_sign', 'pp_orient_start', 'pp_auto', 'pp_ev_list', 'pp_ev_claim', 'pp_doc_send', 'pp_req_list'], true) && strpos((string)($input['action'] ?? ''), 'mc_') !== 0) fail('Files are only available with a director PIN.', 403);
+if ($isParent && !in_array(($input['action'] ?? ''), ['bios_public', 'sop_public', 'pp_list', 'pp_get', 'pp_orient_sign', 'pp_orient_start', 'pp_auto', 'pp_ev_list', 'pp_ev_claim', 'pp_doc_send', 'pp_req_list', 'pp_vpkb_send'], true) && strpos((string)($input['action'] ?? ''), 'mc_') !== 0) fail('Files are only available with a director PIN.', 403);
 if (!$isDir && !$isTeacher && !$isParent) fail('Files are only available with a director PIN.', 403);
 $PARENT_SCHOOL = ['parent-sanford' => 'Sanford', 'parent-deland' => 'DeLand 2'];
 $school = $isDir ? ($isOwner ? trim($input['school'] ?? '') : $ROLE_SCHOOL[$role]) : (isset($TEACHER_SCHOOL[$role]) ? $TEACHER_SCHOOL[$role] : (isset($PARENT_SCHOOL[$role]) ? $PARENT_SCHOOL[$role] : trim($input['school'] ?? '')));
@@ -756,6 +758,109 @@ if ($action === 'en_decline'){ $pk['status'] = 'declined'; $pk['note'] = mb_subs
 if ($action === 'en_done'){ $k = preg_replace('/[^a-z]/', '', (string)($input['step'] ?? '')); if (!in_array($k, ['food', 'procare', 'welcome', 'cert', 'notary', 'id'], true)) fail('Unknown step'); $pk['steps'][$k] = !empty($input['on']); jwrite($pf, $pk); echo json_encode(['ok'=>true]); exit; }
 fail('Unknown request.');
 }
+/* ---- VPK Winter Break sign-up (Mrs. Bear 12/2/26). VPK is closed Dec 21 - Jan 4; the preschool stays open (closed Dec 24, 25 and Jan 1).
+   Parents (shared Parent Portal PIN) send a request: child name, "my child is in VPK", "VPK certificate on file", weeks. Nothing is echoed back
+   and nothing is kept in the browser. The request waits in hive-vault/<school>/vpkbreak/ (Hostinger, never Airtable, never GitHub).
+   The director approves it on vpk-break.html: a record is filed in the child's Student File (doc "vpkb") and, for VPK-only children,
+   the charges are QUEUED (never posted) for the normal weekly billing run: $130 per break week, $26 for Mon Jan 4 alone.
+   VPK Wraparound children already pay $130/wk, so they get no extra charge. Prices are never shown on the Parent Portal. ---- */
+$VB_CHOICES = [
+ 'w1221' => ['label'=>'Week of Dec 21 (Mon 12/21 - Wed 12/23; closed Dec 24 and 25)', 'short'=>'Week of Dec 21', 'start'=>'2026-12-21', 'amount'=>130.00, 'bill'=>'2026-12-21'],
+ 'w1228' => ['label'=>'Week of Dec 28 (Mon 12/28 - Thu 12/31; closed Jan 1)', 'short'=>'Week of Dec 28', 'start'=>'2026-12-28', 'amount'=>130.00, 'bill'=>'2026-12-28'],
+ 'd0104' => ['label'=>'Monday, January 4', 'short'=>'Mon Jan 4', 'start'=>'2027-01-04', 'amount'=>26.00, 'bill'=>'2027-01-04'],
+];
+function vb_dir($school){ $d = school_dir($school); if (!$d) return null; $p = $d.'/vpkbreak'; if (!is_dir($p)) @mkdir($p, 0750, true); return is_dir($p) ? $p : null; }
+function vb_all($school){ $d = vb_dir($school); $o = []; if (!$d) return $o; foreach (glob($d.'/vb*.json') ?: [] as $f){ $x = json_decode((string)file_get_contents($f), true); if (is_array($x) && !empty($x['id'])) $o[] = $x; } usort($o, function($a, $b){ return strcmp((string)$b['at'], (string)$a['at']); }); return $o; }
+function vb_find($school, $id){ $id = preg_replace('/[^a-z0-9]/', '', strtolower((string)$id)); if ($id === '' || strpos($id, 'vb') !== 0) return [null, null]; $d = vb_dir($school); if (!$d) return [null, null]; $f = $d.'/'.$id.'.json'; if (!is_file($f)) return [null, null]; $x = json_decode((string)file_get_contents($f), true); return is_array($x) ? [$x, $f] : [null, null]; }
+function vb_match($school, $typed){ /* match the typed child name to ONE active roster child (full name, or first name + last initial) */
+  $t = strtolower(trim(preg_replace('/\s+/', ' ', preg_replace('/[^A-Za-z\' -]/', ' ', (string)$typed)))); $w = explode(' ', $t); if (count($w) < 2) return null;
+  $fl = $w[0].' '.substr(end($w), 0, 1); $full = []; $short = [];
+  foreach (roster($school, 'student') ?: [] as $p){ if (strpos($p['id'], 'recTEST') === 0) continue; $n = strtolower(trim(preg_replace('/[^A-Za-z\' -]/', ' ', $p['name']))); $n = preg_replace('/\s+/', ' ', $n); $nw = explode(' ', $n);
+    if ($n === $t) $full[] = $p; elseif ($nw[0].' '.substr(end($nw), 0, 1) === $fl) $short[] = $p; }
+  if (count($full) === 1) return $full[0]; if (!$full && count($short) === 1) return $short[0]; return null; }
+function vb_pdf_txt($s){ $s = @iconv('UTF-8', 'ASCII//TRANSLIT', (string)$s); return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], (string)$s); }
+function vb_pdf($title, $lines){ /* one-page PDF, Helvetica, no libraries */
+  $c = "BT /F2 18 Tf 54 740 Td (".vb_pdf_txt($title).") Tj ET\n"; $y = 708;
+  foreach ($lines as $ln){ foreach (explode("\n", wordwrap((string)$ln, 90, "\n", true)) as $l){ $c .= "BT /F1 11 Tf 54 ".$y." Td (".vb_pdf_txt($l).") Tj ET\n"; $y -= 16; if ($y < 60) break 2; } $y -= 4; }
+  $o = []; $o[] = "<< /Type /Catalog /Pages 2 0 R >>"; $o[] = "<< /Type /Pages /Kids [3 0 R] /Count 1 >>";
+  $o[] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>";
+  $o[] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"; $o[] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+  $o[] = "<< /Length ".strlen($c)." >>\nstream\n".$c."endstream";
+  $pdf = "%PDF-1.4\n"; $off = [];
+  foreach ($o as $i => $b){ $off[] = strlen($pdf); $pdf .= ($i + 1)." 0 obj\n".$b."\nendobj\n"; }
+  $x = strlen($pdf); $pdf .= "xref\n0 ".(count($o) + 1)."\n0000000000 65535 f \n"; foreach ($off as $f) $pdf .= sprintf("%010d 00000 n \n", $f);
+  return $pdf."trailer\n<< /Size ".(count($o) + 1)." /Root 1 0 R >>\nstartxref\n".$x."\n%%EOF\n"; }
+function vb_queue_f($school){ $d = vb_dir($school); return $d ? $d.'/charges-queue.json' : ''; }
+
+if ($action === 'pp_vpkb_send'){
+  if (!$isParent) fail('Please use the Parent Portal for this sign-up.', 403);
+  $rf = sys_get_temp_dir().'/hive_vb_'.md5(($_SERVER['REMOTE_ADDR'] ?? 'x').date('YmdH')); $cnt = is_file($rf) ? (int)file_get_contents($rf) : 0;
+  if ($cnt >= 12) fail('Too many sign-ups from this device. Please call the school office.', 429);
+  $child = mb_substr(trim(strip_tags((string)($input['child'] ?? ''))), 0, 60);
+  if (count(preg_split('/\s+/', $child)) < 2) fail('Please type your child\'s first AND last name.');
+  if (empty($input['vpk'])) fail('Please confirm your child is in VPK. This sign-up is for VPK children only.');
+  if (empty($input['cert'])) fail('Please confirm your child\'s VPK certificate is on file with us.');
+  $today = date('Y-m-d'); $wk = [];
+  foreach ((array)($input['weeks'] ?? []) as $k){ $k = (string)$k; if (!isset($VB_CHOICES[$k])) continue; if ($VB_CHOICES[$k]['start'] <= $today) fail('Sign-ups for '.$VB_CHOICES[$k]['short'].' are closed. Please call the school office.'); $wk[] = $k; }
+  $wk = array_values(array_unique($wk)); if (!$wk) fail('Please pick at least one week.');
+  $d = vb_dir($school); if (!$d) fail('Could not save right now. Please call the school office.', 500);
+  file_put_contents($rf, $cnt + 1);
+  $m = vb_match($school, $child); $id = 'vb'.date('ymdHis').substr(bin2hex(random_bytes(3)), 0, 5);
+  jwrite($d.'/'.$id.'.json', ['id'=>$id, 'school'=>$school, 'typed'=>$child, 'childShort'=>short_child($child), 'childId'=>$m ? $m['id'] : '', 'childName'=>$m ? $m['name'] : '', 'room'=>$m ? $m['sub'] : '', 'weeks'=>$wk, 'vpk'=>true, 'cert'=>true, 'at'=>gmdate('c'), 'status'=>'new']);
+  $wl = implode(', ', array_map(function($k) use ($VB_CHOICES){ return $VB_CHOICES[$k]['short']; }, $wk));
+  if ($school === 'DeLand 2'){ /* standing rule 12/1/26: no DeLand 2 director notices while the director seat is open; route to Mrs. Bear (Owner alert) */
+    at_request('POST', ['Portal Alerts'], null, ['records'=>[['fields'=>['Alert'=>'DeLand 2: new VPK winter break sign-up ('.short_child($child).', '.$wl.'). Approve it in the DeLand 2 Director Portal > VPK Winter Break.', 'School'=>'Owner', 'Status'=>'Open', 'Source'=>'VPK winter break', 'Link'=>'https://thepreschoolprofessional.net/hive/vpk-break.html', 'Created'=>date('Y-m-d')]]], 'typecast'=>true]);
+  } else hive_notify($school, 'VPK winter break sign-up: '.short_child($child), ['A family signed up for the VPK winter break.', 'Child: '.short_child($child), 'Weeks: '.$wl, 'Approve or decline it in the Director Portal > VPK Winter Break.']);
+  echo json_encode(['ok'=>true]); exit; /* nothing about the child is sent back: the portal PIN is shared */
+}
+if (strpos($action, 'vb_') === 0){
+  if (!$isDir) fail('Only a director can review VPK winter break sign-ups.', 403);
+  if ($action === 'vb_list'){
+    $L = vb_all($school); $q = jread(vb_queue_f($school), []); $kids = [];
+    foreach (roster($school, 'student') ?: [] as $p){ if (strpos($p['id'], 'recTEST') === 0) continue; $kids[] = ['id'=>$p['id'], 'name'=>$p['name'], 'room'=>$p['sub']]; }
+    $ch = []; foreach ($VB_CHOICES as $k => $c) $ch[] = ['key'=>$k, 'label'=>$c['label'], 'short'=>$c['short'], 'amount'=>$c['amount'], 'start'=>$c['start']];
+    echo json_encode(['school'=>$school, 'list'=>$L, 'queue'=>$q, 'kids'=>$kids, 'choices'=>$ch]); exit;
+  }
+  if ($action === 'vb_decide'){
+    list($x, $xf) = vb_find($school, $input['id'] ?? ''); if (!$x) fail('That sign-up was not found.');
+    if (($x['status'] ?? '') !== 'new') fail('This sign-up was already '.($x['status'] ?? 'handled').'.');
+    $by = mb_substr(trim(strip_tags((string)($input['by'] ?? ''))), 0, 50); if (strlen($by) < 2) fail('Type your name so the file shows who approved it.');
+    $note = mb_substr(trim(strip_tags((string)($input['note'] ?? ''))), 0, 300);
+    if (($input['decision'] ?? '') === 'decline'){ $x['status'] = 'declined'; $x['by'] = $by; $x['note'] = $note; $x['on'] = gmdate('c'); jwrite($xf, $x); echo json_encode(['ok'=>true]); exit; }
+    if (($input['decision'] ?? '') !== 'approve') fail('Pick approve or decline.');
+    $cid = (string)($input['childId'] ?? ''); $p = $cid !== '' ? find_person($school, 'student', $cid) : null; if (!$p || !empty($p['former'])) fail('Pick the child from the list first.');
+    $plan = (string)($input['plan'] ?? ''); if (!in_array($plan, ['vpkonly', 'wrap'], true)) fail('Pick VPK only or VPK Wraparound.');
+    $wk = []; foreach ((array)($input['weeks'] ?? $x['weeks']) as $k){ if (isset($VB_CHOICES[(string)$k])) $wk[] = (string)$k; } $wk = array_values(array_unique($wk)); if (!$wk) fail('Keep at least one week, or decline the sign-up.');
+    $qf = vb_queue_f($school); $fh = fopen($qf.'.lock', 'c'); flock($fh, LOCK_EX); $q = jread($qf, []); $added = []; $skipped = [];
+    if ($plan === 'vpkonly'){
+      foreach ($wk as $k){ $dup = false; foreach ($q as $c0){ if (($c0['childId'] ?? '') === $p['id'] && ($c0['choice'] ?? '') === $k && ($c0['status'] ?? '') !== 'cancelled') $dup = true; }
+        if ($dup){ $skipped[] = $VB_CHOICES[$k]['short']; continue; }
+        $c = ['id'=>'vc'.substr(bin2hex(random_bytes(5)), 0, 10), 'signup'=>$x['id'], 'childId'=>$p['id'], 'child'=>short_child($p['name']), 'choice'=>$k, 'desc'=>'VPK Winter Break - '.$VB_CHOICES[$k]['short'], 'amount'=>$VB_CHOICES[$k]['amount'], 'billWeek'=>$VB_CHOICES[$k]['bill'], 'status'=>'queued', 'queuedAt'=>gmdate('c'), 'queuedBy'=>$by];
+        $q[] = $c; $added[] = $c; }
+      jwrite($qf, $q); }
+    flock($fh, LOCK_UN); fclose($fh);
+    $wl = array_map(function($k) use ($VB_CHOICES){ return $VB_CHOICES[$k]['label']; }, $wk);
+    $lines = ['School: Kid City USA '.$school, 'Child: '.short_child($p['name']).($p['sub'] ? ' ('.$p['sub'].')' : ''), 'Signed up on the Parent Portal: '.date('M j, Y g:i A', strtotime($x['at'])), 'Parent confirmed: child is in VPK, and the VPK certificate is on file.', 'Weeks approved:'];
+    foreach ($wl as $w) $lines[] = '   - '.$w;
+    $lines[] = 'Plan: '.($plan === 'wrap' ? 'VPK Wraparound (regular weekly tuition covers these weeks, no extra charge)' : 'VPK only (break weeks added to the account at the normal weekly billing run)');
+    $lines[] = 'Approved by: '.$by.' on '.date('M j, Y g:i A'); if ($note !== '') $lines[] = 'Note: '.$note;
+    $pd = pdir($school, 'student', $p['id']); $fn = date('Ymd-His').'-'.substr($x['id'], -4).'_VPK-winter-break-signup-2026.pdf'; file_put_contents($pd.'/'.$fn, vb_pdf('VPK Winter Break Sign-Up (Dec 21, 2026 - Jan 4, 2027)', $lines));
+    $mf = $pd.'/meta.json'; $meta = jread($mf, ['docs'=>[], 'files'=>[]]); if (!is_array($meta['files'] ?? null)) $meta['files'] = []; $meta['docs'] = (array)($meta['docs'] ?? []);
+    $meta['files'][] = ['doc'=>'vpkb', 'name'=>$fn, 'at'=>gmdate('c'), 'size'=>filesize($pd.'/'.$fn)]; $cur = (array)($meta['docs']['vpkb'] ?? []); $cur['done'] = true; $cur['doneAt'] = gmdate('c'); $cur['by'] = $by; $meta['docs']['vpkb'] = $cur; jwrite($mf, $meta);
+    $x['status'] = 'approved'; $x['by'] = $by; $x['note'] = $note; $x['on'] = gmdate('c'); $x['childId'] = $p['id']; $x['childName'] = $p['name']; $x['room'] = $p['sub']; $x['weeks'] = $wk; $x['plan'] = $plan; $x['filed'] = $fn; $x['charges'] = array_column($added, 'id'); jwrite($xf, $x);
+    echo json_encode(['ok'=>true, 'filed'=>$fn, 'queued'=>count($added), 'skipped'=>$skipped]); exit;
+  }
+  if ($action === 'vb_charge'){ /* weekly billing marks a queued charge as billed (or a director cancels it). Never deletes. */
+    $to = (string)($input['to'] ?? ''); if (!in_array($to, ['billed', 'cancelled', 'queued'], true)) fail('Bad status.');
+    $by = mb_substr(trim(strip_tags((string)($input['by'] ?? ''))), 0, 50); if (strlen($by) < 2) fail('Type your name first.');
+    $qf = vb_queue_f($school); $fh = fopen($qf.'.lock', 'c'); flock($fh, LOCK_EX); $q = jread($qf, []); $hit = false;
+    foreach ($q as &$c){ if (($c['id'] ?? '') === (string)($input['id'] ?? '')){ $c['status'] = $to; $c[$to.'At'] = gmdate('c'); $c[$to.'By'] = $by; $hit = true; } } unset($c);
+    if ($hit) jwrite($qf, $q); flock($fh, LOCK_UN); fclose($fh); if (!$hit) fail('Charge not found.');
+    echo json_encode(['ok'=>true]); exit;
+  }
+  fail('Unknown request.');
+}
+
 if ($action === 'pp_orient_sign' || $action === 'pp_orient_start'){
 if (!$isParent) fail('Only a parent signs the orientation.', 403);
 $d = pp_dir($school); if (!$d) fail('Could not open the parent portal storage.', 500);
@@ -1407,6 +1512,8 @@ elseif ($days <= 60) $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 's
 $pa = at_request('GET', ['Portal Alerts'], http_build_query(['filterByFormula'=>"AND({School}='".$sc0."',{Status}='Open')", 'pageSize'=>100]));
 if (is_array($pa) && !isset($pa['error'])){ foreach (($pa['records'] ?? []) as $r0){ $f0 = $r0['fields'] ?? []; $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'alert', 'href'=>(($f0['Link'] ?? '') ?: ''), 'label'=>($f0['Alert'] ?? 'Needs attention'), 'status'=>'alert', 'red'=>!empty($f0['Red']), 'alertId'=>$r0['id']]; } }
 foreach (elcchk_alerts($school) as $ea) $items[] = $ea;
+foreach (vb_all($school) as $vb0){ if (($vb0['status'] ?? '') === 'new') $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'VPK break', 'doc'=>'vpkb', 'href'=>'vpk-break.html', 'label'=>'VPK winter break sign-up for '.($vb0['childShort'] ?? 'a child').' is waiting for your approval', 'status'=>'soon', 'red'=>false]; }
+foreach (jread(vb_queue_f($school), []) as $vq0){ if (($vq0['status'] ?? '') === 'queued' && ($vq0['billWeek'] ?? '9') <= date('Y-m-d', strtotime('+11 days'))) { $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'VPK break', 'doc'=>'vpkb', 'href'=>'vpk-break.html', 'label'=>'VPK break charge for '.($vq0['child'] ?? 'a child').' ('.($vq0['desc'] ?? '').') goes on this week\'s billing run', 'status'=>'soon', 'red'=>false]; break; } }
 if ((int)date('N') >= 4){ $tw = fte_target_week(); if (!fte_have_week($school, $tw)) $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'fte', 'href'=>'fte.html', 'label'=>'Weekly FTE report for the week of '.date('n/j', strtotime($tw)).' not filed yet', 'status'=>'missing', 'red'=>((int)date('N') >= 5)]; }
 foreach (nh_list_all($school) as $nh0){ if (($nh0['status'] ?? 'new') !== 'new') continue; $nn = $nh0['name'] ?? ''; $lab = ''; if (!empty($nh0['packet']) && empty($nh0['final'])) $lab = 'New hire '.$nn.' signed their employee packet — review and sign your lines'; elseif (nh_train_done($nh0) >= count($NH_TRAIN)) $lab = 'New hire '.$nn.' finished all onboarding steps — check their certificates'; if ($lab !== '') $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'newhire', 'href'=>'newhires.html', 'label'=>$lab, 'status'=>'missing', 'red'=>false]; }
 { $spn = sub_pending_rows($school); if (count($spn)) $items[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'subflyer', 'href'=>'parent-manage.html#staffflyers', 'label'=>count($spn).' flyer'.(count($spn) === 1 ? '' : 's').' from staff waiting for you to approve ("'.mb_substr($spn[0]['subject'], 0, 40).'"'.(count($spn) > 1 ? ' and more' : '').')', 'status'=>'missing', 'red'=>false]; }
