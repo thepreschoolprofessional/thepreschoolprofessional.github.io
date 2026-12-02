@@ -54,7 +54,7 @@ function parentSlots(D){var s=[{slot:'p1',p:1},{slot:'p2',p:2},{slot:'p5',p:5}];
   s.push({slot:'p8',p:8,read:[7,8]},{slot:'p9',p:9});if(D.uniform==='yes')s.push({slot:'u9',p:9,label:'Uniform Order Form'});
   s.push({slot:'p10',p:10},{slot:'p11',p:11},{slot:'p12',p:12},{slot:'p14',p:14,read:[13,14]},{slot:'p17',p:17,read:[15,16,17]},{slot:'p18',p:18,read:[18,19]});
   return s.map(function(o){o.name=o.label||NAMES[o.p];return o;});}
-var DIRECTOR_SLOTS=[{slot:'d5',p:5,name:'Emergency Data: Director’s signature'},{slot:'d18',p:18,name:'Free & Reduced application: Determining Official’s signature'}];
+var DIRECTOR_SLOTS=[{slot:'d5',p:5,name:'Emergency Data: Director’s signature'}];
 var PAGES=[];for(var i=1;i<=19;i++)PAGES.push(i);
 async function pdf(D,sigs,opts){opts=opts||{};var doc=await PDFLib.PDFDocument.create();
   for(var i=0;i<PAGES.length;i++){var p=PAGES[i];if(p===6&&D.carePlan!=='yes'&&!opts.allPages)continue;
@@ -64,7 +64,7 @@ async function pdf(D,sigs,opts){opts=opts||{};var doc=await PDFLib.PDFDocument.c
   doc.setTitle('Kid City USA Registration Packet - '+(D.cshort||''));return doc.save();}
 /* Director step: stamp the director's lines on top of the family's signed PDF (keeps everything the family signed exactly as it was). */
 async function stampDirector(bytes,D,sigs,opts){opts=opts||{};var doc=await PDFLib.PDFDocument.load(bytes),pages=doc.getPages(),order=PAGES.filter(function(p){return p!==6||D.carePlan==='yes';});
-  for(var i=0;i<order.length&&i<pages.length;i++){var p=order[i];if(p!==5&&p!==18)continue;var cv=await renderPage(p,D,sigs,Object.assign({},opts,{only:'director',width:1275}));
+  for(var i=0;i<order.length&&i<pages.length;i++){var p=order[i];if(p!==5&&!(p===18&&sigs&&sigs.d18))continue; /* 12/2/26: director stamps Emergency Data only; F&R official line belongs to the food program */var cv=await renderPage(p,D,sigs,Object.assign({},opts,{only:'director',width:1275}));
     var png=await doc.embedPng(cv.toDataURL('image/png')),sz=pages[i].getSize();pages[i].drawImage(png,{x:0,y:0,width:sz.width,height:sz.height});}
   return doc.save();}
 window.KC={stampDirector:stampDirector,NAMES:NAMES,PAGES:PAGES,parentSlots:parentSlots,DIRECTOR_SLOTS:DIRECTOR_SLOTS,renderPage:renderPage,pdf:pdf,dim:dim,today:today,initials:initials};
