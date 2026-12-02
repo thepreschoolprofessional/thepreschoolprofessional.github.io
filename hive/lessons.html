@@ -44,7 +44,7 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
 </style><script src="bl-brand.js?v=20261113b" defer></script>
 </head>
 <body><div id="app"></div>
-<script>(function(){var V='20261202a';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
+<script>(function(){var V='20261202b';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
 <script src="training-who.js?v=2"></script>
 <script>
 const PIN=sessionStorage.getItem('hivePin'), ROLE=sessionStorage.getItem('hiveRole')||'teacher', TSCH=sessionStorage.getItem('hiveSchool')||'';
@@ -436,6 +436,42 @@ const LESSONS=[
  stop:'Nothing is ever submitted to ELC, KidKare or DCF automatically. Directors or Mrs. Bear submit.',
  quiz:[
   {q:'A pink ! shows on a day you corrected. What does it mean?',a:['A meal on the Rooms board is not covered by the new times','The parent signed','The day is closed'],c:0,w:'Fix the meal mark on the Rooms board, not the times.'}]},
+{id:'H4',sec:'H. Month-End Reconciliation',title:'Any month on the Bear Line tablet: see, fix, print',min:4,intro:'Directors can open any month (up to 12 months back) on the Bear Line tablet, fix days and print the official sign-in/out sheets.',
+ steps:[
+ [D,'On the Bear Line tablet, sign in as a director and open the '+B('Sheets')+' tab.'],
+ [D,'Pick the '+B('Month')+' at the top (this month or up to 12 months back). Older months take a moment to load.'],
+ [D,'Pick the '+B('List')+': All children, '+B('School Readiness (ELC) only')+' or VPK only. Then pick the child. A child in both ELC and VPK is on both lists.'],
+ [D,'Red rows need a fix. Tap '+B('Fix')+', change the time, pick a reason, and save. It saves right away.'],
+ [D,'To print: '+B('Print official form')+' (this child), '+B('Print ALL')+' (every child) or '+B('Print ELC only')+'. It prints the month you picked.']
+ ],
+ tip:'For the ELC packet, pick last month, then School Readiness (ELC) only, then Print ELC only.',
+ stop:'Only a parent can sign the parent line. Missing signatures wait for the parent on the tablet or in My Child.',
+ quiz:[
+  {q:'You need November\'s ELC sheets in December. What do you do?',a:['Sheets tab, Month = November, Print ELC only','Wait until next November','Ask the parent to print them'],c:0,w:'Pick the month at the top of the Sheets tab, then Print ELC only.'}]},
+{id:'H5',sec:'H. Month-End Reconciliation',title:'When the reason is "Other"',min:2,intro:'When a parent or director picks Other as the reason a child was out, a box opens to type the real reason.',
+ steps:[
+ [ALL,'Pick '+B('Other')+'. A box appears: type the reason in a few words, for example "Grandparent visiting from out of state."'],
+ [ALL,'What you type is what prints on the sign-in/out sheet, next to the parent signature. The word "Other" never prints.'],
+ [ALL,'This works on the tablet ("Not coming today"), in the parent month calendar, and in the director Whole school month.']
+ ],
+ tip:'Keep it short and clear. ELC reads it.',
+ stop:'Do not leave the box empty. It will not save without a reason.',
+ quiz:[
+  {q:'A parent picks Other and types "Car broke down". What prints on the sheet?',a:['Car broke down','Other','Nothing'],c:0,w:'The typed reason prints, never the word Other.'}]},
+{id:'H6',sec:'H. Month-End Reconciliation',title:'The monthly ELC routine (checklist)',min:4,intro:'The same steps every month, for both schools. Bear Line (the sign-in tablet) is the only source for the sign-in/out sheets.',
+ steps:[
+ [D,B('All month:')+' fix red and orange days as they come up (Bear Line Sheets tab or Month-End Reconciliation). Parents fix theirs on the tablet or in My Child.'],
+ [D,B('Last school days of the month:')+' open Month-End Reconciliation, pick School Readiness (ELC) only, and clear every red day. Send the rest to the parents.'],
+ [ALL,B('The 1st:')+' the first draft of last month\'s sheets is built automatically and filed in Reporting (that month, ELC section).'],
+ [ALL,B('The 2nd, evening:')+' the sheets are rebuilt as "(v2)" with every fix and new signature. Mrs. Bear gets an alert saying which file to submit.'],
+ [D,B('The 3rd:')+' ELC is due. Submit the (v2) sheets. After the 3rd, parents can only view last month, so any late fixes go through the front office.'],
+ [ALL,B('The 9th:')+' corrected classroom rosters are added to the Audit Vault automatically.'],
+ [D,B('To find the files:')+' Director Portal, then Reporting, then pick the month, then the ELC section, under "Month-end sheets in the vault."']
+ ],
+ tip:'If a number looks wrong on Reporting, fix the day in Bear Line. The next build picks it up.',
+ stop:'Nothing is ever submitted to ELC automatically. A director or Mrs. Bear submits.',
+ quiz:[
+  {q:'When is ELC due, and which file do you submit?',a:['The 3rd, the (v2) sheets','The 9th, the first draft','The 1st, nothing'],c:0,w:'ELC is due the 3rd. Submit the (v2) sheets built the evening of the 2nd.'}]},
 ];
 
 
