@@ -44,6 +44,7 @@ var TABS = [
 
 /* ---------- state + helpers ---------- */
 var S={school:'',tab:'miss',date:todayNY(),subs:{},trips:[],att:[],meals:[],loaded:{},busy:0,name:''};
+try{ var TQ=new URLSearchParams(location.search).get('tab'); if(TQ&&TABS.some(function(x){return x.id===TQ;})) S.tab=TQ; }catch(e){}
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function sv(x){ return x && typeof x==='object' ? (x.name||'') : (x||''); }
@@ -1850,7 +1851,7 @@ function peMarks(a,n){ var s=0; for(var i=0;i<n;i++) if(a[i]) s++; return s; }
 function peView(){
   var t=todayNY(), yr=S.date.slice(0,4); peEnsure(yr);
   var ld=S.loaded['pe|'+yr]!==true&&S.loaded['pe|'+yr]!=='err', rows=peRows(yr+'-01-01',yr+'-12-31');
-  var h='<div class="card"><div class="ct">Physical environment inspections &mdash; '+yr+'</div>'+(ld?'<div class="sub"><b>Loading&hellip;</b></div>':'');
+  var h='<div class="card" id="pecard"><div class="ct">Physical environment inspections &mdash; '+yr+'</div>'+(ld?'<div class="sub"><b>Loading&hellip;</b></div>':'');
   h+='<div class="sub">DCF: indoor check (vents, filters, fans, dryer vents, smoke detectors) recommended monthly. <b>Outdoor playground check (connectors, moving parts, fall zones) is required every month.</b></div>';
   h+='<div class="tbl" style="overflow:auto"><table class="gr" style="font-size:12px;border-collapse:collapse"><tr><th>Month</th><th>Date</th><th>Indoor</th><th>Outdoor (required)</th><th>Comments</th><th>Dir.</th><th></th></tr>';
   for(var m=1;m<=12;m++){ var mk=yr+'-'+(m<10?'0':'')+m, mr=rows.filter(function(r){return r.date.slice(0,7)===mk;}), mn=d2(mk+'-01').toLocaleDateString('en-US',{month:'short'});
@@ -1931,3 +1932,6 @@ document.addEventListener('click',function(e){
   var p=el.getAttribute('data-addpe').split('|'), d=p[0]; if(d.length===7) d=d+'-'+(d===todayNY().slice(0,7)?todayNY().slice(8):'15');
   peForm(d,p[1]);
 });
+
+/* 12/2/26: dcf.html?tab=drill#pe scrolls to the physical environment card once */
+(function(){ if(location.hash!=='#pe') return; var n=0; (function f(){ var c=document.getElementById('pecard'); if(c){ c.scrollIntoView({behavior:'smooth',block:'start'}); c.style.outline='4px solid #ffd23f'; setTimeout(function(){c.style.outline='';},6000); return; } if(n++<40) setTimeout(f,300); })(); })();
