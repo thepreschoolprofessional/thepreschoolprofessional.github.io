@@ -183,7 +183,15 @@ if (($f['Updated At'] ?? '') >= $forms[$k]['at']){ $forms[$k]['at'] = $f['Update
 }
 }
 $elc = null;
-$er = ms_all('ELC Sign-Ins', "AND({School}='".$sc."', {Month}='".$m."')", ['Entry ID','Date','Sign In Time','Sign Out Time','Note','Excuse Form']);
+/* 12/2/26: ELC sign-ins now live in Bear Line (the old tablet table stopped in November). Ask Bear Line first; fall back to the old table for older months. */
+foreach ([dirname(__DIR__, 2), dirname(__DIR__), __DIR__] as $d0){ if (file_exists($d0.'/elc-sync-code.php')) include_once $d0.'/elc-sync-code.php'; }
+$blu = ($sc === 'Sanford') ? 'https://bearphonicsacademy.com/elc-94f077be04/bearline-eom.php' : (($sc === 'DeLand 2') ? 'https://bearphonicsacademy.com/elc-1ce53ee46c/bearline-eom.php' : '');
+if (defined('ELC_SYNC_CODE') && $blu !== ''){
+  $bctx = stream_context_create(['http'=>['method'=>'POST', 'header'=>"Content-Type: application/json\r\n", 'content'=>json_encode(['action'=>'sync_elc_summary', 'code'=>ELC_SYNC_CODE, 'month'=>$m]), 'timeout'=>25, 'ignore_errors'=>true]]);
+  $bj = json_decode((string)@file_get_contents($blu, false, $bctx), true);
+  if (is_array($bj) && !empty($bj['ok']) && is_array($bj['elc'] ?? null) && ($bj['elc']['entries'] ?? 0) > 0) $elc = $bj['elc'] + ['source'=>'Bear Line'];
+}
+$er = ($elc === null) ? ms_all('ELC Sign-Ins', "AND({School}='".$sc."', {Month}='".$m."')", ['Entry ID','Date','Sign In Time','Sign Out Time','Note','Excuse Form']) : null;
 if ($er !== null){
 $kids = []; $days = []; $unsigned = 0; $notes = 0;
 foreach ($er as $f){
