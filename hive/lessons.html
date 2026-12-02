@@ -44,7 +44,7 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
 </style><script src="bl-brand.js?v=20261113b" defer></script>
 </head>
 <body><div id="app"></div>
-<script>(function(){var V='20261202c';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
+<script>(function(){var V='20261202d';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
 <script src="training-who.js?v=2"></script>
 <script>
 const PIN=sessionStorage.getItem('hivePin'), ROLE=sessionStorage.getItem('hiveRole')||'teacher', TSCH=sessionStorage.getItem('hiveSchool')||'';
@@ -406,7 +406,7 @@ const LESSONS=[
  [D,'Colors: green = here and signed. Orange "Sign" = a parent signature or a time is missing. Red "Why?" = no sign-in and no reason. Blue = absent with a reason. Grey = closed. Dotted = not scheduled. A purple '+B('D')+' means a director changed the day.'],
  [D,'Tap a day. Choose '+B('Was here')+' and set drop-off and pick-up (times we already have stay; a missing time starts at 8:30 AM to 4:30 PM), or '+B('Was absent')+' and pick the reason. A day that has sign-in times can only be changed to different times.'],
  [D,'Type why you are changing the day (required), for example "Parent forgot to sign out, picked up at 4:30 per Miss Sheena." Your name and reason are saved on the day.'],
- [D,'Choose who signs: '+B('Send to the parent')+' (the day stays orange; the parent sees it on the tablet at the next sign-in and in My Child at home), or '+B('Parent is here, hand them the screen')+' (the parent types their own name and signs). Then tap '+B('Save and initial')+'.']
+ [D,'Choose who signs: '+B('Send to the parent')+' (the day stays orange; the parent sees it on the tablet at the next sign-in and in My Child at home), or '+B('Parent is here, hand them the screen')+' (the parent taps their own Bear Line name and signs, or types their own PIN to use their saved signature). Then tap '+B('Save and initial')+'.']
  ],
  tip:'Use School Readiness (ELC) only at the end of the month: those are the sheets that go to ELC. Fix every red and orange day you can, then send the rest to the parents.',
  stop:'Never sign for a parent. Your name goes on the change; only the parent signs the parent line.',
@@ -474,6 +474,20 @@ const LESSONS=[
  stop:'Nothing is ever submitted to ELC automatically. A director or Mrs. Bear submits.',
  quiz:[
   {q:'When is ELC due, and which file do you submit?',a:['The 3rd, the (v2) sheets','The 9th, the first draft','The 1st, nothing'],c:0,w:'ELC is due the 3rd. Submit the (v2) sheets built the evening of the 2nd.'}]},
+{id:'H7',sec:'H. Month-End Reconciliation',title:'Everything matches: classroom times, old signatures and saved signatures',min:4,intro:'The Rooms board, Bear Line, the parent calendar and the official forms all show the same day. Nobody signs a day twice and nobody types their name.',
+ steps:[
+ [D,B('Change a time in the classroom (Rooms board):')+' within about a minute it is written into Bear Line too. The parent calendar, the tablet Sheets tab and the official form all show it. Example: the 5:30 automatic sign-out changed to 4:30 shows 4:30 everywhere, and the day turns orange so the parent signs that time.'],
+ [D,B('Rule for times:')+' the earliest real drop-off and the latest real pick-up win. A day a director fixed in Month-End Reconciliation, or a day the parent typed times for, keeps those times.'],
+ [ALL,B('Old signatures (November, before Bear Line):')+' every sign-in, sign-out, note and excuse letter parents gave on the old ELC tablet is loaded into Bear Line, so those days show green or blue and the parent does not sign again.'],
+ [ALL,B('No typing names:')+' the name on every signature is the parent\'s Bear Line name, the same as when they sign in.'],
+ [ALL,B('Saved signature:')+' on the tablet calendar and in My Child, the parent taps "Use my saved signature" (the same one the tablet keeps), or signs with a finger. A new finger signature becomes their saved one.'],
+ [D,B('On your screen (Month-End Reconciliation):')+' hand the screen to the parent. They tap their own name and sign, or type their own Bear Line PIN to use their saved signature. You never see or type their PIN, and you never sign for a parent.']
+ ],
+ tip:'If a time looks wrong, fix it in the classroom (Rooms board) or in Month-End Reconciliation. It shows up everywhere within about a minute.',
+ stop:'Staff never sign for a parent and never type a parent\'s PIN.',
+ quiz:[
+  {q:'The classroom shows a 4:30 pick-up but the tablet says 5:30 (automatic). What does the parent see?',a:['4:30, ready to sign','5:30','Nothing'],c:0,w:'The classroom time replaces the automatic 5:30 everywhere, and the parent signs it.'},
+  {q:'How does a parent use their saved signature on the director\'s screen?',a:['They type their own Bear Line PIN','The director picks it for them','They type their full name'],c:0,w:'Only the parent types their own PIN. The director never does.'}]},
 ];
 
 
