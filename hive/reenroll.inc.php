@@ -306,6 +306,19 @@ if ($action === 're_dsign'){
   $st['status'] = 'done'; $st['dirAt'] = gmdate('c'); $st['dirName'] = $dn; $st['filed'] = $fn; re_save_state($school, $st);
   echo json_encode(['ok'=>true, 'filed'=>$fn, 'needsFile'=>!$p]); exit;
 }
+if ($action === 're_undo_dsign'){ /* 12/2/26: undo a director signature (e.g. signed the old way with the food-program line). Moves the filed copy to _replaced, never deletes. */
+  if (($st['status'] ?? '') !== 'done') fail('Only a signed packet can be undone.');
+  $kd = re_dir($school, 'kids'); $fn = (string)($st['filed'] ?? ''); $rid = (string)($st['recId'] ?? '');
+  if ($fn !== '' && $rid !== '' && preg_match('/^[A-Za-z0-9_.-]+$/', $fn) && preg_match('/^rec[A-Za-z0-9]{14}$/', $rid)){
+    $pd = pdir($school, 'student', $rid); if (is_file($pd.'/'.$fn)){ @mkdir($pd.'/_replaced', 0775, true); @rename($pd.'/'.$fn, $pd.'/_replaced/'.$fn); }
+    $mf = $pd.'/meta.json'; $meta = jread($mf, ['docs'=>[], 'files'=>[]]); $meta['files'] = array_values(array_filter((array)($meta['files'] ?? []), function($x) use ($fn){ return ($x['name'] ?? '') !== $fn; })); jwrite($mf, $meta);
+  }
+  if (is_file($kd.'/'.$key.'-final.pdf')) @rename($kd.'/'.$key.'-final.pdf', $kd.'/'.$key.'-final-replaced-'.date('Ymd-His').'.pdf');
+  unset($st['sigs']['d5'], $st['sigs']['d18'], $st['dates']['d5'], $st['dates']['d18']);
+  foreach (['catElig', 'd_hhSize', 'd_hhInc', 'elig', 'd_freq', 'nonNeedy', 'd_otherReason'] as $fk) unset($st['data'][$fk]);
+  $st['status'] = 'parent'; unset($st['dirAt'], $st['dirName'], $st['filed'], $st['needsFile']); re_save_state($school, $st);
+  echo json_encode(['ok'=>true]); exit;
+}
 if ($action === 're_file_new'){ /* new enrollment: file the signed packet once the child is on the Rooms board */
   if (empty($st['new']) || ($st['status'] ?? '') !== 'done' || empty($st['needsFile'])) fail('This packet is already filed.');
   $p = re_find_child($school, re_key($st['data']['cname'] ?? '')); if (!$p) fail('Add '.re_new_name($st).' to the Rooms board first (same first name and last initial), then tap File it now.');
