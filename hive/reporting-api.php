@@ -182,6 +182,10 @@ $forms[$k]['count']++;
 if (($f['Updated At'] ?? '') >= $forms[$k]['at']){ $forms[$k]['at'] = $f['Updated At'] ?? ''; $forms[$k]['by'] = $f['Updated By'] ?? ''; }
 }
 }
+/* 12/2/26: forms the director marked "not needed this month" on Review & Submit (SENDCHK skip) count as done. */
+$skip = [];
+$sk = ms_all('Monthly Forms', "AND(FIND('".$sc."',{Entry})>0, {Month}='".$m."', {Form}='SENDCHK')", ['Data']);
+if ($sk) foreach ($sk as $f){ $d = json_decode($f['Data'] ?? '', true); if (is_array($d) && isset($d['skip']) && is_array($d['skip'])) foreach ($d['skip'] as $k=>$v) if ($v) $skip[] = $k; }
 $elc = null;
 /* 12/2/26: ELC sign-ins now live in Bear Line (the old tablet table stopped in November). Ask Bear Line first; fall back to the old table for older months. */
 foreach ([dirname(__DIR__, 2), dirname(__DIR__), __DIR__] as $d0){ if (file_exists($d0.'/elc-sync-code.php')) include_once $d0.'/elc-sync-code.php'; }
@@ -232,7 +236,7 @@ $need++; if (!isset($signed[$k])) $open[] = ['week'=>$mon, 'room'=>$v[1]];
 usort($open, function($a, $b){ return strcmp($a['week'].$a['room'], $b['week'].$b['room']); });
 $wk = ['need'=>$need, 'signed'=>$need - count($open), 'open'=>$open];
 }
-echo json_encode(['month'=>$m, 'school'=>$school, 'forms'=>$forms ?: new stdClass, 'submitted'=>$submitted, 'elc'=>$elc, 'meals'=>$meal, 'wksign'=>$wk]); exit;
+echo json_encode(['month'=>$m, 'school'=>$school, 'forms'=>$forms ?: new stdClass, 'skip'=>$skip, 'submitted'=>$submitted, 'elc'=>$elc, 'meals'=>$meal, 'wksign'=>$wk]); exit;
 }
 if ($action === 'facility'){
 // READ-ONLY: completed facility checklists (cleaning, bathroom, inspections, drills, incident) for this school + month, from Facility Submissions.
