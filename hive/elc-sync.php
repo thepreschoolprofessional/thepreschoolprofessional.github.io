@@ -172,6 +172,22 @@ if ($op==='board_month'){
   }
   out(['ok'=>true,'school'=>$school,'month'=>$m,'rows'=>$rows]);
 }
+/* ---------- Old ELC tablet entries for one school + month (read only), so Bear Line can load the signatures,
+   notes and excuse forms parents already gave and nobody signs the same day twice (12/2/26) ---------- */
+if ($op==='old_month'){
+  $school=trim($_POST['school'] ?? ''); if(!in_array($school,['Sanford','DeLand 2'],true)) out(['ok'=>false,'error'=>'bad_school'],400);
+  $m=(string)($_POST['month'] ?? ''); if(!preg_match('/^\d{4}-\d{2}$/',$m)) out(['ok'=>false,'error'=>'bad_month'],400);
+  $sq=str_replace("'","\\'",$school); $rows=[]; $off='';
+  for($i=0;$i<20;$i++){
+    $q='pageSize=100&filterByFormula='.rawurlencode("AND({School}='$sq',{Month}='$m')").($off!==''?'&offset='.rawurlencode($off):'');
+    $r=at('GET',TBL.'?'.$q); if(isset($r['error'])) out(['ok'=>false,'error'=>'airtable'],502);
+    foreach(($r['records']??[]) as $x){ $f=$x['fields'];
+      $rows[]=['child'=>(string)($f['Child']??''),'date'=>(string)($f['Date']??''),'in'=>(string)($f['Sign In Time']??''),'out'=>(string)($f['Sign Out Time']??''),
+        'note'=>(string)($f['Note']??''),'inS'=>(string)($f['Sign In Signature']??''),'outS'=>(string)($f['Sign Out Signature']??''),'noteS'=>(string)($f['Note Signature']??''),'excuse'=>(string)($f['Excuse Form']??'')]; }
+    $off=(string)($r['offset']??''); if($off==='') break;
+  }
+  out(['ok'=>true,'school'=>$school,'month'=>$m,'rows'=>$rows]);
+}
 /* ---------- Director clock-out check: every attendance ratio box and sweep initial filled in (added 11/25/26) ----------
    att_check  -> per room, the boxes still empty on today's official Attendance Roster (Room Day Mgmt + transition sweep initials)
    att_initial -> the director's initials go into every empty box (Mgmt is director-only, same as the Rooms board) */
