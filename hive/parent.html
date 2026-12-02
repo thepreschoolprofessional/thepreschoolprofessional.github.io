@@ -178,18 +178,18 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="result" style="border-top-color:#4a3a30">
 <h2>Your Child&rsquo;s Sign-In/Out Sheet</h2>
 <p>See your child&rsquo;s official Monthly Sign In/Out Sheet from anywhere. It is the same sheet we send to ELC, with the times and signatures from the Bear Line tablet.</p>
-<p><b>How:</b> pick your school, then type the 4-digit family PIN you use on the tablet at school. It is <b>view only</b>, so nothing can be changed. You can see this month and the 2 months before it. Older sheets are kept in your child&rsquo;s file at the school.</p>
+<p><b>How:</b> tap the button, then type the 4-digit family PIN you use on the tablet at school. It is <b>view only</b>, so nothing can be changed. You can see this month and the 2 months before it. Older sheets are kept in your child&rsquo;s file at the school.</p>
 <p>Each parent or guardian can use their own PIN. Need one? Ask the front office.</p>
-<p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><a href="https://bearphonicsacademy.com/elc-94f077be04/parent-forms.html" target="_blank" rel="noopener noreferrer" style="background:#4a3a30;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;text-decoration:none">Sanford</a> <a href="https://bearphonicsacademy.com/elc-1ce53ee46c/parent-forms.html" target="_blank" rel="noopener noreferrer" style="background:#4a3a30;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;text-decoration:none">DeLand 2</a></p>
+<p style="margin-top:14px" id="sheetLink"></p>
 </div>
 </div>
 <div class="panel" id="p-eom">
 <div class="result" style="border-top-color:#b26a00">
 <h2>End of Month Reconciliation</h2>
-<p>See every school day this month for your child: the days they were signed in and out, the days they were out, and the days the school was closed.</p>
-<p><b>Days that need you are highlighted.</b> Tap one to sign it, or to tell us why your child was not here. If your child was here but we have no record, you can enter the drop-off and pick-up times and sign. One signature can cover all the days that only need a signature.</p>
-<p><b>How:</b> pick your school, then type the same 4-digit family PIN you use on the tablet at school. Please finish by the last school day of the month (we close the month by the 3rd of the next month), so your child&rsquo;s sheet is complete when it goes to ELC.</p>
-<p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><a href="https://bearphonicsacademy.com/elc-94f077be04/eom.html" target="_blank" rel="noopener noreferrer" style="background:#b26a00;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;text-decoration:none">Sanford</a> <a href="https://bearphonicsacademy.com/elc-1ce53ee46c/eom.html" target="_blank" rel="noopener noreferrer" style="background:#b26a00;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;text-decoration:none">DeLand 2</a></p>
+<p>See every school day for your child, this month and the 2 months before: the days they were signed in and out, the days they were out, and the days the school was closed.</p>
+<p><b>Days that need you are highlighted.</b> Tap a day to sign it, tell us why your child was out, add the drop-off and pick-up times, or leave a note for the director. Each day is done on its own.</p>
+<p><b>How:</b> open <b>My Child</b> and type the same 4-digit PIN you use on the tablet at school. Then tap <b>Open my month calendar</b>. You can fix last month only through the 3rd of the next month. After that, please see the front office. You cannot sign your child in or out from home.</p>
+<p style="margin-top:14px"><a href="my-child.html" style="display:inline-block;background:#b26a00;color:#fff;padding:14px 24px;border-radius:14px;font-weight:900;text-decoration:none">Open My Child</a></p>
 </div>
 </div>
 <div class="panel" id="p-pay">
@@ -255,6 +255,8 @@ async function init(){
   catch(e){ if(STAFF || !ss) mySchool = null; }
   if(!STAFF && !mySchool){ location.href='index.html'; return; }
   if(mySchool){
+    /* One school per portal (Mrs. Bear 12/2/26): the sign-in/out sheet button goes to this school only. */
+    try{ var sl=document.getElementById('sheetLink'); if(sl){ sl.innerHTML='<a href="https://bearphonicsacademy.com/'+(mySchool==='Sanford'?'elc-94f077be04':'elc-1ce53ee46c')+'/parent-forms.html" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#4a3a30;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;text-decoration:none">Open my child&rsquo;s sheet</a>'; } }catch(e){}
     curSchool = mySchool;
     const row = document.getElementById('schoolRow'); if(row) row.style.display='none';
     const ms = document.getElementById('mSchool'); if(ms){ ms.innerHTML = '<option>'+esc(mySchool)+'</option>'; ms.value = mySchool; }
@@ -392,7 +394,7 @@ window.HIVE_CARDS={prompt:'What do you want to see?',order:[
  {k:'When Your Child Is Sick',s:'When to stay home, medicine',c:'#c62828'},
  {k:'Drop-Off',s:'Drop-off, pick-up and safety',c:'#1565c0'},
  {k:'Sign-In/Out Sheet',s:'Your child\'s official sheet (view only)',c:'#4a3a30'},
- {k:'End of Month Reconciliation',s:'See every day and sign missing days',c:'#b26a00'},
+ {k:'End of Month Reconciliation',s:'Inside My Child: see every day and fix missed days (last month through the 3rd)',c:'#b26a00'},
  {k:'Parent Orientation',s:'Short lessons about our school',c:'#6a1b9a'},
  {k:'Food Program Forms',s:'Dietary, infant and meal forms',c:'#2e7d6b'},
  {k:'Documents',s:'Handbook, registration, forms',c:'#5aa9ff'},

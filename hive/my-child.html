@@ -65,6 +65,7 @@ var NEWM=/[?&]new=1/.test(location.search), TK=NEWM?'neTok':'mcTok';
 var PROMTXT=NEWM?'I will bring it before the first day':'I will upload by Dec 18', NEEDTXT=NEWM?'Needed before your child’s first day · Antes del primer día':'Needed by Fri Dec 18 · Antes del 18 de dic.';
 /* 12/1/26 Mrs. Bear: ask for the PIN (or packet code) EVERY time My Child opens. Never reuse an earlier sign-in. */
 try{sessionStorage.removeItem('mcTok');sessionStorage.removeItem('neTok');}catch(e){}
+var BLPIN='';/* kept in memory only while My Child is open, so End of Month Reconciliation opens without typing the PIN again (12/2/26) */
 var TOK='', SCHOOL=sessionStorage.getItem('hiveSchool')||DOORS[sessionStorage.getItem('hiveDoor')||'']||'', WHO='', KIDS=[], DUE='2026-12-18';
 var K=null, D={}, SIGS={}, DATES={}, PROM={}, PHOTO=null, STEP=0, LOCKED=false, SR=false;
 var $=function(i){return document.getElementById(i);};
@@ -100,14 +101,14 @@ async function newResume(){var c=($('nc').value||'').toUpperCase().replace(/[^A-
 function loginView(msg){if(NEWM)return newView(msg);
   app('<div class="card"><h2>'+bi('See your child and finish your paperwork|Vea a su hijo y complete sus documentos')+'</h2>'
   +'<p class="note"><b>Kid City USA '+esc(SCHOOL)+'</b></p><p class="note">'+bi('Type the same 4-digit PIN you use on the sign-in tablet at school.|Escriba el mismo PIN de 4 dígitos que usa en la tableta de la escuela.')+'</p>'
-  +'<input class="inp pin" id="bp" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" onkeydown="if(event.key===\'Enter\')doLogin()">'
+  +'<input class="inp pin" id="bp" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••" onkeydown="if(event.key===\'Enter\')doLogin()">'
   +'<button class="go" onclick="doLogin()">'+bi('Open My Child|Abrir Mi Hijo')+'</button><div class="err" id="lerr">'+esc(msg||'')+'</div>'
   +'<p class="note">'+bi('View only for attendance: you can only sign your child in or out at school.|Solo para ver: la entrada y salida se firma en la escuela.')+'</p>'
   +'<p class="note">'+bi('No PIN? Ask the front office.|¿No tiene PIN? Pregunte en la oficina.')+'</p></div>');
   $('hsub').textContent='Kid City USA '+SCHOOL;
 }
 async function doLogin(){var p=($('bp').value||'').replace(/\D/g,'');if(p.length!==4){$('lerr').textContent='Type your 4-digit PIN.';return;}
-  $('lerr').textContent='Checking…';try{var j=await api('mc_login',{blpin:p});TOK=j.token;WHO=j.who;sessionStorage.setItem('mcTok',TOK);sessionStorage.setItem('mcSchool',SCHOOL);home();}catch(e){$('lerr').textContent=e.message;}}
+  $('lerr').textContent='Checking…';try{var j=await api('mc_login',{blpin:p});TOK=j.token;WHO=j.who;BLPIN=p;$('bp').value='';sessionStorage.setItem('mcTok',TOK);sessionStorage.setItem('mcSchool',SCHOOL);home();}catch(e){$('lerr').textContent=e.message;}}
 
 /* ---------------- Home ---------------- */
 var DOCNAME={imm:'Shot record (DH 680)|Registro de vacunas',phys:'Physical exam (DH 3040)|Examen físico',pid:'Copy of your photo ID|Copia de su identificación',elcpay:'ELC payment certificate|Certificado de pago de ELC',cust:'Custody papers|Papeles de custodia'};
@@ -136,11 +137,26 @@ async function home(){
     else h+='<table class="att"><tr><th>Day</th><th>In</th><th>Out</th></tr>'+k.att.map(function(a){var d=new Date(a.date+'T12:00:00');return '<tr><td>'+d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+'</td><td>'+esc(a.in||'–')+'</td><td>'+esc(a.out||'–')+'</td></tr>';}).join('')+'</table>';
     h+='<a class="go sec" href="https://bearphonicsacademy.com/'+(SCHOOL==='Sanford'?'elc-94f077be04':'elc-1ce53ee46c')+'/parent-forms.html" target="_blank" rel="noopener">'+bi('Official monthly sign-in/out sheet|Hoja oficial de entrada y salida')+'</a></div>';
   });
+  if(!NEWM&&BLPIN)h+='<div class="card"><h2>'+bi('✅ End of Month Reconciliation|✅ Conciliación de fin de mes')+'</h2>'
+    +'<p class="note">'+bi('See every school day for this month and the 2 months before: signed in and out, absent, or closed.|Vea cada día de clases de este mes y de los 2 meses anteriores.')+'</p>'
+    +'<p class="note">'+bi('If a day needs you, tap it to sign, tell us why your child was out, add the drop-off and pick-up times, or leave a note. You can fix last month only through the 3rd. After that, please see the front office.|Si un día lo necesita, tóquelo para firmar, decir por qué no vino, agregar horas o dejar una nota. Puede corregir el mes anterior solo hasta el día 3. Después, hable con la oficina.')+'</p>'
+    +'<p class="note">'+bi('You cannot sign your child in or out here. That is only done at school.|Aquí no puede registrar la entrada o salida. Eso se hace solo en la escuela.')+'</p>'
+    +'<button class="go" onclick="openEom()">'+bi('Open my month calendar|Abrir mi calendario del mes')+'</button><div class="err" id="eomErr"></div></div>';
   h+=(NEWM?'<div class="card"><h2>'+bi('Enrolling a brother or sister?|¿Inscribe a un hermano?')+'</h2><p class="note">'+bi('Each child gets their own packet, under the same code. Your family answers (parents, contacts, insurance, food program) copy over, so you only fill in what is different for each child.|Cada niño tiene su paquete con el mismo código. Las respuestas de la familia se copian.')+'</p><button class="go" onclick="addKid()">➕ '+bi('Add another child|Agregar otro niño')+'</button></div>':'')+'<button class="go sec" onclick="logout()">'+bi((NEWM?'Sign out':'Sign out of My Child')+'|Salir')+'</button>';
   app(h);
 }
 async function addKid(){try{var j=await api('mc_new_add');TOK=j.token;sessionStorage.setItem(TK,TOK);await home();var i=KIDS.findIndex(function(k){return k.key===j.key;});if(i>-1)openPacket(i);}catch(e){alert(e.message);}}
-function logout(){TOK='';sessionStorage.removeItem(TK);sessionStorage.removeItem('neCode');loginView('');}
+function logout(){TOK='';BLPIN='';sessionStorage.removeItem(TK);sessionStorage.removeItem('neCode');loginView('');}
+/* End of Month Reconciliation (Bear Line). Opens in a new tab and hands the PIN over privately (never in the web address, never on screen). */
+function openEom(){var B='https://bearphonicsacademy.com', f=SCHOOL==='Sanford'?'elc-94f077be04':'elc-1ce53ee46c';
+  if(!BLPIN){$('eomErr').textContent='Please sign out and type your PIN again.';return;}
+  var w=window.open(B+'/'+f+'/eom.html?embed=1&from=hive','_blank');if(!w){$('eomErr').textContent='Please allow pop-ups for this page and tap again.';return;}
+  var pin=BLPIN, lang=(navigator.language||'').toLowerCase().indexOf('es')===0?'es':'en';
+  function onMsg(e){if(e.origin!==B||e.source!==w)return;var d=e.data||{};
+    if(d.type==='eom-ready')w.postMessage({type:'eom-pin',pin:pin,lang:lang},B);
+    if(d.type==='eom-done')window.removeEventListener('message',onMsg);}
+  window.addEventListener('message',onMsg);setTimeout(function(){window.removeEventListener('message',onMsg);},30*60000);
+}
 async function promise(key,doc,on){try{await api('mc_promise',{kid:key,doc:doc,on:!!on});home();}catch(e){alert(e.message);}}
 
 /* ---------------- Uploads ---------------- */

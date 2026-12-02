@@ -158,7 +158,8 @@ if ($action === 'mc_login'){
   list($rf, $ra, $over) = re_rate('mc', 10); if ($over) fail('Too many tries. Please wait 10 minutes, or ask the front office for your PIN.', 429);
   $j = re_bl($school, ['action'=>'fam_pin', 'pin'=>$bp]);
   if (empty($j['ok'])){ if (($j['error'] ?? '') === 'wrong_pin'){ $ra[] = time(); file_put_contents($rf, json_encode($ra)); fail('That PIN did not match. Use the same 4-digit PIN you type on the sign-in tablet at '.$school.'.', 401); } fail('The sign-in system did not answer. Please try again in a minute.', 502); }
-  $kids = []; foreach ((array)($j['kids'] ?? []) as $c){ $nm = trim((string)($c['name'] ?? '')); if ($nm === '' || stripos($nm, 'testy') === 0) continue; $kids[] = ['key'=>re_key($nm), 'name'=>$nm]; }
+  $kids = []; $test = []; foreach ((array)($j['kids'] ?? []) as $c){ $nm = trim((string)($c['name'] ?? '')); if ($nm === '') continue; if (stripos($nm, 'testy') === 0){ $test[] = ['key'=>re_key($nm), 'name'=>$nm]; continue; } $kids[] = ['key'=>re_key($nm), 'name'=>$nm]; }
+  if (!$kids && $test) $kids = $test; /* 12/2/26: the owner's Testy T. PIN can open My Child for testing (no enrollment packet is shown for a test child) */
   if (!$kids) fail('No children are on that PIN yet. Please ask the front office.');
   echo json_encode(['token'=>re_tok_make(['s'=>$school, 'k'=>array_column($kids, 'key'), 'n'=>array_column($kids, 'name'), 'w'=>(string)($j['who'] ?? ''), 'exp'=>time() + 7200]), 'who'=>(string)($j['who'] ?? ''), 'kids'=>$kids, 'school'=>$school, 'due'=>RE_DUE]); exit;
 }
@@ -195,7 +196,8 @@ if ($action === 'mc_home'){
   $out = [];
   if ($NEW){ foreach ($names as $k => $nm){ $st = re_state($school, $k); if (empty($st['new'])) fail('That packet was not found.', 404); $out[] = ['key'=>$k, 'name'=>re_new_name($st), 'room'=>'New enrollment', 'status'=>$st['status'] ?? 'new', 'todo'=>re_todo($school, $st, null, ''), 'att'=>[], 'onRoster'=>false, 'new'=>true]; }
     echo json_encode(['kids'=>$out, 'who'=>'', 'due'=>'', 'new'=>true]); exit; }
-  foreach ($names as $k => $nm){ $p = re_find_child($school, $k); $st = re_state($school, $k);
+  foreach ($names as $k => $nm){ if (stripos($nm, 'testy') === 0){ $out[] = ['key'=>$k, 'name'=>$nm, 'room'=>'Test account', 'status'=>'done', 'todo'=>[['kind'=>'info', 'en'=>'Test account: no enrollment packet.', 'es'=>'Cuenta de prueba: sin paquete.']], 'att'=>[], 'onRoster'=>false]; continue; }
+    $p = re_find_child($school, $k); $st = re_state($school, $k);
     $out[] = ['key'=>$k, 'name'=>$nm, 'room'=>$p['sub'] ?? '', 'status'=>$st['status'] ?? 'new', 'todo'=>re_todo($school, $st, $p, $nm), 'att'=>re_attendance($school, $p['name'] ?? $nm), 'onRoster'=>(bool)$p, 'imp'=>re_dates($school, $p)]; }
   echo json_encode(['kids'=>$out, 'who'=>$tk['w'], 'due'=>RE_DUE]); exit;
 }
