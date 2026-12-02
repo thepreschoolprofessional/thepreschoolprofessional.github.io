@@ -66,7 +66,9 @@ var APP=document.getElementById('app'),PK=PACKS[P];
 function getPass(){try{var x=JSON.parse(localStorage.getItem('roomPass_'+S)||'null');if(x&&x.p&&x.e>Date.now())return x.p}catch(e){}return ''}
 function post(o){o.s=S;o.p=P;if(!o.pass)o.pass=getPass();return fetch('pack-api.php',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(o)}).then(function(r){return r.json()})}
 function msg(h){APP.className='';APP.innerHTML='<div class="sec" style="text-align:center;padding:26px 18px">'+h+'</div>'}
-function again(){return "<p><button onclick='location.reload()' style='font:inherit;padding:12px 26px;border-radius:12px;border:0;background:#e8730c;color:#fff;font-weight:700'>Try again / Intentar de nuevo</button></p>"}
+function again(){return "<p><button onclick='location.reload()' style='font:inherit;padding:12px 26px;border-radius:12px;border:0;background:#e8730c;color:#fff;font-weight:700'>Try again / Intentar de nuevo</button></p>"+dirBtn()}
+/* 12/2/26 Mrs. Bear: directors have full access from anywhere; the director code opens every pack page for 4 hours */
+function dirBtn(){return "<p style='margin-top:16px'><button onclick='dirLogin()' style='font:inherit;padding:10px 18px;border-radius:12px;border:1px solid #8d5524;background:#fff;color:#5d4037;font-weight:700'>🔑 Director? Use your director code (works anywhere)</button></p>"}
 function who(){try{return localStorage.getItem('bearRoomBy')||''}catch(e){return ''}}
 function keepWho(n){try{localStorage.setItem('bearRoomBy',n)}catch(e){}}
 function pad(id){var c=document.getElementById(id),x=c.getContext('2d'),dn=false,any=false,r;function size(){r=c.getBoundingClientRect();c.width=r.width*2;c.height=r.height*2;x.scale(2,2);x.lineWidth=2.4;x.lineCap='round';x.strokeStyle='#111'}size();
@@ -179,7 +181,7 @@ function outSign(v){var s=document.getElementById('vin');s.innerHTML='<h2>Sign o
  var pd=pad('sg');document.getElementById('sc2').onclick=function(e){e.preventDefault();pd.clear()};document.getElementById('bk').onclick=visIn;window.scrollTo(0,document.body.scrollHeight);
  document.getElementById('go').onclick=function(){var b=this,er=document.getElementById('er'),sg=pd.get();if(!sg){er.textContent='Please sign in the box.';return}b.disabled=true;b.textContent='Saving...';
   post({act:'visitor_out',id:v.id,sig:sg}).then(function(x){if(x.ok)reload('Signed out. Thank you!');else{b.disabled=false;b.textContent='Sign out ✅';er.textContent=x.error||'Did not save.'}})}}
-function locate(){msg("<p style='font-size:20px'><b>Checking that you are at the school...</b><br>Verificando que está en la escuela...</p><p>Please tap <b>Allow</b> if your phone asks for your location.<br>Toque <b>Permitir</b> si su teléfono pide su ubicación.</p>");var dn=false;
+function locate(){msg("<p style='font-size:20px'><b>Checking that you are at the school...</b><br>Verificando que está en la escuela...</p><p>Please tap <b>Allow</b> if your phone asks for your location.<br>Toque <b>Permitir</b> si su teléfono pide su ubicación.</p>"+dirBtn());var dn=false;
  function send(lat,lng,acc){post({act:'loc',pass:'x',lat:lat,lng:lng,acc:acc}).then(function(r){
   if(r&&r.ok){try{localStorage.setItem('roomPass_'+S,JSON.stringify({p:r.pass,e:Date.now()+19*60000}))}catch(e){}load()}
   else if(r&&r.error==='too_far')msg("<p style='font-size:20px'><b>These pages can only be opened at the school.</b><br>Estas páginas solo se pueden abrir en la escuela.</p>"+again());
