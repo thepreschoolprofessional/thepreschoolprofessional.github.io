@@ -119,7 +119,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <nav>
   <div class="tab t-brief active" onclick="show('brief',this)">📰 Daily Briefing</div>
   <div class="tab t-meet" onclick="show('meet',this)">🤝 Friday Meeting</div>
-  <div class="tab t-auto" onclick="show('auto',this)">✉️ Automations</div>
+  <div class="tab t-auto" onclick="show('auto',this)">✉️ Email Automations</div>
   <div class="tab t-hours" onclick="show('hours',this)">⏱ Staff Hours</div>
   <div class="tab t-food" onclick="show('food',this)">🍽 Food Program</div>
 <div class="tab" data-icon="chat-logo.png" style="background:#d81b60" onclick="location.href='director-chat.html'">💬 Bear Line Director Chat</div>
@@ -133,13 +133,13 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
   <div class="tab" style="background:#5d4037" onclick="location.href='staff-agenda.html'">📋 Monthly Staff Meeting Agenda</div>
 <div class="tab" style="background:#2e7d32" onclick="location.href='payroll.html'">💵 Payroll</div>
 <div class="tab" style="background:#c0392b" onclick="location.href='dcf.html'">📁 DCF Binder</div>
-  <div class="tab" style="background:#37474f" onclick="location.href='reporting.html'">🗄️ Reporting</div>
-  <div class="tab" style="background:#6a1b9a" onclick="location.href='training.html'">🎓 Training</div>
+  <div class="tab" style="background:#37474f" onclick="location.href='reporting.html'">🗄️ Reporting &amp; Vault</div>
+  <div class="tab" style="background:#6a1b9a" onclick="location.href='training.html'">🎓 Director Training</div>
   <div class="tab" style="background:#00897b" onclick="location.href='staff-files.html'">🗂️ Staff Files</div>
   <div class="tab" style="background:#8e24aa" onclick="location.href='student-files.html'">🧒 Student Files</div>
   <div class="tab" style="background:#e8573f" onclick="show('daily',this)">📅 Daily Plans</div>
   <div class="tab" style="background:#d81b60" onclick="window.open('https://bearphonicsacademy.com/bookfair/','_blank')">📚 Year-Round Book Fair</div>
-  <div class="tab" style="background:#1565c0" onclick="location.href='rooms.html'">🏫 Classroom Attendance</div>
+  <div class="tab" style="background:#1565c0" onclick="location.href='rooms.html'">🏫 Attendance Board</div>
   <div class="tab" style="background:#00838f" onclick="try{sessionStorage.setItem('hiveRoomsPin',sessionStorage.getItem('hivePin')||'');if(typeof SCHOOL!=='undefined'&&SCHOOL)sessionStorage.setItem('hiveRoomsSchool',SCHOOL);}catch(e){}location.href='rooms.html?as=teacher'">🏫 Teacher Attendance</div>
  <div class="tab" style="background:#c62828" onclick="location.href='contacts.html'">📞 Emergency Contacts</div>
  <div class="tab" style="background:#6a1b9a" onclick="location.href='staff-contacts.html'">👥 Staff Contacts</div>
@@ -928,7 +928,7 @@ window.HIVE_CARDS={prompt:'What do you want to work on?',order:[
  {k:'FTE Report',l:['Weekly FTE report: fill in and save','Print the filled or blank official form','20-week sheet with changes and charts','Full sheets are filed in the vault'],s:'Weekly FTE, saved here',c:'#00695c'},
  {k:'Monthly Staff Meeting Agenda',l:['The agenda for this month\'s staff meeting','Posted the evening before the meeting','Teachers see the same agenda in their portal','Past agendas are saved here too'],s:'Agenda for the staff meeting',c:'#5d4037'},
  {k:'Daily Briefing',l:["Today's to-do list (check off, add notes)", "Friday meeting answers", "Red Needs Attention alerts"],s:"Today's to-do list",c:'#2e8b57'},
- {k:'Classroom Attendance',t:[['Rooms Board lessons','lessons.html#A1']],l:["Rooms board: sign children in and out", "Meals checked off by room", "Roster: add or withdraw a child", "Headcounts and ratios"],s:'Room sign-in, meals, headcounts',c:'#1565c0'},
+ {k:'Attendance Board',t:[['Rooms Board lessons','lessons.html#A1']],l:["Rooms board: sign children in and out", "Meals checked off by room", "Roster: add or withdraw a child", "Headcounts and ratios"],s:'Room sign-in, meals, headcounts',c:'#1565c0'},
  {k:'Emergency Contacts',l:['By classroom, same order as the Rooms board','Child, parent or emergency contact, email, phone','Tap a number to call, tap an email to write','Email a whole room at once'],s:'Call or email a family',c:'#c62828'},
  {k:'Staff Items',l:['Send a staff member something to do or read','Upload a document, training, sign, cleaning chart, announcement','Spanish version for staff who read Spanish','Staff see it on Bear Line without clocking in or out'],s:'Send items to staff',c:'#6a3fb5'},
  {k:'Staff Contacts',l:['Every staff member at your school','Phone and email, tap to call or write','Directors can add or fix numbers','Shows who is still missing a phone or email'],s:'Call or email staff',c:'#6a1b9a'},
@@ -942,7 +942,7 @@ window.HIVE_CARDS={prompt:'What do you want to work on?',order:[
  {k:'Food Forms',l:["Blank CACFP/CCFP forms by category", "Open and print the exact form", "Filled weekly forms are on Food Program"],s:'Blank forms to print',c:'#3f8f5c'},
  {k:'DCF Binder',l:["Missing items by day", "Cleaning, inspections, temps and security", "End of day, drills (fire drill log)", "Transportation, attendance, food program", "Month-end packet and forms to print"],s:'Inspector view',c:'#c62828'},
  {k:'Transportation',l:["Trips and riders", "Transportation packet"],s:'Trips, riders, packet',c:'#00838f'},
- {k:'Reporting',l:["Monthly checklist: ELC, Food Program, DCF, meetings", "Audit vault of filed PDFs", "Weekly attendance forms"],s:'Monthly reporting and vault',c:'#37474f'},
+ {k:'Reporting & Vault',l:["Monthly checklist: ELC, Food Program, DCF, meetings", "Audit vault of filed PDFs", "Weekly attendance forms"],s:'Monthly reporting and vault',c:'#37474f'},
  {k:'Facility Checklists',t:[['Daily facility checklists','lessons.html#B1'],['Incident reports','lessons.html#B2']],l:["Bathroom and classroom cleaning", "Indoor and playground inspections", "Temperature, security, sanitation", "End of day sweep"],s:'Cleaning and inspections',c:'#00838f'},
  {k:'Employee Handbook Training',l:['Eleven short lessons from the handbook','Time off, calling out, conduct, safety','Quick check after each lesson'],s:'The handbook, step by step',c:'#37474f'},
  {k:'Schedules & Requests',t:[['Handbook: time off and schedules','handbook-training.html?m=timeoff'],['Handbook: calling out','handbook-training.html?m=attend']],l:['Request time off: the director approves it','Letter and standing rules','Opening-to-close timeline','Classroom schedules','Staff schedule: weekly hours, call-outs, substitutes','Day planner: coverage, combine rooms','Print staff and classroom schedules'],s:'Schedules, time off, planner',c:'#8d5524'},
@@ -951,13 +951,13 @@ window.HIVE_CARDS={prompt:'What do you want to work on?',order:[
  {k:'Time Fix',l:["Correct a clock-in or clock-out", "Say what happened"],s:'Correct a clock-in or out',c:'#7b4bc9'},
  {k:'Ratios',l:["Your classrooms", "This week's numbers", "Today and week at a glance"],s:'Staffing ratios',c:'#1d7fd1'},
  {k:'Friday Meeting',l:["Meeting items from Mrs. Bear", "Pick a status, type your update, Save"],s:'Meeting answers',c:'#8d6e63'},
- {k:'Automations',l:["Pick an email to send", "Add parent email address(es)", "Goes out from your office inbox within the hour"],s:'Emails that send for you',c:'#1d4e89'},
+ {k:'Email Automations',l:["Pick an email to send", "Add parent email address(es)", "Goes out from your office inbox within the hour"],s:'Emails that send for you',c:'#1d4e89'},
  {k:'Inventory',l:["On-hand supply counts", "Yellow = below reorder level", "Update on inventory days (Mon-Tue)"],s:'Supplies on hand',c:'#b0722e'},
  {k:'Task Board',l:["Today", "Week at a glance"],s:'Who is doing what',c:'#c95ab0'},
  {k:'Parent Message',l:["Ask Charles to send a ProCare message", "All families or specific families", "Recent requests"],s:'Write to families',c:'#e0457b'},
  {k:'Onboarding',t:[['State predator look-up','https://offender.fdle.state.fl.us/offender/sops/offenderSearch.jsf'],['National predator look-up','https://www.nsopw.gov/'],['Background screening','https://www.myflfamilies.com/services/background-screening']],l:["Start a parent/child enrollment", "Start a teacher onboarding", "Look up new staff: state and national predator lists, background screening"],s:'New families and staff',c:'#26a69a'},
  {k:'Forms Wizard',l:["Bee System, facility, enrollment, employee and QA forms", "Search or pick a category", "Open and print"],s:'Fill in and print forms',c:'#1aa7a0'},
- {k:'Training',t:[['Step-by-step lessons','lessons.html']],l:["How every system works", "Tell us if a step is missing"],s:'How every system works',c:'#6a1b9a'},
+ {k:'Director Training',t:[['Step-by-step lessons','lessons.html']],l:["How every system works", "Tell us if a step is missing"],s:'How every system works',c:'#6a1b9a'},
  {k:'Staff Files',t:[['Staff training status','training-status.html'],['Due dates','due-dates.html']],l:["Personnel checklist for each person", "Photo or PDF pages, expiration dates", "Training certificates to sign", "Bio card and photo"],s:'Certificates, IDs, CPR, signatures',c:'#00897b'},
  {k:'Student Files',l:["Child folder checklist (registration, shots, physical, releases)", "Photo or PDF pages, expiration dates", "Parent signing on screen", "Cubby and bin photos and labels"],s:'Registration packets, shot records',c:'#8e24aa'},
  {k:'Daily Plans',l:["Pick your room", "Month, week and today's plan"],s:'What to teach today, by room',c:'#e8573f'},
@@ -1059,6 +1059,8 @@ setTimeout(chk,1500);setInterval(chk,300000);})();
 (function(){
   var h=decodeURIComponent((location.hash||'').replace(/^#/,''));if(h.indexOf('open=')!==0)return;
   var name=h.slice(5).trim();if(!name)return;var tries=0;
+  /* 12/2/26: four cards renamed to match the Owner Portal; old names still open them */
+  var ALIAS={'Automations':'Email Automations','Reporting':'Reporting & Vault','Training':'Director Training','Classroom Attendance':'Attendance Board'};if(ALIAS[name])name=ALIAS[name];
   function lab(t){return (t.textContent||'').replace(/\s+/g,' ').trim().replace(/^[^A-Za-z0-9]+\s/,'');}
   function go(){
     if((typeof SCHOOL==='undefined'||!SCHOOL)&&tries++<40){setTimeout(go,250);return;}
