@@ -44,7 +44,7 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
 </style><script src="bl-brand.js?v=20261113b" defer></script>
 </head>
 <body><div id="app"></div>
-<script>(function(){var V='20261110a';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
+<script>(function(){var V='20261202a';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
 <script src="training-who.js?v=2"></script>
 <script>
 const PIN=sessionStorage.getItem('hivePin'), ROLE=sessionStorage.getItem('hiveRole')||'teacher', TSCH=sessionStorage.getItem('hiveSchool')||'';
@@ -399,7 +399,43 @@ const LESSONS=[
  tip:'Answer parent replies the same day. A short, kind reply builds trust.',
  stop:'Never put a child\'s name, a balance or private information in an email that goes to every family.',
  quiz:[
-  {q:'Where does a parent\'s reply to the weekly email go?',a:['The school office email','Mrs. Bear\'s phone only','Nowhere'],c:0,w:'Replies come to the school office.'}]}
+  {q:'Where does a parent\'s reply to the weekly email go?',a:['The school office email','Mrs. Bear\'s phone only','Nowhere'],c:0,w:'Replies come to the school office.'}]},
+{id:'H1',sec:'H. Month-End Reconciliation',title:'Whole school month: fixing a day',min:6,intro:'Director Portal, then Month-End Reconciliation, then Whole school month. Every enrolled child has a calendar for the month in the same colors parents see. This month and the 2 months before are open.',
+ steps:[
+ [D,'Pick the month at the top. Use the program list to see '+B('All children')+', '+B('School Readiness (ELC) only')+' (the children we report to ELC), or '+B('VPK only')+'. A child in both programs is on both lists. You can also pick a room, tap '+B('Needs attention only')+', or type a name.'],
+ [D,'Colors: green = here and signed. Orange "Sign" = a parent signature or a time is missing. Red "Why?" = no sign-in and no reason. Blue = absent with a reason. Grey = closed. Dotted = not scheduled. A purple '+B('D')+' means a director changed the day.'],
+ [D,'Tap a day. Choose '+B('Was here')+' and set drop-off and pick-up (times we already have stay; a missing time starts at 8:30 AM to 4:30 PM), or '+B('Was absent')+' and pick the reason. A day that has sign-in times can only be changed to different times.'],
+ [D,'Type why you are changing the day (required), for example "Parent forgot to sign out, picked up at 4:30 per Miss Sheena." Your name and reason are saved on the day.'],
+ [D,'Choose who signs: '+B('Send to the parent')+' (the day stays orange; the parent sees it on the tablet at the next sign-in and in My Child at home), or '+B('Parent is here, hand them the screen')+' (the parent types their own name and signs). Then tap '+B('Save and initial')+'.']
+ ],
+ tip:'Use School Readiness (ELC) only at the end of the month: those are the sheets that go to ELC. Fix every red and orange day you can, then send the rest to the parents.',
+ stop:'Never sign for a parent. Your name goes on the change; only the parent signs the parent line.',
+ quiz:[
+  {q:'You fix a day and the parent is not at school. What happens?',a:['The day stays orange until the parent signs on the tablet or at home','You sign for the parent','The day turns green right away'],c:0,w:'Choose Send to the parent. Only the parent signs the parent line.'},
+  {q:'Which list shows the children we report to ELC?',a:['School Readiness (ELC) only','VPK only','Needs attention only'],c:0,w:'Pick School Readiness (ELC) only in the program list.'}]},
+{id:'H2',sec:'H. Month-End Reconciliation',title:'How parents fix their days',min:4,intro:'Parents take care of missed days themselves, one day at a time, on the tablet or at home. Nobody signs a child in or out from home.',
+ steps:[
+ [ALL,'On the tablet: after a parent types their PIN, if any day needs them, the month calendar opens by itself. They tap each day and sign it, pick why the child was out, add the times, or leave a note for the director. Then '+B('Done, back to sign-in')+'.'],
+ [ALL,'At home: Parent Portal, then '+B('My Child')+', then their tablet PIN (it shows as dots), then '+B('Open my month calendar')+'. Each school portal shows only that school.'],
+ [ALL,'Parents can see this month and the 2 months before. They can fix this month any time and '+B('last month only through the 3rd')+'. After the 3rd, last month is view-only and the parent must see the front office.'],
+ [D,'After the 3rd, families come to you. Fix the day in Whole school month and use '+B('Parent is here, hand them the screen')+' so they sign right there.'],
+ [ALL,'Parents can print their month from the calendar.']
+ ],
+ tip:'Remind families near the end of the month: "Check My Child for any orange or red days before the 3rd."',
+ stop:'Never type a parent\'s PIN for them and never share a PIN out loud or in a message.',
+ quiz:[
+  {q:'It is the 5th. A parent wants to fix a day from last month. What do you do?',a:['Fix it in Whole school month and hand them the screen to sign','Tell them to do it at home','Sign it for them'],c:0,w:'After the 3rd, last month is closed for parents. The front office fixes it and the parent signs on your screen.'}]},
+{id:'H3',sec:'H. Month-End Reconciliation',title:'Rooms board, meals and the official forms',min:4,intro:'A director\'s change is the final word on that day\'s times, and it flows into the official forms.',
+ steps:[
+ [D,'Your times replace the Rooms board exactly. Example: a 5:30 PM auto sign-out becomes 4:30 PM. The board marks it "Director correction" and no automatic task changes it back.'],
+ [D,'A pink '+B('!')+' means a meal (breakfast, lunch or PM snack) is checked on the Rooms board but the new times do not cover it. Fix the meal mark on the Rooms board. Do not change the times back.'],
+ [ALL,'The ELC Sign In/Out Sheets are built from these days, so your changes and the parents\' signatures print on them. A day the parent has not signed prints with a blank signature line.'],
+ [ALL,'The Official Attendance Roster in the Classroom Pack shows corrected times right away. Corrected days are added to the Audit Vault once a month, after the deadlines, as "(corrected)" copies.']
+ ],
+ tip:'Do the ELC list first each month, then everyone else.',
+ stop:'Nothing is ever submitted to ELC, KidKare or DCF automatically. Directors or Mrs. Bear submit.',
+ quiz:[
+  {q:'A pink ! shows on a day you corrected. What does it mean?',a:['A meal on the Rooms board is not covered by the new times','The parent signed','The day is closed'],c:0,w:'Fix the meal mark on the Rooms board, not the times.'}]},
 ];
 
 
