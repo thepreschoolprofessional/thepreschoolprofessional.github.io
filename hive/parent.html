@@ -178,9 +178,9 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="result" style="border-top-color:#4a3a30">
 <h2>Your Child&rsquo;s Sign-In/Out Sheet</h2>
 <p>See your child&rsquo;s official Monthly Sign In/Out Sheet from anywhere. It is the same sheet we send to ELC, with the times and signatures from the Bear Line tablet.</p>
-<p><b>How:</b> tap the button, then type the 4-digit family PIN you use on the tablet at school. It is <b>view only</b>, so nothing can be changed. You can see this month and the 2 months before it. Older sheets are kept in your child&rsquo;s file at the school.</p>
+<p><b>How:</b> pick your school, then type the 4-digit family PIN you use on the tablet at school. It is <b>view only</b>, so nothing can be changed. You can see this month and the 2 months before it. Older sheets are kept in your child&rsquo;s file at the school.</p>
 <p>Each parent or guardian can use their own PIN. Need one? Ask the front office.</p>
-<p style="margin-top:14px" id="sheetLink"></p>
+<p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><a href="https://bearphonicsacademy.com/elc-94f077be04/parent-forms.html" target="_blank" rel="noopener noreferrer" style="background:#4a3a30;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;text-decoration:none">Sanford</a> <a href="https://bearphonicsacademy.com/elc-1ce53ee46c/parent-forms.html" target="_blank" rel="noopener noreferrer" style="background:#4a3a30;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;text-decoration:none">DeLand 2</a></p>
 </div>
 </div>
 <div class="panel" id="p-eom">
@@ -255,8 +255,6 @@ async function init(){
   catch(e){ if(STAFF || !ss) mySchool = null; }
   if(!STAFF && !mySchool){ location.href='index.html'; return; }
   if(mySchool){
-    /* One school per portal (Mrs. Bear 12/2/26): the sign-in/out sheet button goes to this school only. */
-    try{ var sl=document.getElementById('sheetLink'); if(sl){ sl.innerHTML='<a href="https://bearphonicsacademy.com/'+(mySchool==='Sanford'?'elc-94f077be04':'elc-1ce53ee46c')+'/parent-forms.html" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#4a3a30;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;text-decoration:none">Open my child&rsquo;s sheet</a>'; } }catch(e){}
     curSchool = mySchool;
     const row = document.getElementById('schoolRow'); if(row) row.style.display='none';
     const ms = document.getElementById('mSchool'); if(ms){ ms.innerHTML = '<option>'+esc(mySchool)+'</option>'; ms.value = mySchool; }
