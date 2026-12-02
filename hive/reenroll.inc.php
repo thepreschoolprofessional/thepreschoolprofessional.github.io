@@ -3,8 +3,8 @@
 2026-27 RE-ENROLLMENT (Kid City USA packet, signed on screen). Built 11/30/26 for Mrs. Bear.
 Included by files-api.php after the PIN check, so $school, $role, $isDir, $isOwner, $isParent, $input and $action are already set.
 Parents: Parent Portal > My Child > their own 4-digit Bear Line family PIN (checked server-to-server with the Bear Line, never stored).
-They fill and sign every parent line, then the packet waits for the director, who signs the director lines (Emergency Data, Free & Reduced
-"Determining Official"). Then it is filed in the child's Student File and the checklist items turn green.
+They fill and sign every parent line, then the packet waits for the director, who signs Emergency Data only (12/2/26: the Free & Reduced
+"For contractor use only" part is the food program's, never the director's). Then it is filed in the child's Student File and the checklist items turn green.
 Uploads never hold a parent up: they can upload now, or tap "I will upload before Dec 18" and it stays on their My Child list and the tablet.
 Files: hive-vault/<school>/reenroll/  (never GitHub). Child = Room Children name "First L." (same name the Bear Line uses).
 Last four SSN digits are stamped into the PDF only, never saved in the JSON (strip_private).
@@ -299,12 +299,25 @@ if ($action === 're_dsign'){
   $dn = mb_substr(trim(strip_tags((string)($input['name'] ?? ''))), 0, 60); if ($dn === '') fail('Type your name.');
   $raw = base64_decode((string)($input['pdf'] ?? ''), true); if (!$raw || substr($raw, 0, 4) !== '%PDF') fail('The final packet did not build. Tap Sign again.');
   $kd = re_dir($school, 'kids'); file_put_contents($kd.'/'.$key.'-final.pdf', $raw);
-  $dd = (array)($input['dirData'] ?? []); $D = $st['data'] ?? []; foreach (['catElig', 'd_hhSize', 'd_hhInc', 'elig', 'd_freq', 'nonNeedy', 'd_otherReason'] as $fk){ if (isset($dd[$fk])) $D[$fk] = mb_substr(strip_tags((string)$dd[$fk]), 0, 80); }
-  $st['data'] = $D; $st['sigs']['d5'] = $sg; $st['sigs']['d18'] = $sg; $st['dates']['d5'] = $st['dates']['d18'] = date('n/j/Y');
+  /* 12/2/26 Mrs. Bear: the director signs Emergency Data only. The Free & Reduced "For contractor use only" part (eligibility, Determining Official signature and date) is for the food program, never the director. */
+  $st['sigs']['d5'] = $sg; $st['dates']['d5'] = date('n/j/Y');
   if ($p){ $fn = re_file_packet($school, $st, $p, $kd.'/'.$key.'-final.pdf'); if (!$fn) fail('Could not file it in the Student File. Tell Mrs. Bear.', 500); $st['needsFile'] = false; $st['recId'] = $p['id']; }
   else { $fn = ''; $st['needsFile'] = true; }
   $st['status'] = 'done'; $st['dirAt'] = gmdate('c'); $st['dirName'] = $dn; $st['filed'] = $fn; re_save_state($school, $st);
   echo json_encode(['ok'=>true, 'filed'=>$fn, 'needsFile'=>!$p]); exit;
+}
+if ($action === 're_undo_dsign'){ /* 12/2/26: undo a director signature (e.g. signed the old way with the food-program line). Moves the filed copy to _replaced, never deletes. */
+  if (($st['status'] ?? '') !== 'done') fail('Only a signed packet can be undone.');
+  $kd = re_dir($school, 'kids'); $fn = (string)($st['filed'] ?? ''); $rid = (string)($st['recId'] ?? '');
+  if ($fn !== '' && $rid !== '' && preg_match('/^[A-Za-z0-9_.-]+$/', $fn) && preg_match('/^rec[A-Za-z0-9]{14}$/', $rid)){
+    $pd = pdir($school, 'student', $rid); if (is_file($pd.'/'.$fn)){ @mkdir($pd.'/_replaced', 0775, true); @rename($pd.'/'.$fn, $pd.'/_replaced/'.$fn); }
+    $mf = $pd.'/meta.json'; $meta = jread($mf, ['docs'=>[], 'files'=>[]]); $meta['files'] = array_values(array_filter((array)($meta['files'] ?? []), function($x) use ($fn){ return ($x['name'] ?? '') !== $fn; })); jwrite($mf, $meta);
+  }
+  if (is_file($kd.'/'.$key.'-final.pdf')) @rename($kd.'/'.$key.'-final.pdf', $kd.'/'.$key.'-final-replaced-'.date('Ymd-His').'.pdf');
+  unset($st['sigs']['d5'], $st['sigs']['d18'], $st['dates']['d5'], $st['dates']['d18']);
+  foreach (['catElig', 'd_hhSize', 'd_hhInc', 'elig', 'd_freq', 'nonNeedy', 'd_otherReason'] as $fk) unset($st['data'][$fk]);
+  $st['status'] = 'parent'; unset($st['dirAt'], $st['dirName'], $st['filed'], $st['needsFile']); re_save_state($school, $st);
+  echo json_encode(['ok'=>true]); exit;
 }
 if ($action === 're_file_new'){ /* new enrollment: file the signed packet once the child is on the Rooms board */
   if (empty($st['new']) || ($st['status'] ?? '') !== 'done' || empty($st['needsFile'])) fail('This packet is already filed.');
