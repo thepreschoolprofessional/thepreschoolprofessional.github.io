@@ -143,14 +143,14 @@ ${tagline?`<p style="${F}margin:8px 0 0;font-size:15px;color:#ffffff;">${tagline
 <tr><td style="padding:26px 28px 8px;">${body}</td></tr>
 <tr><td style="padding:0 28px 22px;">${P(sign||`Warm regards,<br><b>${s.name}</b><br>${s.phone} &nbsp;·&nbsp; ${s.addr}<br><i>Certified Veteran-Owned Business</i>`,'margin:0;')}</td></tr>
 <tr><td bgcolor="${s.light}" style="background:${s.light};border-radius:0 0 16px 16px;padding:16px 28px;text-align:center;">
-<p style="${F}margin:0;font-size:14px;color:#3b3029;">📣 <b>Stay connected:</b> &nbsp;${A('Facebook',LINKS.fb)} &nbsp;|&nbsp; ${A('Instagram',LINKS.ig)} &nbsp;|&nbsp; ${A('TikTok',LINKS.tt)}</p>
+<p style="${F}margin:0;font-size:14px;color:#3b3029;">📣 <b>Stay connected:</b> &nbsp;${A('Facebook',LINKS.fb)} &nbsp;|&nbsp; ${A('Instagram',LINKS.ig)} &nbsp;|&nbsp; ${A('TikTok',LINKS.tt)}${s.showWel?` &nbsp;|&nbsp; ${A('Welcome Portal',s.welcome)}`:''}</p>
 </td></tr>
 </table></td></tr></table>`;
 }
 
 /* ---------- the 8 emails (wording from "Charles in Slack.docx") ---------- */
 const EMAILS = [
- {k:'inquiry', grp:'fam', ic:'💌', t:'Inquiry', d:'Thank-you for asking about us, why we stand out, tour + enroll links', c:'#e8573f', who:'A family who asked about the school',
+ {k:'inquiry', wel:1, grp:'fam', ic:'💌', t:'Inquiry', d:'Thank-you for asking about us, why we stand out, tour + enroll links', c:'#e8573f', who:'A family who asked about the school',
   subj:'Thank you for your Inquiry! Your Child’s Bright Future Starts Here ✨',
   html:s=>{const o=SCH[OTHER[s.short]]; return shell(s,'Your Child’s Bright Future Starts Here! ✨','Thank you for your interest in our school',
    P('Welcome! We are thrilled at the opportunity to welcome your family into our vibrant, nurturing and academically enriching community. 🎉')+
@@ -171,7 +171,7 @@ const EMAILS = [
        P(`<span style="font-size:14px;">Closer to ${o.short}? Our sister school is at ${o.addr} · ${o.phone} · ${A('Book a '+o.short+' tour',o.tour)}</span>`,'margin:0;'),s.light,s.color)+
    P('📆 Spots are filling fast! We’d love to have your little one join our Kid City USA family. 🎈'));}},
 
- {k:'tour', grp:'fam', ic:'🏫', t:'Tour', d:'Invite a family to book a school tour', c:'#2e8b57', who:'A family who wants to visit',
+ {k:'tour', wel:1, grp:'fam', ic:'🏫', t:'Tour', d:'Invite a family to book a school tour', c:'#2e8b57', who:'A family who wants to visit',
   subj:'Schedule a Tour at Kid City USA 🎉',
   html:s=>shell(s,'Come Tour Our School! 🎉','See our classrooms in action',
    P('We’re excited to invite you to tour our preschool and discover how we create a safe, nurturing and engaging place for children to learn and grow.')+
@@ -180,7 +180,7 @@ const EMAILS = [
    WELCOME(s,'Before your visit, take a look around: meet our teachers, see tuition, drop-off and what to bring.')+
    P('💡 We look forward to meeting you and your little one soon!'))},
 
- {k:'registration', grp:'fam', ic:'📝', t:'Registration', d:'Send the online registration link', c:'#6a1b9a', who:'A family ready to register',
+ {k:'registration', wel:1, grp:'fam', ic:'📝', t:'Registration', d:'Send the online registration link', c:'#6a1b9a', who:'A family ready to register',
   subj:'It’s Time to Register! Welcome to Kid City USA 🎒✨',
   html:s=>shell(s,'It’s Time to Register! 🎒','We can’t wait to welcome your family',
    P('Thank you for choosing '+s.name+'! We are thrilled to welcome your family into our vibrant, nurturing and academically enriching community. 🎉')+
@@ -189,7 +189,7 @@ const EMAILS = [
    P('📆 Spots are filling fast! Don’t miss the chance to give your child an exceptional start. 🎈')+
    P(`📞 <b>Questions?</b> We’re happy to help: ${s.phone}<br>📍 ${s.addr}`))},
 
- {k:'enrolled', grp:'fam', ic:'🎒', t:'Enrolled', d:'Welcome + first-day checklist for a new family', c:'#d9822b', who:'A family whose child just enrolled',
+ {k:'enrolled', wel:1, grp:'fam', ic:'🎒', t:'Enrolled', d:'Welcome + first-day checklist for a new family', c:'#d9822b', who:'A family whose child just enrolled',
   subj:'Welcome to Kid City USA! Your First Day Checklist Inside 🎒✨',
   html:s=>shell(s,'Welcome to the Family! 🎉','Your first-day checklist is inside',
    P('We are thrilled to have your family join our warm and nurturing learning environment, where every day is an adventure! 🚀 To make your child’s first day smooth and exciting, here’s everything you’ll need:')+
@@ -202,7 +202,7 @@ const EMAILS = [
    WELCOME(s,'Everything for your first weeks in one place: drop-off and pick-up, what to bring, new family orientation and more.')+
    P('We’re beyond excited to start this journey with you and your child. Questions? Just reply or call us. See you soon! 🎈'))},
 
- {k:'onboard', grp:'staff', ic:'🌟', t:'Onboarding', d:'Welcome a new teacher: required trainings step by step', c:'#00838f', who:'A new teacher or volunteer',
+ {k:'onboard', wel:1, grp:'staff', ic:'🌟', t:'Onboarding', d:'Welcome a new teacher: required trainings step by step', c:'#00838f', who:'A new teacher or volunteer',
   subj:'Welcome to Kid City USA! Your Onboarding Starts Here 🎉',
   html:s=>shell(s,'Welcome to the Team! 🎉','Your onboarding starts here',
    P('Hello and welcome! We are thrilled that you’re joining our amazing team. Whether you’re starting as a teacher or volunteer, you’re about to be part of a passionate, nurturing place where we shape young minds every day. ❤️')+
@@ -285,7 +285,7 @@ function openEmail(k){
   $('vWho').textContent = 'For: '+CUR.who+' · from '+s.email;
   $('vSubj').textContent = CUR.subj;
   $('openBtn').textContent = 'Open in '+s.short+' office Gmail';
-  $('preview').innerHTML = CUR.html(s);
+  $('preview').innerHTML = CUR.html(Object.assign({},s,{showWel:!!CUR.wel}));
   $('steps').style.display='none';
   history.replaceState(null,'','?s='+(SCHOOL==='Sanford'?'sanford':'deland')+(LOCKED?'':'&any=1')+'#'+encodeURIComponent(k));
   window.scrollTo(0,0);
@@ -294,7 +294,7 @@ function goHome(){ CUR=null; $('view').style.display='none'; $('home').style.dis
 
 /* Copy the email as formatted (rich) text so Gmail keeps the colors and buttons when pasted. */
 function copyEmail(say){
-  const z=$('copyZone'); z.innerHTML = CUR.html(SCH[SCHOOL]);
+  const z=$('copyZone'); z.innerHTML = CUR.html(Object.assign({},SCH[SCHOOL],{showWel:!!CUR.wel}));
   let ok=false;
   try{ const r=document.createRange(); r.selectNodeContents(z); const sl=window.getSelection(); sl.removeAllRanges(); sl.addRange(r); ok=document.execCommand('copy'); sl.removeAllRanges(); }catch(e){}
   if(!ok && navigator.clipboard && window.ClipboardItem){
