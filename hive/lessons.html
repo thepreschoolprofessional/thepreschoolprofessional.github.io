@@ -44,7 +44,7 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
 </style><script src="bl-brand.js?v=20261113b" defer></script>
 </head>
 <body><div id="app"></div>
-<script>(function(){var V='20261203d';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
+<script>(function(){var V='20261203e';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
 <script src="training-who.js?v=2"></script>
 <script>
 const PIN=sessionStorage.getItem('hivePin'), ROLE=sessionStorage.getItem('hiveRole')||'teacher', TSCH=sessionStorage.getItem('hiveSchool')||'';
@@ -294,6 +294,19 @@ const LESSONS=[
   {q:'Where do the checked days on the long form come from?',a:['Bear Line sign-ins and the classroom (Rooms board), filled in by themselves','The director types them','The parent checks each box'],c:0,w:'The days attended fill in from the attendance the school already has.'},
   {q:'A VPK child is not on the VPK Forms list. What do you do?',a:['Upload their VPK certificate and forms in Director Uploads','Ask the parent to email them','Nothing'],c:0,w:'A child shows up once their VPK paperwork is in Director Uploads.'},
   {q:'The parent signed but one day is wrong. What do you do?',a:['Fix the day, then Send back to the parent so they sign again','File it anyway','Sign it yourself'],c:0,w:'The parent swears to the days, so they sign the corrected form.'}]},
+{id:'C8',sec:'C. Files, Signing and Drills',title:'Fixing a signature on the official form (director)',min:3,intro:'If a parent could not sign, or the tablet or system had a problem, a director can open the child\'s official form on the Bear Line tablet and have the parent sign right there.',
+ steps:[
+ [D,B('Open the form:')+' on the Bear Line tablet, open the child\'s official form (View official form).'],
+ [D,B('Unlock:')+' tap 🔒 Director: fix signatures and type YOUR director PIN. Only a director or owner PIN works.'],
+ [D,B('Pick the day:')+' tap the day that needs a signature. For a day with times, pick Sign in, Sign out or Both. A day with no times asks for them.'],
+ [D,B('Hand the tablet to the parent:')+' the parent taps Parent types their PIN (their name and saved signature come up, and they can use it or sign on the screen), or you tap Pick the parent\'s name and the parent signs on the screen.'],
+ [D,B('Save, then Done:')+' tap Save signature. The form updates right away, and the calendar, tablet and ELC sheets all match. Tap Done to lock it again.']
+ ],
+ tip:'Replacing a signature keeps the old one on record. School-agers: the bus trips never print, but the signature on that sign-in or sign-out still shows.',
+ stop:'Never sign for a parent and never type a parent\'s PIN for them. The parent signs or types their own PIN.',
+ quiz:[
+  {q:'Who can unlock fix signatures on the official form?',a:['A director or owner with their own PIN','Any teacher','The parent'],c:0,w:'Only a director or owner PIN unlocks it.'},
+  {q:'Who signs?',a:['The parent, with their PIN or on the screen','The director for the parent','Nobody, it fills in by itself'],c:0,w:'The parent always signs. The director only unlocks it and picks the day.'}]},
 {id:'D1',sec:'D. Teaching',title:'Daily Plans (Teacher Hub)',min:4,intro:'Daily Plans give you the whole day planned for your room: circle time, songs, lessons and books. Each age group has its own Teacher Hub.',
  steps:[
  [T,'On the Teacher Portal, tap '+B('Daily Plans')+'.'],
