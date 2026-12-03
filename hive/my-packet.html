@@ -80,7 +80,7 @@ function loginView(msg){
      +'<input class="inp pin" id="nc" maxlength="6" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em" placeholder="ABC123" value="'+esc(saved)+'" onkeydown="if(event.key===\'Enter\')newResume()">'
      +'<button class="go sec" onclick="newResume()">Continue my packet</button><div class="err" id="lerr">'+esc(msg||'')+'</div>'
      +'<p class="note">Already on the team? Open My Packet from the Teacher Portal instead.</p></div>');
-    $('htitle').firstChild.nodeValue='New Team Member Packet';$('hsub').textContent='Kid City USA '+SCHOOL;var bk=$('back');bk.href='onboard.html?school='+(SCHOOL==='Sanford'?'sanford':'deland');bk.textContent='← Onboarding';return;}
+    $('htitle').firstChild.nodeValue='New Team Member Packet';$('hsub').textContent='Kid City USA '+SCHOOL;$('back').style.display='none';return;} /* 12/3/26 Mrs. Bear: new hires come from the Onboarding email; no back link to the old onboard.html checklist page */
   app('<div class="card"><h2>My Employee Packet</h2><p class="note"><b>Kid City USA '+esc(SCHOOL)+'</b></p>'
    +'<p class="note">Type the same 4-digit PIN you use to clock in on the Bear Line. Only you can open your packet.</p>'
    +'<input class="inp pin" id="bp" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••" onkeydown="if(event.key===\'Enter\')doLogin()">'
