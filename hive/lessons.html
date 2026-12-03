@@ -44,7 +44,7 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
 </style><script src="bl-brand.js?v=20261113b" defer></script>
 </head>
 <body><div id="app"></div>
-<script>(function(){var V='20261203a';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
+<script>(function(){var V='20261203b';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
 <script src="training-who.js?v=2"></script>
 <script>
 const PIN=sessionStorage.getItem('hivePin'), ROLE=sessionStorage.getItem('hiveRole')||'teacher', TSCH=sessionStorage.getItem('hiveSchool')||'';
@@ -264,6 +264,20 @@ const LESSONS=[
  stop:'Never pick someone else\'s name. Each person does their own lessons.',
  quiz:[
   {q:'You finished a lesson on a shared tablet. Before the next teacher starts you...',a:['Tap Not me? Switch person','Leave it as is','Pick the next teacher\'s name for them'],c:0,w:'Switch person so the next lesson is saved under the right name.'}]},
+{id:'C6',sec:'C. Files, Signing and Drills',title:'Director Uploads: send Mrs. Bear any document',min:3,intro:'One place in the Director Portal to upload any document for a child, a staff member or the school. No email or Slack for documents.',
+ steps:[
+ [D,B('Open it:')+' Director Portal, then 📤 Director Uploads.'],
+ [D,B('Who is it for?')+' Tap Child, Staff or School. For a child or staff member, type a few letters of the name and tap the right person.'],
+ [D,B('What is it?')+' Pick from the list. For example: VPK Certificate of Eligibility, VPK application long form, VPK application short form, ELC certificate, immunizations, CPR card, DCF inspection. If it is not on the list, pick Something else and type what it is.'],
+ [D,B('The file:')+' pick the PDF or photos. A scan with several pages can go up as one PDF, or pick several photos at once for the same person and document.'],
+ [D,B('Upload:')+' type your name, add a note if it helps (for example both pages, signed by the parent), then tap Upload.'],
+ [D,B('After:')+' it shows under Waiting for Mrs. Bear. When Mrs. Bear files it, it moves to Done with where it was filed.']
+ ],
+ tip:'Several children\'s VPK certificates? Upload each child separately so each file is with the right child.',
+ stop:'Never email, text or Slack children\'s or staff documents. Use Director Uploads.',
+ quiz:[
+  {q:'You scanned a child\'s VPK long form. Where does it go?',a:['Director Uploads, Child, VPK application long form','An email to Mrs. Bear','Slack'],c:0,w:'Director Uploads keeps it private and in one place.'},
+  {q:'The document is not on the list. What do you do?',a:['Pick Something else and type what it is','Pick any type','Do not upload it'],c:0,w:'Something else lets you type the exact name.'}]},
 {id:'D1',sec:'D. Teaching',title:'Daily Plans (Teacher Hub)',min:4,intro:'Daily Plans give you the whole day planned for your room: circle time, songs, lessons and books. Each age group has its own Teacher Hub.',
  steps:[
  [T,'On the Teacher Portal, tap '+B('Daily Plans')+'.'],

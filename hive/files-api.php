@@ -551,6 +551,62 @@ if ($rq){ $rq['status'] = 'received'; $rq['upId'] = $id; $rq['rcvd'] = gmdate('c
 hive_notify($school, 'Parent document waiting: '.short_child($child), ['A parent sent a document through the Parent Portal: '.$UP_TYPES[$key].($key === 'other' ? ' ('.$other.')' : '').' for '.short_child($child).'.', 'Open Parent Uploads in the director portal to check it and file it.']);
 echo json_encode(['ok'=>true]); exit;
 }
+/* ---- Director Uploads (Mrs. Bear, 12/3/26): ONE place in the Director Portal where a director uploads any document for a CHILD, a STAFF
+   member or the SCHOOL, picking what it is from a list (for example VPK certificates, the VPK long and short forms). It waits in a private queue
+   (hive-vault/<school>/director-uploads/, never public, never Airtable, never GitHub) until Mrs. Bear (or Claude, when she asks) files it
+   and marks it done. No more email or Slack for documents. ---- */
+$DU_TYPES = [
+ 'child' => ['vpkcoe'=>'VPK Certificate of Eligibility', 'vpklong'=>'VPK application, long form', 'vpkshort'=>'VPK application, short form', 'elccert'=>'ELC (School Readiness) certificate',
+   'imm'=>'Immunization record (DH 680 / 681)', 'phys'=>'Physical exam (DH 3040)', 'bc'=>'Birth certificate', 'pid'=>'Parent ID copy', 'custody'=>'Custody / court order',
+   'allg'=>'Allergy / special needs care plan', 'iep'=>'IEP / 504 / therapy paperwork', 'enroll'=>'Enrollment packet page', 'incident'=>'Incident / accident report', 'medauth'=>'Medication authorization', 'other'=>'Something else (type it)'],
+ 'staff' => ['bg'=>'Background screening / clearinghouse', 'train'=>'Training certificate (DCF 45 hrs, in-service)', 'cpr'=>'CPR / First Aid card', 'diploma'=>'Diploma / transcript / CDA',
+   'id'=>'ID / driver license copy', 'i9'=>'I-9 / W-4 / direct deposit', 'app'=>'Application / resume', 'eval'=>'Evaluation / write-up', 'other'=>'Something else (type it)'],
+ 'school' => ['vpkcontract'=>'VPK contract / provider agreement', 'vpkatt'=>'VPK attendance / roster', 'elc'=>'ELC paperwork', 'dcf'=>'DCF inspection / license', 'fire'=>'Fire / health inspection',
+   'food'=>'Food program paperwork', 'ins'=>'Insurance', 'drill'=>'Fire / emergency drill log', 'receipt'=>'Receipt / invoice', 'other'=>'Something else (type it)'],
+];
+function du_dir($school){ $d = school_dir($school); if (!$d) return null; $p = $d.'/director-uploads'; if (!is_dir($p)) @mkdir($p, 0750, true); return is_dir($p) ? $p : null; }
+function du_find($school, $id){ $id = preg_replace('/[^a-z0-9]/', '', strtolower((string)$id)); if ($id === '' || strpos($id, 'du') !== 0) return [null, null]; $d = du_dir($school); if (!$d) return [null, null]; $f = $d.'/'.$id.'.json'; if (!is_file($f)) return [null, null]; $x = json_decode(file_get_contents($f), true); return is_array($x) ? [$x, $f] : [null, null]; }
+if (strpos($action, 'du_') === 0){
+ if (!$isDir) fail('Only a director can use Director Uploads.', 403);
+ if ($action === 'du_meta'){
+  $kids = []; $r = roster($school, 'student'); foreach ((array)$r as $p) $kids[] = ['id'=>$p['id'], 'name'=>$p['name']];
+  $stf = []; $r2 = roster($school, 'staff'); foreach ((array)$r2 as $p) $stf[] = ['id'=>$p['id'], 'name'=>$p['name']];
+  echo json_encode(['school'=>$school, 'kids'=>$kids, 'staff'=>$stf, 'types'=>$DU_TYPES]); exit;
+ }
+ if ($action === 'du_add'){
+  $kind = (string)($input['kind'] ?? ''); if (!isset($DU_TYPES[$kind])) fail('Pick Child, Staff or School.');
+  $doc = (string)($input['doc'] ?? ''); if (!isset($DU_TYPES[$kind][$doc])) fail('Pick what the document is.');
+  $other = pp_txt($input['other'] ?? '', 80); if ($doc === 'other' && $other === '') fail('Type what the document is.');
+  $note = pp_txt($input['note'] ?? '', 300); $who = pp_txt($input['by'] ?? '', 60);
+  $pid = ''; $pname = '';
+  if ($kind !== 'school'){ $pid = (string)($input['personId'] ?? ''); $p = find_person($school, $kind === 'child' ? 'student' : 'staff', $pid); if (!$p) fail($kind === 'child' ? 'Pick the child from the list.' : 'Pick the staff member from the list.'); $pname = $p['name']; }
+  $raw = base64_decode((string)($input['b64'] ?? ''), true); if ($raw === false || $raw === '') fail('The file did not come through. Try again.');
+  if (strlen($raw) > 15 * 1024 * 1024) fail('That file is too big (15 MB max). Scan at a lower setting or split it.');
+  $ext = up_sniff($raw); $nm = clean_name((string)($input['name'] ?? 'document'));
+  if ($ext === ''){ $e2 = strtolower(pathinfo($nm, PATHINFO_EXTENSION)); if (in_array($e2, ['doc','docx','xls','xlsx','heic','webp'], true)) $ext = $e2; }
+  if ($ext === '') fail('Please send a PDF, photo (JPG/PNG/HEIC), Word or Excel file.');
+  $d = du_dir($school); if (!$d) fail('Could not save.', 500);
+  $id = 'du'.substr(md5(uniqid('', true)), 0, 12);
+  if (file_put_contents($d.'/'.$id.'.'.$ext, $raw, LOCK_EX) === false) fail('Could not save the file.', 500);
+  $rec = ['id'=>$id, 'at'=>gmdate('c'), 'kind'=>$kind, 'personId'=>$pid, 'person'=>$pname, 'doc'=>$doc, 'label'=>($doc === 'other' ? $other : $DU_TYPES[$kind][$doc]), 'note'=>$note, 'by'=>$who, 'name'=>$nm, 'file'=>$id.'.'.$ext, 'ext'=>$ext, 'size'=>strlen($raw), 'status'=>'new'];
+  jwrite($d.'/'.$id.'.json', $rec);
+  echo json_encode(['ok'=>true, 'id'=>$id]); exit;
+ }
+ if ($action === 'du_list'){
+  $d = du_dir($school); $o = [];
+  foreach (glob(($d ?: '/nonexistent').'/du*.json') ?: [] as $f){ $x = json_decode(file_get_contents($f), true); if (!is_array($x)) continue; unset($x['b64']); $o[] = $x; }
+  usort($o, function($a, $b){ return strcmp((string)$b['at'], (string)$a['at']); });
+  echo json_encode(['school'=>$school, 'items'=>array_slice($o, 0, 400)]); exit;
+ }
+ list($x, $xf) = du_find($school, $input['id'] ?? ''); if (!$x) fail('That upload was not found.', 404);
+ if ($action === 'du_file'){ $f = du_dir($school).'/'.basename((string)$x['file']); if (!is_file($f)) fail('The file is missing.', 404); echo json_encode(['b64'=>base64_encode(file_get_contents($f)), 'ext'=>$x['ext'], 'name'=>$x['name']]); exit; }
+ if ($action === 'du_status'){
+  $st = (string)($input['status'] ?? ''); if (!in_array($st, ['new','done'], true)) fail('Bad status.');
+  $x['status'] = $st; $x['doneNote'] = pp_txt($input['note'] ?? '', 300); $x['doneBy'] = pp_txt($input['by'] ?? '', 60); $x['doneAt'] = gmdate('c'); jwrite($xf, $x);
+  echo json_encode(['ok'=>true]); exit;
+ }
+ fail('Unknown action.');
+}
 if (strpos($action, 'up_') === 0){
 if (!$isDir) fail('Only a director can review uploads.', 403);
 if ($action === 'up_list'){

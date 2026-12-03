@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Director Uploads - Bear’s Den</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#fbf6ea;color:#222;padding:12px 16px 60px}
+a.back{display:inline-block;margin:4px 0 8px;color:#555;text-decoration:none;font-weight:700}h1{margin:6px 0 2px;font-size:1.5rem}.sub{color:#666;font-size:.9rem;margin-bottom:10px}
+.badge{display:inline-block;background:#222;color:#fff;border-radius:20px;padding:3px 12px;font-size:.85rem;font-weight:700;margin-left:8px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tabs button{border:0;border-radius:20px;padding:10px 16px;font-weight:800;cursor:pointer;background:#e6dcc3;color:#222;font-size:1rem}.tabs button.on{background:#5d4037;color:#fff}
+.sec{background:#fff;border:2px solid #e6dcc3;border-radius:16px;margin:12px 0;padding:12px 14px}.sec h2{margin:0 0 8px;font-size:1.1rem}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #eee;flex-wrap:wrap}.row:first-child{border-top:0}.row b{flex:1;min-width:180px}
+.pill{border-radius:20px;padding:3px 10px;font-size:.78rem;font-weight:800;color:#fff}.new{background:#e0457b}.done{background:#2e7d32}
+.k-child{background:#00838f}.k-staff{background:#7b1fa2}.k-school{background:#8d5524}
+button.act{border:0;border-radius:10px;padding:11px 16px;font-weight:800;cursor:pointer;background:#222;color:#fff;font-size:.95rem;margin:8px 6px 0 0}button.gr{background:#2e7d32}button.sec2{background:#eee;color:#222}
+select,input,textarea{padding:10px;border-radius:10px;border:1px solid #ccc;font-size:1rem;font-family:inherit;width:100%;max-width:460px}label{display:block;font-weight:800;margin:12px 0 4px}
+.msg{padding:10px;border-radius:10px;background:#e3f4e8;margin:8px 0;display:none;font-weight:700}.msg.err{background:#fde0e0}
+.prev{width:100%;height:65vh;border:1px solid #ccc;border-radius:12px;background:#fafafa}.prev.img{height:auto;max-height:70vh;object-fit:contain}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow:auto;z-index:50}.ov .sec{max-width:900px;width:100%}
+</style><script src="bl-brand.js?v=20261113b" defer></script>
+</head><body>
+<a class="back" href="director.html">← Director Dashboard</a>
+<h1>📤 Director Uploads <span class="badge" id="sch">…</span></h1>
+<div class="sub">Upload any document here for a child, a staff member or the school. Pick what it is, and Mrs. Bear gets it here. No email or Slack needed.</div>
+<div class="msg" id="msg"></div>
+<div class="sec">
+ <h2>1. Who is it for?</h2>
+ <div class="tabs" id="kt"><button data-k="child" class="on">🧒 Child</button><button data-k="staff">🧑‍🏫 Staff</button><button data-k="school">🏫 School</button></div>
+ <div id="pw"><label id="pl">Child</label><input id="pq" placeholder="Type a name to search" autocomplete="off"><select id="ps" size="5" style="margin-top:6px"></select></div>
+ <h2 style="margin-top:16px">2. What is it?</h2>
+ <select id="dt"></select>
+ <div id="ow" style="display:none"><label>Type what the document is</label><input id="ot" maxlength="80"></div>
+ <label>Note for Mrs. Bear (optional)</label><textarea id="nt" rows="2" maxlength="300" placeholder="For example: both pages, signed by the parent"></textarea>
+ <label>Your name</label><input id="by" maxlength="60" autocomplete="name">
+ <h2 style="margin-top:16px">3. The file(s)</h2>
+ <input type="file" id="fi" multiple accept=".pdf,image/*,.heic,.doc,.docx,.xls,.xlsx">
+ <div class="sub" style="margin-top:4px">PDF, photo, Word or Excel. Up to 15 MB each. You can pick several files for the same person and document.</div>
+ <button class="act gr" id="go">Upload</button>
+</div>
+<div class="tabs"><button id="tNew" class="on" onclick="tab('new')">Waiting for Mrs. Bear</button><button id="tDone" onclick="tab('done')">Done</button></div>
+<div id="view"></div>
+<script>
+const PIN=sessionStorage.getItem('hivePin');if(!PIN||sessionStorage.getItem('hiveRole')!=='director')location.href='index.html';
+const OWNER_SCHOOL=sessionStorage.getItem('hiveSchool')||'';
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=i=>document.getElementById(i);
+async function api(action,extra){const r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action,school:OWNER_SCHOOL},extra||{}))});const j=await r.json();if(j.error)throw new Error(j.error);return j;}
+function say(t,err){const m=$('msg');m.textContent=t;m.className='msg'+(err?' err':'');m.style.display=t?'block':'none';if(t)window.scrollTo(0,0);}
+let META=null,KIND='child',ITEMS=[],CUR='new';
+try{$('by').value=localStorage.getItem('duBy')||''}catch(e){}
+function people(){return KIND==='child'?META.kids:(KIND==='staff'?META.staff:[]);}
+function drawPeople(){
+ $('pw').style.display=KIND==='school'?'none':'block';$('pl').textContent=KIND==='child'?'Child':'Staff member';
+ const q=$('pq').value.trim().toLowerCase();const list=people().filter(p=>!q||p.name.toLowerCase().includes(q));
+ $('ps').innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');if(list.length===1)$('ps').value=list[0].id;
+}
+function drawTypes(){const t=META.types[KIND]||{};$('dt').innerHTML='<option value="">Pick one…</option>'+Object.keys(t).map(k=>'<option value="'+k+'">'+esc(t[k])+'</option>').join('');$('ow').style.display='none';}
+$('dt').onchange=function(){$('ow').style.display=this.value==='other'?'block':'none';};
+$('pq').oninput=drawPeople;
+[].forEach.call(document.querySelectorAll('#kt button'),b=>b.onclick=function(){[].forEach.call(document.querySelectorAll('#kt button'),x=>x.classList.toggle('on',x===b));KIND=b.dataset.k;$('pq').value='';drawPeople();drawTypes();});
+function readB64(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(new Error('Could not read '+f.name));r.readAsDataURL(f);});}
+$('go').onclick=async function(){
+ const files=[...$('fi').files];const doc=$('dt').value;const pid=$('ps').value;const by=$('by').value.trim();
+ if(KIND!=='school'&&!pid)return say(KIND==='child'?'Pick the child.':'Pick the staff member.',1);
+ if(!doc)return say('Pick what the document is.',1);if(doc==='other'&&!$('ot').value.trim())return say('Type what the document is.',1);
+ if(!by)return say('Type your name.',1);if(!files.length)return say('Pick the file(s) to upload.',1);
+ try{localStorage.setItem('duBy',by)}catch(e){}
+ this.disabled=true;let ok=0;
+ for(const f of files){say('Uploading '+(ok+1)+' of '+files.length+'…');
+  try{if(f.size>15*1024*1024)throw new Error(f.name+' is over 15 MB.');const b64=await readB64(f);await api('du_add',{kind:KIND,personId:pid,doc,other:$('ot').value.trim(),note:$('nt').value.trim(),by,name:f.name,b64});ok++;}
+  catch(e){say(e.message,1);this.disabled=false;await load();return;}}
+ this.disabled=false;$('fi').value='';$('nt').value='';say('✅ Uploaded '+ok+' file'+(ok>1?'s':'')+'. Mrs. Bear can see '+(ok>1?'them':'it')+' below.');await load();
+};
+function tab(t){CUR=t;$('tNew').classList.toggle('on',t==='new');$('tDone').classList.toggle('on',t==='done');draw();}
+function draw(){
+ const list=ITEMS.filter(x=>CUR==='new'?x.status!=='done':x.status==='done');const nNew=ITEMS.filter(x=>x.status!=='done').length;
+ $('tNew').textContent='Waiting for Mrs. Bear ('+nNew+')';
+ if(!list.length){$('view').innerHTML='<div class="sec sub">'+(CUR==='new'?'Nothing waiting.':'Nothing marked done yet.')+'</div>';return;}
+ $('view').innerHTML='<div class="sec">'+list.map(x=>'<div class="row"><span class="pill k-'+x.kind+'">'+(x.kind==='child'?'Child':x.kind==='staff'?'Staff':'School')+'</span><b>'+(x.person?esc(x.person)+' — ':'')+esc(x.label)+'</b><span class="sub" style="margin:0">'+esc((x.at||'').slice(0,10))+' · '+esc(x.by||'')+(x.note?' · '+esc(x.note):'')+(x.doneNote?' · Done: '+esc(x.doneNote):'')+'</span><button class="act sec2" style="margin:0" onclick="view(\''+x.id+'\')">View</button>'+(x.status==='done'?'<button class="act sec2" style="margin:0" onclick="mark(\''+x.id+'\',\'new\')">Undo</button>':'<button class="act gr" style="margin:0" onclick="mark(\''+x.id+'\',\'done\')">Mark done</button>')+'</div>').join('')+'</div>';
+}
+async function view(id){try{const j=await api('du_file',{id});const mime=j.ext==='pdf'?'application/pdf':(j.ext==='png'?'image/png':(j.ext==='jpg'?'image/jpeg':'application/octet-stream'));
+ const bin=atob(j.b64);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([u8],{type:mime}));
+ const ov=document.createElement('div');ov.className='ov';ov.onclick=e=>{if(e.target===ov){ov.remove();URL.revokeObjectURL(url);}};
+ const inner=mime==='application/pdf'?'<iframe class="prev" src="'+url+'"></iframe>':(mime.startsWith('image/')?'<img class="prev img" src="'+url+'">':'<p>This file type does not preview here.</p>');
+ ov.innerHTML='<div class="sec"><h2>'+esc(j.name||'Document')+'</h2>'+inner+'<p><a class="act" style="display:inline-block;text-decoration:none" href="'+url+'" download="'+esc(j.name||'document')+'">Download</a><button class="act sec2" id="cx">Close</button></p></div>';
+ document.body.appendChild(ov);ov.querySelector('#cx').onclick=()=>{ov.remove();URL.revokeObjectURL(url);};}catch(e){say(e.message,1);}}
+async function mark(id,st){try{let note='';if(st==='done'){note=prompt('Optional: where was it filed? (for example "Student File > VPK certificate")','')||'';}await api('du_status',{id,status:st,note,by:$('by').value.trim()});await load();}catch(e){say(e.message,1);}}
+async function load(){try{const j=await api('du_list');ITEMS=j.items;draw();}catch(e){say(e.message,1);}}
+(async function(){try{META=await api('du_meta');$('sch').textContent=META.school;drawPeople();drawTypes();await load();}catch(e){say(e.message,1);}})();
+</script>
+</body></html>
