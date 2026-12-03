@@ -119,7 +119,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <nav>
   <div class="tab t-brief active" onclick="show('brief',this)">📰 Daily Briefing</div>
   <div class="tab t-meet" onclick="show('meet',this)">🤝 Friday Meeting</div>
-  <div class="tab t-auto" onclick="show('auto',this)">✉️ Email Automations</div>
+  <div class="tab t-auto" onclick="show('auto',this)">✉️ Automations / CRM</div>
   <div class="tab t-hours" onclick="show('hours',this)">⏱ Staff Hours</div>
   <div class="tab t-food" onclick="show('food',this)">🍽 Food Program</div>
 <div class="tab" data-icon="chat-logo.png" style="background:#d81b60" onclick="location.href='director-chat.html'">💬 Bear Line Director Chat</div>
@@ -197,9 +197,13 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 
   <div class="panel" id="p-auto">
     <div class="card" style="border-left-color:var(--navy)">
-      <div class="sect">✉️ Email automations</div>
+      <div class="sect">✉️ Automations / CRM</div>
       <div style="color:var(--soft);font-size:.88rem;margin-bottom:12px;">Tap an email. It opens in <b id="fromEmail">your office Gmail</b> with the pretty email copied. In Gmail, click the message box, paste (Ctrl + V), add the address, press Send.</div>
       <div id="autoCodes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <button type="button" onclick="crmOpen('hist')" style="flex:1 1 220px;border:0;border-radius:16px;padding:14px;font-weight:900;font-size:1rem;color:#fff;background:#1d4e89;cursor:pointer">📇 Contact History (CRM)</button>
+        <button type="button" onclick="crmOpen('log')" style="flex:1 1 220px;border:0;border-radius:16px;padding:14px;font-weight:900;font-size:1rem;color:#fff;background:#7b3fa0;cursor:pointer">+ Log a call or contact</button>
+      </div>
     </div>
   </div>
 
@@ -473,8 +477,10 @@ async function saveNote(id){ const v = document.getElementById('n-'+id).value;
 // ---- EMAIL AUTOMATIONS (12/1/26: each tile opens email-automations.html, which copies the HTML email and opens the office Gmail) ----
 const CODES = [['inquiry','💌','Inquiry','#e8573f'],['tour','🏫','Tour','#2e8b57'],['registration','📝','Registration','#6a1b9a'],['enrolled','🎒','Enrolled','#d9822b'],['onboard','🌟','Onboarding (staff)','#00838f'],['teacher hub','📚','Teacher Hub','#2e7d32'],['management hub','📂','Management Hub','#5a4cc9'],['sams','🛒','Sam’s Club Order','#0b6e99']];
 function renderCodes(){ const s = SCHOOL==='Sanford' ? 'sanford' : 'deland';
-  document.getElementById('autoCodes').innerHTML = CODES.map(c=>`<a href="email-automations.html?s=${s}&v=4#${encodeURIComponent(c[0])}" target="_blank" style="display:block;text-decoration:none;color:#fff;background:${c[3]};border-radius:16px;padding:14px;font-weight:800;box-shadow:0 4px 12px rgba(74,58,48,.15);"><span style="font-size:1.5rem;display:block;">${c[1]}</span>${c[2]}</a>`).join(''); }
+  document.getElementById('autoCodes').innerHTML = CODES.map(c=>`<a href="email-automations.html?s=${s}&v=5#${encodeURIComponent(c[0])}" onclick="window.open(this.href,'_blank');return false;" style="display:block;text-decoration:none;color:#fff;background:${c[3]};border-radius:16px;padding:14px;font-weight:800;box-shadow:0 4px 12px rgba(74,58,48,.15);"><span style="font-size:1.5rem;display:block;">${c[1]}</span>${c[2]}</a>`).join(''); }
 function loadAuto(){}
+/* 12/3/26: Contact History (CRM) + Log a call, opened with window.open so the director sign-in carries over */
+function crmOpen(view){ const s = SCHOOL==='Sanford' ? 'sanford' : 'deland'; window.open('email-automations.html?s='+s+'&v=5&crm='+view,'_blank'); }
 
 // ---- STAFF HOURS ----
 async function loadHours(){
@@ -821,7 +827,7 @@ function showWbResult(){
 }
 
 // ---- TAB NOTES (a note box on every tab) ----
-const TAB_LABELS = {brief:'📰 Daily Briefing', auto:'✉️ Automations', hours:'⏱ Staff Hours', food:'🍽 Food Program', foodforms:'📋 Food Forms', inv:'📦 Inventory', ratio:'🧮 Ratios & FTE', task:'📋 Task Board', msg:'💬 Parent Message', time:'⏰ Time Fix', onb:'🌟 Onboarding', facility:'🧹 Facility Checklists', wb:'📚 Lesson Plan Wizard'};
+const TAB_LABELS = {brief:'📰 Daily Briefing', auto:'✉️ Automations / CRM', hours:'⏱ Staff Hours', food:'🍽 Food Program', foodforms:'📋 Food Forms', inv:'📦 Inventory', ratio:'🧮 Ratios & FTE', task:'📋 Task Board', msg:'💬 Parent Message', time:'⏰ Time Fix', onb:'🌟 Onboarding', facility:'🧹 Facility Checklists', wb:'📚 Lesson Plan Wizard'};
 // (Mission Control + Forms tabs share the Tab Notes box via the panels below)
 window.loadFacility=async function(){
  var box=document.getElementById('facMonitor'); if(!box) return;
@@ -924,7 +930,7 @@ window.HIVE_CARDS={prompt:'What do you want to work on?',order:[
  {k:'Parent Messages',l:['Messages parents send from the Bear Line sign-in screen','Reply to a family, or start a message to any family','Each family only sees its own conversation','Also: post to the front-screen Board (tuition posting days, holidays, reminders)','Opens Bear Line: tap Director, enter your PIN, then Messages or Board'],s:'Parent messages and the front-screen board',c:'#c2185b'},
  {k:'Staff Sign In/Out',l:['Hours each staff member has worked so far','Missed sign-ins, sign-outs and lunch punches','Change a time (director or owner PIN, every change is logged)','Opens Bear Line: tap Director, then enter your PIN'],s:'Staff hours, missed punches, fixes',c:'#e07b00'},
  {k:'Parent Portal',t:[['Update the parent portal','parent-manage.html'],['Post to the message board','parent-manage.html'],['Staff flyers to approve','parent-manage.html#staffflyers']],l:['See what parents see (menu, newsletter, lesson plans, board)','Upload a menu, newsletter or flyer, or fill in the newsletter template','Post notes on the message board','Approve flyers and messages that teachers (like the tutor) send from the Bear Line, and pick which Parent Portal card they go on','See who signed Parent Orientation'],s:'What parents see and update it',c:'#e91e63'},
- {k:'New Hires',t:[['Open Staff Packets','staffpkt.html'],['Older sign-ups','newhires.html']],l:['Send new hires the Onboarding email from the Email Automations card','They fill in and sign the Kid City USA Employee Packet and upload each training certificate by its due date','Everything lands in Staff Packets: you check papers, sign on screen, and add them to the staff list','Past-due trainings show red in Needs Attention'],s:'New hires and interns',c:'#1565c0'},
+ {k:'New Hires',t:[['Open Staff Packets','staffpkt.html'],['Older sign-ups','newhires.html']],l:['Send new hires the Onboarding email from the Automations / CRM card','They fill in and sign the Kid City USA Employee Packet and upload each training certificate by its due date','Everything lands in Staff Packets: you check papers, sign on screen, and add them to the staff list','Past-due trainings show red in Needs Attention'],s:'New hires and interns',c:'#1565c0'},
  {k:'System Check',t:[['Run the check','system.html']],l:['One page that shows every connection is working','Staff list, child roster, PINs and the private vault','Counts of new enrollments, new hires and orientations','Send a test email alert to your school office'],s:'Is everything connected?',c:'#455a64'},
  {k:'Staff Packets 2026-27',t:[['Open Staff Packets','staffpkt.html']],l:['Every staff member re-signs the Kid City USA employee packet on screen by Fri Dec 18','Staff open it in the Teacher Portal > My Packet with their Bear Line clock-in PIN','New hires use the link on the new-staff page','You check their I-9 papers, sign your lines on screen, and it is filed in their Staff File'],s:'Employee packets: sign on screen',c:'#6a1b9a'},
  {k:'Re-Enrollment 2026-27',t:[['Open Re-Enrollment','reenroll.html']],l:['Every current family re-signs the Kid City USA packet on screen by Fri Dec 18','Families use Parent Portal > My Child with their Bear Line PIN','You sign your lines (Emergency Data, Free & Reduced) and it files itself in the Student File','See who has not started, who still owes a shot record or physical'],s:'Who has re-signed, who still needs to',c:'#1d7fd1'},
@@ -956,7 +962,7 @@ window.HIVE_CARDS={prompt:'What do you want to work on?',order:[
  {k:'Time Fix',l:["Correct a clock-in or clock-out", "Say what happened"],s:'Correct a clock-in or out',c:'#7b4bc9'},
  {k:'Ratios',l:["Your classrooms", "This week's numbers", "Today and week at a glance"],s:'Staffing ratios',c:'#1d7fd1'},
  {k:'Friday Meeting',l:["Meeting items from Mrs. Bear", "Pick a status, type your update, Save"],s:'Meeting answers',c:'#8d6e63'},
- {k:'Email Automations',l:["Pick an email to send", "Add parent email address(es)", "Goes out from your office inbox within the hour"],s:'Emails that send for you',c:'#1d4e89'},
+ {k:'Automations / CRM',l:["Pick an email, it opens in your office Gmail", "Save a contact card for the family or staff", "Log calls, events and follow-ups"],s:'Emails, contacts and follow-ups',c:'#1d4e89'},
  {k:'Inventory',l:["On-hand supply counts", "Yellow = below reorder level", "Update on inventory days (Mon-Tue)"],s:'Supplies on hand',c:'#b0722e'},
  {k:'Task Board',l:["Today", "Week at a glance"],s:'Who is doing what',c:'#c95ab0'},
  {k:'Parent Message',l:["Ask Charles to send a ProCare message", "All families or specific families", "Recent requests"],s:'Write to families',c:'#e0457b'},
@@ -1065,7 +1071,7 @@ setTimeout(chk,1500);setInterval(chk,300000);})();
   var h=decodeURIComponent((location.hash||'').replace(/^#/,''));if(h.indexOf('open=')!==0)return;
   var name=h.slice(5).trim();if(!name)return;var tries=0;
   /* 12/2/26: four cards renamed to match the Owner Portal; old names still open them */
-  var ALIAS={'Automations':'Email Automations','Reporting':'Reporting & Vault','Training':'Director Training','Classroom Attendance':'Attendance Board'};if(ALIAS[name])name=ALIAS[name];
+  var ALIAS={'Automations':'Automations / CRM','Email Automations':'Automations / CRM','Reporting':'Reporting & Vault','Training':'Director Training','Classroom Attendance':'Attendance Board'};if(ALIAS[name])name=ALIAS[name];
   function lab(t){return (t.textContent||'').replace(/\s+/g,' ').trim().replace(/^[^A-Za-z0-9]+\s/,'');}
   function go(){
     if((typeof SCHOOL==='undefined'||!SCHOOL)&&tries++<40){setTimeout(go,250);return;}

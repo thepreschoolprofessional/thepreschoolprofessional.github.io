@@ -4,7 +4,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
-<title>✉️ Email Automations — Bear’s Den</title>
+<title>✉️ Automations / CRM — Bear’s Den</title>
 <style>
 :root{--navy:#1d4e89;--ink:#4a3a30;--soft:#9b8576;--sch:#1d4e89;}
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;}
@@ -50,8 +50,8 @@ kbd{background:#fff;border:1px solid #c9b8a8;border-bottom-width:3px;border-radi
 </head>
 <body>
 <header>
-  <h1>✉️ Email Automations</h1>
-  <div class="sub">Tap an email. It opens in your school’s office Gmail with the email ready to paste.</div>
+  <h1>✉️ Automations / CRM</h1>
+  <div class="sub">Send an email from your office Gmail, keep a contact card for every family, staff member and business contact, and never miss a follow-up.</div>
   <div class="schools" id="schoolBtns"></div>
   <div class="from">Sends from <b id="fromAddr"></b></div>
 </header>
@@ -285,7 +285,7 @@ function renderSchools(){
   $('fromAddr').textContent = SCH[SCHOOL].email;
   document.documentElement.style.setProperty('--sch', SCH[SCHOOL].color);
 }
-function setSchool(n){ SCHOOL=n; renderSchools(); renderPast(); if(CUR) openEmail(CUR.k); }
+function setSchool(n){ SCHOOL=n; renderSchools(); renderPast(); if(CUR) openEmail(CUR.k); if(window.CRM) CRM.reload(); }
 function renderCards(){
   const card = e => `<button class="card" style="background:${e.c}" onclick="openEmail('${e.k}')"><span class="ic">${e.ic}</span><b>${e.t}</b><small>${e.d}</small></button>`;
   $('gFam').innerHTML = EMAILS.filter(e=>e.grp==='fam').map(card).join('');
@@ -357,10 +357,12 @@ function useMailApp(){
   location.href='mailto:'+encodeURIComponent(toList()).replace(/%2C/g,',')+'?subject='+encodeURIComponent(CUR.subj);
 }
 
+window.CUR_EMAIL=()=>CUR; window.SCHOOL_NOW=()=>SCHOOL; window.SCH_INFO=()=>SCH[SCHOOL];
 renderSchools(); renderCards(); renderPast();
 function fromHash(){ const k=decodeURIComponent(location.hash.slice(1)); if(EMAILS.some(e=>e.k===k)||pastFind(k)) openEmail(k); }
 if(location.hash) fromHash();
 window.addEventListener('hashchange',fromHash);
 </script>
+<script src="crm.js?v=1"></script>
 </body>
 </html>
