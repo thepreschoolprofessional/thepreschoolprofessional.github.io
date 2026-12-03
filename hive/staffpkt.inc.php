@@ -18,8 +18,42 @@ define('SP_YEAR', '2026-27');
 /* Papers staff upload (keys match the Staff File checklist in files-api.php $DEFS['staff']). */
 $SP_DOCS = ['dl'=>'Driver\'s license or photo ID', 'edu'=>'Education credentials (diploma, transcript, degree)', 'dcf'=>'DCF training transcript (40-hour / 10-hour)', 'cred'=>'Staff credential (CDA, FCCPC, etc.)',
  'cpr'=>'Infant & child CPR certificate', 'fa'=>'First Aid certificate', 'tb'=>'TB / health screening', 'ss'=>'Safe Sleep certificate', 'lit'=>'Early Literacy training certificate', 'fare'=>'FARE training certificate',
- 'usp'=>'Universal safety precautions training', 'orient'=>'Orientation certificate', 'inf'=>'Infant training certificate', 'med'=>'Medication administration training', 'ce'=>'Other training certificate', 'bg'=>'Background screening result', 'other'=>'Something else'];
-$SP_ASK = ['dl', 'edu', 'dcf', 'cpr', 'fa', 'tb'];           /* always asked of a new hire */
+ 'srori'=>'School Readiness preservice training certificates', 'usp'=>'Universal safety precautions training', 'orient'=>'Orientation certificate', 'inf'=>'Infant training certificate', 'med'=>'Medication administration training', 'ce'=>'Other training certificate', 'bg'=>'Background screening result', 'other'=>'Something else'];
+$SP_ASK = ['dl', 'edu', 'dcf', 'cpr', 'fa', 'tb'];           /* (old list; new hires now use $SP_TRAIN) */
+/* 12/3/26 Mrs. Bear: ONE place for new hires. The Onboarding email's training steps live on their packet To do list with due dates.
+   Nothing counts as done until the director has seen the proof and filed it in the Staff File. days = days after the start date. */
+$SP_TRAIN = [
+ ['doc'=>'srori', 'days'=>7,  'en'=>'Step 1: School Readiness preservice courses (DEVSR, HNSR, SAFESR, SSSR, TRSSR). Upload your certificates or your DCF training transcript'],
+ ['doc'=>'usp',   'days'=>30, 'en'=>'Step 2: Bloodborne Pathogens certificate (Beei Training)'],
+ ['doc'=>'cpr',   'days'=>30, 'en'=>'Step 2: Infant & child CPR certificate'],
+ ['doc'=>'fa',    'days'=>30, 'en'=>'Step 2: First Aid certificate'],
+ ['doc'=>'dcf',   'days'=>60, 'en'=>'Step 3: Child Care Facility Part 1 + SNP and your DCF test. Upload your DCF training transcript or test results'],
+ ['doc'=>'dl',    'days'=>0,  'en'=>'Driver\'s license or photo ID'],
+ ['doc'=>'tb',    'days'=>0,  'en'=>'TB / health screening'],
+ ['doc'=>'edu',   'days'=>0,  'en'=>'Education papers (diploma, transcript or degree)'],
+];
+function sp_start_date($st){ $h = (string)($st['data']['hiredate'] ?? ''); if (preg_match('#^(\d{1,2})/(\d{1,2})/(\d{4})$#', trim($h), $m) && checkdate((int)$m[1], (int)$m[2], (int)$m[3])) return sprintf('%04d-%02d-%02d', $m[3], $m[1], $m[2]);
+  $c = strtotime((string)($st['createdAt'] ?? '')); return date('Y-m-d', $c ?: time()); }
+/* Each training/paper item for a new hire: due date, sent (waiting for the director) or filed (done). */
+function sp_new_items($school, $st){
+  global $SP_TRAIN; $start = sp_start_date($st); $today = date('Y-m-d'); $o = [];
+  $up = []; foreach (sp_uploads($school, $st['key']) as $u){ $d0 = $u['filedAs'] ?? $u['doc']; $ss = $u['status'] ?? 'new'; if ($ss === 'filed') $up[$d0] = 'filed'; elseif ($ss === 'new' && ($up[$d0] ?? '') !== 'filed') $up[$d0] = 'sent'; }
+  foreach ($SP_TRAIN as $t){ $due = date('Y-m-d', strtotime($start.' +'.$t['days'].' days')); $state = $up[$t['doc']] ?? '';
+    $o[] = ['doc'=>$t['doc'], 'en'=>$t['en'], 'due'=>$due, 'dueTxt'=>($t['days'] ? 'due '.date('D n/j', strtotime($due)) : 'bring before your first day ('.date('n/j', strtotime($due)).')'), 'sent'=>$state === 'sent', 'filed'=>$state === 'filed', 'late'=>$state !== 'filed' && $today > $due]; }
+  return $o;
+}
+/* Red / orange items for the director's Needs Attention box (called from files-api.php "attention"). */
+function sp_attention($school){
+  $o = []; $today = date('Y-m-d');
+  foreach (sp_new_all($school) as $st){ if (($st['status'] ?? 'new') === 'new' && !sp_uploads($school, $st['key'])) continue;
+    $nm = sp_short((string)($st['name'] ?? '')) ?: 'A new hire';
+    if (($st['status'] ?? '') === 'done' && empty($st['staffRec']) && empty($st['recId'])) $o[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'staffpkt', 'href'=>'staffpkt.html', 'label'=>$nm.' (new hire): '.'Signed packet is not in a Staff File yet. Open Staff Packets, New hires, and tap Add to staff list', 'status'=>'missing', 'red'=>true];
+    $late = []; $chk = 0; foreach (sp_new_items($school, $st) as $it){ if ($it['late'] && !$it['sent']) $late[] = explode(' (', preg_replace('/^Step \d: /', '', explode('. ', $it['en'])[0]))[0].' (due '.date('n/j', strtotime($it['due'])).')'; if ($it['sent']) $chk++; }
+    if ($late) $o[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'staffpkt', 'href'=>'staffpkt.html', 'label'=>$nm.' (new hire): '.'Past due: '.implode(', ', $late), 'status'=>'expired', 'red'=>true];
+    if ($chk) $o[] = ['kind'=>'school', 'id'=>'', 'name'=>$school, 'sub'=>'School', 'doc'=>'staffpkt', 'href'=>'staffpkt.html', 'label'=>$nm.' (new hire): '.$chk.' paper'.($chk === 1 ? '' : 's').' sent to check and file in their Staff File', 'status'=>'missing', 'red'=>false];
+  }
+  return $o;
+}
 /* Staff File items the signed packet covers (+ yearly ones get a renewal date one year out). */
 $SP_FILE_KEYS = ['app', 'appcc', 'ref', 'gm', 'ack', 'priv', 'tax', 'can', 'conf', 'coc', 'hns', 'emg', 'f5131', 'fire', 'jd'];
 $SP_YEARLY = ['gm', 'ack', 'can', 'fire'];
@@ -67,7 +101,9 @@ function sp_todo($school, $st, $p){
   else $o[] = ['kind'=>'info', 'red'=>false, 'en'=>'Your employee packet is complete and in your Staff File.'];
   $sent = []; foreach (sp_uploads($school, $st['key']) as $u){ if (($u['status'] ?? '') !== 'rejected') $sent[$u['doc']] = 1; }
   $prom = (array)($st['promised'] ?? []);
-  $need = $NEW ? array_fill_keys($SP_ASK, 'missing') : sp_needs($school, $p);
+  if ($NEW){ foreach (sp_new_items($school, $st) as $it) $o[] = ['kind'=>'doc', 'doc'=>$it['doc'], 'red'=>!$it['sent'] && !$it['filed'], 'sent'=>$it['sent'] || $it['filed'], 'filed'=>$it['filed'], 'promised'=>!empty($prom[$it['doc']]), 'late'=>$it['late'], 'due'=>$it['due'], 'status'=>'missing', 'en'=>$it['en'].' ('.($it['late'] ? 'PAST DUE, was due '.date('n/j', strtotime($it['due'])) : $it['dueTxt']).')'];
+    return $o; }
+  $need = sp_needs($school, $p);
   foreach ($need as $k => $why) $o[] = ['kind'=>'doc', 'doc'=>$k, 'red'=>!isset($sent[$k]), 'sent'=>isset($sent[$k]), 'promised'=>!empty($prom[$k]), 'status'=>$why, 'en'=>$SP_DOCS[$k].($why === 'expired' ? ' (expired)' : ($why === 'soon' ? ' (expires soon)' : ''))];
   return $o;
 }
@@ -90,6 +126,7 @@ function sp_file_upload($school, $u, $recId, $doc, $exp){
   jwrite($mf, $meta); return $fn;
 }
 
+if (defined('SP_LIB_ONLY')) return;
 /* ---------------- Staff side (Teacher Portal PIN + their own Bear Line clock-in PIN, or the free new-hire link) ---------------- */
 if (strpos($action, 'sp_') === 0){
 if (!defined('SP_PUBLIC') && !$isTeacher && !$isDir) fail('Please open My Packet from the Teacher Portal.', 403);
@@ -175,7 +212,8 @@ function spd_row($school, $p, $st){
   $ups = sp_uploads($school, $st['key']); $nu = count(array_filter($ups, function($u){ return ($u['status'] ?? '') === 'new'; }));
   $miss = []; if ($p) foreach (sp_needs($school, $p) as $dk => $w) $miss[] = $dk;
   return ['key'=>$st['key'], 'id'=>$p['id'] ?? '', 'name'=>$p ? $p['name'] : (trim((string)($st['name'] ?? '')) ?: 'New hire (no name yet)'), 'role'=>$p['sub'] ?? ($st['new'] ? 'New hire' : ''), 'status'=>$st['status'] ?? 'new', 'label'=>sp_label($st['status'] ?? 'new'),
-    'empAt'=>$st['empAt'] ?? '', 'dirAt'=>$st['dirAt'] ?? '', 'newUploads'=>$nu, 'miss'=>$miss, 'new'=>!empty($st['new']), 'needsFile'=>!empty($st['needsFile'])];
+    'empAt'=>$st['empAt'] ?? '', 'dirAt'=>$st['dirAt'] ?? '', 'newUploads'=>$nu, 'miss'=>$miss, 'new'=>!empty($st['new']), 'needsFile'=>!empty($st['needsFile']),
+    'train'=>!empty($st['new']) ? sp_new_items($school, $st) : [], 'start'=>!empty($st['new']) ? sp_start_date($st) : '', 'staffRec'=>(string)($st['staffRec'] ?? ($st['recId'] ?? '')), 'bearline'=>$st['bearline'] ?? null];
 }
 if ($action === 'spd_list'){
   $r = roster($school, 'staff'); if ($r === null) fail('Could not read the staff list right now. Try again in a minute.', 502);
@@ -204,8 +242,8 @@ if ($action === 'spd_up_file'){
   $id = preg_replace('/[^a-z0-9]/', '', (string)($input['id'] ?? '')); $uf = sp_dir($school, 'up').'/'.$id.'.json'; $u = jread($uf, null); if (!$u || ($u['key'] ?? '') !== $key) fail('Not found.', 404);
   $doc = (string)($input['doc'] ?? $u['doc']); if (!isset($DEFS['staff'][$doc])) fail('Pick which Staff File item this is.');
   $exp = (string)($input['exp'] ?? ''); if ($exp !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $exp)) fail('Pick the expiration date.'); if ($DEFS['staff'][$doc][1] && $exp === '') fail('This item needs its expiration or renewal date.');
-  $rid = $p['id'] ?? ''; if ($rid === '' && !empty($st['new'])){ list($p2) = sp_match_staff($school, (string)($st['name'] ?? '')); if ($p2) $rid = $p2['id']; }
-  if ($rid === '') fail('Add this new hire to the staff list (New Hires > Add to Staff Files) first, then file their papers.');
+  $rid = $p['id'] ?? ($st['staffRec'] ?? ''); if ($rid === '' && !empty($st['new'])){ list($p2) = sp_match_staff($school, (string)($st['name'] ?? '')); if ($p2) $rid = $p2['id']; }
+  if ($rid === '') fail('Tap Add to staff list first (top of this page), then file their papers.');
   $fn = sp_file_upload($school, $u, $rid, $doc, $exp); if (!$fn) fail('Could not file it. Tell Mrs. Bear.', 500);
   $u['status'] = 'filed'; $u['filedAs'] = $doc; $u['filedAt'] = gmdate('c'); jwrite($uf, $u); echo json_encode(['ok'=>true]); exit;
 }
@@ -218,7 +256,7 @@ if ($action === 'spd_sign'){
   $kd = sp_dir($school, 'people'); file_put_contents($kd.'/'.$key.'-final.pdf', $raw);
   $dd = []; foreach ((array)($input['dirData'] ?? []) as $k0 => $v0){ if (strpos((string)$k0, 'd_') === 0 && is_scalar($v0)) $dd[$k0] = mb_substr(strip_tags((string)$v0), 0, 120); }
   $st['dirData'] = $dd; $st['sigs']['d'] = $sg; $st['dates']['d'] = date('n/j/Y');
-  $rid = $p['id'] ?? ''; if ($rid === '' && !empty($st['new'])){ list($p2) = sp_match_staff($school, (string)($st['name'] ?? '')); if ($p2) $rid = $p2['id']; }
+  $rid = $p['id'] ?? ($st['staffRec'] ?? ''); if ($rid === '' && !empty($st['new'])){ list($p2) = sp_match_staff($school, (string)($st['name'] ?? '')); if ($p2) $rid = $p2['id']; }
   if ($rid !== ''){ $fn = sp_file_packet($school, $st, $rid, $kd.'/'.$key.'-final.pdf'); if (!$fn) fail('Could not file it in the Staff File. Tell Mrs. Bear.', 500); $st['needsFile'] = false; $st['recId'] = $rid; }
   else { $fn = ''; $st['needsFile'] = true; }
   $st['status'] = 'done'; $st['dirAt'] = gmdate('c'); $st['dirName'] = $dn; $st['filed'] = $fn; sp_save_state($school, $st);
@@ -226,9 +264,34 @@ if ($action === 'spd_sign'){
 }
 if ($action === 'spd_file_new'){
   if (empty($st['new']) || ($st['status'] ?? '') !== 'done' || empty($st['needsFile'])) fail('This packet is already filed.');
-  list($p2, $why) = sp_match_staff($school, (string)($st['name'] ?? '')); if (!$p2) fail('Add '.($st['name'] ?? 'this new hire').' to the staff list first (New Hires > Add to Staff Files, same first and last name), then tap File it now.');
+  $p2 = !empty($st['staffRec']) ? ['id'=>$st['staffRec']] : sp_match_staff($school, (string)($st['name'] ?? ''))[0]; if (!$p2) fail('Tap Add to staff list first, then File it now.');
   $fn = sp_file_packet($school, $st, $p2['id'], sp_dir($school, 'people').'/'.$key.'-final.pdf'); if (!$fn) fail('Could not file it in the Staff File. Tell Mrs. Bear.', 500);
   $st['needsFile'] = false; $st['recId'] = $p2['id']; $st['filed'] = $fn; sp_save_state($school, $st); echo json_encode(['ok'=>true, 'filed'=>$fn]); exit;
+}
+if ($action === 'spd_add'){
+  if (empty($st['new'])) fail('Only new hires are added here.');
+  if (!empty($st['staffRec'])) fail('Already on the staff list.');
+  $rl = (string)($input['role'] ?? 'Teacher'); if (!in_array($rl, ['Teacher', 'Director', 'Support'], true)) fail('Pick a role');
+  $name = trim(preg_replace('/\s+/', ' ', preg_replace('/[^A-Za-z0-9 .\'-]/', '', (string)($st['data']['fullname'] ?? ($st['name'] ?? '')))));
+  $name = trim(preg_replace('/\s[A-Z]\.?\s/', ' ', ' '.$name.' ')); /* drop the middle initial for the roster */
+  if (strlen($name) < 3 || strpos($name, ' ') === false) fail('Their packet needs a first and last name first.');
+  foreach (roster($school, 'staff') ?: [] as $p0){ if (strcasecmp($p0['name'], $name) === 0) fail($name.' is already on the staff list.'); }
+  $hrs = (float)($input['hours'] ?? 0); if ($hrs < 0 || $hrs > 80) $hrs = 0;
+  $rf0 = ['Name'=>$name, 'School'=>$school, 'Role'=>$rl, 'Active'=>true]; if ($hrs > 0) $rf0['Weekly Scheduled Hours'] = $hrs;
+  $res = at_request('POST', ['Staff Roster'], null, ['fields'=>$rf0]); if (!isset($res['id'])) fail('Could not add them: '.($res['error']['message'] ?? 'the roster did not accept it').'.', 502);
+  roster_cache_clear($school); $st['staffRec'] = $res['id']; $st['addedAt'] = gmdate('c'); $st['hours'] = $hrs;
+  $short = trim(preg_replace('/[^A-Za-z\' -]/', '', (string)($input['short'] ?? ''))); $st['blName'] = $short !== '' ? $short : explode(' ', $name)[0];
+  $bj = bl_post($school, ['action'=>'hive_add_staff', 'name'=>$st['blName'], 'role'=>($rl === 'Director' ? 'Director' : 'Staff')]);
+  $st['bearline'] = !empty($bj['ok']) ? ['ok'=>true, 'at'=>gmdate('c'), 'name'=>$bj['name'] ?? '', 'pin'=>$bj['pin'] ?? ''] : ['ok'=>false, 'at'=>gmdate('c'), 'error'=>($bj['message'] ?? ($bj['error'] ?? 'failed'))];
+  if (($st['status'] ?? '') === 'done' && !empty($st['needsFile'])){ $fn = sp_file_packet($school, $st, $res['id'], sp_dir($school, 'people').'/'.$key.'-final.pdf'); if ($fn){ $st['needsFile'] = false; $st['recId'] = $res['id']; $st['filed'] = $fn; } }
+  sp_save_state($school, $st); echo json_encode(['ok'=>true, 'name'=>$name, 'bearline'=>$st['bearline']]); exit;
+}
+if ($action === 'spd_blpin'){
+  if (empty($st['staffRec'])) fail('Tap Add to staff list first.'); if (!empty($st['bearline']['ok'])){ echo json_encode(['ok'=>true, 'bearline'=>$st['bearline']]); exit; }
+  $short = trim(preg_replace('/[^A-Za-z\' -]/', '', (string)($input['short'] ?? ''))); if ($short !== '') $st['blName'] = $short;
+  $bj = bl_post($school, ['action'=>'hive_add_staff', 'name'=>$st['blName'] ?? 'Staff', 'role'=>'Staff']);
+  $st['bearline'] = !empty($bj['ok']) ? ['ok'=>true, 'at'=>gmdate('c'), 'name'=>$bj['name'] ?? '', 'pin'=>$bj['pin'] ?? ''] : ['ok'=>false, 'at'=>gmdate('c'), 'error'=>($bj['message'] ?? ($bj['error'] ?? 'failed'))];
+  sp_save_state($school, $st); echo json_encode(['ok'=>!empty($st['bearline']['ok']), 'bearline'=>$st['bearline']]); exit;
 }
 if ($action === 'spd_reopen'){
   if (($st['status'] ?? '') !== 'emp') fail('Only a packet waiting for you can be sent back.');

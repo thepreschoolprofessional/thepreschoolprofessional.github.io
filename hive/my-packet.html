@@ -95,14 +95,14 @@ async function newResume(){var c=($('nc').value||'').toUpperCase().replace(/[^A-
   $('lerr').textContent='Checking…';try{var j=await api('sp_new_resume',{code:c});TOK=j.token;try{localStorage.setItem('spCode_'+SCHOOL,c);}catch(e){}home();}catch(e){$('lerr').textContent=e.message;}}
 
 /* ---------------- Home ---------------- */
-var PROMTXT=NEWM?'I will bring it before my first day':'I will upload by Dec 18';
+var PROMTXT=NEWM?'I will upload it by the due date':'I will upload by Dec 18';
 async function home(){app('<div class="card">Loading your packet… 🐝</div>');
   try{HOME=await api('sp_home');}catch(e){return loginView(e.message);}
   var k=HOME,h='<div class="card"><h2>'+esc(k.name)+' <span class="pill" style="background:'+({new:'#c62828',draft:'#e07b00',emp:'#1d7fd1',done:'#2e8b57'}[k.status])+'">'+esc(k.label)+'</span></h2>'+(k.role?'<div class="note">'+esc(k.role)+'</div>':'')+'<h3>To do</h3>';
   k.todo.forEach(function(t){
     if(t.kind==='packet')h+='<div class="todo red" onclick="openPacket()" style="flex-direction:column;cursor:pointer"><div class="t">📝 '+esc(t.en)+'</div><button class="bigstart" onclick="event.stopPropagation();openPacket()">'+(k.status==='draft'?'✏️ Continue my packet':'✏️ Start my packet')+'</button></div>';
     else if(t.kind==='info')h+='<div class="todo ok"><div class="t">✅ '+esc(t.en)+'</div><div class="acts"><button class="mini g" onclick="openPacket()">View</button></div></div>';
-    else h+='<div class="todo '+(t.sent?'ok':'red')+'"><div class="t">'+(t.sent?'📨 ':'📄 ')+esc(t.en)+(t.sent?'<div class="note">Sent. Your director is checking it.</div>':'')+'</div>'+(t.sent?'':'<div class="acts"><button onclick="upPick(\''+t.doc+'\')">📷 Upload</button><button class="mini '+(t.promised?'on':'g')+'" onclick="promise(\''+t.doc+'\','+(t.promised?0:1)+')">'+(t.promised?'✓ '+PROMTXT:PROMTXT)+'</button></div>')+'</div>';
+    else h+='<div class="todo '+(t.sent?'ok':'red')+'"'+(t.late&&!t.sent?' style="border-color:#c62828;background:#ffe3e3"':'')+'><div class="t">'+(t.filed?'✅ ':(t.sent?'📨 ':'📄 '))+esc(t.en)+(t.filed?'<div class="note">Checked and filed in your Staff File.</div>':(t.sent?'<div class="note">Sent. Your director is checking it.</div>':''))+'</div>'+(t.sent?'':'<div class="acts"><button onclick="upPick(\''+t.doc+'\')">📷 Upload</button><button class="mini '+(t.promised?'on':'g')+'" onclick="promise(\''+t.doc+'\','+(t.promised?0:1)+')">'+(t.promised?'✓ '+PROMTXT:PROMTXT)+'</button></div>')+'</div>';
   });
   h+='<h3>Other papers</h3><p class="note">Have another certificate or paper for your file? Upload it here.</p><button class="mini" onclick="upOther()">📎 Upload another paper</button>';
   if(NEWM){var c='';try{c=localStorage.getItem('spCode_'+SCHOOL)||'';}catch(e){}if(c)h+='<p class="note">Your packet code: <b>'+esc(c)+'</b>. Use it to come back and finish.</p>';}
@@ -257,7 +257,7 @@ async function signAll(){var first=null;slots().some(function(s){if(SIGS[s.slot]
 async function docsHTML(){var j;try{j=await api('sp_home');HOME=j;}catch(e){return '<p class="err">'+esc(e.message)+'</p>';}
   var t=j.todo.filter(function(x){return x.kind==='doc';}),h='<p class="note">Upload what you have now with your phone camera. If you do not have it yet, tap "'+PROMTXT+'". It stays on your list.</p>';
   if(!t.length)h+='<p class="note" style="color:#2e8b57;font-weight:800">✅ Nothing else is needed right now. Thank you!</p>';
-  t.forEach(function(x){h+='<div class="todo '+(x.sent?'ok':'red')+'"><div class="t">'+esc(x.en)+(x.sent?'<div class="note">Sent ✓</div>':'')+'</div>'+(x.sent?'':'<div class="acts"><button onclick="upPick(\''+x.doc+'\')">📷 Upload</button><button class="mini '+(x.promised?'on':'g')+'" onclick="promise2(\''+x.doc+'\','+(x.promised?0:1)+')">'+(x.promised?'✓ '+PROMTXT:PROMTXT)+'</button></div>')+'</div>';});
+  t.forEach(function(x){h+='<div class="todo '+(x.sent?'ok':'red')+'"'+(x.late&&!x.sent?' style="border-color:#c62828;background:#ffe3e3"':'')+'><div class="t">'+esc(x.en)+(x.filed?'<div class="note">✅ Checked and filed</div>':(x.sent?'<div class="note">Sent ✓</div>':''))+'</div>'+(x.sent?'':'<div class="acts"><button onclick="upPick(\''+x.doc+'\')">📷 Upload</button><button class="mini '+(x.promised?'on':'g')+'" onclick="promise2(\''+x.doc+'\','+(x.promised?0:1)+')">'+(x.promised?'✓ '+PROMTXT:PROMTXT)+'</button></div>')+'</div>';});
   h+='<button class="mini" style="margin-top:8px" onclick="upOther()">📎 Upload another paper</button>';return h;}
 async function promise2(doc,on){try{await api('sp_promise',{doc:doc,on:!!on});$('docsBox').innerHTML=await docsHTML();}catch(e){alert(e.message);}}
 async function submitPk(){collect();var sl=slots(),miss=sl.filter(function(s){return !SIGS[s.slot];});
