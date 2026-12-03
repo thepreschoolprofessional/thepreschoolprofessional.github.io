@@ -202,7 +202,7 @@ function drawForm(){
   const f = modal._f, k = kindOf(f), s = window.SCH_INFO ? window.SCH_INFO() : {color:'#1d4e89'};
   const kids = (f.Children||'').split('\n').filter(Boolean).map(l=>l.split(' | '));
   const filedLbl = KEYS[f['Filed Under']] || f.Kind || 'Contact';
-  const color = k==='other' ? '#7b3fa0' : (s.color||'#1d4e89');
+  const color = k==='other' ? '#7b3fa0' : (k==='staff' ? '#00838f' : '#1d4e89');
   let h = `<div class="m"><div class="mh" style="background:${color}"><div style="font-size:.8rem;font-weight:800;letter-spacing:1px;text-transform:uppercase">${EDIT?'Edit contact card':'New contact card'} · filed under ${esc(filedLbl)} · ${esc(f.School||sch())}</div><div style="font-size:1.35rem;font-weight:900;margin-top:4px">${esc(f.Name||f.Email||'New contact')}</div></div><div class="mb">`;
   h += `<div class="crmnote">Everything is optional. Fill in what you know now and add more any time from Contact History.</div>`;
   if(k==='other'){
@@ -306,7 +306,7 @@ function renderHist(){
 }
 function detail(c){
   const f=F(c), s = window.SCH_INFO ? window.SCH_INFO() : {color:'#1d4e89'};
-  const color = isOther(c) ? '#7b3fa0' : (f.Kind==='Staff' ? '#00838f' : s.color);
+  const color = isOther(c) ? '#7b3fa0' : (f.Kind==='Staff' ? '#00838f' : '#1d4e89');
   const kv = (l,v) => v ? `<div><b>${l}</b>${esc(v).replace(/\n/g,'<br>')}</div>` : '';
   let body = '<div class="kv">';
   if(isOther(c)) body += kv('Kind',f.Kind)+kv('Business',f.Business)+kv('Reached us by',f['Reached Via'])+kv('Where we met',f['Where Met']);
@@ -341,67 +341,67 @@ function hi(c){ const f=first(c); return f ? 'Hi '+esc(f)+',' : 'Hello,'; }
 function noteBlock(t, s){ return t ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:4px 0 18px;"><tr><td style="border-left:4px solid ${s.color};background:${s.light};border-radius:8px;padding:14px 16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#3b3029;">${nl2br(t)}</td></tr></table>` : ''; }
 const FU = {
  family: [
-  {k:'nohear', t:'We haven’t heard from you', d:'After a call or email with no answer (2 days later)', subj:'Just checking in from {school} 💛',
+  {k:'nohear', c:'#1d4e89', t:'We haven’t heard from you', d:'After a call or email with no answer (2 days later)', subj:'Just checking in from {school} 💛',
    build:(c,s,m)=> shell(s,'Just Checking In! 💛','We’d love to hear from you',
      P(hi(c))+P('We reached out recently and wanted to follow up. Are you still interested in a spot for your little one at '+esc(s.name)+'?')+noteBlock(m,s)
      +P('If you have any questions, just reply to this email or call us at '+esc(s.phone)+'. We’re happy to help!')
      +BTN('Book a Tour',s.tour,s.color)+BTN('Register Online',s.enroll,s.color))},
-  {k:'aftertour', t:'Thank you for touring', d:'The day after their tour', subj:'Thank you for visiting {school}! 🎉',
+  {k:'aftertour', c:'#2e7d5b', t:'Thank you for touring', d:'The day after their tour', subj:'Thank you for visiting {school}! 🎉',
    build:(c,s,m)=> shell(s,'Thank You for Visiting! 🎉','It was wonderful to meet your family',
      P(hi(c))+P('Thank you for touring '+esc(s.name)+'. We loved meeting you and your little one!')+noteBlock(m,s)
      +P('When you’re ready, you can register online in about 20 minutes. Fill out and sign the packet right on your phone, and it goes straight to our director.')
      +BTN('Register Online',s.enroll,s.color)+P('Questions? Reply to this email or call '+esc(s.phone)+'.'))},
-  {k:'finishreg', t:'Finish your registration', d:'They started but haven’t finished the packet', subj:'A friendly reminder to finish your registration 🎒',
+  {k:'finishreg', c:'#6a1b9a', t:'Finish your registration', d:'They started but haven’t finished the packet', subj:'A friendly reminder to finish your registration 🎒',
    build:(c,s,m)=> shell(s,'Almost There! 🎒','Just a few steps left',
      P(hi(c))+P('We noticed your registration isn’t finished yet. You can pick up right where you left off with the 6-letter code you were given.')+noteBlock(m,s)
      +BTN('Finish My Registration',s.enroll,s.color)+P('Need help? Call us at '+esc(s.phone)+' and we’ll walk you through it.'))},
-  {k:'retour', t:'Reschedule a tour', d:'They missed or cancelled their tour', subj:'Let’s find a new tour time 📅',
+  {k:'retour', c:'#2e7d5b', t:'Reschedule a tour', d:'They missed or cancelled their tour', subj:'Let’s find a new tour time 📅',
    build:(c,s,m)=> shell(s,'Let’s Find a New Time! 📅','We’d still love to show you around',
      P(hi(c))+P('We missed you for your tour, and that’s okay. Life with little ones is busy! Pick a new time that works for you:')+noteBlock(m,s)
      +BTN('Book a New Tour Time',s.tour,s.color)+P('Or call us at '+esc(s.phone)+'.'))},
-  {k:'startdate', t:'Checking on a start date', d:'Confirm when they want to start', subj:'Planning your child’s first day at {school}',
+  {k:'startdate', c:'#b8691e', t:'Checking on a start date', d:'Confirm when they want to start', subj:'Planning your child’s first day at {school}',
    build:(c,s,m)=> shell(s,'Planning the First Day 🗓️','Let’s get your start date set',
      P(hi(c))+P('We’re getting our classrooms ready and wanted to check on your child’s start date. Just reply with the day that works best for your family.')+noteBlock(m,s)
      +P('Questions? Call '+esc(s.phone)+'.'))},
-  {k:'funding', t:'Help with ELC or VPK', d:'They asked about School Readiness or VPK', subj:'Help with your ELC / VPK paperwork',
+  {k:'funding', c:'#00838f', t:'Help with ELC or VPK', d:'They asked about School Readiness or VPK', subj:'Help with your ELC / VPK paperwork',
    build:(c,s,m)=> shell(s,'We’re Here to Help 🤝','ELC School Readiness and VPK',
      P(hi(c))+P('If your family is using ELC School Readiness or VPK, please send us a copy of your certificate (or bring it in) and we’ll help you with the next steps.')+noteBlock(m,s)
      +P('Questions? Reply here or call '+esc(s.phone)+'.'))},
-  {k:'general', t:'General follow-up (type your own)', d:'Your own message in our pretty email', general:1, subj:'A quick note from {school}',
+  {k:'general', c:'#1d4e89', t:'General follow-up (type your own)', d:'Your own message in our pretty email', general:1, subj:'A quick note from {school}',
    build:(c,s,m)=> shell(s,'A Quick Note 💛','',P(hi(c))+(m?noteBlock(m,s):P('<i style="color:#9b8576">[Type your message in the box]</i>'))+P('Questions? Reply here or call '+esc(s.phone)+'.'))}
  ],
  staff: [
-  {k:'trainings', t:'Checking on your trainings', d:'Onboarding trainings not finished yet', subj:'Checking in on your trainings 📚',
+  {k:'trainings', c:'#00838f', t:'Checking on your trainings', d:'Onboarding trainings not finished yet', subj:'Checking in on your trainings 📚',
    build:(c,s,m)=> shell(s,'How Are Your Trainings Going? 📚','',P(hi(c))+P('Just checking in on your required trainings. Please finish your School Readiness preservice courses within 7 days of your start date, and send us your certificates when you’re done.')+noteBlock(m,s)
      +BTN('Open the FL Training Registry',LINKS.reg,s.color)+P('Questions? Reply here or call '+esc(s.phone)+'.'))},
-  {k:'stillint', t:'Still interested in the position?', d:'No answer after an offer or interview', subj:'Are you still interested in joining our team?',
+  {k:'stillint', c:'#5a4cc9', t:'Still interested in the position?', d:'No answer after an offer or interview', subj:'Are you still interested in joining our team?',
    build:(c,s,m)=> shell(s,'Still Interested? 🌟','We’d love to have you on the team',
      P(hi(c))+P('We reached out recently and haven’t heard back. Are you still interested in joining our team at '+esc(s.name)+'?')+noteBlock(m,s)+P('Just reply to this email or call '+esc(s.phone)+'.'))},
-  {k:'general', t:'General follow-up (type your own)', d:'Your own message in our pretty email', general:1, subj:'A quick note from {school}',
+  {k:'general', c:'#1d4e89', t:'General follow-up (type your own)', d:'Your own message in our pretty email', general:1, subj:'A quick note from {school}',
    build:(c,s,m)=> shell(s,'A Quick Note 💛','',P(hi(c))+(m?noteBlock(m,s):P('<i style="color:#9b8576">[Type your message in the box]</i>'))+P('Thank you!'))}
  ],
  other: [
-  {k:'metyou', t:'Great to meet you', d:'Someone you met at an event', subj:'Great to meet you!',
+  {k:'metyou', c:'#6a1b9a', t:'Great to meet you', d:'Someone you met at an event', subj:'Great to meet you!',
    build:(c,s,m)=> shell(s,'Great to Meet You! 🤝','',P(hi(c))+P('It was so nice to connect'+(F(c)['Where Met']?' at '+esc(F(c)['Where Met']):'')+'. Here is a little more about our school.')+noteBlock(m,s)
      +BTN('See Our Welcome Portal',s.welcome,s.color)+P('Let’s stay in touch!'))},
-  {k:'following', t:'Following up on our conversation', d:'Business inquiry or partner', subj:'Following up on our conversation',
+  {k:'following', c:'#1d4e89', t:'Following up on our conversation', d:'Business inquiry or partner', subj:'Following up on our conversation',
    build:(c,s,m)=> shell(s,'Following Up 📌','',P(hi(c))+P('Thank you for taking the time to talk with us. I wanted to follow up on our conversation.')+noteBlock(m,s)+P('Please reply here or call '+esc(s.phone)+'.'))},
-  {k:'nothanks', t:'Thank you, not at this time', d:'Polite no for a salesperson / solicitation', subj:'Thank you for reaching out',
+  {k:'nothanks', c:'#4a5d6e', t:'Thank you, not at this time', d:'Polite no for a salesperson / solicitation', subj:'Thank you for reaching out',
    build:(c,s,m)=> shell(s,'Thank You for Reaching Out','',P(hi(c))+P('Thank you for thinking of '+esc(s.name)+'. We are not interested at this time, but we appreciate you reaching out.')+noteBlock(m,s)+P('Have a wonderful day!'))},
-  {k:'general', t:'General follow-up (type your own)', d:'Your own message in our pretty email', general:1, subj:'A quick note from {school}',
+  {k:'general', c:'#1d4e89', t:'General follow-up (type your own)', d:'Your own message in our pretty email', general:1, subj:'A quick note from {school}',
    build:(c,s,m)=> shell(s,'A Quick Note 💛','',P(hi(c))+(m?noteBlock(m,s):P('<i style="color:#9b8576">[Type your message in the box]</i>'))+P('Thank you!'))}
  ]
 };
 let FUC = null, FUT = null;
 function fuGroup(c){ return isOther(c) ? 'other' : (F(c).Kind==='Staff' ? 'staff' : 'family'); }
-function fuInfo(){ const s = Object.assign({}, window.SCH_INFO ? window.SCH_INFO() : {}); s.showWel = fuGroup(FUC)!=='other'; return s; }
+function fuInfo(){ const s = Object.assign({}, window.SCH_INFO ? window.SCH_INFO() : {}); s.showWel = fuGroup(FUC)!=='other'; if(FUT&&FUT.c){ s.color=FUT.c; s.light=window.TINT?window.TINT(FUT.c):s.light; } return s; }
 function fuHtml(){ const m = (($('fuMsg')||{}).value||'').trim(); return FUT.build(FUC, fuInfo(), m); }
 function fuSubj(){ const s = fuInfo(); return FUT.subj.replace('{school}', s.name||''); }
 function fuOpen(id){
   FUC = CONTACTS.find(x=>x.id===id); if(!FUC) return;
   const list = FU[fuGroup(FUC)]; FUT = list[0];
   const s = fuInfo(), f = F(FUC);
-  modal.innerHTML = `<div class="m"><div class="mh" style="background:${s.color}"><div style="font-size:.8rem;font-weight:800;letter-spacing:1px;text-transform:uppercase">Follow-up email bank</div><div style="font-size:1.3rem;font-weight:900;margin-top:4px">To ${esc(f.Name)}${f.Email?' · '+esc(f.Email):''}</div></div><div class="mb">
+  modal.innerHTML = `<div class="m"><div class="mh" style="background:#1d4e89"><div style="font-size:.8rem;font-weight:800;letter-spacing:1px;text-transform:uppercase">Follow-up email bank</div><div style="font-size:1.3rem;font-weight:900;margin-top:4px">To ${esc(f.Name)}${f.Email?' · '+esc(f.Email):''}</div></div><div class="mb">
    <h3 style="margin-top:0">1 · Pick a follow-up</h3><div id="fuList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px"></div>
    <h3>2 · Add your own words (they go in the middle of the email)</h3><textarea id="fuMsg" rows="3" style="width:100%;border:2px solid #e7d6c5;border-radius:11px;padding:10px 12px;font-family:inherit;font-size:.95rem" placeholder="Optional. For example: I tried calling you Tuesday and left a voicemail."></textarea>
    <h3>3 · Send it</h3>

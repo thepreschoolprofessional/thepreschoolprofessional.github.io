@@ -159,7 +159,7 @@ ${tagline?`<p style="${F}margin:8px 0 0;font-size:15px;color:#ffffff;">${tagline
 
 /* ---------- the 8 emails (wording from "Charles in Slack.docx") ---------- */
 const EMAILS = [
- {k:'inquiry', wel:1, grp:'fam', ic:'💌', t:'Inquiry', d:'Thank-you for asking about us, why we stand out, tour + enroll links', c:'#e8573f', who:'A family who asked about the school',
+ {k:'inquiry', wel:1, grp:'fam', ic:'💌', t:'Inquiry', d:'Thank-you for asking about us, why we stand out, tour + enroll links', c:'#1d4e89', who:'A family who asked about the school',
   subj:'Thank you for your Inquiry! Your Child’s Bright Future Starts Here ✨',
   html:s=>{const o=SCH[OTHER[s.short]]; return shell(s,'Your Child’s Bright Future Starts Here! ✨','Thank you for your interest in our school',
    P('Welcome! We are thrilled at the opportunity to welcome your family into our vibrant, nurturing and academically enriching community. 🎉')+
@@ -198,7 +198,7 @@ const EMAILS = [
    P('📆 Spots are filling fast! Don’t miss the chance to give your child an exceptional start. 🎈')+
    P(`📞 <b>Questions?</b> We’re happy to help: ${s.phone}<br>📍 ${s.addr}`))},
 
- {k:'enrolled', wel:1, grp:'fam', ic:'🎒', t:'Enrolled', d:'Welcome + first-day checklist for a new family', c:'#d9822b', who:'A family whose child just enrolled',
+ {k:'enrolled', wel:1, grp:'fam', ic:'🎒', t:'Enrolled', d:'Welcome + first-day checklist for a new family', c:'#b8691e', who:'A family whose child just enrolled',
   subj:'Welcome to Kid City USA! Your First Day Checklist Inside 🎒✨',
   html:s=>shell(s,'Welcome to the Family! 🎉','Your first-day checklist is inside',
    P('We are thrilled to have your family join our warm and nurturing learning environment, where every day is an adventure! 🚀 To make your child’s first day smooth and exciting, here’s everything you’ll need:')+
@@ -319,7 +319,7 @@ function openEmail(k){
   $('vWho').textContent = 'For: '+CUR.who+' · from '+s.email;
   $('vSubj').textContent = CUR.subj;
   $('openBtn').textContent = 'Open in '+s.short+' office Gmail';
-  $('preview').innerHTML = CUR.html(Object.assign({},s,{showWel:!!CUR.wel}));
+  $('preview').innerHTML = CUR.html(emailInfo());
   $('steps').style.display='none';
   $('pwWrap').style.display = CUR.needsPw ? 'block' : 'none';
   history.replaceState(null,'','?s='+(SCHOOL==='Sanford'?'sanford':'deland')+(LOCKED?'':'&any=1')+'#'+encodeURIComponent(k));
@@ -329,7 +329,7 @@ function goHome(){ CUR=null; if($('pastSel'))$('pastSel').value=''; $('view').st
 
 /* Copy the email as formatted (rich) text so Gmail keeps the colors and buttons when pasted. */
 function copyEmail(say){
-  const z=$('copyZone'); z.innerHTML = CUR.html(Object.assign({},SCH[SCHOOL],{showWel:!!CUR.wel}));
+  const z=$('copyZone'); z.innerHTML = CUR.html(emailInfo());
   let ok=false;
   try{ const r=document.createRange(); r.selectNodeContents(z); const sl=window.getSelection(); sl.removeAllRanges(); sl.addRange(r); ok=document.execCommand('copy'); sl.removeAllRanges(); }catch(e){}
   if(!ok && navigator.clipboard && window.ClipboardItem){
@@ -357,12 +357,16 @@ function useMailApp(){
   location.href='mailto:'+encodeURIComponent(toList()).replace(/%2C/g,',')+'?subject='+encodeURIComponent(CUR.subj);
 }
 
+/* 12/3/26: each email uses its OWN color (matches its tile), not the school's color */
+function tint(hex){ const n=parseInt(hex.slice(1),16), r=n>>16, g=(n>>8)&255, b=n&255, m=x=>Math.round(x+(255-x)*0.9); return '#'+[m(r),m(g),m(b)].map(v=>v.toString(16).padStart(2,'0')).join(''); }
+function emailInfo(){ const s=Object.assign({},SCH[SCHOOL],{showWel:!!(CUR&&CUR.wel)}); if(CUR&&CUR.c){ s.color=CUR.c; s.light=tint(CUR.c); } return s; }
+window.TINT=tint;
 window.CUR_EMAIL=()=>CUR; window.SCHOOL_NOW=()=>SCHOOL; window.SCH_INFO=()=>SCH[SCHOOL];
 renderSchools(); renderCards(); renderPast();
 function fromHash(){ const k=decodeURIComponent(location.hash.slice(1)); if(EMAILS.some(e=>e.k===k)||pastFind(k)) openEmail(k); }
 if(location.hash) fromHash();
 window.addEventListener('hashchange',fromHash);
 </script>
-<script src="crm.js?v=2"></script>
+<script src="crm.js?v=3"></script>
 </body>
 </html>
