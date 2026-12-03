@@ -35,6 +35,33 @@ function who_by_pin($pin,$school){
   }
   return false;
 }
+/* ---------- VPK monthly forms for parents at the Bear Line (Mrs. Bear, 12/3/26) - both schools. See vpk.inc.php. ---------- */
+if ($op==='vpk_parent_list' || $op==='vpk_parent_sign'){
+  require_once __DIR__.'/vpk.inc.php';
+  $school=trim($_POST['school'] ?? ''); if(!in_array($school,['Sanford','DeLand 2'],true)) out(['ok'=>false,'error'=>'bad_school'],400);
+  $month=(string)($_POST['month'] ?? ''); if(!preg_match('/^20\d\d-(0[1-9]|1[0-2])$/',$month)) out(['ok'=>false,'error'=>'bad_month'],400);
+  $kids=vpk_kids($school);
+  if ($op==='vpk_parent_list'){   // kids[] = Bear Line full roster names of this PIN's children
+    $o=[];
+    foreach ((array)($_POST['kids'] ?? []) as $nm){ $k=vpk_match($kids,(string)$nm); if(!$k) continue;
+      $o[]=['name'=>(string)$nm,'pid'=>$k['pid'],'full'=>$k['full'],'fullLong'=>$k['fullLong'],'dob'=>$k['dob'],'cls'=>$k['cls'],'provider'=>$k['provider'],'short'=>!empty($k['short']),'rec'=>vpk_month_ok($month)?vpk_pub_rec(vpk_rec($school,$month,$k['pid'])):null,'open'=>vpk_month_ok($month)]; }
+    out(['ok'=>true,'list'=>$o,'start'=>VPK_START]);
+  }
+  if (!vpk_month_ok($month)) out(['ok'=>false,'error'=>'not_open'],400);
+  $nm=(string)($_POST['kid'] ?? ''); $k=vpk_match($kids,$nm); if(!$k || $k['pid']!==(string)($_POST['pid'] ?? '')) out(['ok'=>false,'error'=>'not_vpk'],404);
+  $f=vpk_rec_file($school,$month,$k['pid']); if(!$f) out(['ok'=>false,'error'=>'save_failed'],500);
+  $old=jread($f,null); if($old && ($old['status'] ?? '')==='filed') out(['ok'=>false,'error'=>'already_filed'],409);
+  $sig=(string)($_POST['sig'] ?? ''); $parent=trim(mb_substr((string)($_POST['parent'] ?? ''),0,80));
+  if(mb_strlen($parent)<2) out(['ok'=>false,'error'=>'need_person'],400);
+  if(strpos($sig,'data:image/png;base64,')!==0 || strlen($sig)<400 || strlen($sig)>150000) out(['ok'=>false,'error'=>'need_signature'],400);
+  $days=json_decode((string)($_POST['days'] ?? '[]'),true); if(!is_array($days)) $days=[];
+  $days=array_values(array_unique(array_filter($days,function($d) use($month){ return is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/',$d) && substr($d,0,7)===$month; }))); sort($days);
+  $now=new DateTime('now',new DateTimeZone('America/New_York'));
+  $r=['pid'=>$k['pid'],'child'=>$k['name'],'month'=>$month,'days'=>$days,'parent'=>$parent,'sig'=>$sig,'signed'=>$now->format('Y-m-d'),'at'=>$now->format('c'),'src'=>'Bear Line PIN','by'=>mb_substr((string)($_POST['who'] ?? $parent),0,80),'status'=>'signed',
+      'history'=>array_merge((array)($old['history'] ?? []),[['at'=>$now->format('c'),'by'=>$parent,'what'=>($old?'Signed again':'Signed').' at the Bear Line ('.count($days).' days attended)']])];
+  jwrite($f,$r);
+  out(['ok'=>true,'rec'=>vpk_pub_rec($r)]);
+}
 /* ---------- Incident reports for parents at the Bear Line (added 11/17/26) ---------- */
 const TBL_INC='tblx3OUvClLgiipzg';
 function inc_key($s){ $p=preg_split('/\s+/',trim((string)$s)); if(!$p||$p[0]==='') return ''; return mb_strtolower(preg_replace('/[^\p{L}]/u','',$p[0])).(count($p)>1?' '.mb_strtolower(mb_substr(end($p),0,1)):''); }

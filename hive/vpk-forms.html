@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>VPK Forms - Bear&#8217;s Den</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#fbf6ea;color:#222;padding:12px 16px 60px}
+a.back{display:inline-block;margin:4px 0 8px;color:#555;text-decoration:none;font-weight:700}h1{margin:6px 0 2px;font-size:1.5rem}.sub{color:#666;font-size:.9rem;margin-bottom:10px}
+.badge{display:inline-block;background:#222;color:#fff;border-radius:20px;padding:3px 12px;font-size:.85rem;font-weight:700;margin-left:8px}
+.sec{background:#fff;border:2px solid #e6dcc3;border-radius:16px;margin:12px 0;padding:12px 14px}.sec h2{margin:0 0 8px;font-size:1.1rem}
+.kid{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #eee;flex-wrap:wrap}.kid:first-child{border-top:0}.kid .nm{flex:1;min-width:200px}.kid .nm b{font-size:1.05rem}
+.pill{border-radius:20px;padding:4px 11px;font-size:.8rem;font-weight:800;color:#fff;white-space:nowrap}.wait{background:#9e9e9e}.signed{background:#e0457b}.filed{background:#2e7d32}.reopened{background:#ef6c00}
+button.act{border:0;border-radius:10px;padding:11px 16px;font-weight:800;cursor:pointer;background:#222;color:#fff;font-size:.95rem;margin:6px 6px 0 0}button.gr{background:#2e7d32}button.sec2{background:#eee;color:#222}button.or{background:#ef6c00}
+button:disabled{opacity:.5}
+select,input{padding:10px;border-radius:10px;border:1px solid #ccc;font-size:1rem;font-family:inherit;width:100%;max-width:420px}label{display:block;font-weight:800;margin:10px 0 4px}
+.msg{padding:10px;border-radius:10px;background:#e3f4e8;margin:8px 0;display:none;font-weight:700}.msg.err{background:#fde0e0}
+.warn{color:#b71c1c;font-size:.85rem;font-weight:700;margin-top:3px}.small{font-size:.85rem;color:#555}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:50}.ov .sec{max-width:960px;width:100%}
+.forms{display:grid;grid-template-columns:1fr 1fr;gap:12px}.forms>div{border:1px solid #ccc;border-radius:8px;overflow:hidden;background:#fff}.forms h3{margin:0;padding:6px 10px;background:#f3eee0;font-size:.95rem}
+.forms canvas{width:100%;height:auto;display:block}
+@media(max-width:760px){.forms{grid-template-columns:1fr}}
+.hist{font-size:.82rem;color:#555;margin-top:6px}
+</style><script src="bl-brand.js?v=20261113b" defer></script>
+<script src="pdf-lib.min.js"></script><script src="vpk-form.js?v=20261203a"></script>
+</head><body>
+<a class="back" href="director.html">&#8592; Director Dashboard</a>
+<h1>&#128221; VPK Forms <span class="badge" id="sch">&#8230;</span></h1>
+<div class="sub">The State of Florida VPK <b>Child Attendance and Parental Choice Certificate</b>: the long form (a new page each month, days attended checked) and the short form (one line per month). Parents sign both at the Bear Line with their 4-digit PIN when they do the end of month. The days attended fill in by themselves from Bear Line and the classroom (Rooms board). Check each one here and file it: it goes into the child's Student File and Monthly Reporting, ELC.</div>
+<div class="msg" id="msg"></div>
+<div class="sec">
+ <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+  <div style="flex:1;min-width:180px"><label style="margin-top:0">Month</label><select id="ms"></select></div>
+  <div style="flex:1;min-width:180px"><label style="margin-top:0">Your name</label><input id="by" maxlength="60" autocomplete="name"></div>
+ </div>
+ <div id="note" class="small" style="margin-top:8px"></div>
+</div>
+<div class="sec"><h2>VPK children</h2><div id="list"><div class="sub">Loading&#8230;</div></div>
+ <div class="small" style="margin-top:8px">A child shows up here when their VPK certificate, long form or short form is in Director Uploads. Missing someone? Upload their VPK paperwork there (Child, then the VPK item).</div></div>
+<script>
+const PIN=sessionStorage.getItem('hivePin');if(!PIN||sessionStorage.getItem('hiveRole')!=='director')location.href='index.html';
+const OWNER_SCHOOL=sessionStorage.getItem('hiveSchool')||'';
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=i=>document.getElementById(i);
+async function api(action,extra){const r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action,school:OWNER_SCHOOL},extra||{}))});const j=await r.json();if(j.error)throw new Error(j.error);return j;}
+function say(t,err){const m=$('msg');m.textContent=t;m.className='msg'+(err?' err':'');m.style.display=t?'block':'none';if(t)window.scrollTo(0,0);}
+function by(){return $('by').value.trim();}
+try{$('by').value=localStorage.getItem('duBy')||'';}catch(e){}
+$('by').onchange=()=>{try{localStorage.setItem('duBy',by())}catch(e){}};
+const b64u8=b=>{const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a;};
+const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);};
+const fmt=iso=>iso?new Date(iso).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):'';
+let DATA=null,START='2026-12';
+function months(){const o=[],d=new Date();let y=d.getFullYear(),m=d.getMonth()+1;for(let i=0;i<14;i++){const k=y+'-'+String(m).padStart(2,'0');if(k<START)break;o.push(k);m--;if(!m){m=12;y--;}}return o;}
+function defMonth(){const d=new Date();if(d.getDate()<=20){d.setDate(1);d.setMonth(d.getMonth()-1);}const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return k<START?START:k;}
+function fillMonths(){const ms=months();if(!ms.length)ms.push(START);$('ms').innerHTML=ms.map(m=>'<option value="'+m+'">'+VPKForm.monthName(m)+'</option>').join('');const dm=defMonth();$('ms').value=ms.includes(dm)?dm:ms[ms.length-1];}
+$('ms').onchange=()=>load();
+async function load(){
+ try{DATA=await api('vpk_list',{month:$('ms').value});START=DATA.start;$('sch').textContent=DATA.school;}catch(e){$('list').innerHTML='<div class="warn">'+esc(e.message)+'</div>';return;}
+ const m=$('ms').value,last=new Date(+m.slice(0,4),+m.slice(5,7),0);
+ $('note').textContent=new Date()<last?'Parents can sign '+VPKForm.monthName(m)+' after the last school day of the month, at the Bear Line end-of-month screen.':'';
+ const ks=DATA.kids;if(!ks.length){$('list').innerHTML='<div class="sub">No VPK children yet for '+esc(DATA.school)+'. Upload each VPK child\'s certificate and forms in Director Uploads and they show up here.</div>';return;}
+ const signed=ks.filter(k=>k.rec&&k.rec.status==='signed').length,filed=ks.filter(k=>k.rec&&k.rec.status==='filed').length;
+ $('list').innerHTML='<div class="small" style="margin-bottom:6px"><b>'+ks.length+'</b> VPK children &middot; <b>'+filed+'</b> filed &middot; <b>'+signed+'</b> signed and waiting for your check &middot; <b>'+(ks.length-filed-signed)+'</b> not signed yet</div>'+ks.map((k,i)=>{
+  const r=k.rec,st=r?r.status:'',pill=!r?'<span class="pill wait">Not signed yet</span>':st==='signed'?'<span class="pill signed">Signed &middot; check it</span>':st==='filed'?'<span class="pill filed">Filed</span>':'<span class="pill reopened">Sent back to parent</span>';
+  const miss=[];if(!k.dob)miss.push('birth date');if(!k.cls)miss.push('VPK class');if(!k.short)miss.push('short form scan (upload it in Director Uploads)');
+  const info=r?(st==='filed'?'Filed by '+esc(r.filedBy)+' on '+esc(fmt(r.filedAt)):'Signed by '+esc(r.parent)+' on '+esc(VPKForm.fmtDate(r.signed))+' &middot; '+r.days+' days attended'):'';
+  return '<div class="kid"><div class="nm"><b>'+esc(k.name)+'</b><div class="small">'+esc(k.full)+(k.dob?' &middot; born '+esc(k.dob):'')+(k.cls?' &middot; class '+esc(k.cls):'')+'</div>'+(info?'<div class="small">'+info+'</div>':'')+(miss.length?'<div class="warn">Missing: '+esc(miss.join(', '))+'</div>':'')+'</div>'+pill+
+   '<button class="act'+(st==='signed'?' gr':' sec2')+'" onclick="openKid('+i+')">'+(st==='signed'?'Check &amp; file':'View')+'</button><button class="act sec2" onclick="editKid('+i+')">Details</button></div>';}).join('');
+}
+function ov(html){const o=document.createElement('div');o.className='ov';o.innerHTML='<div class="sec">'+html+'</div>';o.onclick=e=>{if(e.target===o)o.remove();};document.body.appendChild(o);return o;}
+function editKid(i){const k=DATA.kids[i];
+ const o=ov('<h2>Details printed on '+esc(k.name)+'\'s VPK forms</h2><div class="small">Copy these exactly as they are on the VPK certificate.</div>'+
+  '<label>Child\'s name on the short form (first, middle, last)</label><input id="eF" value="'+esc(k.full)+'">'+
+  '<label>Child\'s name on the long form</label><input id="eL" value="'+esc(k.fullLong)+'">'+
+  '<label>Date of birth (MM/DD/YYYY)</label><input id="eD" value="'+esc(k.dob)+'" placeholder="05/18/2022">'+
+  '<label>VPK class</label><input id="eC" value="'+esc(k.cls)+'" placeholder="AF26">'+
+  '<label>Name of private provider or public school</label><input id="eP" value="'+esc(k.provider)+'">'+
+  '<label>Name in Bear Line, if different (helps match the parent\'s PIN)</label><input id="eA" value="'+esc(k.aka)+'">'+
+  '<p><button class="act gr" id="eS">Save</button><button class="act sec2" id="eX">Close</button><button class="act sec2" id="eO" style="float:right">No longer in VPK</button></p>');
+ o.querySelector('#eX').onclick=()=>o.remove();
+ const save=async off=>{try{await api('vpk_kid_save',Object.assign({pid:k.pid,full:$('eF').value,fullLong:$('eL').value,dob:$('eD').value,cls:$('eC').value,provider:$('eP').value,aka:$('eA').value},off?{off:1}:{}));o.remove();say('Saved.');load();}catch(e){alert(e.message);}};
+ o.querySelector('#eS').onclick=()=>save(false);o.querySelector('#eO').onclick=()=>{if(confirm('Take '+k.name+' off the VPK list?'))save(true);};
+}
+function longData(k,rec){const days={};(rec&&rec.days||[]).forEach(d=>days[d]=true);return {full:k.fullLong||k.full,dob:k.dob,provider:k.provider,cls:k.cls,month:$('ms').value,days,parent:rec?rec.parent:'',sig:rec?rec.sig:null,signed:rec?rec.signed:null};}
+async function shortPreview(k,rec,cv){   // the real short form with this month's line drawn on (preview only)
+ const j=await api('vpk_short',{pid:k.pid});const bytes=b64u8(j.b64);
+ const c=await VPKForm.scanCanvas(bytes,j.ext),L=VPKForm.findShortRows(c),i=VPKForm.shortRowIndex($('ms').value);
+ cv.width=c.width;cv.height=c.height;const x=cv.getContext('2d');x.drawImage(c,0,0);const s=c.width/612,top=(L.head+(i+1)*L.rh)*s,rh=L.rh*s;
+ x.fillStyle='rgba(255,235,59,.35)';x.fillRect(L.cols[0]*s,top,(L.cols[4]-L.cols[0])*s,rh);
+ if(rec){x.fillStyle='#000';x.font=(11*s)+'px Helvetica,Arial';x.fillText(rec.parent,(L.cols[1]+4)*s,top+rh-5*s);x.fillText(VPKForm.fmtDate(rec.signed),(L.cols[3]+5)*s,top+rh-5*s);
+  const im=new Image();im.src=rec.sig;await im.decode();const bw=(L.cols[3]-L.cols[2]-6)*s,bh=rh-2*s,sc=Math.min(bw/im.width,bh/im.height);x.drawImage(im,(L.cols[2]+3)*s,top+s+(bh-im.height*sc)/2,im.width*sc,im.height*sc);}
+ return {bytes,ext:j.ext};
+}
+async function openKid(i){
+ const k=DATA.kids[i],m=$('ms').value;let rec=null;
+ if(k.rec){try{rec=(await api('vpk_rec',{pid:k.pid,month:m})).rec;}catch(e){say(e.message,1);return;}}
+ const st=rec?rec.status:'';
+ const o=ov('<h2>'+esc(k.name)+' &middot; '+esc(VPKForm.monthName(m))+'</h2>'+
+  (rec?'<div class="small">Signed at the Bear Line by <b>'+esc(rec.parent)+'</b> on '+esc(VPKForm.fmtDate(rec.signed))+' &middot; <b>'+rec.days.length+'</b> days attended checked (from Bear Line and the classroom).</div>':'<div class="small">Not signed yet. This is what the parent will see; the days fill in when they sign.</div>')+
+  '<div class="forms" style="margin-top:10px"><div><h3>Long form (OEL-VPK 03L)</h3><div id="lf"></div></div><div><h3>Short form (OEL-VPK 03S) &middot; this month\'s line is highlighted</h3><canvas id="sf"></canvas><div id="sfe" class="warn" style="padding:6px"></div></div></div>'+
+  (rec&&rec.history?'<div class="hist">'+rec.history.map(h=>esc(fmt(h.at))+': '+esc(h.what)+' ('+esc(h.by)+')').join('<br>')+'</div>':'')+
+  '<p>'+(st==='signed'?'<button class="act gr" id="fileB">&#10003; Looks right, file it</button><button class="act or" id="backB">Send back to the parent</button>':'')+(rec?'<button class="act sec2" id="dlB">Download PDFs</button>':'')+'<button class="act sec2" id="xB">Close</button></p><div id="oerr" class="warn"></div>');
+ o.querySelector('#xB').onclick=()=>o.remove();
+ o.querySelector('#lf').innerHTML=VPKForm.toSVG(VPKForm.longOps(longData(k,rec)));
+ let SH=null;try{SH=await shortPreview(k,rec,o.querySelector('#sf'));}catch(e){o.querySelector('#sfe').textContent=e.message==='rows_not_found'||e.message==='cols_not_found'?'Could not find the lines on this short form scan. Upload a straight, flat scan of it in Director Uploads.':e.message;}
+ const build=async()=>{const L=await (await VPKForm.longPDF(longData(k,rec))).save();if(!SH)throw new Error('The short form is missing or could not be read.');const S=await VPKForm.shortStamp(SH.bytes,SH.ext,m,{parent:rec.parent,sig:rec.sig,signed:rec.signed});return {L,S:S.bytes};};
+ const dl=(u8,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));a.download=name;a.click();};
+ const dlb=o.querySelector('#dlB');if(dlb)dlb.onclick=async()=>{try{const p=await build();dl(p.L,'VPK Long Form - '+k.name+' - '+VPKForm.monthName(m)+'.pdf');dl(p.S,'VPK Short Form - '+k.name+' - through '+VPKForm.monthName(m)+'.pdf');}catch(e){o.querySelector('#oerr').textContent=e.message;}};
+ const fb=o.querySelector('#fileB');if(fb)fb.onclick=async()=>{if(!by()){o.querySelector('#oerr').textContent='Type your name at the top first.';return;}
+  fb.disabled=true;o.querySelector('#oerr').textContent='Filing...';
+  try{const p=await build();const r=await api('vpk_file',{pid:k.pid,month:m,by:by(),long:u8b64(p.L),short:u8b64(p.S)});o.remove();say('Filed: '+k.name+'\'s '+VPKForm.monthName(m)+' VPK forms are in the Student File and Monthly Reporting, ELC.');load();}
+  catch(e){fb.disabled=false;o.querySelector('#oerr').textContent=e.message;}};
+ const bb=o.querySelector('#backB');if(bb)bb.onclick=async()=>{if(!by()){o.querySelector('#oerr').textContent='Type your name at the top first.';return;}const n=prompt('What needs fixing? (the parent signs again at the Bear Line)');if(n===null)return;
+  try{await api('vpk_reopen',{pid:k.pid,month:m,by:by(),note:n});o.remove();say('Sent back. The parent can sign '+VPKForm.monthName(m)+' again at the Bear Line.');load();}catch(e){o.querySelector('#oerr').textContent=e.message;}};
+}
+fillMonths();load();
+</script>
+</body></html>

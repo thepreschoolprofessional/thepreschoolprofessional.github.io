@@ -115,6 +115,7 @@ $DEFS = [
  'bc'    => ['Birth certificate', false, false, ''],
  'iep'   => ['IEP / 504 / therapy paperwork', false, false, 'Only if any'],
  'odoc'  => ['Other documents (Director Uploads)', false, false, 'Anything else a director uploads'],
+ 'vpkatt'=> ['VPK monthly attendance forms (long + short form)', false, false, 'Filed each month from VPK Forms (12/3/26)'],
 ],
 ];
 $CE_GOAL = 24; // yearly in-service hours goal shown on each staff file
@@ -572,6 +573,70 @@ $DU_TYPES = [
 ];
 function du_dir($school){ $d = school_dir($school); if (!$d) return null; $p = $d.'/director-uploads'; if (!is_dir($p)) @mkdir($p, 0750, true); return is_dir($p) ? $p : null; }
 function du_find($school, $id){ $id = preg_replace('/[^a-z0-9]/', '', strtolower((string)$id)); if ($id === '' || strpos($id, 'du') !== 0) return [null, null]; $d = du_dir($school); if (!$d) return [null, null]; $f = $d.'/'.$id.'.json'; if (!is_file($f)) return [null, null]; $x = json_decode(file_get_contents($f), true); return is_array($x) ? [$x, $f] : [null, null]; }
+ /* ---------- VPK monthly forms (12/3/26, both schools): the director checks what the parent signed at the Bear Line and files it ---------- */
+ if (strpos($action, 'vpk_') === 0){
+  if (!$isDir) fail('Only a director can use VPK Forms.', 403);
+  require_once __DIR__.'/vpk.inc.php';
+  $month = (string)($input['month'] ?? '');
+  if ($action === 'vpk_list'){
+    if (!preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', $month)) fail('Pick a month.');
+    $o = [];
+    foreach (vpk_kids($school) as $k){ $r = vpk_month_ok($month) ? vpk_rec($school, $month, $k['pid']) : null; unset($k['keys']); $k['rec'] = vpk_pub_rec($r); $k['recDays'] = $r['days'] ?? []; $k['history'] = $r['history'] ?? []; $o[] = $k; }
+    usort($o, function($a, $b){ return strcmp($a['name'], $b['name']); });
+    echo json_encode(['school'=>$school, 'month'=>$month, 'start'=>VPK_START, 'open'=>vpk_month_ok($month), 'kids'=>$o, 'provider'=>vpk_provider_default($school)]); exit;
+  }
+  $pid = (string)($input['pid'] ?? ''); $kid = null; foreach (vpk_kids($school) as $k) if ($k['pid'] === $pid) $kid = $k;
+  if ($action === 'vpk_kid_save'){   // the details printed on the forms
+    if (!$kid && empty($input['manual'])) fail('That child is not on the VPK list.');
+    if (!$kid){ $p = find_person($school, 'student', $pid); if (!$p) fail('Pick the child from the list.'); }
+    $d = vpk_dir($school); $reg = jread($d.'/registry.json', ['kids'=>[]]); $r = (array)($reg['kids'][$pid] ?? []);
+    foreach (['full'=>80, 'fullLong'=>80, 'dob'=>10, 'cls'=>30, 'provider'=>80, 'aka'=>80] as $f => $n) if (isset($input[$f])) $r[$f] = pp_txt($input[$f], $n);
+    if (!empty($r['dob']) && !preg_match('#^\d{2}/\d{2}/\d{4}$#', $r['dob'])) fail('Birth date must look like 05/18/2022.');
+    if (!$kid){ $r['manual'] = 1; $r['name'] = $p['name']; }
+    if (isset($input['off'])) $r['off'] = !empty($input['off']);
+    $reg['kids'][$pid] = $r; jwrite($d.'/registry.json', $reg); echo json_encode(['ok'=>true]); exit;
+  }
+  if (!$kid) fail('That child is not on the VPK list.', 404);
+  if ($action === 'vpk_short'){   // the short form the next line goes on (the latest filed one, else the uploaded scan)
+    if (!$kid['short']) fail('No short form on file for this child yet. Upload it in Director Uploads (Child, VPK application, short form).', 404);
+    $f = school_dir($school).'/'.$kid['short']['file']; if (!is_file($f)) fail('The short form file is missing.', 404);
+    echo json_encode(['b64'=>base64_encode(file_get_contents($f)), 'ext'=>$kid['short']['ext'], 'src'=>$kid['short']['src']]); exit;
+  }
+  if (!vpk_month_ok($month)) fail('VPK forms in the system start with '.vpk_month_name(VPK_START).'.');
+  $rf = vpk_rec_file($school, $month, $pid); $rec = jread($rf, null);
+  if ($action === 'vpk_rec'){ if (!$rec) fail('Not signed yet.', 404); echo json_encode(['rec'=>$rec]); exit; }
+  $who = pp_txt($input['by'] ?? '', 60); if ($who === '') fail('Type your name first.');
+  if ($action === 'vpk_reopen'){   // send it back so the parent can sign again (wrong days, wrong signature)
+    if (!$rec) fail('Not signed yet.');
+    if (($rec['status'] ?? '') === 'filed') fail('This month is already filed. Ask Mrs. Bear.');
+    $rec['status'] = 'reopened'; $rec['history'][] = ['at'=>gmdate('c'), 'by'=>$who, 'what'=>'Sent back to the parent to sign again'.(($n = pp_txt($input['note'] ?? '', 200)) !== '' ? ': '.$n : '')];
+    jwrite($rf, $rec); echo json_encode(['ok'=>true]); exit;
+  }
+  if ($action === 'vpk_file'){   // director checked it: save the long form + updated short form
+    if (!$rec || ($rec['status'] ?? '') !== 'signed') fail('There is no signed form waiting for this month.');
+    $long = base64_decode((string)($input['long'] ?? ''), true); $short = base64_decode((string)($input['short'] ?? ''), true);
+    foreach ([$long, $short] as $b) if ($b === false || substr($b, 0, 4) !== '%PDF' || strlen($b) < 500 || strlen($b) > 12 * 1024 * 1024) fail('The forms did not come through. Try again.');
+    $mn = vpk_month_name($month); $nm = vpk_short_name($kid['name']);
+    // 1) Monthly Reporting -> ELC (same folders the Reporting page shows)
+    $rd = school_dir($school).'/'.$month.'/elc'; if (!is_dir($rd)) @mkdir($rd, 0750, true);
+    $put = function($dir, $name, $raw){ $p = $dir.'/'.$name.'.pdf'; if (is_file($p)) $p = $dir.'/'.$name.' (v'.date('mdHi').').pdf'; return file_put_contents($p, $raw) !== false ? basename($p) : ''; };
+    $rl = $put($rd, clean_name('VPK Long Form - '.$nm.' - '.$mn), $long); $rs = $put($rd, clean_name('VPK Short Form - '.$nm.' - through '.$mn), $short);
+    if ($rl === '' || $rs === '') fail('Could not save in Monthly Reporting.', 500);
+    // 2) the child's Student File
+    $pd = pdir($school, 'student', $pid); $mf = $pd.'/meta.json'; $meta = jread($mf, ['docs'=>[], 'files'=>[]]); $pg = 1; foreach ((array)$meta['files'] as $f0) if (($f0['doc'] ?? '') === 'vpkatt') $pg++;
+    foreach (['long'=>$long, 'short'=>$short] as $kk => $raw){ $fn = date('Ymd-His').'_vpkatt_p'.($pg++).'_'.$month.'-'.$kk.'-form.pdf'; file_put_contents($pd.'/'.$fn, $raw); $meta['files'][] = ['doc'=>'vpkatt', 'name'=>$fn, 'at'=>gmdate('c'), 'size'=>strlen($raw), 'by'=>$who, 'src'=>'VPK Forms '.$month]; }
+    jwrite($mf, $meta); drive_cache_clear($school);
+    // 3) the updated short form is the one next month's line goes on
+    $sd = vpk_dir($school, 'short'); $sb = preg_replace('/[^A-Za-z0-9]/', '', $pid);
+    foreach (['pdf', 'jpg', 'png'] as $e) if (is_file($sd.'/'.$sb.'.'.$e)) @rename($sd.'/'.$sb.'.'.$e, $sd.'/'.$sb.'.before-'.$month.'-'.date('YmdHis').'.'.$e);
+    file_put_contents($sd.'/'.$sb.'.pdf', $short);
+    $rec['status'] = 'filed'; $rec['filed'] = ['by'=>$who, 'at'=>gmdate('c'), 'reporting'=>[$rl, $rs]];
+    $rec['history'][] = ['at'=>gmdate('c'), 'by'=>$who, 'what'=>'Checked and filed in '.$kid['name'].'\'s Student File and Monthly Reporting (ELC, '.$mn.')'];
+    jwrite($rf, $rec);
+    echo json_encode(['ok'=>true, 'reporting'=>[$rl, $rs]]); exit;
+  }
+  fail('Unknown VPK action.');
+ }
 if (strpos($action, 'du_') === 0){
  if (!$isDir) fail('Only a director can use Director Uploads.', 403);
  if ($action === 'du_meta'){
