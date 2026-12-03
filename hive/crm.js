@@ -318,18 +318,131 @@ function detail(c){
   body += `<div style="font-weight:900">Timeline</div><div class="tl">${timeline(c).slice().reverse().map(t=>`<div><i></i><span><b>${esc(t.what)}</b><br><span style="color:#7d6656">${esc(fmtDay(t.when.slice(0,10)))} ${esc(t.when.slice(11))}${t.who?' · '+esc(t.who):''}</span></span></div>`).join('') || '<div style="color:#7d6656">Nothing yet.</div>'}</div>`;
   const nx = NEXT[f['Filed Under']];
   body += `<div style="display:flex;gap:8px;flex-wrap:wrap">`
+    + `<button class="crmbtn b-pri" onclick="CRM.fuOpen('${c.id}')">✉️ Send a follow-up email</button>`
     + (nx && f.Email ? `<button class="crmbtn" style="background:#2e8b57;color:#fff" onclick="CRM.sendNext('${c.id}','${nx}')">Send the ${esc(KEYS[nx])} email</button>` : '')
     + `<button class="crmbtn b-sec" onclick="CRM.edit('${c.id}')">Edit card</button>`
     + (f['Follow Up'] && !f.Done ? `<button class="crmbtn b-sec" onclick="CRM.done('${c.id}')">✅ Follow-up done</button>` : '')
-    + `<button class="crmbtn b-sec" onclick="CRM.note('${c.id}')">+ Add a note</button></div>`;
+    + `<button class="crmbtn b-sec" onclick="CRM.note('${c.id}')">📝 Add a follow-up note</button></div>`;
   return `<aside class="hdet"><div class="top" style="background:${color}"><div style="font-size:1.3rem;font-weight:900">${esc(f.Name)}</div><div style="font-size:.88rem;margin-top:2px">${esc([f.Email,f.Phone,f['Best Way']&&('prefers '+f['Best Way'].toLowerCase())].filter(Boolean).join(' · '))}</div><div style="font-size:.8rem;margin-top:4px;opacity:.9">${esc(f.School||'')} · filed under ${esc(KEYS[f['Filed Under']]||f['Filed Under']||'')}</div></div><div class="body">${body}</div></aside>`;
 }
 async function done(id){ const c=CONTACTS.find(x=>x.id===id); if(!c) return;
-  try{ let r = await api('save',{id, fields:{Done:true, Status: isOther(c)&&F(c).Status==='Open'?'Done':F(c).Status}}); c.fields=r.fields; r = await api('log',{id, what:'Follow-up done'+(F(c)['To Do']?': '+F(c)['To Do']:''), who:myName()||(ROLE==='owner'?'Mrs. Bear':'Director')}); c.fields=r.fields; toast('Marked done ✅'); renderTabs(); renderHist(); }catch(e){ toast(e.message); } }
+  const what = window.prompt('What happened? (optional note, for example: “Talked to mom, touring Friday”)'); if(what===null) return;
+  try{ let r = await api('save',{id, fields:{Done:true, Status: isOther(c)&&F(c).Status==='Open'?'Done':F(c).Status}}); c.fields=r.fields; r = await api('log',{id, what:'Follow-up done'+(F(c)['To Do']?': '+F(c)['To Do']:'')+(what.trim()?' · Note: '+what.trim():''), who:myName()||(ROLE==='owner'?'Mrs. Bear':'Director')}); c.fields=r.fields; toast('Marked done ✅'); renderTabs(); renderHist(); }catch(e){ toast(e.message); } }
 async function note(id){ const c=CONTACTS.find(x=>x.id===id); const t=prompt_('Add a note to '+F(c).Name+'’s timeline (for example: “Called, left a voicemail”)'); if(!t) return;
   try{ const r = await api('log',{id, what:t, who:myName()||(ROLE==='owner'?'Mrs. Bear':'Director')}); c.fields=r.fields; renderHist(); }catch(e){ toast(e.message); } }
 function prompt_(m){ return window.prompt(m); }
 function sendNext(id, k){ const c=CONTACTS.find(x=>x.id===id); go('send'); if(window.openEmail) window.openEmail(k); $('toBox').value = F(c).Email||''; updateHint(); }
+
+
+/* ---------- follow-up email bank (12/3/26) ---------- */
+const nl2br = t => esc(t).replace(/\n/g,'<br>');
+function first(c){ const n=(F(c).Name||'').trim(); return n.includes('@') ? '' : n.split(/\s+/)[0]; }
+function hi(c){ const f=first(c); return f ? 'Hi '+esc(f)+',' : 'Hello,'; }
+function noteBlock(t, s){ return t ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:4px 0 18px;"><tr><td style="border-left:4px solid ${s.color};background:${s.light};border-radius:8px;padding:14px 16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#3b3029;">${nl2br(t)}</td></tr></table>` : ''; }
+const FU = {
+ family: [
+  {k:'nohear', t:'We haven’t heard from you', d:'After a call or email with no answer (2 days later)', subj:'Just checking in from {school} 💛',
+   build:(c,s,m)=> shell(s,'Just Checking In! 💛','We’d love to hear from you',
+     P(hi(c))+P('We reached out recently and wanted to follow up. Are you still interested in a spot for your little one at '+esc(s.name)+'?')+noteBlock(m,s)
+     +P('If you have any questions, just reply to this email or call us at '+esc(s.phone)+'. We’re happy to help!')
+     +BTN('Book a Tour',s.tour,s.color)+BTN('Register Online',s.enroll,s.color))},
+  {k:'aftertour', t:'Thank you for touring', d:'The day after their tour', subj:'Thank you for visiting {school}! 🎉',
+   build:(c,s,m)=> shell(s,'Thank You for Visiting! 🎉','It was wonderful to meet your family',
+     P(hi(c))+P('Thank you for touring '+esc(s.name)+'. We loved meeting you and your little one!')+noteBlock(m,s)
+     +P('When you’re ready, you can register online in about 20 minutes. Fill out and sign the packet right on your phone, and it goes straight to our director.')
+     +BTN('Register Online',s.enroll,s.color)+P('Questions? Reply to this email or call '+esc(s.phone)+'.'))},
+  {k:'finishreg', t:'Finish your registration', d:'They started but haven’t finished the packet', subj:'A friendly reminder to finish your registration 🎒',
+   build:(c,s,m)=> shell(s,'Almost There! 🎒','Just a few steps left',
+     P(hi(c))+P('We noticed your registration isn’t finished yet. You can pick up right where you left off with the 6-letter code you were given.')+noteBlock(m,s)
+     +BTN('Finish My Registration',s.enroll,s.color)+P('Need help? Call us at '+esc(s.phone)+' and we’ll walk you through it.'))},
+  {k:'retour', t:'Reschedule a tour', d:'They missed or cancelled their tour', subj:'Let’s find a new tour time 📅',
+   build:(c,s,m)=> shell(s,'Let’s Find a New Time! 📅','We’d still love to show you around',
+     P(hi(c))+P('We missed you for your tour, and that’s okay. Life with little ones is busy! Pick a new time that works for you:')+noteBlock(m,s)
+     +BTN('Book a New Tour Time',s.tour,s.color)+P('Or call us at '+esc(s.phone)+'.'))},
+  {k:'startdate', t:'Checking on a start date', d:'Confirm when they want to start', subj:'Planning your child’s first day at {school}',
+   build:(c,s,m)=> shell(s,'Planning the First Day 🗓️','Let’s get your start date set',
+     P(hi(c))+P('We’re getting our classrooms ready and wanted to check on your child’s start date. Just reply with the day that works best for your family.')+noteBlock(m,s)
+     +P('Questions? Call '+esc(s.phone)+'.'))},
+  {k:'funding', t:'Help with ELC or VPK', d:'They asked about School Readiness or VPK', subj:'Help with your ELC / VPK paperwork',
+   build:(c,s,m)=> shell(s,'We’re Here to Help 🤝','ELC School Readiness and VPK',
+     P(hi(c))+P('If your family is using ELC School Readiness or VPK, please send us a copy of your certificate (or bring it in) and we’ll help you with the next steps.')+noteBlock(m,s)
+     +P('Questions? Reply here or call '+esc(s.phone)+'.'))},
+  {k:'general', t:'General follow-up (type your own)', d:'Your own message in our pretty email', general:1, subj:'A quick note from {school}',
+   build:(c,s,m)=> shell(s,'A Quick Note 💛','',P(hi(c))+(m?noteBlock(m,s):P('<i style="color:#9b8576">[Type your message in the box]</i>'))+P('Questions? Reply here or call '+esc(s.phone)+'.'))}
+ ],
+ staff: [
+  {k:'trainings', t:'Checking on your trainings', d:'Onboarding trainings not finished yet', subj:'Checking in on your trainings 📚',
+   build:(c,s,m)=> shell(s,'How Are Your Trainings Going? 📚','',P(hi(c))+P('Just checking in on your required trainings. Please finish your School Readiness preservice courses within 7 days of your start date, and send us your certificates when you’re done.')+noteBlock(m,s)
+     +BTN('Open the FL Training Registry',LINKS.reg,s.color)+P('Questions? Reply here or call '+esc(s.phone)+'.'))},
+  {k:'stillint', t:'Still interested in the position?', d:'No answer after an offer or interview', subj:'Are you still interested in joining our team?',
+   build:(c,s,m)=> shell(s,'Still Interested? 🌟','We’d love to have you on the team',
+     P(hi(c))+P('We reached out recently and haven’t heard back. Are you still interested in joining our team at '+esc(s.name)+'?')+noteBlock(m,s)+P('Just reply to this email or call '+esc(s.phone)+'.'))},
+  {k:'general', t:'General follow-up (type your own)', d:'Your own message in our pretty email', general:1, subj:'A quick note from {school}',
+   build:(c,s,m)=> shell(s,'A Quick Note 💛','',P(hi(c))+(m?noteBlock(m,s):P('<i style="color:#9b8576">[Type your message in the box]</i>'))+P('Thank you!'))}
+ ],
+ other: [
+  {k:'metyou', t:'Great to meet you', d:'Someone you met at an event', subj:'Great to meet you!',
+   build:(c,s,m)=> shell(s,'Great to Meet You! 🤝','',P(hi(c))+P('It was so nice to connect'+(F(c)['Where Met']?' at '+esc(F(c)['Where Met']):'')+'. Here is a little more about our school.')+noteBlock(m,s)
+     +BTN('See Our Welcome Portal',s.welcome,s.color)+P('Let’s stay in touch!'))},
+  {k:'following', t:'Following up on our conversation', d:'Business inquiry or partner', subj:'Following up on our conversation',
+   build:(c,s,m)=> shell(s,'Following Up 📌','',P(hi(c))+P('Thank you for taking the time to talk with us. I wanted to follow up on our conversation.')+noteBlock(m,s)+P('Please reply here or call '+esc(s.phone)+'.'))},
+  {k:'nothanks', t:'Thank you, not at this time', d:'Polite no for a salesperson / solicitation', subj:'Thank you for reaching out',
+   build:(c,s,m)=> shell(s,'Thank You for Reaching Out','',P(hi(c))+P('Thank you for thinking of '+esc(s.name)+'. We are not interested at this time, but we appreciate you reaching out.')+noteBlock(m,s)+P('Have a wonderful day!'))},
+  {k:'general', t:'General follow-up (type your own)', d:'Your own message in our pretty email', general:1, subj:'A quick note from {school}',
+   build:(c,s,m)=> shell(s,'A Quick Note 💛','',P(hi(c))+(m?noteBlock(m,s):P('<i style="color:#9b8576">[Type your message in the box]</i>'))+P('Thank you!'))}
+ ]
+};
+let FUC = null, FUT = null;
+function fuGroup(c){ return isOther(c) ? 'other' : (F(c).Kind==='Staff' ? 'staff' : 'family'); }
+function fuInfo(){ const s = Object.assign({}, window.SCH_INFO ? window.SCH_INFO() : {}); s.showWel = fuGroup(FUC)!=='other'; return s; }
+function fuHtml(){ const m = (($('fuMsg')||{}).value||'').trim(); return FUT.build(FUC, fuInfo(), m); }
+function fuSubj(){ const s = fuInfo(); return FUT.subj.replace('{school}', s.name||''); }
+function fuOpen(id){
+  FUC = CONTACTS.find(x=>x.id===id); if(!FUC) return;
+  const list = FU[fuGroup(FUC)]; FUT = list[0];
+  const s = fuInfo(), f = F(FUC);
+  modal.innerHTML = `<div class="m"><div class="mh" style="background:${s.color}"><div style="font-size:.8rem;font-weight:800;letter-spacing:1px;text-transform:uppercase">Follow-up email bank</div><div style="font-size:1.3rem;font-weight:900;margin-top:4px">To ${esc(f.Name)}${f.Email?' · '+esc(f.Email):''}</div></div><div class="mb">
+   <h3 style="margin-top:0">1 · Pick a follow-up</h3><div id="fuList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px"></div>
+   <h3>2 · Add your own words (they go in the middle of the email)</h3><textarea id="fuMsg" rows="3" style="width:100%;border:2px solid #e7d6c5;border-radius:11px;padding:10px 12px;font-family:inherit;font-size:.95rem" placeholder="Optional. For example: I tried calling you Tuesday and left a voicemail."></textarea>
+   <h3>3 · Send it</h3>
+   <div class="g2"><div><label for="fuNext">Remind me to follow up again</label><select id="fuNext" style="width:100%;border:2px solid #e7d6c5;border-radius:11px;padding:10px 12px;font-family:inherit"><option value="0">No reminder</option><option value="2" selected>In 2 days</option><option value="3">In 3 days</option><option value="7">In 1 week</option><option value="14">In 2 weeks</option></select></div>
+   <div><label for="fuNote">Note for the card (only staff see it)</label><input type="text" id="fuNote" placeholder="Called Tue, no answer"></div></div>
+   <div class="mf"><button class="crmbtn b-pri" onclick="CRM.fuSend()">Open in ${esc(s.short||'')} office Gmail</button><button class="crmbtn b-sec" onclick="CRM.fuCopy(true)">📋 Copy</button><button class="crmbtn b-ghost" onclick="CRM.closeForm()">Close</button></div>
+   <div id="fuSteps" class="crmnote" style="display:none;margin-top:10px"><b>✅ Copied. Gmail is opening.</b> Click in the message box, press Ctrl + V (phone: tap and hold, then Paste), then Send. You can change any words in Gmail before you send.</div>
+   <div style="font-weight:900;margin:16px 0 6px">Subject: <span id="fuSubj" style="font-weight:600"></span></div>
+   <div style="position:relative;border:2px dashed #e7d6c5;border-radius:14px;overflow:hidden;background:#fff7ef"><button class="copytop" id="fuCopyTop" onclick="CRM.fuCopy(true)">📋 Copy</button><div id="fuPrev"></div></div>
+  </div></div>`;
+  modal.style.display='block';
+  $('fuMsg').addEventListener('input', fuDraw);
+  fuPick(0);
+}
+function fuPick(i){ const list = FU[fuGroup(FUC)]; FUT = list[i];
+  $('fuList').innerHTML = list.map((t,j)=>`<button type="button" onclick="CRM.fuPick(${j})" style="text-align:left;border:${j===i?'3px solid var(--navy)':'2px solid #e7d6c5'};background:${j===i?'#e6eef9':'#fff'};border-radius:12px;padding:10px 12px;cursor:pointer;font-family:inherit;color:#4a3a30"><b style="display:block;font-size:.92rem">${esc(t.t)}</b><span style="font-size:.8rem;color:#7d6656">${esc(t.d)}</span></button>`).join('');
+  $('fuMsg').placeholder = FUT.general ? 'Type your message here. It goes in the middle of the email.' : 'Optional. For example: I tried calling you Tuesday and left a voicemail.';
+  fuDraw(); }
+function fuDraw(){ $('fuPrev').innerHTML = fuHtml(); $('fuSubj').textContent = fuSubj(); }
+function fuCopy(say){
+  const z = document.getElementById('copyZone'); z.innerHTML = fuHtml(); let ok=false;
+  try{ const r=document.createRange(); r.selectNodeContents(z); const sl=window.getSelection(); sl.removeAllRanges(); sl.addRange(r); ok=document.execCommand('copy'); sl.removeAllRanges(); }catch(e){}
+  if(!ok && navigator.clipboard && window.ClipboardItem){ try{ navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([z.innerHTML],{type:'text/html'}),'text/plain':new Blob([z.innerText],{type:'text/plain'})})]); ok=true; }catch(e){} }
+  if(say){ toast(ok?'Copied! Paste it into Gmail 📋':'Could not copy. Select the preview and copy it.'); const b=$('fuCopyTop'); if(ok&&b){ b.textContent='✅ Copied'; b.classList.add('done'); setTimeout(()=>{ b.textContent='📋 Copy'; b.classList.remove('done'); },2500); } }
+  return ok;
+}
+async function fuSend(){
+  if(FUT.general && !(($('fuMsg')||{}).value||'').trim()){ toast('Type your message in the box first ✍️'); $('fuMsg').focus(); return; }
+  const s = fuInfo(), f = F(FUC);
+  fuCopy(false);
+  window.open('https://mail.google.com/mail/?authuser='+encodeURIComponent(s.email||'')+'&view=cm&fs=1&tf=1'+(f.Email?'&to='+encodeURIComponent([f.Email,f['Second Email']].filter(Boolean).join(',')):'')+'&su='+encodeURIComponent(fuSubj()),'_blank');
+  $('fuSteps').style.display='block';
+  const who = myName() || (ROLE==='owner'?'Mrs. Bear':'Director');
+  const note = ($('fuNote').value||'').trim(), days = +$('fuNext').value;
+  try{
+    let r = await api('log', {id:FUC.id, what:'Sent follow-up email: '+FUT.t+(note?' · Note: '+note:''), who}); FUC.fields = r.fields;
+    if(days){ const d=new Date(); d.setDate(d.getDate()+days); const iso=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+      r = await api('save', {id:FUC.id, fields:{'Follow Up':iso, Done:false, 'To Do':'Follow up again ('+FUT.t+' sent)'}}); FUC.fields = r.fields; }
+    toast('Logged on the card 📇'); renderTabs(); if(VIEW==='hist') renderHist();
+  }catch(e){ toast(e.message); }
+}
 
 /* ---------- hooks into the email page ---------- */
 const _open = window.openGmail, _mail = window.useMailApp, _home = window.goHome, _openE = window.openEmail;
@@ -340,6 +453,6 @@ window.openEmail = function(){ hidePrompt(); const r = _openE && _openE.apply(th
 
 window.CRM = { go, newOther:()=>openForm(null,{Kind:'Business inquiry',Status:'Open'}), newFamily:()=>openForm(null,{Kind:'Family','Filed Under':(KEYS[FOLDER]?FOLDER:'inquiry'),Status:'New inquiry'}),
   newFromSend, justLog, hidePrompt, chip, addChild, saveForm, closeForm, folder:f=>{FOLDER=f;SEL=null;renderHist();}, redraw:renderHist,
-  pick:id=>{SEL=id;renderHist();}, edit:id=>openForm(CONTACTS.find(x=>x.id===id)), done, note, sendNext, reload:load };
+  pick:id=>{SEL=id;renderHist();}, edit:id=>openForm(CONTACTS.find(x=>x.id===id)), done, note, sendNext, reload:load, fuOpen, fuPick, fuCopy, fuSend };
 renderTabs(); load().then(()=>{ const v=new URLSearchParams(location.search).get('crm'); if(v==='hist') go('hist'); if(v==='log') window.CRM.newOther(); });
 })();
