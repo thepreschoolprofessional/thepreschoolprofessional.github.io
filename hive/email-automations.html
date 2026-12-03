@@ -61,6 +61,12 @@ kbd{background:#fff;border:1px solid #c9b8a8;border-bottom-width:3px;border-radi
     <div class="grid" id="gFam"></div>
     <div class="sect">🍎 For staff</div>
     <div class="grid" id="gStaff"></div>
+    <div class="sect">📨 Emails we already sent to families (last 2 months)</div>
+    <div class="box">
+      <label for="pastSel" style="margin-top:0">Pick an email to see it or send it again</label>
+      <select id="pastSel" onchange="if(this.value)openEmail(this.value)" style="width:100%;border:2px solid #f0e2d4;border-radius:12px;padding:12px 13px;font-size:1rem;font-weight:700;background:#fff;color:var(--ink)"></select>
+      <div style="color:var(--soft);font-size:.88rem;margin-top:8px">Did a parent say they didn&rsquo;t get it? Pick the email, type their email address, and tap Open in Gmail. Ask them to check their spam/junk folder too.</div>
+    </div>
   </div>
 
   <div id="view">
@@ -70,6 +76,8 @@ kbd{background:#fff;border:1px solid #c9b8a8;border-bottom-width:3px;border-radi
       <div style="color:var(--soft);font-size:.9rem" id="vWho"></div>
       <label for="toBox">Send to (optional, you can also type it in Gmail)</label>
       <input type="text" id="toBox" placeholder="name@email.com, another@email.com" autocomplete="off">
+      <div id="pwWrap" style="display:none"><label for="pwBox">Parent Portal password to put in this email</label>
+      <input type="text" id="pwBox" placeholder="Type this school's current parent password" autocomplete="off" oninput="pwChanged()"></div>
       <button class="big" id="openBtn" onclick="openGmail()">Open in Gmail</button>
       <div class="steps" id="steps">
         <b>✅ The email is copied. Gmail is opening in a new tab.</b>
@@ -92,6 +100,7 @@ kbd{background:#fff;border:1px solid #c9b8a8;border-bottom-width:3px;border-radi
 </main>
 <div id="copyZone"></div>
 <div class="toast" id="toast"></div>
+<script src="past-parent-emails.js?v=1"></script>
 
 <script>
 /* Built 12/1/26 for Mrs. Bear: each email opens in that school's OFFICE Gmail (never the old kidcityusa.com addresses).
@@ -271,14 +280,34 @@ function renderSchools(){
   $('fromAddr').textContent = SCH[SCHOOL].email;
   document.documentElement.style.setProperty('--sch', SCH[SCHOOL].color);
 }
-function setSchool(n){ SCHOOL=n; renderSchools(); if(CUR) openEmail(CUR.k); }
+function setSchool(n){ SCHOOL=n; renderSchools(); renderPast(); if(CUR) openEmail(CUR.k); }
 function renderCards(){
   const card = e => `<button class="card" style="background:${e.c}" onclick="openEmail('${e.k}')"><span class="ic">${e.ic}</span><b>${e.t}</b><small>${e.d}</small></button>`;
   $('gFam').innerHTML = EMAILS.filter(e=>e.grp==='fam').map(card).join('');
   $('gStaff').innerHTML = EMAILS.filter(e=>e.grp==='staff').map(card).join('');
 }
+/* 12/3/26: emails already sent to families (past-parent-emails.js), last 2 months, this school only */
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function pastList(){
+  const P=window.PAST_EMAILS||[], cut=new Date(); cut.setDate(cut.getDate()-62);
+  const c=cut.toISOString().slice(0,10);
+  return P.filter(e=>e.school===SCHOOL&&e.date>=c).sort((a,b)=>a.date<b.date?1:-1);
+}
+function pastFind(k){
+  if(!String(k).startsWith('past:')) return null;
+  const e=(window.PAST_EMAILS||[]).find(x=>'past:'+x.id===k); if(!e) return null;
+  const [y,m,d]=e.date.split('-');
+  return {k:'past:'+e.id, past:true, needsPw:e.html.includes('{{PORTAL_PASSWORD}}'), school:e.school, ic:'📨', t:e.title+' ('+MON[+m-1]+' '+(+d)+')', who:'Families (already sent '+MON[+m-1]+' '+(+d)+', '+y+')', subj:e.subj, html:()=>e.html.split('{{PORTAL_PASSWORD}}').join(pwText())};
+}
+function pwText(){ const v=(($('pwBox')||{}).value||'').trim().replace(/[<>&"]/g,''); return v||'(ask the front office)'; }
+function pwChanged(){ if(CUR&&CUR.past) $('preview').innerHTML=CUR.html(); }
+function renderPast(){
+  const sel=$('pastSel'); if(!sel) return; const L=pastList();
+  sel.innerHTML = L.length ? '<option value="">Choose an email…</option>'+L.map(e=>{const [y,m,d]=e.date.split('-');return '<option value="past:'+e.id+'">'+MON[+m-1]+' '+(+d)+' · '+e.title.replace(/</g,'&lt;')+'</option>';}).join('') : '<option value="">No emails in the last 2 months yet</option>';
+}
 function openEmail(k){
-  CUR = EMAILS.find(e=>e.k===k); if(!CUR) return;
+  CUR = EMAILS.find(e=>e.k===k) || pastFind(k); if(!CUR) return;
+  if(CUR.past && CUR.school!==SCHOOL){ CUR=null; goHome(); return; }
   const s = SCH[SCHOOL];
   $('home').style.display='none'; $('view').style.display='block';
   $('vTitle').textContent = CUR.ic+' '+CUR.t;
@@ -287,10 +316,11 @@ function openEmail(k){
   $('openBtn').textContent = 'Open in '+s.short+' office Gmail';
   $('preview').innerHTML = CUR.html(Object.assign({},s,{showWel:!!CUR.wel}));
   $('steps').style.display='none';
+  $('pwWrap').style.display = CUR.needsPw ? 'block' : 'none';
   history.replaceState(null,'','?s='+(SCHOOL==='Sanford'?'sanford':'deland')+(LOCKED?'':'&any=1')+'#'+encodeURIComponent(k));
   window.scrollTo(0,0);
 }
-function goHome(){ CUR=null; $('view').style.display='none'; $('home').style.display='block'; history.replaceState(null,'',location.pathname+location.search); }
+function goHome(){ CUR=null; if($('pastSel'))$('pastSel').value=''; $('view').style.display='none'; $('home').style.display='block'; history.replaceState(null,'',location.pathname+location.search); }
 
 /* Copy the email as formatted (rich) text so Gmail keeps the colors and buttons when pasted. */
 function copyEmail(say){
@@ -322,8 +352,8 @@ function useMailApp(){
   location.href='mailto:'+encodeURIComponent(toList()).replace(/%2C/g,',')+'?subject='+encodeURIComponent(CUR.subj);
 }
 
-renderSchools(); renderCards();
-function fromHash(){ const k=decodeURIComponent(location.hash.slice(1)); if(EMAILS.some(e=>e.k===k)) openEmail(k); }
+renderSchools(); renderCards(); renderPast();
+function fromHash(){ const k=decodeURIComponent(location.hash.slice(1)); if(EMAILS.some(e=>e.k===k)||pastFind(k)) openEmail(k); }
 if(location.hash) fromHash();
 window.addEventListener('hashchange',fromHash);
 </script>
