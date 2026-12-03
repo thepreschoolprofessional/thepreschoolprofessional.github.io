@@ -129,9 +129,11 @@ function renderAbout(){
 var teachDone='';
 async function loadTeachers(){
  var box=$('teachList'); if(!SC){box.textContent='Pick your school above first.';return;} if(teachDone===SC)return;
+ var fb=[]; try{var fr=await fetch('featured-bios.json',{cache:'no-store'}); if(fr.ok){fb=await fr.json(); if(!Array.isArray(fb))fb=[];}}catch(e){fb=[];}
  try{var j=await wl('wl_bios'); if(j.error)throw new Error(j.error); bioStyle();
-  box.innerHTML=j.staff.length?j.staff.map(function(t){return bioCard(t,SC);}).join(''):'Our teacher bios are coming soon. 🐝'; teachDone=SC;
- }catch(e){box.textContent='Our teacher bios are coming soon. 🐝';}
+  var all=fb.concat(j.staff||[]);
+  box.innerHTML=all.length?all.map(function(t){return bioCard(t,SC);}).join(''):'Our teacher bios are coming soon. 🐝'; teachDone=SC;
+ }catch(e){ if(fb.length){bioStyle(); box.innerHTML=fb.map(function(t){return bioCard(t,SC);}).join('');} else box.textContent='Our teacher bios are coming soon. 🐝';}
 }
 function renderFollow(){
  var h=SOCIAL.filter(function(s){return s.u;}).map(function(s){return '<a href="'+esc(s.u)+'" target="_blank" rel="noopener" style="background:'+s.c+'">'+s.em+' '+esc(s.n)+'</a>';}).join('');
