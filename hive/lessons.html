@@ -44,7 +44,7 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
 </style><script src="bl-brand.js?v=20261113b" defer></script>
 </head>
 <body><div id="app"></div>
-<script>(function(){var V='20261203e';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
+<script>(function(){var V='20261203f';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
 <script src="training-who.js?v=2"></script>
 <script>
 const PIN=sessionStorage.getItem('hivePin'), ROLE=sessionStorage.getItem('hiveRole')||'teacher', TSCH=sessionStorage.getItem('hiveSchool')||'';
@@ -280,33 +280,41 @@ const LESSONS=[
   {q:'You upload a child\'s VPK certificate. Where does it go?',a:['Straight into that child\'s Student File','It waits for Mrs. Bear to approve it','It stays in your email'],c:0,w:'Child documents file themselves into the child\'s folder right away.'},
   {q:'How do you find out if a document was filed, and by whom?',a:['Search the Upload library and read its history','Ask in Slack','Look in your email'],c:0,w:'The library shows who uploaded it and who filed it where, with the date.'},
   {q:'You have the document on paper and no scanner. What do you do?',a:['Tap Take a picture and photograph each page','Wait until you find a scanner','Email a photo'],c:0,w:'Your phone camera works right inside Director Uploads.'}]},
-{id:'C7',sec:'C. Files, Signing and Drills',title:'VPK Forms: the monthly long form and short form',min:4,intro:'Every VPK child needs the State of Florida Child Attendance and Parental Choice Certificate each month: the long form (days attended checked) and the short form (one signed line per month). Parents now sign both at the Bear Line, and you check and file them in the Director Portal.',
+{id:'C7',sec:'C. Files, Signing and Drills',title:'VPK certificates and the monthly VPK forms',min:6,intro:'How VPK certificates work, where they are kept, which children need the monthly state VPK forms, and how parents sign and you file them each month. Come back here any month you need a reminder.',
  steps:[
- [D,B('Get the child on the list:')+' upload the child\'s VPK certificate, long form and short form in Director Uploads (Child, then the VPK item). The child then shows up on VPK Forms. The short form you upload is the one each new month\'s line goes on.'],
- [D,B('Check the details:')+' Director Portal, then 📝 VPK Forms, then Details. Copy the child\'s name, date of birth and VPK class exactly as on the VPK certificate.'],
- [D,B('Parents sign:')+' after the last school day of the month, the parent opens the end-of-month screen at the Bear Line with their 4-digit PIN. The VPK box shows the long form with the days attended already checked (from Bear Line and the classroom) and this month\'s short form line. They tap Review and sign, and use their saved signature or sign on the screen. Their name comes from their PIN.'],
- [D,B('You check:')+' VPK Forms, pick the month. Signed ones say Signed, check it. Tap Check and file: look at the checked days and the short form line.'],
- [D,B('File it:')+' tap Looks right, file it. Both forms go into the child\'s Student File and Monthly Reporting, ELC, for that month. If something is wrong, tap Send back to the parent and say what to fix; they sign again at the Bear Line.']
+ [D,B('What a VPK certificate is:')+' the VPK Certificate of Eligibility is the paper from the Early Learning Coalition that says the state pays for this child\'s VPK. The family gets it and brings it to us. Only a child with this certificate is in state-funded VPK.'],
+ [D,B('Who gets the monthly VPK forms:')+' ONLY children with a VPK certificate. At Sanford, a child in the VPK classroom without a certificate does not get these forms. DeLand 2 has no VPK program: the 4-year-olds there are just called VPK because of their age, so DeLand 2 never does VPK forms.'],
+ [D,B('Where certificates and forms are kept:')+' upload them in Director Uploads (Child, then VPK Certificate of Eligibility, VPK application long form or short form). Each one files itself in the child\'s Student File. To find one later: Director Uploads, then the Upload library, and search the child\'s name or VPK. In the Student File they are under VPK Certificate of Eligibility, VPK application, and VPK monthly attendance forms.'],
+ [D,B('The two monthly forms:')+' the state Child Attendance and Parental Choice Certificate. The LONG form is a new page every month with the days attended checked. The SHORT form is one page for the school year with one signed line per month. Each month, the parent signs both.'],
+ [D,B('Set up a new VPK child (once):')+' upload the certificate, long form and short form in Director Uploads. Then Director Portal, 📝 VPK Forms, Details: copy the child\'s name, date of birth and VPK class exactly as on the certificate.'],
+ [D,B('Parents sign (after the last school day of the month):')+' at the Bear Line, the parent types their 4-digit PIN. On the month calendar, each VPK child has a blue VPK forms box. They tap Review and sign: the long form shows with the days attended already checked (from Bear Line and the classroom), plus this month\'s short form line. Their name comes from their PIN. They use their saved signature or sign on the screen.'],
+ [D,B('You check and file:')+' Director Portal, 📝 VPK Forms, pick the month. Signed ones say Signed, check it. Tap Check and file, look at the days and the short form line, then tap Looks right, file it. Both forms go into the child\'s Student File and Monthly Reporting, ELC, for that month.'],
+ [D,B('If something is wrong:')+' fix the day on the Bear Line calendar or the classroom first, then tap Send back to the parent so they sign again. If the short form scan can\'t be read, upload a straight, flat scan of it in Director Uploads.'],
+ [D,B('Monthly checklist:')+' 1) after the last school day, remind VPK parents to sign at the Bear Line; 2) check VPK Forms for anyone Not signed yet; 3) Check and file each signed one; 4) Mrs. Bear or the director submits to ELC. Nothing is sent to ELC by itself.']
  ],
- tip:'Wrong days? Fix the day on the Bear Line end-of-month calendar or the classroom first, then send the form back so the parent signs the corrected days.',
- stop:'Never sign for a parent and never type a parent\'s PIN. Nothing is sent to ELC by itself: Mrs. Bear or the director submits.',
+ tip:'November 2026 and earlier were signed on paper. The system starts with December 2026.',
+ stop:'Never sign for a parent and never type a parent\'s PIN. Never send VPK forms to ELC by email or text; they are filed in the portal.',
  quiz:[
-  {q:'Where do the checked days on the long form come from?',a:['Bear Line sign-ins and the classroom (Rooms board), filled in by themselves','The director types them','The parent checks each box'],c:0,w:'The days attended fill in from the attendance the school already has.'},
-  {q:'A VPK child is not on the VPK Forms list. What do you do?',a:['Upload their VPK certificate and forms in Director Uploads','Ask the parent to email them','Nothing'],c:0,w:'A child shows up once their VPK paperwork is in Director Uploads.'},
+  {q:'Which children get the monthly VPK forms?',a:['Only children with a VPK certificate','Every 4-year-old','Every child in the VPK classroom'],c:0,w:'Only state-funded VPK children, the ones with a certificate, get these forms.'},
+  {q:'Does DeLand 2 do VPK forms?',a:['No. DeLand 2 has no VPK program','Yes, every month','Only in May'],c:0,w:'At DeLand 2, VPK is just the name for that age group.'},
+  {q:'Where do you find a child\'s VPK certificate later?',a:['Director Uploads library (search the name) or the child\'s Student File','In email','In Slack'],c:0,w:'Everything uploaded is in the library and the Student File.'},
+  {q:'Where do the checked days on the long form come from?',a:['Bear Line sign-ins and the classroom, filled in by themselves','The director types them','The parent checks each box'],c:0,w:'The days attended fill in from the attendance the school already has.'},
   {q:'The parent signed but one day is wrong. What do you do?',a:['Fix the day, then Send back to the parent so they sign again','File it anyway','Sign it yourself'],c:0,w:'The parent swears to the days, so they sign the corrected form.'}]},
-{id:'C8',sec:'C. Files, Signing and Drills',title:'Fixing a signature on the official form (director)',min:3,intro:'If a parent could not sign, or the tablet or system had a problem, a director can open the child\'s official form on the Bear Line tablet and have the parent sign right there.',
+{id:'C8',sec:'C. Files, Signing and Drills',title:'Fixing a signature on the official form (director)',min:4,intro:'If a parent could not sign, or the tablet or system had a problem, a director can open the child\'s official sign in/out form on the Bear Line tablet and have the parent sign right there, with their saved signature or on the screen.',
  steps:[
- [D,B('Open the form:')+' on the Bear Line tablet, open the child\'s official form (View official form).'],
- [D,B('Unlock:')+' tap 🔒 Director: fix signatures and type YOUR director PIN. Only a director or owner PIN works.'],
- [D,B('Pick the day:')+' tap the day that needs a signature. For a day with times, pick Sign in, Sign out or Both. A day with no times asks for them.'],
- [D,B('Hand the tablet to the parent:')+' the parent taps Parent types their PIN (their name and saved signature come up, and they can use it or sign on the screen), or you tap Pick the parent\'s name and the parent signs on the screen.'],
- [D,B('Save, then Done:')+' tap Save signature. The form updates right away, and the calendar, tablet and ELC sheets all match. Tap Done to lock it again.']
+ [D,B('Where the official form is:')+' on the Bear Line tablet. Director way: tap Director (admin sign-in) with your PIN, then Sheets, pick the month and the child, then Print official form. Parent way: after the parent types their PIN, tap View official form under the child\'s name.'],
+ [D,B('Unlock:')+' at the bottom of the form, tap 🔒 Director: fix signatures and type YOUR director PIN. Only a director or owner PIN works. A yellow Fix mode bar shows.'],
+ [D,B('Pick the day:')+' tap the day that needs a signature. For a day with times, pick Sign in, Sign out or Both. A day with a missing time asks for the times. An absent day signs the excuse again.'],
+ [D,B('Hand the tablet to the parent:')+' the parent taps Parent types their PIN (their name and saved signature come up, and they tap Use my saved signature or sign on the screen), or you tap Pick the parent\'s name and the parent signs on the screen.'],
+ [D,B('Save, then Done:')+' tap Save signature. The form updates right away, and the calendar, tablet and ELC sheets all match. Tap Done to lock it again. If the button is missing, close Bear Line completely and reopen it.'],
+ [D,B('School-age children:')+' the bus trips never print on the official form (no To school or From school), but the time and the parent\'s signature always do.']
  ],
- tip:'Replacing a signature keeps the old one on record. School-agers: the bus trips never print, but the signature on that sign-in or sign-out still shows.',
+ tip:'Replacing a signature keeps the old one on record, so nothing is ever lost.',
  stop:'Never sign for a parent and never type a parent\'s PIN for them. The parent signs or types their own PIN.',
  quiz:[
   {q:'Who can unlock fix signatures on the official form?',a:['A director or owner with their own PIN','Any teacher','The parent'],c:0,w:'Only a director or owner PIN unlocks it.'},
-  {q:'Who signs?',a:['The parent, with their PIN or on the screen','The director for the parent','Nobody, it fills in by itself'],c:0,w:'The parent always signs. The director only unlocks it and picks the day.'}]},
+  {q:'Who signs?',a:['The parent, with their PIN or on the screen','The director for the parent','Nobody, it fills in by itself'],c:0,w:'The parent always signs. The director only unlocks it and picks the day.'},
+  {q:'The Fix signatures button is not showing. What do you do?',a:['Close Bear Line completely and reopen it','Call ELC','Print the form and sign it by hand'],c:0,w:'A full reload loads the newest version of the tablet.'}]},
 {id:'D1',sec:'D. Teaching',title:'Daily Plans (Teacher Hub)',min:4,intro:'Daily Plans give you the whole day planned for your room: circle time, songs, lessons and books. Each age group has its own Teacher Hub.',
  steps:[
  [T,'On the Teacher Portal, tap '+B('Daily Plans')+'.'],
