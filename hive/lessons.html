@@ -163,6 +163,18 @@ const LESSONS=[
  stop:'Never put a child\'s full name or private details in a note. Everyone on staff can read it.',
  quiz:[
   {q:'Who can add or change a note on the Rooms Board?',a:['Only owners and directors','Any teacher','Any parent'],c:0,w:'Teachers read; owners and directors write.'}]},
+{id:'A8',sec:'A. Daily Rooms Board',title:'Directors: open any classroom page from anywhere',min:2,intro:'Directors have full access from anywhere. If a Rooms board or Classroom Pack page asks you to be at the school or scan the QR code, use your director code instead.',
+ steps:[
+ [D,B('When you see the school or QR screen:')+' on a classroom page (Rooms board or Classroom Pack) away from the school, tap '+B('🔑 Director? Use your director code (works anywhere)')+'.'],
+ [D,B('Type your director code:')+' the same code you use for the Director Classroom Pack. Tap OK.'],
+ [D,B('You are in for 4 hours:')+' every classroom page opens for you, from home, your phone or another school. After 4 hours it asks again.'],
+ [T,B('Teachers:')+' teachers still open classroom pages at the school (scan the QR code at the door). Only directors and Mrs. Bear have the anywhere code.']
+ ],
+ tip:'Use it to check ratios, sign-ins or the Classroom Pack when you are not in the building.',
+ stop:'Never give the director code to a teacher or write it where staff can see it.',
+ quiz:[
+  {q:'You are at home and a classroom page asks you to scan the QR code. What do you do?',a:['Tap Director? Use your director code','Drive to the school','Ask a teacher for their code'],c:0,w:'The director code works from anywhere.'},
+  {q:'How long does the director code last?',a:['4 hours','1 minute','Forever'],c:0,w:'After 4 hours it asks for the code again.'}]},
 {id:'B1',sec:'B. Facility and Incidents',title:'Daily facility checklists',min:6,intro:'Every day each room and the building have checklists. They are the proof for DCF that the center is clean and safe. Walking the room and doing the work is the real job; the Bear’s Den records it.',
  steps:[
  [T,'From your portal tap '+B('Facility Checklists')+'. Pick your room and the date.'],
@@ -380,6 +392,20 @@ const LESSONS=[
  quiz:[
   {q:'What is Occupancy %?',a:['FTE divided by license capacity','Children enrolled divided by staff','Total billed divided by payroll'],c:0,w:'FTE divided by capacity, times 100.'},
   {q:'Where does the FTE report go now?',a:['Saved in the Bear’s Den vault','Emailed to corporate','Nowhere'],c:0,w:'It is saved here in the vault.'}]},
+{id:'F2',sec:'F. Director Reports',title:'Reporting & Audit Vault: every month\'s paperwork in one place',min:4,intro:'The Reporting & Audit Vault keeps each month\'s ELC, Food Program and DCF paperwork, with a checklist, so you can show an inspector or find anything later.',
+ steps:[
+ [D,B('Open it:')+' Director Portal, then 🗄️ Reporting &amp; Vault, then pick the month. Mrs. Bear opens it from the Owner Portal, then the school, then Reporting.'],
+ [D,B('Four sections:')+' 🎓 ELC / School Readiness, 🍽 Food Program (CACFP), 📁 DCF / Licensing, and 📋 Staff Meetings &amp; Other.'],
+ [D,B('The checklist:')+' each section lists what is due that month, for example ELC attendance submitted, sign-in/out sheets filed, KidKare meals saved, receipts uploaded, rosters and transportation logs filed. Check each one off when it is done.'],
+ [D,B('Filed for you:')+' the monthly ELC Sign In/Out Sheets (built the 1st and again as v2 on the 2nd), each child\'s VPK long form and short form when you file them in VPK Forms, and corrected daily classroom rosters (the 9th).'],
+ [D,B('Add a file:')+' tap Add a file in the right section to upload a PDF, photo, Word or Excel file (up to 12 MB).'],
+ [D,B('Remove:')+' a removed file is set aside, not erased, so it can be brought back.']
+ ],
+ tip:'Looking for a child\'s certificate or form instead? Check the child\'s Student File, or the Director Uploads library (lesson C6).',
+ stop:'Nothing in the vault is sent to ELC, the food program sponsor or DCF by itself. Submitting is always done by Mrs. Bear or the director.',
+ quiz:[
+  {q:'Where are a month\'s ELC sign-in/out sheets and VPK forms filed?',a:['Reporting & Vault, that month, ELC','In email','On the tablet only'],c:0,w:'They are filed in the ELC section for that month.'},
+  {q:'You removed a file by mistake. Is it gone?',a:['No, it is set aside and can be brought back','Yes, forever','It went to ELC'],c:0,w:'Remove only sets the file aside.'}]},
 {id:'E3',sec:'E. Parents and Families',title:'New enrollments and the Welcome page',min:5,intro:'New and inquiring families get their own small website, the Welcome page. They register and sign on the screen. You approve, and the child is added to your school.',
  steps:[
  [D,'Open '+B('New Enrollments')+'. At the bottom is the Welcome page link for your school. Text or email it to any family who calls or tours.'],
@@ -552,6 +578,23 @@ const LESSONS=[
  quiz:[
   {q:'A parent says she never got the reconciliation email. What do you do first?',a:['Pick it in "Emails we already sent", add her email, open Gmail and send','Write a new email from scratch','Tell her to wait for next month'],c:0,w:'The saved email is ready to resend in about a minute.'},
   {q:'How long are sent emails kept in the drop-down?',a:['2 months','1 week','Forever'],c:0,w:'The drop-down shows the last 2 months.'}]},
+{id:'H9',sec:'H. Month-End Reconciliation',title:'Checking the official form before you submit to ELC',min:5,intro:'Before ELC is submitted (due the 3rd), look over each child\'s official sign in/out form. This is what everything on it means and how to fix anything that is not right.',
+ steps:[
+ [D,B('Where to look:')+' Bear Line tablet, Director, Sheets, pick the month and child, Print official form. The ELC Sign In/Out Sheets PDF is in Reporting &amp; Vault, that month, ELC. Both show the same thing.'],
+ [D,B('Top right, Parent/Guardian:')+' for ELC children, the parent on the child\'s ELC certificate. For everyone else, the Bear Line parents.'],
+ [D,B('Each day:')+' one row with Sign In (time and signature) and Sign Out (time and signature). The name of the parent whose PIN was used prints above each signature. Signatures print solid black.'],
+ [D,B('Red Missing:')+' the parent has not signed that time. Fix it with lesson C8 (🔒 Director: fix signatures, the parent signs on the tablet) or send it to the parent (lesson H1).'],
+ [D,B('Absent days:')+' show the reason the parent gave, with their signature. A typed Other reason prints in their words. Days 4 and up in a row need a Parent Excuse Note, which prints after the sheet.'],
+ [D,B('Closed days:')+' Closed for everyone on full closures. On VPK and school break days, Closed: VPK / school break shows only for VPK and school-age children with nothing entered.'],
+ [D,B('School-agers:')+' the bus trips (To school / From school) never print. The first sign-in and the last sign-out print with their signatures.'],
+ [D,B('Wrong time?')+' Fix it in Month-End Reconciliation (lesson H1) or on the Rooms board. It shows on the form within about a minute, and the parent signs the new time.']
+ ],
+ tip:'The 2nd at 6:40 PM a fresh (v2) ELC sheet is built with every fix. Check that one before submitting.',
+ stop:'Nothing is sent to ELC by itself. Mrs. Bear or the director submits. Never sign for a parent.',
+ quiz:[
+  {q:'A day shows red Missing under Sign Out. What do you do?',a:['Have the parent sign it (C8 on the tablet, or send it to them)','Sign it yourself','Leave it'],c:0,w:'Only the parent signs. Use the fix signatures button or send it to the parent.'},
+  {q:'Whose name is at the top right for an ELC child?',a:['The parent on the ELC certificate','The director','The teacher'],c:0,w:'For ELC children it comes from the ELC certificate.'},
+  {q:'Should "To school" print for a school-ager?',a:['No, never. Their first sign-in and last sign-out print with signatures','Yes, every day','Only on Fridays'],c:0,w:'The bus trips are left off the official form.'}]},
 {id:'I1',sec:'I. Automations / CRM',title:'Send an automation email',min:3,intro:'Automations / CRM holds our 8 ready-made emails (Inquiry, Tour, Registration, Enrolled, Onboarding, Teacher Hub, Management Hub, Sam\'s Club Order). Each one opens in your school\'s office Gmail as a pretty, colored email.',
  steps:[
  [D,B('Open Automations / CRM')+' from your Director Portal (the ✉️ Automations / CRM card), then tap the email you need.'],
