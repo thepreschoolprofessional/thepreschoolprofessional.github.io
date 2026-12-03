@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Staff Packets 2026-27 · Bear’s Den</title>
+<style>
+:root{--green:#2e8b57;--blue:#1d7fd1;--red:#c62828;--orange:#e07b00;--purple:#6a1b9a;--ink:#4a3a30;--soft:#8a7566}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:#fff7ef;color:var(--ink);padding:14px}
+.wrap{max-width:1000px;margin:0 auto}
+a.back{display:inline-block;margin-bottom:8px;color:var(--blue);font-weight:800;text-decoration:none}
+h1{font-size:1.4rem}.sub{color:var(--soft);font-size:.9rem;margin:4px 0}
+.sec{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 4px 14px rgba(74,58,48,.1)}
+.sec h3{margin-bottom:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{border-radius:14px;padding:14px;color:#fff;cursor:pointer;border:0;text-align:left;font-weight:800}
+.tile b{display:block;font-size:1.8rem}.tile.on{outline:4px solid #4a3a30}
+.row{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid #eee;flex-wrap:wrap;cursor:pointer}
+.row:hover{background:#faf5f0}.row .nm{font-weight:800;min-width:160px}.row .rm{color:var(--soft);font-size:.85rem;min-width:110px}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:900;color:#fff}
+.chip{display:inline-block;border-radius:8px;padding:2px 8px;font-size:.75rem;font-weight:800;margin:2px;background:#fff0f0;color:var(--red);border:1px solid #f3b4b4}
+.chip.s{background:#eaf8ee;color:var(--green);border-color:#9ad9b2}
+button.b{border:0;border-radius:12px;padding:11px 14px;font-weight:900;color:#fff;background:var(--green);cursor:pointer;margin:4px 4px 0 0}
+button.b.sec{background:#eee;color:var(--ink)}button.b.blue{background:var(--blue)}button.b.red{background:var(--red)}button.b.pur{background:var(--purple)}
+.inp,select{width:100%;font-size:1rem;padding:9px 11px;border:2px solid #e3d6cb;border-radius:10px;background:#fff}
+label.q{display:block;font-weight:800;margin:10px 0 4px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.box{border:2px solid #eadfd5;border-radius:12px;padding:10px;margin:8px 0}
+#pv canvas{width:100%;border:1px solid #ccc;border-radius:8px;margin:6px 0}
+#sgp{border:2px dashed #999;border-radius:12px;width:100%;height:150px;touch-action:none;background:#fff}
+.msg{font-weight:800;margin-top:8px}.msg.err{color:var(--red)}.msg.ok{color:var(--green)}
+.up{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;border-radius:10px;background:#f6f2ee;margin:6px 0}
+.up .t{flex:1;font-weight:800}
+</style>
+</head>
+<body><div class="wrap">
+<a class="back" href="director.html">← Director Dashboard</a>
+<h1>🧑‍🏫 Staff Packets 2026-27 <span id="sch" class="sub"></span></h1>
+<div class="sub">Every staff member re-signs the Kid City USA employee packet on screen (Teacher Portal → My Packet → their Bear Line clock-in PIN). Due <b>Friday, December 18</b>. New hires use the link on the onboarding page. You sign your lines here, on screen. No printing. The packet is filed in their Staff File.</div>
+<div id="out"><div class="sec">Loading… 🐝</div></div>
+</div>
+<script src="pdf-lib.min.js?v=117"></script>
+<script src="packet-kcemp.js?v=2"></script>
+<script>
+var PIN=sessionStorage.getItem('hivePin');if(!PIN||sessionStorage.getItem('hiveRole')!=='director')location.href='index.html';
+var L=null,FILTER='emp',CUR=null,ST=null,ROW=null,UPS=[],SG={drawn:false};
+var $=function(i){return document.getElementById(i);};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+async function api(action,extra){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:action},extra||{}))});var j=await r.json();if(j.error)throw new Error(j.error);return j;}
+var COL={new:'#c62828',draft:'#e07b00',emp:'#1d7fd1',done:'#2e8b57'},LBL={new:'Not started',draft:'Started',emp:'Needs your signature',done:'Complete'};
+var SCH={Sanford:{street:'1320 Hickory Ave',city:'Sanford',state:'FL',zip:'32771'},'DeLand 2':{street:'238 S Amelia Ave',city:'DeLand',state:'FL',zip:'32724'}};
+async function load(){try{L=await api('spd_list');}catch(e){$('out').innerHTML='<div class="sec msg err">'+esc(e.message)+'</div>';return;}draw();}
+function draw(){var c=L.counts;$('sch').textContent='· '+L.school;var nn=(L.newRows||[]).length;
+  var h='<div class="sec"><div class="tiles">'+[['emp','Needs your signature',c.emp,COL.emp],['new','Not started',c.new,COL.new],['draft','Started',c.draft,COL.draft],['done','Complete',c.done,COL.done],['hires','New hires',nn,'#6a1b9a'],['ups','Papers to file',c.uploads,'#8d5a00'],['all','All staff',c.total,'#555']].map(function(t){return '<button class="tile'+(FILTER===t[0]?' on':'')+'" style="background:'+t[3]+'" onclick="FILTER=\''+t[0]+'\';draw()"><b>'+t[2]+'</b>'+t[1]+'</button>';}).join('')+'</div>'
+   +'<div class="sub" style="margin-top:8px">'+c.done+' of '+c.total+' staff complete · '+(c.emp+c.done)+' have signed.</div>'
+   +'<div class="sub">New-hire link to text or email: <b>thepreschoolprofessional.net/hive/my-packet.html?new=1&school='+(L.school==='Sanford'?'sanford':'deland')+'</b></div></div>';
+  var all=L.rows.concat(L.newRows||[]);
+  var rows=FILTER==='hires'?(L.newRows||[]):FILTER==='ups'?all.filter(function(r){return r.newUploads;}):FILTER==='all'?L.rows:all.filter(function(r){return r.status===FILTER;});
+  h+='<div class="sec"><h3>'+({hires:'New hires',ups:'Papers waiting to be filed',all:'All staff'}[FILTER]||LBL[FILTER])+' ('+rows.length+')</h3>'
+   +(rows.length?rows.map(function(r){return '<div class="row" onclick="openP(\''+r.key+'\')"><span class="nm">'+esc(r.name)+'</span><span class="rm">'+esc(r.role)+'</span><span class="pill" style="background:'+COL[r.status]+'">'+LBL[r.status]+'</span>'
+     +(r.needsFile?'<span class="chip">needs filing</span>':'')+(r.newUploads?'<span class="chip s">'+r.newUploads+' paper'+(r.newUploads>1?'s':'')+' to file</span>':'')
+     +r.miss.map(function(m){return '<span class="chip">'+esc((L.docs[m]||m).split(' (')[0])+' missing</span>';}).join('')
+     +(r.empAt?'<span class="sub">signed '+new Date(r.empAt).toLocaleDateString()+'</span>':'')+'</div>';}).join(''):'<p class="sub">Nobody here right now.</p>')+'</div>';
+  $('out').innerHTML=h;}
+async function openP(key){CUR=key;$('out').innerHTML='<div class="sec">Opening… 🐝</div>';
+  try{var j=await api('spd_get',{key:key});}catch(e){alert(e.message);return draw();}ST=j.state;ROW=j.row;UPS=j.uploads;window.scrollTo(0,0);
+  var D=ST.data||{},sc=SCH[L.school]||{},h='<div class="sec"><button class="b sec" onclick="load()">← Back to the list</button><h2 style="margin-top:8px">'+esc(ROW.name)+' <span class="pill" style="background:'+COL[ST.status]+'">'+LBL[ST.status]+'</span></h2><div class="sub">'+esc(ROW.role)+'</div>';
+  if(ST.empAt)h+='<p class="sub">Signed by <b>'+esc(ST.signer)+'</b> on '+new Date(ST.empAt).toLocaleString()+(ST.status==='done'?' · You signed '+new Date(ST.dirAt).toLocaleString()+' ('+esc(ST.dirName)+')'+(ST.needsFile?'. <b>Not in a Staff File yet:</b> add them on New Hires → Add to Staff Files (same first and last name), then tap File it now.':', filed in the Staff File.'):'')+'</p>';
+  if(ST.status==='emp')h+='<div style="background:#eaf8ee;border:3px solid #2e8b57;border-radius:14px;padding:12px;margin:10px 0"><b style="font-size:1.1rem">✍️ Your turn: sign on this screen.</b><div class="sub" style="margin:4px 0 8px">You never print this. Check their I-9 papers in person, fill in the boxes below, type your name, sign with your finger or mouse, and tap <b>Sign and file</b>. Your signature goes on every director line and the packet is filed in their Staff File.</div><button class="b" style="font-size:1.05rem" onclick="document.getElementById(\'mylines\').scrollIntoView({behavior:\'smooth\'})">✍️ Sign on this screen ↓</button></div>';
+  if(ST.status==='emp'||ST.status==='done')h+='<button class="b blue" onclick="openPdf()">📄 '+(ST.status==='emp'?'Look at their signed packet (no printing)':'Open the final packet (PDF)')+'</button>';
+  if(ST.status==='emp')h+='<button class="b sec" onclick="reopen()">Send back to fix</button>';
+  if(ST.status==='done'&&ST.needsFile)h+='<button class="b" onclick="fileNew(this)">📁 File it now</button>';
+  if(ST.status==='done')h+='<button class="b sec" onclick="undoSign()">↩ Undo my signature (sign again)</button>';
+  h+='</div>';
+  /* uploads */
+  h+='<div class="sec"><h3>📎 Papers they sent ('+UPS.length+')</h3>'+(UPS.length?UPS.map(function(u){return '<div class="up"><span class="t">'+esc(L.docs[u.doc]||u.doc)+'<div class="sub">'+new Date(u.at).toLocaleString()+' · '+esc(u.orig||'')+'</div></span>'
+     +(u.status==='new'?'<button class="b blue" onclick="viewUp(\''+u.id+'\')">View</button><button class="b" onclick="fileUp(\''+u.id+'\',\''+u.doc+'\')">File in Staff File</button><button class="b sec" onclick="rejUp(\''+u.id+'\')">Not right</button>':'<span class="pill" style="background:'+(u.status==='filed'?'#2e8b57':'#999')+'">'+(u.status==='filed'?'Filed':'Not used')+'</span>')+'</div>';}).join(''):'<p class="sub">Nothing sent yet.</p>')
+   +(ROW.miss.length?'<p class="sub" style="margin-top:6px">Still missing in their Staff File: '+ROW.miss.map(function(m){return esc(L.docs[m]||m);}).join(', ')+'.</p>':'')+'</div>';
+  if(ST.status==='emp'){var nm=(D.fullname||ROW.name);
+    h+='<div class="sec" id="mylines" style="border:3px solid #2e8b57"><h3>✍️ Your lines (sign here, no printing)</h3><p class="sub">Your signature goes on every “Director’s Signature” line (policy receipts, Good Moral Character witness, abuse reporting, handbook) and on the I-9 Section 2. Check their ID papers in person for the I-9 first.</p>'
+     +'<div class="box"><b>I-9 Section 2: the papers you looked at</b><p class="sub">List A by itself (for example a U.S. passport), OR one from List B (for example a driver license) AND one from List C (for example a Social Security card).</p>'
+     +['A','B','C'].map(function(c){return '<div class="g3" style="margin-top:6px"><div><label class="q">List '+c+' document</label><input class="inp" id="d_i9'+c+'t" placeholder="'+({A:'U.S. Passport',B:'Driver\'s license',C:'Social Security card'}[c])+'"></div><div><label class="q">Issued by</label><input class="inp" id="d_i9'+c+'i"></div><div><label class="q">Number</label><input class="inp" id="d_i9'+c+'n"></div><div><label class="q">Expires (or N/A)</label><input class="inp" id="d_i9'+c+'e"></div></div>';}).join('')
+     +'<div class="g3"><div><label class="q">Their first day of work (mm/dd/yyyy)</label><input class="inp" id="d_first" value="'+esc(D.hiredate||'')+'"></div><div><label class="q">Your title</label><input class="inp" id="d_title" value="Director"></div></div></div>'
+     +'<div class="box"><b>W-4 “Employers Only” box</b><div class="g3"><div><label class="q">Employer identification number (EIN)</label><input class="inp" id="d_ein" placeholder="leave blank if you don\'t have it"></div></div></div>'
+     +'<label class="q">Your name</label><input class="inp" id="dn"><label class="q">Sign here</label><canvas id="sgp" width="900" height="220"></canvas><button class="b sec" onclick="sgClear()">Clear</button>'
+     +'<div><button class="b" id="dsb" onclick="dsign()">✍️ Sign and file in the Staff File</button></div><div id="dmsg" class="msg"></div></div>';}
+  if(ST.status==='emp'||ST.status==='done')h+='<div class="sec"><h3>Read the packet</h3><div>'+KCE.PAGES.map(function(p){return '<button class="b sec" style="font-size:.8rem;padding:7px 9px" onclick="pv('+p+')">'+p+'. '+esc(KCE.NAMES[p])+'</button>';}).join('')+'</div><div id="pv"></div></div>';
+  $('out').innerHTML=h;if(ST.status==='emp')pad();}
+function dirData(){var nm=($('dn')?$('dn').value.trim():''),p=nm.split(/\s+/),sc=SCH[L.school]||{},o={d_name:nm,d_last:p.length>1?p[p.length-1]:'',d_firstname:p[0]||'',d_biz:'Kid City USA '+L.school,d_street:sc.street,d_city:sc.city,d_state:sc.state,d_zip:sc.zip,d_emp:'Kid City USA '+L.school+', '+sc.street+', '+sc.city+', '+sc.state+' '+sc.zip};
+  ['A','B','C'].forEach(function(c){['t','i','n','e'].forEach(function(x){var e=$('d_i9'+c+x);o['d_i9'+c+x]=e?e.value.trim():'';});});['d_first','d_title','d_ein'].forEach(function(k){var e=$(k);o[k]=e?e.value.trim():'';});o.d_i9who=[o.d_last,o.d_firstname,o.d_title].filter(Boolean).join(', ');o.d_addrfull=sc.street+', '+sc.city+', '+sc.state+' '+sc.zip;return o;}
+async function pv(p){$('pv').innerHTML='<p class="sub">Loading…</p>';var D=Object.assign({},ST.data||{},ST.dirData||{}),c=await KCE.renderPage(p,D,ST.sigs||{},{width:1100,dates:ST.dates||{}});$('pv').innerHTML='';$('pv').appendChild(c);c.scrollIntoView({behavior:'smooth'});}
+function b64u8(b){var s=atob(b),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+async function openPdf(){try{var j=await api('spd_pdf',{key:CUR});window.open(URL.createObjectURL(new Blob([b64u8(j.b64)],{type:'application/pdf'})),'_blank');}catch(e){alert(e.message);}}
+async function viewUp(id){try{var j=await api('spd_up_get',{key:CUR,id:id});window.open(URL.createObjectURL(new Blob([b64u8(j.b64)],{type:j.ext==='pdf'?'application/pdf':'image/'+(j.ext==='jpg'?'jpeg':'png')})),'_blank');}catch(e){alert(e.message);}}
+var NEEDEXP={dl:1,cred:1,cpr:1,fa:1,tb:1,usp:1,bg:1,fire:1};
+async function fileUp(id,doc){var keys=Object.keys(L.docs).filter(function(k){return k!=='other';});
+  if(doc==='other'){var n=prompt('Which Staff File item is it? Type the number:\n\n'+keys.map(function(k,i){return (i+1)+'. '+L.docs[k];}).join('\n'),'');if(!n)return;doc=keys[parseInt(n,10)-1];if(!doc)return alert('Please type one of the numbers.');}
+  var exp='';if(NEEDEXP[doc]){exp=prompt('Expiration or renewal date for '+L.docs[doc]+' (yyyy-mm-dd):','');if(exp===null)return;exp=exp.trim();}
+  try{await api('spd_up_file',{key:CUR,id:id,doc:doc,exp:exp});openP(CUR);}catch(e){alert(e.message);}}
+async function rejUp(id){var w=prompt('What is wrong with it? (optional)','');if(w===null)return;try{await api('spd_up_reject',{key:CUR,id:id,why:w});openP(CUR);}catch(e){alert(e.message);}}
+async function reopen(){var n=prompt('What should they fix? (they will see their answers again and sign again)','');if(n===null)return;try{await api('spd_reopen',{key:CUR,note:n});load();}catch(e){alert(e.message);}}
+async function undoSign(){if(!confirm('Undo your signature on this packet? The signed copy is taken out of the Staff File (kept in a replaced folder) and you sign again.'))return;try{await api('spd_undo',{key:CUR});await load();openP(CUR);}catch(e){alert(e.message);}}
+async function fileNew(b){b.disabled=true;b.textContent='Filing…';try{await api('spd_file_new',{key:CUR});await load();openP(CUR);}catch(e){alert(e.message);b.disabled=false;b.textContent='📁 File it now';}}
+function pad(){var c=$('sgp'),x=c.getContext('2d'),dn=false;x.lineWidth=5;x.lineCap='round';x.strokeStyle='#111';
+  function pt(e){var r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];}
+  c.onpointerdown=function(e){dn=true;c.setPointerCapture(e.pointerId);var p=pt(e);x.beginPath();x.moveTo(p[0],p[1]);};c.onpointermove=function(e){if(!dn)return;var p=pt(e);x.lineTo(p[0],p[1]);x.stroke();SG.drawn=true;};c.onpointerup=c.onpointercancel=function(){dn=false;};}
+function sgClear(){var c=$('sgp');c.getContext('2d').clearRect(0,0,c.width,c.height);SG.drawn=false;}
+function sigPng(){var c=$('sgp'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,a=c.width,b=c.height,X=-1,Y=-1;for(var y=0;y<c.height;y++)for(var i=0;i<c.width;i++)if(d[(y*c.width+i)*4+3]>20){if(i<a)a=i;if(i>X)X=i;if(y<b)b=y;if(y>Y)Y=y;}if(X<0)return null;var w=X-a+12,h=Y-b+12,o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(c,a-6,b-6,w,h,0,0,w,h);return o.toDataURL('image/png');}
+async function dsign(){var dd=dirData();if(!dd.d_name){$('dmsg').className='msg err';$('dmsg').textContent='Type your name.';return;}if(!SG.drawn){$('dmsg').className='msg err';$('dmsg').textContent='Sign in the box.';return;}
+  if(!dd.d_i9At&&!(dd.d_i9Bt&&dd.d_i9Ct)){$('dmsg').className='msg err';$('dmsg').textContent='I-9: type the List A document, or one List B and one List C document.';return;}
+  var sig=sigPng();$('dsb').disabled=true;$('dmsg').className='msg';$('dmsg').textContent='Building the final packet…';
+  try{var D=Object.assign({},ST.data||{},dd),S={d:sig},t=new Date(),T={d:(t.getMonth()+1)+'/'+t.getDate()+'/'+t.getFullYear()};
+    var pj=await api('spd_pdf',{key:CUR}),bytes=await KCE.stampDirector(b64u8(pj.b64),D,S,{dates:T}),b='';for(var i=0;i<bytes.length;i+=8192)b+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    var j=await api('spd_sign',{key:CUR,sig:sig,name:dd.d_name,dirData:dd,pdf:btoa(b)});$('dmsg').className='msg ok';$('dmsg').textContent=j.needsFile?'Signed ✓ Next: add them on New Hires → Add to Staff Files, then tap File it now.':'Signed and filed in the Staff File ✓';
+    await load();openP(CUR);}catch(e){$('dmsg').className='msg err';$('dmsg').textContent=e.message;$('dsb').disabled=false;}}
+load();
+</script>
+</body>
+</html>

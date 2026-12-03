@@ -111,9 +111,9 @@ function drawHome(){
  +'<div class="card" style="border-top-color:var(--green)"><span class="due">Step 2 · Additional training and certifications</span><h2>Bloodborne pathogens, CPR and First Aid</h2>'+list(ONB.S2,'b')+'</div>'
  +'<div class="card" style="border-top-color:var(--purple)"><span class="due">Step 3 · Within your first 90 days</span><h2>Child Care Facility courses and your test</h2><p>Back on the Registry, take these courses:</p>'+list(ONB.S3,'c')+'</div>'
  +'<div class="card" style="border-top-color:var(--coral)"><span class="due">Step 4 · Your file with the director</span><h2>Employee Packet and paperwork</h2>'
- +'<p>Fill in and sign our <b>official Employee Packet</b> right here. These are the real pages of the packet, filled in with your answers. Your signed packet goes straight to your director.</p>'
- +(packetDone?'<div class="hi">✅ Your signed packet was sent to your director. You can send it again if something changed.</div>':'')
- +'<button class="go" onclick="startPacket()">'+(packetDone?'Redo my packet':(Object.keys(D).length>6?'Continue my packet':'Start my packet'))+'</button>'
+ +'<p>Fill in and sign the <b>official Kid City USA Employee Packet</b> on your phone or computer. These are the real pages of the packet, filled in with your answers. You sign each form with your finger and upload your papers (license, CPR, First Aid, TB, education). Your signed packet goes straight to your director.</p>'
+ +'<a class="go" style="display:block;text-align:center;text-decoration:none" href="my-packet.html?new=1&school='+school+'">Open my Employee Packet</a>'
+ +'<p class="note" style="margin-top:6px">You get a 6-letter code when you start. Write it down so you can come back and finish later.</p>'
  +'<p class="note" style="margin-top:10px">Bring to your director: tick each box as you hand it in.</p>'+list(ONB.S4,'d')+'</div>'
  +'<div class="card"><h2>Questions? We\'re here.</h2><p><b>'+esc(I.n)+'</b><br>'+esc(I.a)+'<br><a href="tel:'+I.p.replace(/\D/g,'')+'">'+I.p+'</a> · <a href="mailto:'+I.e+'">'+I.e+'</a></p><h2 style="margin-top:14px">Stay connected</h2><div class="social">'+SOCIAL.map(function(s){return '<a href="'+s[1]+'" target="_blank" rel="noopener" style="background:'+s[2]+'">'+s[0]+'</a>'}).join('')+'</div></div>';
  prog();

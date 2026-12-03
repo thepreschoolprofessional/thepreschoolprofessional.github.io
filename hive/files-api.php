@@ -483,6 +483,13 @@ $role = 'public'; $isOwner = false; $isDir = false; $isTeacher = false; $isParen
 $UP_TYPES = ['imm'=>'Immunization record (DH 680 / 681)', 'phys'=>'Physical exam (DH 3040)', 'pid'=>'Parent ID copy', 'elcpay'=>'ELC / School Readiness payment certificate', 'cust'=>'Custody / court papers'];
 require __DIR__.'/reenroll.inc.php'; exit;
 }
+/* ---- PUBLIC: New-hire employee packet (12/2/26). The onboarding page links to my-packet.html?new=1&school=... No PIN: the new hire starts a packet
+   and gets a 6-letter code. Only NEW-hire packets can be reached this way (staffpkt.inc.php checks SP_PUBLIC). ---- */
+if (empty($input['pin']) && in_array(($input['action'] ?? ''), ['sp_new_start', 'sp_new_resume', 'sp_home', 'sp_get', 'sp_save', 'sp_submit', 'sp_promise', 'sp_upload'], true)){
+$action = $input['action']; $school = trim((string)($input['school'] ?? '')); if (!in_array($school, $SCHOOLS, true)) fail('Pick your school first.');
+$role = 'public'; $isOwner = false; $isDir = false; $isTeacher = false; $isParent = false; define('SP_PUBLIC', 1);
+require __DIR__.'/staffpkt.inc.php'; exit;
+}
 $pin = strtoupper(trim($input['pin'] ?? ''));
 $pins = get_pins();
 if (!$pin || !isset($pins[$pin])) fail('That PIN isn\'t right. Double-check with Mrs. Bear.', 401);
@@ -515,6 +522,8 @@ function rq_close($school, $x, $to){ if (empty($x['reqId'])) return; list($q, $q
 function rq_label($x, $T){ return ($x['doc'] === 'other') ? (($x['other'] ?? '') ?: 'Something else') : ($T[$x['doc']] ?? $x['doc']); }
 /* 2026-27 re-enrollment (Kid City USA packet signed on screen, My Child, director signing). Built 11/30/26. */
 if (strpos($action, 're_') === 0 || strpos($action, 'mc_') === 0){ require __DIR__.'/reenroll.inc.php'; exit; }
+/* 2026-27 staff re-employment + new-hire packet (Kid City USA employee packet signed on screen). Built 12/2/26. */
+if (strpos($action, 'sp_') === 0 || strpos($action, 'spd_') === 0){ require __DIR__.'/staffpkt.inc.php'; exit; }
 if ($action === 'pp_req_list'){
 if (!$isParent) fail('Families only.', 403);
 /* PRIVACY FIX 12/1/26 (Mrs. Bear): the Parent Portal PIN is shared by every family, so it must NEVER list any child's needs.

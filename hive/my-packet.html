@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>My Packet · Kid City USA</title>
+<style>
+:root{--blue:#1d7fd1;--green:#2e8b57;--red:#c62828;--purple:#6a1b9a;--ink:#4a3a30;--soft:#8a7566;--bg:#fff7ef}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--ink);padding-bottom:60px}
+header{background:linear-gradient(90deg,#6a1b9a,#1d7fd1);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20}
+header img{width:40px;height:40px;border-radius:50%;background:#fff}
+header h1{font-size:1.15rem;flex:1}header small{display:block;font-weight:500;opacity:.9;font-size:.78rem}
+header a{color:#fff;background:rgba(255,255,255,.2);border:0;border-radius:10px;padding:7px 10px;font-weight:800;text-decoration:none;font-size:.82rem}
+main{max-width:760px;margin:0 auto;padding:14px}
+.card{background:#fff;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 6px 18px rgba(74,58,48,.12)}
+.card h2{font-size:1.2rem;margin-bottom:6px}.card h3{font-size:1rem;margin:16px 0 6px;color:var(--purple)}
+.note{color:var(--soft);font-size:.9rem;margin:6px 0;line-height:1.4}
+.go{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-size:1rem;font-weight:900;color:#fff;background:var(--green);cursor:pointer;margin-top:12px;text-align:center;text-decoration:none}
+.go.sec{background:#eee;color:var(--ink)}.go.pur{background:var(--purple)}.go:disabled{opacity:.55}
+.row2{display:flex;gap:10px}.row2>*{flex:1}
+.inp,select,textarea{width:100%;font-size:1rem;padding:11px 12px;border:2px solid #e3d6cb;border-radius:12px;background:#fff;color:var(--ink)}
+textarea{min-height:70px}
+label.q{display:block;font-weight:800;margin:14px 0 5px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts label{display:flex;align-items:center;gap:6px;background:#f6efe8;border-radius:12px;padding:9px 12px;font-weight:700;cursor:pointer}
+.opts input{width:20px;height:20px}
+.pin{font-size:2rem;letter-spacing:14px;text-align:center;font-weight:900}
+.todo{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;margin:8px 0;background:#f6f2ee}
+.todo.red{background:#fff0f0;border:2px solid #f3b4b4}.todo.ok{background:#eaf8ee}
+.todo .t{flex:1;font-weight:800}.todo .acts{display:flex;flex-direction:column;gap:6px}
+.todo button,.mini{border:0;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer;background:var(--blue);color:#fff;font-size:.88rem}
+.mini.g{background:#eee;color:var(--ink)}.mini.on{background:#ffb13d;color:#3a2a00}
+.bigstart{width:100%;margin-top:10px;padding:16px;font-size:1.15rem;border-radius:14px;border:0;background:#2e8b57;color:#fff;font-weight:900;box-shadow:0 3px 0 #1d6b40;cursor:pointer}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}.steps span{flex:1;min-width:28px;height:8px;border-radius:5px;background:#e8ddd3}.steps span.on{background:var(--purple)}
+.signrow{display:flex;align-items:center;gap:10px;background:#fff8f0;border:2px solid #ffd9b3;border-radius:14px;padding:12px;margin:8px 0}
+.signrow.done{background:#effaf3;border-color:#9ad9b2}.signrow .t{flex:1;font-weight:800}.signrow .t small{display:block;font-weight:600;color:var(--soft)}
+.signrow button{border:none;border-radius:12px;padding:10px 14px;font-weight:900;color:#fff;background:var(--purple);cursor:pointer}
+.signrow.done button{background:var(--green)}
+#mod{display:none;position:fixed;inset:0;background:rgba(40,30,20,.65);z-index:50;overflow:auto;padding:10px}
+#mod .box{background:#fff;border-radius:18px;max-width:900px;margin:0 auto;padding:14px}
+#pv canvas{width:100%;border:1px solid #ccc;border-radius:8px;margin-bottom:8px}
+#sgp{border:2px dashed #999;border-radius:12px;width:100%;height:160px;touch-action:none;background:#fff}
+.err{color:var(--red);font-weight:800;margin-top:8px;min-height:1.2em}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:900;color:#fff;background:#999}
+.box2{border:2px solid #eadfd5;border-radius:14px;padding:4px 12px 12px;margin:10px 0}
+.lock{background:#eef4ff;border:2px solid #b9d1ff;border-radius:12px;padding:10px;margin:10px 0;font-size:.9rem}
+</style>
+</head>
+<body>
+<header><img src="kc-logo.png" alt=""><h1 id="htitle">My Packet<small id="hsub">Kid City USA · Employee packet</small></h1><a href="teacher.html" id="back">← Portal</a></header>
+<main id="app"><div class="card">Loading… 🐝</div></main>
+<div id="mod"><div class="box" id="mbox"></div></div>
+<script src="pdf-lib.min.js?v=117"></script>
+<script src="packet-kcemp.js?v=2"></script>
+<script>
+/* Staff employee packet (Kid City USA Employee Packet, FL, signed on screen). Built 12/2/26.
+   Current staff: Teacher Portal > My Packet > their own Bear Line clock-in PIN (asked every time this page opens).
+   New hires: my-packet.html?new=1&school=sanford|deland (free link from onboarding), with a 6-letter code to come back.
+   Social Security numbers are typed at signing time only: they go on the signed PDF and are never saved. */
+var HPIN=sessionStorage.getItem('hivePin')||'';
+var DOORS={sanford:'Sanford',deland:'DeLand 2'};
+var NEWM=/[?&]new=1/.test(location.search);
+var QS=(location.search||'').toLowerCase(), PUB=NEWM&&/school=(sanford|deland)/.test(QS);
+var SCHOOL=PUB?(QS.indexOf('school=deland')>-1?'DeLand 2':'Sanford'):(sessionStorage.getItem('hiveSchool')||DOORS[sessionStorage.getItem('hiveDoor')||'']||'');
+if(!PUB&&!HPIN)location.href='index.html';
+var TOK='',HOME=null,D={},SIGS={},DATES={},PROM={},STEP=0,LOCKED=false,SSN='';
+var $=function(i){return document.getElementById(i);};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+async function api(action,extra){var body=Object.assign({school:SCHOOL,token:TOK,action:action},extra||{});if(!PUB)body.pin=HPIN;
+  var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});var j;try{j=await r.json();}catch(e){throw new Error('The server did not answer. Please try again.');}
+  if(j.error){if(r.status===401&&action!=='sp_login'&&action!=='sp_new_resume'){TOK='';loginView(j.error);}throw new Error(j.error);}return j;}
+function app(h){$('app').innerHTML=h;window.scrollTo(0,0);}
+
+/* ---------------- Sign in ---------------- */
+function loginView(msg){
+  if(!SCHOOL){app('<div class="card"><h2>Which school do you work at?</h2><button class="go" onclick="SCHOOL=\'Sanford\';loginView(\'\')">Sanford</button><button class="go" onclick="SCHOOL=\'DeLand 2\';loginView(\'\')">DeLand 2</button></div>');return;}
+  if(NEWM){var saved='';try{saved=localStorage.getItem('spCode_'+SCHOOL)||'';}catch(e){}
+    app('<div class="card"><h2>Welcome to Kid City USA '+esc(SCHOOL)+'! 🐝</h2><p class="note">Fill out your employee packet on your phone or computer and sign each page with your finger. It takes about 30 minutes. You can stop and finish later.</p>'
+     +'<p class="note">Have ready: your address and birth date, 4 emergency contacts, your last 5 years of jobs, 2 references, your Social Security number, and pictures of your driver license, CPR, First Aid, TB screening and education papers.</p>'
+     +'<button class="go" onclick="newStart()">Start my packet</button><h3>Already started? Type your code</h3>'
+     +'<input class="inp pin" id="nc" maxlength="6" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em" placeholder="ABC123" value="'+esc(saved)+'" onkeydown="if(event.key===\'Enter\')newResume()">'
+     +'<button class="go sec" onclick="newResume()">Continue my packet</button><div class="err" id="lerr">'+esc(msg||'')+'</div>'
+     +'<p class="note">Already on the team? Open My Packet from the Teacher Portal instead.</p></div>');
+    $('htitle').firstChild.nodeValue='New Team Member Packet';$('hsub').textContent='Kid City USA '+SCHOOL;var bk=$('back');bk.href='onboard.html?school='+(SCHOOL==='Sanford'?'sanford':'deland');bk.textContent='← Onboarding';return;}
+  app('<div class="card"><h2>My Employee Packet</h2><p class="note"><b>Kid City USA '+esc(SCHOOL)+'</b></p>'
+   +'<p class="note">Type the same 4-digit PIN you use to clock in on the Bear Line. Only you can open your packet.</p>'
+   +'<input class="inp pin" id="bp" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••" onkeydown="if(event.key===\'Enter\')doLogin()">'
+   +'<button class="go" onclick="doLogin()">Open My Packet</button><div class="err" id="lerr">'+esc(msg||'')+'</div>'
+   +'<p class="note">Forgot your clock-in PIN? Ask your director.</p></div>');
+  $('hsub').textContent='Kid City USA '+SCHOOL;}
+async function doLogin(){var p=($('bp').value||'').replace(/\D/g,'');if(p.length!==4){$('lerr').textContent='Type your 4-digit PIN.';return;}
+  $('lerr').textContent='Checking…';try{var j=await api('sp_login',{blpin:p});TOK=j.token;$('bp').value='';home();}catch(e){$('lerr').textContent=e.message;}}
+async function newStart(){$('lerr').textContent='Starting…';try{var j=await api('sp_new_start');TOK=j.token;try{localStorage.setItem('spCode_'+SCHOOL,j.code);}catch(e){}
+  app('<div class="card"><h2>Your packet code</h2><div style="font-size:2.2rem;font-weight:900;letter-spacing:.25em;text-align:center;color:#6a1b9a;margin:12px 0">'+esc(j.code)+'</div><p class="note">Write this code down or take a screenshot. Use it to come back and finish on any phone or computer.</p><button class="go" onclick="home()">Next</button></div>');}catch(e){$('lerr').textContent=e.message;}}
+async function newResume(){var c=($('nc').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6){$('lerr').textContent='Type the 6-letter code.';return;}
+  $('lerr').textContent='Checking…';try{var j=await api('sp_new_resume',{code:c});TOK=j.token;try{localStorage.setItem('spCode_'+SCHOOL,c);}catch(e){}home();}catch(e){$('lerr').textContent=e.message;}}
+
+/* ---------------- Home ---------------- */
+var PROMTXT=NEWM?'I will bring it before my first day':'I will upload by Dec 18';
+async function home(){app('<div class="card">Loading your packet… 🐝</div>');
+  try{HOME=await api('sp_home');}catch(e){return loginView(e.message);}
+  var k=HOME,h='<div class="card"><h2>'+esc(k.name)+' <span class="pill" style="background:'+({new:'#c62828',draft:'#e07b00',emp:'#1d7fd1',done:'#2e8b57'}[k.status])+'">'+esc(k.label)+'</span></h2>'+(k.role?'<div class="note">'+esc(k.role)+'</div>':'')+'<h3>To do</h3>';
+  k.todo.forEach(function(t){
+    if(t.kind==='packet')h+='<div class="todo red" onclick="openPacket()" style="flex-direction:column;cursor:pointer"><div class="t">📝 '+esc(t.en)+'</div><button class="bigstart" onclick="event.stopPropagation();openPacket()">'+(k.status==='draft'?'✏️ Continue my packet':'✏️ Start my packet')+'</button></div>';
+    else if(t.kind==='info')h+='<div class="todo ok"><div class="t">✅ '+esc(t.en)+'</div><div class="acts"><button class="mini g" onclick="openPacket()">View</button></div></div>';
+    else h+='<div class="todo '+(t.sent?'ok':'red')+'"><div class="t">'+(t.sent?'📨 ':'📄 ')+esc(t.en)+(t.sent?'<div class="note">Sent. Your director is checking it.</div>':'')+'</div>'+(t.sent?'':'<div class="acts"><button onclick="upPick(\''+t.doc+'\')">📷 Upload</button><button class="mini '+(t.promised?'on':'g')+'" onclick="promise(\''+t.doc+'\','+(t.promised?0:1)+')">'+(t.promised?'✓ '+PROMTXT:PROMTXT)+'</button></div>')+'</div>';
+  });
+  h+='<h3>Other papers</h3><p class="note">Have another certificate or paper for your file? Upload it here.</p><button class="mini" onclick="upOther()">📎 Upload another paper</button>';
+  if(NEWM){var c='';try{c=localStorage.getItem('spCode_'+SCHOOL)||'';}catch(e){}if(c)h+='<p class="note">Your packet code: <b>'+esc(c)+'</b>. Use it to come back and finish.</p>';}
+  h+='<button class="go sec" onclick="TOK=\'\';loginView(\'\')">Sign out</button></div>';app(h);}
+async function promise(doc,on){try{await api('sp_promise',{doc:doc,on:!!on});home();}catch(e){alert(e.message);}}
+
+/* ---------------- Uploads ---------------- */
+var UPDOC=null,DOCS={dl:"Driver's license or photo ID",edu:'Education credentials',dcf:'DCF training transcript',cred:'Staff credential (CDA, FCCPC)',cpr:'Infant & child CPR',fa:'First Aid',tb:'TB / health screening',ss:'Safe Sleep',lit:'Early Literacy',fare:'FARE',usp:'Universal safety precautions',orient:'Orientation certificate',inf:'Infant training',med:'Medication administration',ce:'Other training certificate',bg:'Background screening result',other:'Something else'};
+function upOther(){var o=Object.keys(DOCS).map(function(k,i){return (i+1)+'. '+DOCS[k];}).join('\n');var n=prompt('Which paper is it? Type the number:\n\n'+o,'');if(!n)return;var k=Object.keys(DOCS)[parseInt(n,10)-1];if(!k){alert('Please type one of the numbers.');return;}upPick(k);}
+function upPick(doc){UPDOC=doc;var f=document.createElement('input');f.type='file';f.accept='image/*,application/pdf';f.onchange=function(){if(f.files[0])upSend(f.files[0]);};f.click();}
+function shrink(file){return new Promise(function(res){if(!/^image\//.test(file.type)||file.size<1400000){var r=new FileReader();r.onload=function(){res(r.result.split(',')[1]);};r.readAsDataURL(file);return;}
+  var im=new Image();im.onload=function(){var s=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82).split(',')[1]);};im.src=URL.createObjectURL(file);});}
+async function upSend(file){var b=await shrink(file);try{await api('sp_upload',{doc:UPDOC,b64:b,name:file.name});alert('Thank you! It was sent to your director.');if(STEP===STEPS.length-1&&$('docsBox')){$('docsBox').innerHTML=await docsHTML();}else home();}catch(e){alert(e.message);}}
+
+/* ---------------- The packet ---------------- */
+var POS=[['Lead Teacher','Lead Teacher'],['Assistant Teacher','Assistant Teacher'],['VPK Instructor','VPK Instructor'],['Substitute','Substitute'],['Director','Director / Assistant Director'],['Cook','Cook / Kitchen'],['Other','Other']];
+var QUIZ=[['An example of two "Class B" fuels would be:',['Cardboard, newspapers','Lamp, hot plate','Grease, paint thinner']],['An APW (water extinguisher) is safe to use on an electrical fire.',['True','False']],['Carbon Dioxide extinguishers are designed for which types of fuels?',['Class B and C','Class A, B, and C','Class A and C','Class A and B']],['Which type of extinguisher has a hard horn on the end of a flexible hose or metal arm?',['APW (Air Pressurized Water)','CO2 (Carbon Dioxide)','ABC (Dry Chemical)']],['As a general rule, you should not attempt to fight a fire if it is spreading rapidly.',['True','False']],['ABC fire extinguishers extinguish fire by cooling it down.',['True','False']],['Water will not extinguish most flammable liquid fires.',['True','False']],['You should always keep an exit or means of escape at your back when trying to fight a fire.',['True','False']],['The three elements of the fire triangle are:',['Water, a heat source, and fuel','Oxygen, water, and fuel','Oxygen, fuel, and a heat source','Fuel, oxygen, and earth']],['Do you know where the nearest fire extinguisher is in your work area?',['Yes','No']]];
+var QANS='CBABABAACA';
+function contact(i,t){return {t:'box',l:t,f:[{k:'c'+i+'n',l:'Name'},{k:'c'+i+'r',l:'Relationship'},{k:'c'+i+'c',l:'Cell phone',ty:'tel'},{k:'c'+i+'h',l:'Home phone',ty:'tel'},{k:'c'+i+'w',l:'Work phone',ty:'tel'}].concat(i===0?[{k:'c0a',l:'Address'}]:[])};}
+function job(i){return {t:'box',l:i===0?'Most recent job':'Job '+(i+1),f:[{k:'j'+i+'biz',l:'Name of business'},{k:'j'+i+'addr',l:'Address'},{k:'j'+i+'phone',l:'Phone',ty:'tel'},{k:'j'+i+'from',l:'From (month/year)',half:1},{k:'j'+i+'to',l:'To (month/year)',half:1},{k:'j'+i+'pos',l:'Position held'},{k:'j'+i+'why',l:'Reason for leaving'},{k:'j'+i+'duty',l:'Job duties'}]};}
+var STEPS=[
+ {t:'About you',f:[{k:'fname',l:'First name'},{k:'mi',l:'Middle initial',half:1},{k:'lname',l:'Last name'},{k:'othernames',l:'Other last names you have used (or N/A)'},{k:'dob',l:'Date of birth (mm/dd/yyyy)',ph:'04/10/1995'},{k:'street',l:'Street address'},{k:'apt',l:'Apt # (if any)',half:1},{k:'city',l:'City'},{k:'state',l:'State',half:1},{k:'zip',l:'ZIP code',half:1},{k:'county',l:'County'},{k:'cell',l:'Cell phone',ty:'tel'},{k:'email',l:'Email',ty:'email'},
+   {k:'position',l:'Your position',ty:'radio',o:POS},{k:'positionOther',l:'Other position',show:'position=Other'},{k:'hiredate',l:'Date you started (or will start) with us (mm/dd/yyyy)'},
+   {k:'citizen',l:'Citizenship',ty:'radio',o:[['USA','United States'],['Other','Other']]},{k:'citizenOther',l:'Which country?',show:'citizen=Other'}]},
+ {t:'Background screening form',n:'This goes on the state background screening form (CF-FSP 5131).',f:[
+   {k:'poscls',l:'Position classification',ty:'radio',o:[['personnel','Child care personnel'],['volunteer','Intermittent volunteer'],['other','Other personnel (kitchen, office, driver)']]},
+   {l:'Position type (check all that apply)',ty:'checks',o:[['pt_owner','Owner'],['pt_director','Director'],['pt_lead','Lead Teacher'],['pt_vpk','VPK Instructor'],['pt_asst','Assistant Teacher'],['pt_sub','Substitute'],['pt_other','Other personnel']]},
+   {k:'agegrp',l:'Age group you work with',ty:'radio',o:[['0-12m','0-12 months'],['1y','1 year'],['2y','2 years'],['3y','3 years'],['4y','4 years'],['4vpk','4 years VPK'],['5y','5+ years'],['mixed','Mixed'],['na','Not applicable']]},
+   {k:'edu',l:'Education level (highest)',ty:'radio',o:[['nohs','No high school / GED'],['hsstudent','High school student'],['hs','High school / GED'],['necc','National Early Childhood Credential'],['b5','Birth Through Five Child Care Credential'],['sacc','School-Age Child Care Credential'],['aa','Associates degree'],['ba','Bachelor\'s degree'],['ma','Master\'s or higher']]}]},
+ {t:'Emergency contacts',n:'Up to 4 people we can call if something happens to you at work. The first one also goes on your employment application.',f:[contact(0,'Emergency contact 1'),contact(1,'Emergency contact 2'),contact(2,'Emergency contact 3 (optional)'),contact(3,'Emergency contact 4 (optional)'),{k:'med',l:'Allergies, medical conditions, physician & phone (optional)',ty:'area'}]},
+ {t:'Work history & references',n:'Your jobs for the last 5 years, newest first. No jobs in the last 5 years? Fill in the 2 references.',f:[
+   {k:'lic',l:'Have you ever worked for a facility that had a license denied, revoked or suspended, or been the subject of a disciplinary action or fine while employed in child care?',ty:'radio',o:[['no','No'],['yes','Yes']]},{k:'licWhy',l:'Please explain',ty:'area',show:'lic=yes'},
+   job(0),job(1),job(2),job(3),job(4),
+   {t:'box',l:'Personal reference 1',f:[{k:'r0n',l:'Name'},{k:'r0a',l:'Address'},{k:'r0p',l:'Phone',ty:'tel'},{k:'r0r',l:'Relationship / how long you have known them'}]},
+   {t:'box',l:'Personal reference 2',f:[{k:'r1n',l:'Name'},{k:'r1a',l:'Address'},{k:'r1p',l:'Phone',ty:'tel'},{k:'r1r',l:'Relationship / how long you have known them'}]}]},
+ {t:'A few questions',f:[
+   {k:'q1',l:'Have you ever held a child care license with the Department of Children and Families, or been registered to provide child care in your home?',ty:'radio',o:[['no','No'],['yes','Yes']]},
+   {k:'q2',l:'While employed in a child care program, have you ever been the subject of disciplinary action, or been the person responsible for a facility receiving a fine or other disciplinary action?',ty:'radio',o:[['no','No'],['yes','Yes']]},{k:'q2why',l:'If yes, please explain',ty:'area',show:'q2=yes'},
+   {k:'gmc',l:'Attestation of Good Moral Character: does your record contain any of the offenses listed on the form?',ty:'radio',o:[['clean','No. My record does NOT contain any of the listed offenses'],['record','Yes. My record contains one or more (attach any exemption letter)']],help:'You will read the full list on the form before you sign.'},
+   {k:'coi',l:'Conflict of Interest: list any outside job or business you are involved in (for example babysitting for a Kid City family). Write "None" if none.',ty:'area'}]},
+ {t:'Fire extinguisher training',n:'Read the 6 training pages, then answer the 10 quiz questions.',quiz:1},
+ {t:'W-4 and I-9',n:'Your federal tax withholding (W-4) and work eligibility (I-9). Your Social Security number is typed on the next step, when you sign.',f:[
+   {k:'filing',l:'W-4 filing status',ty:'radio',o:[['S','Single or Married filing separately'],['M','Married filing jointly'],['H','Head of household']]},
+   {k:'w4multi',l:'W-4 Step 2(c): only two jobs total (yours and your spouse\'s) with similar pay',ty:'check'},
+   {k:'w4kids',l:'W-4 Step 3(a): number of children under 17 × $2,200 (dollar amount, or leave blank)',half:1},{k:'w4deps',l:'Other dependents × $500 (dollar amount)',half:1},
+   {k:'w4a',l:'W-4 4(a) other income (optional)',half:1},{k:'w4b',l:'4(b) deductions (optional)',half:1},{k:'w4c',l:'4(c) extra withholding each pay period (optional)',half:1},{k:'w4exempt',l:'W-4: I claim exemption from withholding for 2026 (only if you owed no federal income tax last year and expect to owe none this year)',ty:'check'},
+   {k:'i9status',l:'I-9: I attest that I am',ty:'radio',o:[['1','A citizen of the United States'],['2','A noncitizen national of the United States'],['3','A lawful permanent resident'],['4','A noncitizen authorized to work']]},
+   {k:'i9anum',l:'Alien Registration Number / USCIS Number',show:'i9status=3'},{k:'i9exp',l:'Work authorization expiration date (or N/A)',show:'i9status=4'},
+   {k:'i9anum2',l:'Alien Registration / USCIS Number (or leave blank)',show:'i9status=4'},{k:'i9i94',l:'or Form I-94 Admission Number',show:'i9status=4'},{k:'i9pass',l:'or Foreign Passport Number',show:'i9status=4'},{k:'i9country',l:'Country of issuance',show:'i9status=4'}]},
+ {t:'Read & sign each form',sign:1},
+ {t:'Your papers',docs:1}
+];
+function show(f){if(!f.show)return true;var i=f.show.indexOf('=');return String(D[f.show.slice(0,i)]||'')===f.show.slice(i+1);}
+function fieldHTML(f){
+  if(f.t==='box')return '<div class="box2"><h3>'+esc(f.l)+'</h3>'+f.f.map(fieldHTML).join('')+'</div>';
+  if(!show(f))return '';var k=f.k,h='<label class="q">'+esc(f.l)+'</label>'+(f.help?'<div class="note">'+esc(f.help)+'</div>':'');
+  if(f.ty==='radio')return h+'<div class="opts">'+f.o.map(function(o){return '<label><input type="radio" name="'+k+'" data-k="'+k+'" value="'+esc(o[0])+'"'+(String(D[k])===o[0]?' checked':'')+' onchange="rd()">'+esc(o[1])+'</label>';}).join('')+'</div>';
+  if(f.ty==='checks')return h+'<div class="opts">'+f.o.map(function(o){return '<label><input type="checkbox" data-k="'+o[0]+'"'+(D[o[0]]?' checked':'')+'>'+esc(o[1])+'</label>';}).join('')+'</div>';
+  if(f.ty==='check')return '<div class="opts" style="margin-top:12px"><label><input type="checkbox" data-k="'+k+'"'+(D[k]?' checked':'')+'>'+esc(f.l)+'</label></div>';
+  if(f.ty==='area')return h+'<textarea data-k="'+k+'">'+esc(D[k]||'')+'</textarea>';
+  return h+'<input class="inp" data-k="'+k+'" type="'+(f.ty||'text')+'" value="'+esc(D[k]||'')+'"'+(f.ph?' placeholder="'+esc(f.ph)+'"':'')+'>';}
+function collect(){document.querySelectorAll('#app [data-k]').forEach(function(el){var k=el.getAttribute('data-k');if(el.type==='radio'){if(el.checked)D[k]=el.value;}else if(el.type==='checkbox'){D[k]=el.checked?1:'';}else D[k]=el.value.trim();});derive();}
+function rd(){collect();var y=window.scrollY;renderStep();window.scrollTo(0,y);}
+function num(v){var n=parseFloat(String(v||'').replace(/[^0-9.]/g,''));return isNaN(n)?0:n;}
+function derive(){
+  var mi=String(D.mi||'').replace(/\./g,'').slice(0,1).toUpperCase();D.mi=mi;
+  if(D.fname||D.lname)D.fullname=[D.fname,mi?mi+'.':'',D.lname].filter(Boolean).join(' ');
+  D.w4first=[D.fname,mi].filter(Boolean).join(' ');D.addrLine=[D.street,D.apt?'Apt '+D.apt:''].filter(Boolean).join(' ');
+  D.cityzip=[D.city,[D.state,D.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  D.e0n=D.c0n||'';D.e0r=D.c0r||'';D.e0p=D.c0c||D.c0h||'';D.e0a=D.c0a||'';
+  if(D.position==='Other')D.position2=D.positionOther||'';D.positionTxt=D.position==='Other'?(D.positionOther||'Other'):(D.position||'');
+  var t=num(D.w4kids)+num(D.w4deps);D.w4total=t?t.toLocaleString('en-US'):'';
+  if(!D.othernames)D.othernames='N/A';D.i9passc=[D.i9pass,D.i9country].filter(Boolean).join(', ');D.prep='none';
+  for(var i=1;i<=10;i++){D['quiz'+i]=D['qz'+i]||'';}
+  var s=String(SSN||'').replace(/\D/g,'');if(s.length===9){D.ssn=s.slice(0,3)+'-'+s.slice(3,5)+'-'+s.slice(5);D.ssn9=s;D.ssn3=s.slice(0,3);D.ssn2=s.slice(3,5);D.ssn4b=s.slice(5);}else{delete D.ssn;delete D.ssn9;delete D.ssn3;delete D.ssn2;delete D.ssn4b;}
+}
+function pdata(){var o=Object.assign({},D);o.position=D.positionTxt||D.position||'';return o;} /* what goes on the forms */
+async function openPacket(){app('<div class="card">Opening your packet… 🐝</div>');
+  try{var j=await api('sp_get');}catch(e){alert(e.message);return home();}
+  D=j.data||{};SIGS=j.sigs||{};DATES=j.dates||{};LOCKED=j.locked;STEP=LOCKED?STEPS.length-2:Math.min(j.step||0,STEPS.length-1);
+  if(j.note&&!LOCKED)alert('Your director sent your packet back:\n\n'+j.note+'\n\nPlease fix it and sign again.');
+  derive();renderStep();}
+function quizHTML(){var h='<div class="row2" style="margin:8px 0"><button class="go pur" style="margin:0" onclick="readPages([33,34,35,36,37,38],\'Fire Extinguisher Training\')">📖 Read the 6 training pages</button></div>';
+  QUIZ.forEach(function(q,i){var k='qz'+(i+1);h+='<label class="q">'+(i+1)+'. '+esc(q[0])+'</label><div class="opts">'+q[1].map(function(o,j){var L='ABCD'[j];return '<label><input type="radio" name="'+k+'" data-k="'+k+'" value="'+L+'"'+(D[k]===L?' checked':'')+'>'+L+'. '+esc(o)+'</label>';}).join('')+'</div>';});return h;}
+function renderStep(){
+  var s=STEPS[STEP],h='<div class="card"><div class="steps">'+STEPS.map(function(x,i){return '<span class="'+(i<=STEP?'on':'')+'"></span>';}).join('')+'</div>'
+   +'<div class="note">'+esc(D.fullname||HOME.name)+' · Step '+(STEP+1)+' of '+STEPS.length+'</div><h2>'+esc(s.t)+'</h2>'+(s.n?'<p class="note">'+esc(s.n)+'</p>':'');
+  if(LOCKED)h+='<p class="note" style="color:#2e8b57;font-weight:800">This packet is signed. You can read it here. Ask your director if something needs to change.</p>';
+  if(s.f)h+=s.f.map(fieldHTML).join('');
+  if(s.quiz)h+=quizHTML();
+  if(s.sign)h+=signList();
+  if(s.docs)h+='<div id="docsBox"><p class="note">Loading…</p></div>';
+  h+='<div class="err" id="werr"></div><div class="row2">'+(STEP>0?'<button class="go sec" onclick="nav(-1)">← Back</button>':'<button class="go sec" onclick="saveExit()">Save & exit</button>')
+   +(STEP<STEPS.length-1?'<button class="go" onclick="nav(1)">Next →</button>':(LOCKED?'<button class="go" onclick="home()">Done</button>':'<button class="go" id="subBtn" onclick="submitPk()">Submit my packet</button>'))+'</div>'
+   +(STEP>0&&!LOCKED?'<button class="go sec" onclick="saveExit()">Save & finish later</button>':'')+'</div>';
+  app(h);if(LOCKED)document.querySelectorAll('#app [data-k]').forEach(function(el){el.disabled=true;});
+  if(s.docs)docsHTML().then(function(x){if($('docsBox'))$('docsBox').innerHTML=x;});}
+async function save(){if(LOCKED)return;collect();var d=Object.assign({},D);['ssn','ssn9','ssn3','ssn2','ssn4b'].forEach(function(k){delete d[k];});await api('sp_save',{data:d,sigs:SIGS,dates:DATES,step:STEP});}
+function stepCheck(){var s=STEPS[STEP];
+  if(STEP===0&&(!D.fname||!D.lname||!D.dob||!D.street||!D.city||!D.cell))return 'Please fill in your name, birth date, address and cell phone.';
+  if(STEP===0&&!D.position)return 'Please pick your position.';
+  if(STEP===1&&(!D.poscls||!D.edu))return 'Please pick your position classification and education level.';
+  if(STEP===2&&(!D.c0n||!(D.c0c||D.c0h)))return 'Please add at least one emergency contact with a phone number.';
+  if(STEP===4&&(!D.q1||!D.q2||!D.gmc))return 'Please answer all three questions.';
+  if(STEP===5){var miss=[],wrong=[];for(var i=1;i<=10;i++){if(!D['qz'+i])miss.push(i);else if(D['qz'+i]!==QANS[i-1])wrong.push(i);}
+    if(miss.length)return 'Please answer quiz question'+(miss.length>1?'s ':' ')+miss.join(', ')+'.';
+    if(wrong.length)return 'Almost! Please look again at question'+(wrong.length>1?'s ':' ')+wrong.join(', ')+'. Tap "Read the 6 training pages" for help.';}
+  if(STEP===6&&(!D.filing||!D.i9status))return 'Please pick your W-4 filing status and your I-9 status.';
+  return '';}
+async function nav(d){try{if(!LOCKED){collect();if(d>0){var m=stepCheck();if(m){$('werr').textContent=m;return;}}await save();}STEP=Math.max(0,Math.min(STEPS.length-1,STEP+d));renderStep();}catch(e){$('werr').textContent=e.message;}}
+async function saveExit(){try{await save();}catch(e){alert(e.message);}home();}
+
+/* ---------------- Signing ---------------- */
+function slots(){return KCE.EMP_SLOTS;}
+function signList(){var sl=slots(),n=sl.filter(function(s){return SIGS[s.slot];}).length,h='';
+  if(!LOCKED)h+='<div class="lock">🔒 <b>Social Security number.</b> It goes on your background screening form, application, W-4 and I-9. It is printed on your signed packet only and is never saved on our server.<input class="inp" id="ssn" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="123-45-6789" value="'+esc(SSN)+'" oninput="SSN=this.value;derive()" style="margin-top:8px"></div>';
+  h+='<p class="note">Tap each form to read it, then sign with your finger. Your answers are already filled in on the real Kid City USA pages.</p><p class="note"><b>'+n+' of '+sl.length+' signed</b></p>';
+  h+=sl.map(function(s){var d=!!SIGS[s.slot];return '<div class="signrow'+(d?' done':'')+'"><div class="t">'+(d?'✅ ':'')+esc(s.name)+'<small>'+(s.read&&s.read.length>1?'Pages '+s.read[0]+'–'+s.read[s.read.length-1]:'Page '+s.p)+(d?' · signed '+esc(DATES[s.slot]||''):'')+'</small></div><button type="button" onclick="signOpen(\''+s.slot+'\')">'+(d||LOCKED?'View':'Read & sign')+'</button></div>';}).join('');
+  if(!LOCKED&&n>0&&n<sl.length)h+='<button class="go pur" onclick="signAll()">Use my signature on all the other forms</button>';
+  h+='<button class="go sec" onclick="readPages(KCE.PAGES,\'Your whole packet\')">📖 Read the whole packet ('+KCE.PAGES.length+' pages)</button>';
+  return h;}
+async function readPages(pages,title){collect();$('mod').style.display='block';$('mbox').innerHTML='<div class="row2" style="align-items:center"><h2 style="flex:3">'+esc(title)+'</h2><button class="mini g" style="flex:0" onclick="closeMod()">✕</button></div><div id="pv"><p class="note">Loading…</p></div><button class="go" onclick="closeMod()">Close</button>';
+  var W=Math.min(1100,Math.round(document.documentElement.clientWidth*1.6));$('pv').innerHTML='';for(var i=0;i<pages.length;i++){try{$('pv').appendChild(await KCE.renderPage(pages[i],pdata(),SIGS,{width:W,dates:DATES}));}catch(e){$('pv').innerHTML+='<p class="err">'+esc(e.message)+'</p>';}}}
+var SG={slot:null,drawn:false};
+async function signOpen(slot){collect();var s=slots().filter(function(x){return x.slot===slot;})[0];SG={slot:slot,drawn:false};
+  $('mod').style.display='block';$('mbox').innerHTML='<div class="row2" style="align-items:center"><h2 style="flex:3">'+esc(s.name)+'</h2><button class="mini g" style="flex:0" onclick="closeMod()">✕</button></div><div id="pv"><p class="note">Loading the page…</p></div><div id="sgarea"></div>';
+  var pages=s.read||[s.p],W=Math.min(1100,Math.round(document.documentElement.clientWidth*1.6));
+  $('pv').innerHTML='';for(var i=0;i<pages.length;i++){try{$('pv').appendChild(await KCE.renderPage(pages[i],pdata(),SIGS,{width:W,dates:DATES}));}catch(e){$('pv').innerHTML+='<p class="err">'+esc(e.message)+'</p>';}}
+  if(LOCKED||SIGS[slot]){$('sgarea').innerHTML=(LOCKED?'':'<button class="go sec" onclick="unsign(\''+slot+'\')">Sign this page again</button>')+'<button class="go" onclick="closeMod()">Close</button>';return;}
+  $('sgarea').innerHTML='<div class="note" style="margin-top:10px">Sign in the box with your finger or mouse:</div><canvas id="sgp" width="900" height="240"></canvas><div class="err" id="sgErr"></div><div class="row2"><button class="go sec" onclick="sgClear()">Clear</button><button class="go" onclick="signSave()">Sign this page</button></div>';
+  pad();}
+function closeMod(){$('mod').style.display='none';renderStep();}
+function unsign(slot){delete SIGS[slot];delete DATES[slot];signOpen(slot);}
+function pad(){var c=$('sgp'),x=c.getContext('2d'),dn=false;x.lineWidth=5;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#111';
+  function pt(e){var r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];}
+  c.onpointerdown=function(e){dn=true;c.setPointerCapture(e.pointerId);var p=pt(e);x.beginPath();x.moveTo(p[0],p[1]);};
+  c.onpointermove=function(e){if(!dn)return;var p=pt(e);x.lineTo(p[0],p[1]);x.stroke();SG.drawn=true;};
+  c.onpointerup=c.onpointercancel=function(){dn=false;};}
+function sgClear(){var c=$('sgp');c.getContext('2d').clearRect(0,0,c.width,c.height);SG.drawn=false;}
+function sigPng(){var c=$('sgp'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,a=c.width,b=c.height,X=-1,Y=-1;for(var y=0;y<c.height;y++)for(var i=0;i<c.width;i++)if(d[(y*c.width+i)*4+3]>20){if(i<a)a=i;if(i>X)X=i;if(y<b)b=y;if(y>Y)Y=y;}if(X<0)return null;var w=X-a+12,h=Y-b+12,o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(c,a-6,b-6,w,h,0,0,w,h);return o.toDataURL('image/png');}
+async function signSave(){if(!SG.drawn){$('sgErr').textContent='Please sign in the box.';return;}var png=sigPng();if(!png){$('sgErr').textContent='Please sign in the box.';return;}
+  SIGS[SG.slot]=png;DATES[SG.slot]=KCE.today();try{await save();}catch(e){}closeMod();}
+async function signAll(){var first=null;slots().some(function(s){if(SIGS[s.slot]){first=SIGS[s.slot];return true;}});if(!first)return;
+  if(!confirm('Use your signature on every other form? Please make sure you have read them. You can still open any form to read it.'))return;
+  slots().forEach(function(s){if(!SIGS[s.slot]){SIGS[s.slot]=first;DATES[s.slot]=KCE.today();}});try{await save();}catch(e){}renderStep();}
+
+/* ---------------- Papers + submit ---------------- */
+async function docsHTML(){var j;try{j=await api('sp_home');HOME=j;}catch(e){return '<p class="err">'+esc(e.message)+'</p>';}
+  var t=j.todo.filter(function(x){return x.kind==='doc';}),h='<p class="note">Upload what you have now with your phone camera. If you do not have it yet, tap "'+PROMTXT+'". It stays on your list.</p>';
+  if(!t.length)h+='<p class="note" style="color:#2e8b57;font-weight:800">✅ Nothing else is needed right now. Thank you!</p>';
+  t.forEach(function(x){h+='<div class="todo '+(x.sent?'ok':'red')+'"><div class="t">'+esc(x.en)+(x.sent?'<div class="note">Sent ✓</div>':'')+'</div>'+(x.sent?'':'<div class="acts"><button onclick="upPick(\''+x.doc+'\')">📷 Upload</button><button class="mini '+(x.promised?'on':'g')+'" onclick="promise2(\''+x.doc+'\','+(x.promised?0:1)+')">'+(x.promised?'✓ '+PROMTXT:PROMTXT)+'</button></div>')+'</div>';});
+  h+='<button class="mini" style="margin-top:8px" onclick="upOther()">📎 Upload another paper</button>';return h;}
+async function promise2(doc,on){try{await api('sp_promise',{doc:doc,on:!!on});$('docsBox').innerHTML=await docsHTML();}catch(e){alert(e.message);}}
+async function submitPk(){collect();var sl=slots(),miss=sl.filter(function(s){return !SIGS[s.slot];});
+  if(miss.length){$('werr').textContent='Please sign these first: '+miss.map(function(s){return s.name;}).join(', ')+'. (Step '+(STEPS.length-1)+')';return;}
+  if(!D.ssn){$('werr').textContent='Please type your 9-digit Social Security number on Step '+(STEPS.length-1)+' (it is never saved).';return;}
+  $('subBtn').disabled=true;$('werr').style.color='#7a5a2a';$('werr').textContent='Building your signed packet… this takes about 30 seconds 🐝';
+  try{var bytes=await KCE.pdf(pdata(),SIGS,{dates:DATES,progress:function(i,n){$('werr').textContent='Building your signed packet… page '+i+' of '+n+' 🐝';}});var b='';for(var i=0;i<bytes.length;i+=8192)b+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+    var d=Object.assign({},D);['ssn','ssn9','ssn3','ssn2','ssn4b'].forEach(function(k){delete d[k];});
+    $('werr').textContent='Sending your packet…';await api('sp_submit',{data:d,sigs:SIGS,dates:DATES,step:STEP,pdf:btoa(b)});SSN='';
+    app('<div class="card"><h2>🎉 Thank you!</h2><p class="note">Your Kid City USA employee packet was signed and sent to your director. She will sign her lines and it goes into your Staff File.</p>'
+     +'<p class="note"><b>Still to do:</b> please upload the papers on your list'+(NEWM?' before your first day':' by Friday, December 18')+'.</p><button class="go" onclick="home()">Back to My Packet</button></div>');
+  }catch(e){$('werr').style.color='';$('werr').textContent=e.message;$('subBtn').disabled=false;}}
+
+/* start: ask for the PIN (or code) every time this page opens */
+loginView('');
+</script>
+</body>
+</html>
