@@ -44,7 +44,7 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
 </style><script src="bl-brand.js?v=20261113b" defer></script>
 </head>
 <body><div id="app"></div>
-<script>(function(){var V='20261202d';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
+<script>(function(){var V='20261203a';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
 <script src="training-who.js?v=2"></script>
 <script>
 const PIN=sessionStorage.getItem('hivePin'), ROLE=sessionStorage.getItem('hiveRole')||'teacher', TSCH=sessionStorage.getItem('hiveSchool')||'';
@@ -488,6 +488,19 @@ const LESSONS=[
  quiz:[
   {q:'The classroom shows a 4:30 pick-up but the tablet says 5:30 (automatic). What does the parent see?',a:['4:30, ready to sign','5:30','Nothing'],c:0,w:'The classroom time replaces the automatic 5:30 everywhere, and the parent signs it.'},
   {q:'How does a parent use their saved signature on the director\'s screen?',a:['They type their own Bear Line PIN','The director picks it for them','They type their full name'],c:0,w:'Only the parent types their own PIN. The director never does.'}]},
+{id:'H8',sec:'H. Month-End Reconciliation',title:'Resend an email a parent did not get',min:2,intro:'Every email we send to families is saved for 2 months in Email Automations. If a parent says they never got it, you can send it again in about a minute.',
+ steps:[
+ [D,B('Open Email Automations')+' from your Director Portal (the ✉️ Email Automations card).'],
+ [D,B('Scroll to "Emails we already sent to families":')+' pick the email from the drop-down (newest first, last 2 months, your school only).'],
+ [D,B('Type the parent\'s email address')+' in "Send to". If the email has a Parent Portal password box, type your school\'s current parent password.'],
+ [D,B('Tap "Open in office Gmail":')+' the email is copied. In Gmail click the message box, paste (Ctrl + V), check the To line, and press Send.'],
+ [ALL,B('Ask the parent to check spam/junk:')+' most "I never got it" emails are sitting in spam. Ask them to mark it "Not spam" so the next one arrives.']
+ ],
+ tip:'Look at the date in the drop-down so you resend the right week\'s email.',
+ stop:'Don\'t retype or change the email. Resend the saved one so every family gets the same message.',
+ quiz:[
+  {q:'A parent says she never got the reconciliation email. What do you do first?',a:['Pick it in "Emails we already sent", add her email, open Gmail and send','Write a new email from scratch','Tell her to wait for next month'],c:0,w:'The saved email is ready to resend in about a minute.'},
+  {q:'How long are sent emails kept in the drop-down?',a:['2 months','1 week','Forever'],c:0,w:'The drop-down shows the last 2 months.'}]},
 ];
 
 
