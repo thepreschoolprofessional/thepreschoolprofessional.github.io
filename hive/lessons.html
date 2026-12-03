@@ -44,7 +44,7 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
 </style><script src="bl-brand.js?v=20261113b" defer></script>
 </head>
 <body><div id="app"></div>
-<script>(function(){var V='20261203c';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
+<script>(function(){var V='20261203d';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
 <script src="training-who.js?v=2"></script>
 <script>
 const PIN=sessionStorage.getItem('hivePin'), ROLE=sessionStorage.getItem('hiveRole')||'teacher', TSCH=sessionStorage.getItem('hiveSchool')||'';
@@ -280,6 +280,20 @@ const LESSONS=[
   {q:'You upload a child\'s VPK certificate. Where does it go?',a:['Straight into that child\'s Student File','It waits for Mrs. Bear to approve it','It stays in your email'],c:0,w:'Child documents file themselves into the child\'s folder right away.'},
   {q:'How do you find out if a document was filed, and by whom?',a:['Search the Upload library and read its history','Ask in Slack','Look in your email'],c:0,w:'The library shows who uploaded it and who filed it where, with the date.'},
   {q:'You have the document on paper and no scanner. What do you do?',a:['Tap Take a picture and photograph each page','Wait until you find a scanner','Email a photo'],c:0,w:'Your phone camera works right inside Director Uploads.'}]},
+{id:'C7',sec:'C. Files, Signing and Drills',title:'VPK Forms: the monthly long form and short form',min:4,intro:'Every VPK child needs the State of Florida Child Attendance and Parental Choice Certificate each month: the long form (days attended checked) and the short form (one signed line per month). Parents now sign both at the Bear Line, and you check and file them in the Director Portal.',
+ steps:[
+ [D,B('Get the child on the list:')+' upload the child\'s VPK certificate, long form and short form in Director Uploads (Child, then the VPK item). The child then shows up on VPK Forms. The short form you upload is the one each new month\'s line goes on.'],
+ [D,B('Check the details:')+' Director Portal, then 📝 VPK Forms, then Details. Copy the child\'s name, date of birth and VPK class exactly as on the VPK certificate.'],
+ [D,B('Parents sign:')+' after the last school day of the month, the parent opens the end-of-month screen at the Bear Line with their 4-digit PIN. The VPK box shows the long form with the days attended already checked (from Bear Line and the classroom) and this month\'s short form line. They tap Review and sign, and use their saved signature or sign on the screen. Their name comes from their PIN.'],
+ [D,B('You check:')+' VPK Forms, pick the month. Signed ones say Signed, check it. Tap Check and file: look at the checked days and the short form line.'],
+ [D,B('File it:')+' tap Looks right, file it. Both forms go into the child\'s Student File and Monthly Reporting, ELC, for that month. If something is wrong, tap Send back to the parent and say what to fix; they sign again at the Bear Line.']
+ ],
+ tip:'Wrong days? Fix the day on the Bear Line end-of-month calendar or the classroom first, then send the form back so the parent signs the corrected days.',
+ stop:'Never sign for a parent and never type a parent\'s PIN. Nothing is sent to ELC by itself: Mrs. Bear or the director submits.',
+ quiz:[
+  {q:'Where do the checked days on the long form come from?',a:['Bear Line sign-ins and the classroom (Rooms board), filled in by themselves','The director types them','The parent checks each box'],c:0,w:'The days attended fill in from the attendance the school already has.'},
+  {q:'A VPK child is not on the VPK Forms list. What do you do?',a:['Upload their VPK certificate and forms in Director Uploads','Ask the parent to email them','Nothing'],c:0,w:'A child shows up once their VPK paperwork is in Director Uploads.'},
+  {q:'The parent signed but one day is wrong. What do you do?',a:['Fix the day, then Send back to the parent so they sign again','File it anyway','Sign it yourself'],c:0,w:'The parent swears to the days, so they sign the corrected form.'}]},
 {id:'D1',sec:'D. Teaching',title:'Daily Plans (Teacher Hub)',min:4,intro:'Daily Plans give you the whole day planned for your room: circle time, songs, lessons and books. Each age group has its own Teacher Hub.',
  steps:[
  [T,'On the Teacher Portal, tap '+B('Daily Plans')+'.'],
