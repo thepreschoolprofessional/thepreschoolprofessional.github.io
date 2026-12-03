@@ -18,7 +18,7 @@ select,input,textarea{padding:10px;border-radius:10px;border:1px solid #ccc;font
 </head><body>
 <a class="back" href="director.html">← Director Dashboard</a>
 <h1>📤 Director Uploads <span class="badge" id="sch">…</span></h1>
-<div class="sub">Upload any document here for a child, a staff member or the school. Pick what it is, and Mrs. Bear gets it here. No email or Slack needed.</div>
+<div class="sub">Upload any document for a child, a staff member or the school. A child's document goes straight into that child's Student File. A staff document goes into the staff folder when you say yes. School documents stay here in the library. Everything is listed below with who filed it and when.</div>
 <div class="msg" id="msg"></div>
 <div class="sec">
  <h2>1. Who is it for?</h2>
@@ -28,14 +28,20 @@ select,input,textarea{padding:10px;border-radius:10px;border:1px solid #ccc;font
  <select id="dt"></select>
  <div id="ow" style="display:none"><label>Type what the document is</label><input id="ot" maxlength="80"></div>
  <label>Note for Mrs. Bear (optional)</label><textarea id="nt" rows="2" maxlength="300" placeholder="For example: both pages, signed by the parent"></textarea>
+ <label>Expiration date (if it has one)</label><input id="ex" type="date" style="max-width:220px">
  <label>Your name</label><input id="by" maxlength="60" autocomplete="name">
  <h2 style="margin-top:16px">3. The file(s)</h2>
- <input type="file" id="fi" multiple accept=".pdf,image/*,.heic,.doc,.docx,.xls,.xlsx">
- <div class="sub" style="margin-top:4px">PDF, photo, Word or Excel. Up to 15 MB each. You can pick several files for the same person and document.</div>
+ <button class="act" id="cam" type="button" style="background:#00838f">📷 Take a picture</button> <button class="act sec2" id="pick" type="button">📎 Choose files</button>
+ <input type="file" id="fc" accept="image/*" capture="environment" style="display:none">
+ <input type="file" id="fi" multiple accept=".pdf,image/*,.doc,.docx,.xls,.xlsx" style="display:none">
+ <div id="fl" class="sub" style="margin-top:6px">No files yet.</div>
+ <div class="sub" style="margin-top:4px">Take a picture of each page, or choose a PDF or photos. Up to 15 MB each. Several pages for the same person and document can go together.</div>
  <button class="act gr" id="go">Upload</button>
 </div>
-<div class="tabs"><button id="tNew" class="on" onclick="tab('new')">Waiting for Mrs. Bear</button><button id="tDone" onclick="tab('done')">Done</button></div>
-<div id="view"></div>
+<div class="sec"><h2>📚 Upload library</h2>
+ <div class="tabs" id="lf"><button data-f="" class="on">All</button><button data-f="child">Children</button><button data-f="staff">Staff</button><button data-f="school">School</button><button data-f="library">Not in a folder yet</button></div>
+ <input id="sq" placeholder="Search: a name, a document (VPK, immunization), or who uploaded it" autocomplete="off">
+ <div id="view" style="margin-top:8px"></div></div>
 <script>
 const PIN=sessionStorage.getItem('hivePin');if(!PIN||sessionStorage.getItem('hiveRole')!=='director')location.href='index.html';
 const OWNER_SCHOOL=sessionStorage.getItem('hiveSchool')||'';
@@ -56,32 +62,49 @@ $('dt').onchange=function(){$('ow').style.display=this.value==='other'?'block':'
 $('pq').oninput=drawPeople;
 [].forEach.call(document.querySelectorAll('#kt button'),b=>b.onclick=function(){[].forEach.call(document.querySelectorAll('#kt button'),x=>x.classList.toggle('on',x===b));KIND=b.dataset.k;$('pq').value='';drawPeople();drawTypes();});
 function readB64(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(new Error('Could not read '+f.name));r.readAsDataURL(f);});}
+let FILES=[];
+function drawFiles(){$('fl').innerHTML=FILES.length?FILES.map((f,i)=>'📄 '+esc(f.name)+' <a href="#" onclick="FILES.splice('+i+',1);drawFiles();return false">remove</a>').join('<br>'):'No files yet.';}
+$('cam').onclick=()=>$('fc').click();$('pick').onclick=()=>$('fi').click();
+$('fc').onchange=function(){[...this.files].forEach((f,k)=>FILES.push(new File([f],'Photo '+(FILES.length+1)+'.jpg',{type:f.type||'image/jpeg'})));this.value='';drawFiles();};
+$('fi').onchange=function(){[...this.files].forEach(f=>FILES.push(f));this.value='';drawFiles();};
 $('go').onclick=async function(){
- const files=[...$('fi').files];const doc=$('dt').value;const pid=$('ps').value;const by=$('by').value.trim();
+ const doc=$('dt').value;const pid=$('ps').value;const by=$('by').value.trim();
  if(KIND!=='school'&&!pid)return say(KIND==='child'?'Pick the child.':'Pick the staff member.',1);
  if(!doc)return say('Pick what the document is.',1);if(doc==='other'&&!$('ot').value.trim())return say('Type what the document is.',1);
- if(!by)return say('Type your name.',1);if(!files.length)return say('Pick the file(s) to upload.',1);
+ if(!by)return say('Type your name.',1);if(!FILES.length)return say('Take a picture or choose the file(s) first.',1);
  try{localStorage.setItem('duBy',by)}catch(e){}
- this.disabled=true;let ok=0;
- for(const f of files){say('Uploading '+(ok+1)+' of '+files.length+'…');
-  try{if(f.size>15*1024*1024)throw new Error(f.name+' is over 15 MB.');const b64=await readB64(f);await api('du_add',{kind:KIND,personId:pid,doc,other:$('ot').value.trim(),note:$('nt').value.trim(),by,name:f.name,b64});ok++;}
+ const pname=KIND==='school'?'':(($('ps').selectedOptions[0]||{}).textContent||'');
+ let fileNow=false;if(KIND==='staff')fileNow=confirm('Put this in '+pname+"'s staff folder now?\n\nOK = yes, put it in the folder.\nCancel = keep it in the upload library only.");
+ this.disabled=true;let ok=0,where='',warn='';
+ for(const f of FILES){say('Uploading '+(ok+1)+' of '+FILES.length+'…');
+  try{if(f.size>15*1024*1024)throw new Error(f.name+' is over 15 MB.');const b64=await readB64(f);
+   const r=await api('du_add',{kind:KIND,personId:pid,doc,other:$('ot').value.trim(),note:$('nt').value.trim(),by,exp:$('ex').value,name:f.name,b64,fileNow});ok++;
+   if(r.filed)where=r.filed.to+"'s "+r.filed.folder+' → '+r.filed.item;if(r.note)warn=r.note;}
   catch(e){say(e.message,1);this.disabled=false;await load();return;}}
- this.disabled=false;$('fi').value='';$('nt').value='';say('✅ Uploaded '+ok+' file'+(ok>1?'s':'')+'. Mrs. Bear can see '+(ok>1?'them':'it')+' below.');await load();
+ this.disabled=false;FILES=[];drawFiles();$('nt').value='';$('ex').value='';
+ say('✅ Uploaded '+ok+' file'+(ok>1?'s':'')+'. '+(where?'Filed in '+where+'.':(KIND==='school'?'It is in the school library below.':'It is in the upload library below.'))+(warn?' '+warn:''));await load();
 };
-function tab(t){CUR=t;$('tNew').classList.toggle('on',t==='new');$('tDone').classList.toggle('on',t==='done');draw();}
+let LF='';
+[].forEach.call(document.querySelectorAll('#lf button'),b=>b.onclick=function(){[].forEach.call(document.querySelectorAll('#lf button'),x=>x.classList.toggle('on',x===b));LF=b.dataset.f;draw();});
+$('sq').oninput=()=>draw();
+function d10(a){return a?new Date(a).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}):'';}
 function draw(){
- const list=ITEMS.filter(x=>CUR==='new'?x.status!=='done':x.status==='done');const nNew=ITEMS.filter(x=>x.status!=='done').length;
- $('tNew').textContent='Waiting for Mrs. Bear ('+nNew+')';
- if(!list.length){$('view').innerHTML='<div class="sec sub">'+(CUR==='new'?'Nothing waiting.':'Nothing marked done yet.')+'</div>';return;}
- $('view').innerHTML='<div class="sec">'+list.map(x=>'<div class="row"><span class="pill k-'+x.kind+'">'+(x.kind==='child'?'Child':x.kind==='staff'?'Staff':'School')+'</span><b>'+(x.person?esc(x.person)+' — ':'')+esc(x.label)+'</b><span class="sub" style="margin:0">'+esc((x.at||'').slice(0,10))+' · '+esc(x.by||'')+(x.note?' · '+esc(x.note):'')+(x.doneNote?' · Done: '+esc(x.doneNote):'')+'</span><button class="act sec2" style="margin:0" onclick="view(\''+x.id+'\')">View</button>'+(x.status==='done'?'<button class="act sec2" style="margin:0" onclick="mark(\''+x.id+'\',\'new\')">Undo</button>':'<button class="act gr" style="margin:0" onclick="mark(\''+x.id+'\',\'done\')">Mark done</button>')+'</div>').join('')+'</div>';
+ const q=$('sq').value.trim().toLowerCase();
+ const list=ITEMS.filter(x=>(!LF||(LF==='library'?x.status!=='filed':x.kind===LF))&&(!q||[x.person,x.label,x.by,x.note,x.name,(x.filed||{}).item].join(' ').toLowerCase().includes(q)));
+ if(!list.length){$('view').innerHTML='<div class="sub">Nothing here yet.</div>';return;}
+ $('view').innerHTML=list.map(x=>{const f=x.filed;
+  const st=f?'<span class="pill done">In '+esc(f.folder)+'</span>':'<span class="pill new">'+(x.kind==='school'?'School library':'Library only')+'</span>';
+  const hist=(x.history||[]).map(h=>esc(d10(h.at))+': '+esc(h.what)+' by '+esc(h.by)).join('<br>');
+  return '<div class="row" style="align-items:flex-start"><span class="pill k-'+x.kind+'">'+(x.kind==='child'?'Child':x.kind==='staff'?'Staff':'School')+'</span><b>'+(x.person?esc(x.person)+' — ':'')+esc(x.label)+'<div class="sub" style="margin:2px 0 0;font-weight:400">'+hist+(x.note?'<br>Note: '+esc(x.note):'')+'</div></b>'+st+
+   '<button class="act sec2" style="margin:0" onclick="view(\''+x.id+'\')">View</button>'+(!f&&x.kind!=='school'?'<button class="act gr" style="margin:0" onclick="fileto(\''+x.id+'\')">Put in '+(x.kind==='child'?'child':'staff')+' folder</button>':'')+'</div>';}).join('');
 }
+async function fileto(id){const by=$('by').value.trim();if(!by)return say('Type your name at the top first.',1);if(!confirm('Put this in the folder now?'))return;try{const r=await api('du_fileto',{id,by});say('✅ Filed in '+r.filed.to+"'s "+r.filed.folder+' → '+r.filed.item+'.');await load();}catch(e){say(e.message,1);}}
 async function view(id){try{const j=await api('du_file',{id});const mime=j.ext==='pdf'?'application/pdf':(j.ext==='png'?'image/png':(j.ext==='jpg'?'image/jpeg':'application/octet-stream'));
  const bin=atob(j.b64);const u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const url=URL.createObjectURL(new Blob([u8],{type:mime}));
  const ov=document.createElement('div');ov.className='ov';ov.onclick=e=>{if(e.target===ov){ov.remove();URL.revokeObjectURL(url);}};
- const inner=mime==='application/pdf'?'<iframe class="prev" src="'+url+'"></iframe>':(mime.startsWith('image/')?'<img class="prev img" src="'+url+'">':'<p>This file type does not preview here.</p>');
+ const inner=mime==='application/pdf'?'<iframe class="prev" src="'+url+'"></iframe>':(mime.startsWith('image/')?'<img class="prev img" src="'+url+'">':'<p>This file type does not preview here. Use Download.</p>');
  ov.innerHTML='<div class="sec"><h2>'+esc(j.name||'Document')+'</h2>'+inner+'<p><a class="act" style="display:inline-block;text-decoration:none" href="'+url+'" download="'+esc(j.name||'document')+'">Download</a><button class="act sec2" id="cx">Close</button></p></div>';
  document.body.appendChild(ov);ov.querySelector('#cx').onclick=()=>{ov.remove();URL.revokeObjectURL(url);};}catch(e){say(e.message,1);}}
-async function mark(id,st){try{let note='';if(st==='done'){note=prompt('Optional: where was it filed? (for example "Student File > VPK certificate")','')||'';}await api('du_status',{id,status:st,note,by:$('by').value.trim()});await load();}catch(e){say(e.message,1);}}
 async function load(){try{const j=await api('du_list');ITEMS=j.items;draw();}catch(e){say(e.message,1);}}
 (async function(){try{META=await api('du_meta');$('sch').textContent=META.school;drawPeople();drawTypes();await load();}catch(e){say(e.message,1);}})();
 </script>

@@ -77,6 +77,7 @@ $DEFS = [
  'oos'   => ['Out-of-state registry searches (lived outside Florida in last 5 years)', false, false, 'Only if they did'],
  'vol'   => ['Volunteer acknowledgment CF-FSP 5217', false, false, 'Volunteers only, before they start'],
  'ce'    => ['Other training certificates (outside classes)', false, false, 'Bear’s Den lesson certificates are added automatically below'],
+ 'sodoc' => ['Other documents (Director Uploads)', false, false, 'Anything else a director uploads'],
 ],
 'student' => [
  'reg'   => ['Registration form / enrollment packet', false, true, ''],
@@ -109,6 +110,11 @@ $DEFS = [
  'elc'   => ['Other ELC / 4C paperwork', false, false, 'Only if the family has any'],
  'cust'  => ['Custody / court papers', false, false, 'Only if any'],
  'obs'   => ['Teacher notes and observations (parent saw them on the tablet)', false, false, 'Filed by Talk to Bear Line'],
+ 'vpkcoe'=> ['VPK Certificate of Eligibility', false, false, 'Only for VPK children (12/3/26)'],
+ 'vpkapp'=> ['VPK application (long and short form)', false, false, 'Only for VPK children (12/3/26)'],
+ 'bc'    => ['Birth certificate', false, false, ''],
+ 'iep'   => ['IEP / 504 / therapy paperwork', false, false, 'Only if any'],
+ 'odoc'  => ['Other documents (Director Uploads)', false, false, 'Anything else a director uploads'],
 ],
 ];
 $CE_GOAL = 24; // yearly in-service hours goal shown on each staff file
@@ -573,37 +579,64 @@ if (strpos($action, 'du_') === 0){
   $stf = []; $r2 = roster($school, 'staff'); foreach ((array)$r2 as $p) $stf[] = ['id'=>$p['id'], 'name'=>$p['name']];
   echo json_encode(['school'=>$school, 'kids'=>$kids, 'staff'=>$stf, 'types'=>$DU_TYPES]); exit;
  }
+ /* where each upload type goes in the person's folder (Student / Staff File checklist item) */
+ $DU_MAP = ['child'=>['vpkcoe'=>'vpkcoe','vpklong'=>'vpkapp','vpkshort'=>'vpkapp','elccert'=>'elcpay','imm'=>'imm','phys'=>'phys','bc'=>'bc','pid'=>'pid','custody'=>'cust','allg'=>'allg','iep'=>'iep','enroll'=>'reg','incident'=>'odoc','medauth'=>'medauth','other'=>'odoc'],
+            'staff'=>['bg'=>'bg','train'=>'ce','cpr'=>'cpr','diploma'=>'edu','id'=>'dl','i9'=>'tax','app'=>'app','eval'=>'rev','other'=>'sodoc']];
+ /* file one library item into the person's folder: a COPY goes to the folder, the library keeps the original, and the history says who/when/where */
+ $du_file_into = function(&$x, $xf, $who) use ($school, $DEFS, $DU_MAP){
+  $kind = $x['kind']; $pk = $kind === 'child' ? 'student' : 'staff'; $dk = $DU_MAP[$kind][$x['doc']] ?? ''; if ($dk === '' || !isset($DEFS[$pk][$dk])) return 'This document has no folder spot.';
+  if (!in_array($x['ext'], ['pdf','jpg','png'], true)) return 'Only PDFs and photos can go in the folder. It stays here in the library.';
+  $p = find_person($school, $pk, (string)$x['personId']); if (!$p) return 'That person is not on the roster any more.';
+  $src = du_dir($school).'/'.basename((string)$x['file']); if (!is_file($src)) return 'The file is missing.';
+  $pd = pdir($school, $pk, (string)$x['personId']); $mf = $pd.'/meta.json'; $meta = jread($mf, ['docs'=>[], 'files'=>[]]);
+  $pg = 1; foreach ((array)$meta['files'] as $f0){ if (($f0['doc'] ?? '') === $dk) $pg++; }
+  $fname = date('Ymd-His').'_'.$dk.'_p'.$pg.'_director-upload.'.$x['ext'];
+  if (!@copy($src, $pd.'/'.$fname)) return 'Could not save it in the folder.';
+  $meta['files'][] = ['doc'=>$dk, 'name'=>$fname, 'at'=>gmdate('c'), 'size'=>(int)$x['size'], 'by'=>$who, 'src'=>'Director Uploads '.$x['id']];
+  if (!empty($x['exp']) && !empty($DEFS[$pk][$dk][1])){ if (!is_array($meta['docs'])) $meta['docs'] = []; $meta['docs'][$dk] = array_merge((array)($meta['docs'][$dk] ?? []), ['exp'=>$x['exp']]); }
+  jwrite($mf, $meta); drive_cache_clear($school);
+  $x['status'] = 'filed'; $x['filed'] = ['to'=>$p['name'], 'folder'=>($kind === 'child' ? 'Student File' : 'Staff File'), 'item'=>$DEFS[$pk][$dk][0], 'at'=>gmdate('c'), 'by'=>$who];
+  $x['history'][] = ['at'=>gmdate('c'), 'by'=>$who, 'what'=>'Filed in '.$p['name'].'\'s '.$x['filed']['folder'].' under "'.$DEFS[$pk][$dk][0].'"'];
+  jwrite($xf, $x); return '';
+ };
  if ($action === 'du_add'){
   $kind = (string)($input['kind'] ?? ''); if (!isset($DU_TYPES[$kind])) fail('Pick Child, Staff or School.');
   $doc = (string)($input['doc'] ?? ''); if (!isset($DU_TYPES[$kind][$doc])) fail('Pick what the document is.');
   $other = pp_txt($input['other'] ?? '', 80); if ($doc === 'other' && $other === '') fail('Type what the document is.');
-  $note = pp_txt($input['note'] ?? '', 300); $who = pp_txt($input['by'] ?? '', 60);
+  $note = pp_txt($input['note'] ?? '', 300); $who = pp_txt($input['by'] ?? '', 60); if ($who === '') fail('Type your name.');
+  $exp = (string)($input['exp'] ?? ''); if ($exp !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $exp)) fail('That expiration date is not a real date.');
   $pid = ''; $pname = '';
   if ($kind !== 'school'){ $pid = (string)($input['personId'] ?? ''); $p = find_person($school, $kind === 'child' ? 'student' : 'staff', $pid); if (!$p) fail($kind === 'child' ? 'Pick the child from the list.' : 'Pick the staff member from the list.'); $pname = $p['name']; }
   $raw = base64_decode((string)($input['b64'] ?? ''), true); if ($raw === false || $raw === '') fail('The file did not come through. Try again.');
   if (strlen($raw) > 15 * 1024 * 1024) fail('That file is too big (15 MB max). Scan at a lower setting or split it.');
   $ext = up_sniff($raw); $nm = clean_name((string)($input['name'] ?? 'document'));
   if ($ext === ''){ $e2 = strtolower(pathinfo($nm, PATHINFO_EXTENSION)); if (in_array($e2, ['doc','docx','xls','xlsx','heic','webp'], true)) $ext = $e2; }
-  if ($ext === '') fail('Please send a PDF, photo (JPG/PNG/HEIC), Word or Excel file.');
+  if ($ext === '') fail('Please send a PDF, photo (JPG/PNG), Word or Excel file.');
   $d = du_dir($school); if (!$d) fail('Could not save.', 500);
   $id = 'du'.substr(md5(uniqid('', true)), 0, 12);
   if (file_put_contents($d.'/'.$id.'.'.$ext, $raw, LOCK_EX) === false) fail('Could not save the file.', 500);
-  $rec = ['id'=>$id, 'at'=>gmdate('c'), 'kind'=>$kind, 'personId'=>$pid, 'person'=>$pname, 'doc'=>$doc, 'label'=>($doc === 'other' ? $other : $DU_TYPES[$kind][$doc]), 'note'=>$note, 'by'=>$who, 'name'=>$nm, 'file'=>$id.'.'.$ext, 'ext'=>$ext, 'size'=>strlen($raw), 'status'=>'new'];
-  jwrite($d.'/'.$id.'.json', $rec);
-  echo json_encode(['ok'=>true, 'id'=>$id]); exit;
+  $rec = ['id'=>$id, 'at'=>gmdate('c'), 'kind'=>$kind, 'personId'=>$pid, 'person'=>$pname, 'doc'=>$doc, 'label'=>($doc === 'other' ? $other : $DU_TYPES[$kind][$doc]), 'note'=>$note, 'by'=>$who, 'exp'=>$exp,
+          'name'=>$nm, 'file'=>$id.'.'.$ext, 'ext'=>$ext, 'size'=>strlen($raw), 'status'=>'library', 'history'=>[['at'=>gmdate('c'), 'by'=>$who, 'what'=>'Uploaded']]];
+  $xf = $d.'/'.$id.'.json'; jwrite($xf, $rec);
+  /* child: straight into the child's folder (the director's upload is the approval). staff: only when the director said yes. school: stays in the library. */
+  $msg = '';
+  if ($kind === 'child' || ($kind === 'staff' && !empty($input['fileNow']))) $msg = $du_file_into($rec, $xf, $who);
+  echo json_encode(['ok'=>true, 'id'=>$id, 'filed'=>$rec['filed'] ?? null, 'note'=>$msg]); exit;
  }
  if ($action === 'du_list'){
   $d = du_dir($school); $o = [];
-  foreach (glob(($d ?: '/nonexistent').'/du*.json') ?: [] as $f){ $x = json_decode(file_get_contents($f), true); if (!is_array($x)) continue; unset($x['b64']); $o[] = $x; }
+  foreach (glob(($d ?: '/nonexistent').'/du*.json') ?: [] as $f){ $x = json_decode(file_get_contents($f), true); if (!is_array($x)) continue; $o[] = $x; }
   usort($o, function($a, $b){ return strcmp((string)$b['at'], (string)$a['at']); });
-  echo json_encode(['school'=>$school, 'items'=>array_slice($o, 0, 400)]); exit;
+  echo json_encode(['school'=>$school, 'items'=>$o]); exit;
  }
  list($x, $xf) = du_find($school, $input['id'] ?? ''); if (!$x) fail('That upload was not found.', 404);
  if ($action === 'du_file'){ $f = du_dir($school).'/'.basename((string)$x['file']); if (!is_file($f)) fail('The file is missing.', 404); echo json_encode(['b64'=>base64_encode(file_get_contents($f)), 'ext'=>$x['ext'], 'name'=>$x['name']]); exit; }
- if ($action === 'du_status'){
-  $st = (string)($input['status'] ?? ''); if (!in_array($st, ['new','done'], true)) fail('Bad status.');
-  $x['status'] = $st; $x['doneNote'] = pp_txt($input['note'] ?? '', 300); $x['doneBy'] = pp_txt($input['by'] ?? '', 60); $x['doneAt'] = gmdate('c'); jwrite($xf, $x);
-  echo json_encode(['ok'=>true]); exit;
+ if ($action === 'du_fileto'){   // a staff (or older child) item that is still only in the library: put it in the folder now
+  if (($x['status'] ?? '') === 'filed') fail('That one is already in the folder.');
+  if ($x['kind'] === 'school') fail('School documents stay in the library.');
+  $who = pp_txt($input['by'] ?? '', 60); if ($who === '') fail('Type your name first.');
+  $m = $du_file_into($x, $xf, $who); if ($m !== '') fail($m);
+  echo json_encode(['ok'=>true, 'filed'=>$x['filed']]); exit;
  }
  fail('Unknown action.');
 }

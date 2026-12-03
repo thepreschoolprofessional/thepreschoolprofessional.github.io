@@ -44,7 +44,7 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
 </style><script src="bl-brand.js?v=20261113b" defer></script>
 </head>
 <body><div id="app"></div>
-<script>(function(){var V='20261203b';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
+<script>(function(){var V='20261203c';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
 <script src="training-who.js?v=2"></script>
 <script>
 const PIN=sessionStorage.getItem('hivePin'), ROLE=sessionStorage.getItem('hiveRole')||'teacher', TSCH=sessionStorage.getItem('hiveSchool')||'';
@@ -264,20 +264,22 @@ const LESSONS=[
  stop:'Never pick someone else\'s name. Each person does their own lessons.',
  quiz:[
   {q:'You finished a lesson on a shared tablet. Before the next teacher starts you...',a:['Tap Not me? Switch person','Leave it as is','Pick the next teacher\'s name for them'],c:0,w:'Switch person so the next lesson is saved under the right name.'}]},
-{id:'C6',sec:'C. Files, Signing and Drills',title:'Director Uploads: send Mrs. Bear any document',min:3,intro:'One place in the Director Portal to upload any document for a child, a staff member or the school. No email or Slack for documents.',
+{id:'C6',sec:'C. Files, Signing and Drills',title:'Director Uploads: file any document in one place',min:4,intro:'One place in the Director Portal to upload any document for a child, a staff member or the school. A child\'s document goes straight into that child\'s Student File. No email or Slack for documents.',
  steps:[
  [D,B('Open it:')+' Director Portal, then 📤 Director Uploads.'],
  [D,B('Who is it for?')+' Tap Child, Staff or School. For a child or staff member, type a few letters of the name and tap the right person.'],
- [D,B('What is it?')+' Pick from the list. For example: VPK Certificate of Eligibility, VPK application long form, VPK application short form, ELC certificate, immunizations, CPR card, DCF inspection. If it is not on the list, pick Something else and type what it is.'],
- [D,B('The file:')+' pick the PDF or photos. A scan with several pages can go up as one PDF, or pick several photos at once for the same person and document.'],
- [D,B('Upload:')+' type your name, add a note if it helps (for example both pages, signed by the parent), then tap Upload.'],
- [D,B('After:')+' it shows under Waiting for Mrs. Bear. When Mrs. Bear files it, it moves to Done with where it was filed.']
+ [D,B('What is it?')+' Pick from the list. For example: VPK Certificate of Eligibility, VPK application long form, ELC certificate, immunizations, CPR card, DCF inspection. If it is not on the list, pick Something else and type what it is. Add the expiration date if the document has one.'],
+ [D,B('The file:')+' tap 📷 Take a picture to use your phone camera (one picture per page), or 📎 Choose files for a PDF or photos. Several pages for the same person and document go up together.'],
+ [D,B('Upload:')+' type your name, add a note if it helps, then tap Upload.'],
+ [D,B('Where it goes:')+' a child\'s document goes straight into that child\'s Student File. No waiting for approval. A staff document: the page asks if you want to put it in that staff member\'s folder now. Tap OK and it goes there. School documents stay in the library.'],
+ [D,B('The library:')+' everything uploaded is listed under 📚 Upload library. Search by a name, a document or who uploaded it. Each item shows its history: uploaded by whom, and filed into whose folder, on what date, by whom.']
  ],
- tip:'Several children\'s VPK certificates? Upload each child separately so each file is with the right child.',
- stop:'Never email, text or Slack children\'s or staff documents. Use Director Uploads.',
+ tip:'Several children\'s VPK certificates? Upload each child separately so each file goes into the right child\'s folder.',
+ stop:'Never email, text or Slack children\'s or staff documents. Use Director Uploads. Check you tapped the right child before you upload, because it files straight into that child\'s folder.',
  quiz:[
-  {q:'You scanned a child\'s VPK long form. Where does it go?',a:['Director Uploads, Child, VPK application long form','An email to Mrs. Bear','Slack'],c:0,w:'Director Uploads keeps it private and in one place.'},
-  {q:'The document is not on the list. What do you do?',a:['Pick Something else and type what it is','Pick any type','Do not upload it'],c:0,w:'Something else lets you type the exact name.'}]},
+  {q:'You upload a child\'s VPK certificate. Where does it go?',a:['Straight into that child\'s Student File','It waits for Mrs. Bear to approve it','It stays in your email'],c:0,w:'Child documents file themselves into the child\'s folder right away.'},
+  {q:'How do you find out if a document was filed, and by whom?',a:['Search the Upload library and read its history','Ask in Slack','Look in your email'],c:0,w:'The library shows who uploaded it and who filed it where, with the date.'},
+  {q:'You have the document on paper and no scanner. What do you do?',a:['Tap Take a picture and photograph each page','Wait until you find a scanner','Email a photo'],c:0,w:'Your phone camera works right inside Director Uploads.'}]},
 {id:'D1',sec:'D. Teaching',title:'Daily Plans (Teacher Hub)',min:4,intro:'Daily Plans give you the whole day planned for your room: circle time, songs, lessons and books. Each age group has its own Teacher Hub.',
  steps:[
  [T,'On the Teacher Portal, tap '+B('Daily Plans')+'.'],
