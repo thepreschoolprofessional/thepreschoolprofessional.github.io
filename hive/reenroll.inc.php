@@ -191,6 +191,16 @@ if ($action === 'mc_new_add'){ /* new family: add a brother or sister under the 
   $ks[] = $key;
   echo json_encode(['token'=>re_tok_make(['s'=>$school, 'k'=>$ks, 'n'=>array_fill(0, count($ks), 'New child'), 'w'=>'', 'new'=>1, 'exp'=>time() + 14400]), 'key'=>$key]); exit;
 }
+if ($action === 'mc_billing'){ /* 12/4/26: My Child > Billing. Balance + payments + charges from the Bear Line (numbers brought over from ProCare).
+     Money stays on Hostinger: asked server-to-server with the family's own PIN each time, never saved here, never in Airtable or GitHub. */
+  if ($NEW) fail('Billing starts after your child is enrolled.', 403);
+  $bp = preg_replace('/\D/', '', (string)($input['blpin'] ?? '')); if (strlen($bp) !== 4) fail('Please sign out of My Child and type your PIN again to see billing.', 401);
+  list($rf, $ra, $over) = re_rate('mcb', 20); if ($over) fail('Too many tries. Please wait 10 minutes.', 429);
+  $j = re_bl($school, ['action'=>'fam_billing', 'pin'=>$bp]);
+  if (empty($j['ok'])){ if (($j['error'] ?? '') === 'wrong_pin'){ $ra[] = time(); file_put_contents($rf, json_encode($ra)); fail('Please sign out of My Child and type your PIN again.', 401); } fail('Billing is not available right now. Please try again later or ask the front office.', 502); }
+  /* The Bear Line answers only for the families on that PIN (it checks the PIN against its own roster). */
+  echo json_encode(['families'=>array_values((array)($j['families'] ?? [])), 'asOf'=>(string)($j['asOf'] ?? ''), 'lastWeeklyBill'=>(string)($j['lastWeeklyBill'] ?? '')]); exit;
+}
 $key = (string)($input['kid'] ?? ''); if ($action !== 'mc_home' && !isset($names[$key])) fail('That child is not on your PIN.', 403);
 if ($action === 'mc_home'){
   $out = [];

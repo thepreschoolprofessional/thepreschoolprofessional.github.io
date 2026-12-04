@@ -48,6 +48,10 @@ label.q{display:block;font-weight:800;margin:14px 0 5px}
 .grid input{width:20px;height:20px}
 .pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:900;color:#fff;background:#999}
 .hide{display:none}
+.billbox{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.billbox>div{flex:1;min-width:140px;border-radius:14px;padding:12px;background:#f6f2ee}
+.billbox b{display:block;font-size:1.5rem;font-weight:900}.billbox small{font-weight:700;color:var(--soft);font-size:.8rem}
+.billbox .owe{background:#fff0f0;border:2px solid #f3b4b4}.billbox .owe b{color:var(--red)}.billbox .paid{background:#eaf8ee}.billbox .paid b{color:var(--green)}
+.tx td.amt{text-align:right;font-weight:800;white-space:nowrap}.tx tr.pay td.amt{color:var(--green)}.tx tr.rev td{text-decoration:line-through;color:#aaa}
 </style>
 </head>
 <body>
@@ -137,6 +141,7 @@ async function home(){
     else h+='<table class="att"><tr><th>Day</th><th>In</th><th>Out</th></tr>'+k.att.map(function(a){var d=new Date(a.date+'T12:00:00');return '<tr><td>'+d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+'</td><td>'+esc(a.in||'–')+'</td><td>'+esc(a.out||'–')+'</td></tr>';}).join('')+'</table>';
     h+='<a class="go sec" href="https://bearphonicsacademy.com/'+(SCHOOL==='Sanford'?'elc-94f077be04':'elc-1ce53ee46c')+'/parent-forms.html" target="_blank" rel="noopener">'+bi('Official monthly sign-in/out sheet|Hoja oficial de entrada y salida')+'</a></div>';
   });
+  if(!NEWM)h+='<div class="card" id="billCard"><h2>'+bi('💳 Billing|💳 Facturación')+'</h2><div id="bill">'+(BLPIN?'<p class="note">'+bi('Loading your billing…|Cargando su facturación…')+'</p>':'<p class="note">'+bi('Sign out of My Child and type your PIN again to see your billing.|Salga y escriba su PIN otra vez para ver su facturación.')+'</p>')+'</div></div>';
   if(!NEWM&&BLPIN)h+='<div class="card"><h2>'+bi('✅ End of Month Reconciliation|✅ Conciliación de fin de mes')+'</h2>'
     +'<p class="note">'+bi('See every school day for this month and the 2 months before: signed in and out, absent, or closed.|Vea cada día de clases de este mes y de los 2 meses anteriores.')+'</p>'
     +'<p class="note">'+bi('If a day needs you, tap it to sign, tell us why your child was out, add the drop-off and pick-up times, or leave a note. You can fix last month only through the 3rd. After that, please see the front office.|Si un día lo necesita, tóquelo para firmar, decir por qué no vino, agregar horas o dejar una nota. Puede corregir el mes anterior solo hasta el día 3. Después, hable con la oficina.')+'</p>'
@@ -144,9 +149,41 @@ async function home(){
     +'<button class="go" onclick="openEom()">'+bi('Open my month calendar|Abrir mi calendario del mes')+'</button><div class="err" id="eomErr"></div></div>';
   h+=(NEWM?'<div class="card"><h2>'+bi('Enrolling a brother or sister?|¿Inscribe a un hermano?')+'</h2><p class="note">'+bi('Each child gets their own packet, under the same code. Your family answers (parents, contacts, insurance, food program) copy over, so you only fill in what is different for each child.|Cada niño tiene su paquete con el mismo código. Las respuestas de la familia se copian.')+'</p><button class="go" onclick="addKid()">➕ '+bi('Add another child|Agregar otro niño')+'</button></div>':'')+'<button class="go sec" onclick="logout()">'+bi((NEWM?'Sign out':'Sign out of My Child')+'|Salir')+'</button>';
   app(h);
+  if(!NEWM&&BLPIN)loadBill();
 }
 async function addKid(){try{var j=await api('mc_new_add');TOK=j.token;sessionStorage.setItem(TK,TOK);await home();var i=KIDS.findIndex(function(k){return k.key===j.key;});if(i>-1)openPacket(i);}catch(e){alert(e.message);}}
 function logout(){TOK='';BLPIN='';sessionStorage.removeItem(TK);sessionStorage.removeItem('neCode');loginView('');}
+/* Billing (12/4/26). Balance, payments and charges from the Bear Line (numbers brought over from ProCare). Read only. Parents still pay in the ProCare app.
+   Asked with the family's own PIN every time; nothing about money is saved in this page. Step Up / ELC / VPK amounts are never shown as owed by the family. */
+var BILL=null;
+function money(n){n=Number(n)||0;return '$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function dshort(s){var d=new Date(s+'T12:00:00');return isNaN(d)?esc(s):d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
+async function loadBill(){var el=$('bill');if(!el)return;
+  try{BILL=await api('mc_billing',{blpin:BLPIN});el.innerHTML=billHTML(BILL,false);}
+  catch(e){el.innerHTML='<p class="note">'+esc(e.message)+'</p>';}}
+function billHTML(B,pr){var f=B.families||[];
+  if(!f.length)return '<p class="note">'+bi('We do not have billing for your family in the Bear Line yet. Please ask the front office.|Aún no tenemos su facturación. Pregunte en la oficina.')+'</p>';
+  var h='';
+  f.forEach(function(F){var bal=Number(F.balance)||0;
+    h+=(f.length>1||pr?'<h3>'+esc((F.kids||[]).join(', '))+'</h3>':'')
+      +'<div class="billbox"><div class="'+(bal>0.004?'owe':'paid')+'"><small>'+bi(bal>0.004?'Balance due|Saldo a pagar':(bal<-0.004?'Credit on your account|Crédito a su favor':'Balance|Saldo'))+'</small><b>'+money(bal)+'</b>'+(bal>0.004||bal<-0.004?'':'<small>'+bi('All paid up. Thank you!|¡Todo pagado. Gracias!')+'</small>')+'</div>'
+      +'<div><small>'+bi('Last payment|Último pago')+'</small><b>'+(F.lastPay?money(F.lastPay.amount):'–')+'</b>'+(F.lastPay?'<small>'+dshort(F.lastPay.date)+'</small>':'')+'</div>'
+      +(F.weekly>0?'<div><small>'+bi('Weekly amount|Monto semanal')+'</small><b>'+money(F.weekly)+'</b><small>'+bi('Billed every week|Se cobra cada semana')+'</small></div>':'')+'</div>';
+    var tx=F.tx||[];
+    h+='<h3>'+bi('Transactions (last 4 months)|Transacciones (últimos 4 meses)')+'</h3>';
+    if(!tx.length)h+='<p class="note">'+bi('No transactions yet.|Aún no hay transacciones.')+'</p>';
+    else h+='<table class="att tx"><tr><th>'+bi('Date|Fecha')+'</th><th>'+bi('What|Qué')+'</th><th style="text-align:right">'+bi('Amount|Monto')+'</th></tr>'
+      +tx.map(function(t){var pay=t.kind==='payment'||t.kind==='credit';
+        return '<tr class="'+(pay?'pay':'')+(t.reversed?' rev':'')+'"><td>'+dshort(t.date)+'</td><td>'+esc(t.what)+(t.kind==='credit'?' <span class="es">'+bi('Credit|Crédito')+'</span>':'')+(t.reversed?' <span class="es">'+bi('Reversed by the office|Anulado por la oficina')+'</span>':'')+'</td><td class="amt">'+(pay?'− ':'')+money(t.amount)+'</td></tr>';}).join('')+'</table>';
+  });
+  h+='<p class="note">'+bi('Updated '+(B.asOf?dshort(B.asOf):'')+(B.lastWeeklyBill?'. Last weekly billing: '+dshort(B.lastWeeklyBill):'')+'. Payments made today can take a day or two to show here.|Los pagos de hoy pueden tardar uno o dos días en aparecer.')+'</p>';
+  if(!pr)h+='<p class="note">'+bi('To pay, use the ProCare app like always. Questions about your bill? Please see the front office.|Para pagar, use la aplicación ProCare como siempre. ¿Preguntas? Hable con la oficina.')+'</p>'
+    +'<button class="go sec" onclick="printBill()">🖨️ '+bi('Print my billing|Imprimir')+'</button>';
+  return h;}
+function printBill(){if(!BILL)return;var w=window.open('','_blank');if(!w){alert('Please allow pop-ups to print.');return;}
+  var css=document.querySelector('style').outerHTML;
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Billing · Kid City USA '+esc(SCHOOL)+'</title>'+css+'<style>body{background:#fff}.card{box-shadow:none}</style></head><body><main><div class="card"><h2>Kid City USA '+esc(SCHOOL)+': Billing</h2><p class="note">Printed '+new Date().toLocaleDateString('en-US')+'</p>'+billHTML(BILL,true)+'</div></main><script>window.onload=function(){window.print();}<\/script></body></html>');
+  w.document.close();}
 /* End of Month Reconciliation (Bear Line). Opens in a new tab and hands the PIN over privately (never in the web address, never on screen). */
 function openEom(){var B='https://bearphonicsacademy.com', f=SCHOOL==='Sanford'?'elc-94f077be04':'elc-1ce53ee46c';
   if(!BLPIN){$('eomErr').textContent='Please sign out and type your PIN again.';return;}
