@@ -58,7 +58,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 </header>
 <nav>
 <div class="tab t-lesson active" onclick="show('lesson',this)">📚 Lesson Plan Wizard</div>
-<div class="tab" id="sfTab" data-icon="staff-family-icon.svg" style="background:#e0457b" onclick="show('sf',this);sfLoad()">Staff Family</div>
+<div class="tab" id="sfTab" data-icon="staff-family-icon.svg?v=2" style="background:#e0457b" onclick="show('sf',this);sfLoad()">Staff Family</div>
 <script>(function(){try{var s=sessionStorage.getItem('hiveSchool')||localStorage.getItem('hiveSchool')||'';var t=document.getElementById('sfTab');if(t&&s)t.textContent=(s==='DeLand 2'?'DeLand':s)+' Staff Family';}catch(e){}})();</script>
 <div class="tab" data-icon="chat-logo.png" style="background:#d81b60" onclick="location.href='teacher-chat.html'">💬 Teacher Bear Chat</div>
 <div class="tab" data-icon="bp-logo.png" style="background:#9b6bff" onclick="window.open('https://bearphonicsacademy.com/online/demo.html?teach=bpa-classroom-26','_blank','noopener')">🎓 Bear Phonics Academy Online</div>
@@ -161,7 +161,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 </div>
 <div class="panel" id="p-sf">
 <div class="result show" style="border-top-color:#e0457b">
-<h2 id="sfH"><img src="staff-family-icon.svg" alt="" style="height:34px;vertical-align:middle"> Staff Family</h2>
+<h2 id="sfH"><img src="staff-family-icon.svg?v=2" alt="" style="height:34px;vertical-align:middle"> Staff Family</h2>
 <div class="note">Messages from Mrs. Bear for our team: the weekend guide, reminders and good news. This card takes the place of the Slack staff-family channel. Tap <b>Translation</b> under a message to read it in your language.</div>
 <div id="sfPick" style="display:none;margin:8px 0"><b>Pick your school:</b> <button type="button" class="go g1" style="display:inline-block;width:auto;padding:8px 16px" onclick="sfSet('Sanford')">Sanford</button> <button type="button" class="go g1" style="display:inline-block;width:auto;padding:8px 16px" onclick="sfSet('DeLand 2')">DeLand 2</button></div>
 <div id="sfBox" class="empty">Loading… 🐝</div>
