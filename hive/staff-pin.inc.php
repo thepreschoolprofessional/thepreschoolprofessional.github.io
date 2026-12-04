@@ -12,8 +12,8 @@
 /* People who must NOT get into the Teacher Portal / Rooms board / Classroom Pack. Match is on the start of the name
    (lower case, nicknames in brackets ignored), per school. To give access back, remove the line and merge. */
 $SP_BLOCKED = [
-  'DeLand 2' => ['madhumita sahoo'],   // Miss Honey: access removed 12/4/26 (Mrs. Bear)
-  'Sanford'  => ['madhumita sahoo'],   // same person is on Sanford's staff list too (both schools rule)
+  'DeLand 2' => ['madhumita sahoo', 'madiha yameen'],   // Miss Honey: access removed 12/4/26 (Mrs. Bear); Madiha: no longer working 12/4/26
+  'Sanford'  => ['madhumita sahoo', 'madiha yameen'],   // both schools rule
 ];
 
 function sp_token(){
