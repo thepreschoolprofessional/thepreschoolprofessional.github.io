@@ -58,6 +58,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 </header>
 <nav>
 <div class="tab t-lesson active" onclick="show('lesson',this)">📚 Lesson Plan Wizard</div>
+<div class="tab" style="background:#f2a900" onclick="show('sf',this);sfLoad()">💛 Staff &amp; Family</div>
 <div class="tab" data-icon="chat-logo.png" style="background:#d81b60" onclick="location.href='teacher-chat.html'">💬 Teacher Bear Chat</div>
 <div class="tab" data-icon="bp-logo.png" style="background:#9b6bff" onclick="window.open('https://bearphonicsacademy.com/online/demo.html?teach=bpa-classroom-26','_blank','noopener')">🎓 Bear Phonics Academy Online</div>
 <div class="tab" style="background:#e91e63" onclick="location.href='parent.html'">🏡 Parent Portal</div>
@@ -156,6 +157,14 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 </div>
 <div class="step" style="margin-top:22px">📋 What I have sent</div>
 <div id="sdMine" class="empty">Type your name above to see what you have sent.</div>
+</div>
+<div class="panel" id="p-sf">
+<div class="result show" style="border-top-color:#f2a900">
+<h2>💛 Staff &amp; Family</h2>
+<div class="note">Messages from Mrs. Bear for our team: the weekend guide, reminders and good news. This card takes the place of the Slack staff-family channel. Tap <b>Translation</b> under a message to read it in your language.</div>
+<div id="sfPick" style="display:none;margin:8px 0"><b>Pick your school:</b> <button type="button" class="go g1" style="display:inline-block;width:auto;padding:8px 16px" onclick="sfSet('Sanford')">Sanford</button> <button type="button" class="go g1" style="display:inline-block;width:auto;padding:8px 16px" onclick="sfSet('DeLand 2')">DeLand 2</button></div>
+<div id="sfBox" class="empty">Loading… 🐝</div>
+</div>
 </div>
 <div class="panel" id="p-fund">
 <img src="files/fundraiser-banner.svg" alt="Year-Round Fundraiser — help our hive grow" style="width:100%;border-radius:20px;margin-bottom:16px;box-shadow:0 8px 24px rgba(74,58,48,.14)">
@@ -310,6 +319,35 @@ window.ftAddName=async function(){var g=function(id){return document.getElementB
 window.ftInit=function(){var g=function(id){return document.getElementById(id);};var s=window.HIVE_SCHOOL||sessionStorage.getItem('hiveSchool')||'';if(!s)s=localStorage.getItem('hiveSchool')||'';if(s&&g('ftSchool'))g('ftSchool').value=s;ftRooms(s);var c=localStorage.getItem('hiveClass');if(c&&g('ftRoom')&&[].slice.call(g('ftRoom').options).some(function(o){return o.value===c;}))g('ftRoom').value=c;if(g('ftRoom'))g('ftRoom').addEventListener('change',ftHistory);if(g('ftSchool'))g('ftSchool').addEventListener('change',function(){ftNames();ftHistory();});if(g('ftName'))g('ftName').addEventListener('change',function(){g('ftAddBox').style.display=this.value==='__add__'?'block':'none';});ftNames();if(s)ftHistory();};
 window.ftRooms=function(sc){var g=function(id){return document.getElementById(id);},sel=g('ftRoom');if(!sel)return;var R={'Sanford':['Honeybees - Tod./Inf.','VPK/Pre-School (Pollen-Jocks)','Schoolagers (Worker Bees)'],'DeLand 2':['Infant/Toddler','Honey Bees - Tod. Front',"Three's - Honey Combs","Four's - Honey Combs"]},common=['Kitchen','Playground','Whole Building / Common Areas'],cur=sel.value,list=(R[sc]||[]).concat(sc?common:[]);if(!sc)return;sel.innerHTML='<option value="">Your room…</option>'+list.map(function(r){return '<option>'+r+'</option>';}).join('');if(list.indexOf(cur)>=0)sel.value=cur;};
 window.ftLockSchool=function(sc){if(!sc)return;window.HIVE_SCHOOL=sc;try{sessionStorage.setItem('hiveSchool',sc);}catch(e){}var g=function(id){return document.getElementById(id);};if(g('ftSchool')){g('ftSchool').value=sc;g('ftSchool').style.display='none';}if(g('ftSchoolBadge')){g('ftSchoolBadge').textContent='🏫 Kid City USA '+sc;g('ftSchoolBadge').style.display='block';}if(g('qSchool')){g('qSchool').value=sc;g('qSchool').parentNode.style.display='none';}ftRooms(sc);ftNames();ftHistory();};
+
+/* Staff & Family card (Mrs. Bear 12/3/26): replaces the #staff-family Slack channels. Posts live in Airtable "Staff Family Posts", newest first, this school only. */
+var SF_SCHOOL='';
+window.sfSet=function(sc){SF_SCHOOL=sc;try{localStorage.setItem('hiveSchool',sc);}catch(e){}sfLoad();};
+window.sfLoad=async function(){
+  var box=document.getElementById('sfBox'),pick=document.getElementById('sfPick');
+  var sc=SF_SCHOOL||window.HIVE_SCHOOL||sessionStorage.getItem('hiveSchool')||localStorage.getItem('hiveSchool')||'';
+  pick.style.display=window.HIVE_SCHOOL?'none':'block';
+  if(!sc){box.innerHTML='<div class="empty">Pick your school above to see the messages. 💛</div>';return;}
+  box.innerHTML='<div class="empty">Loading… 🐝</div>';
+  try{
+    var since=new Date(Date.now()-45*864e5).toISOString().slice(0,10);
+    var d=await api({action:'list',table:'Staff Family Posts',filterByFormula:"AND(IS_AFTER({Post Date},'"+since+"'),OR({School}='"+sc+"',{School}='Both'))",sortField:'Post Date',sortDir:'desc',maxRecords:40});
+    var R=(d&&d.records)||[];
+    if(d&&d.error){box.innerHTML='<div class="empty">'+esc(d.error)+'</div>';return;}
+    var h='<div style="font-weight:800;margin:6px 0 10px">🏫 Kid City USA '+esc(sc)+'</div>';
+    if(!R.length)h+='<div class="empty">No messages yet. Check back soon! 💛</div>';
+    var cols=['#f2a900','#e0457b','#2e8b57','#1d7fd1','#9b6bff'];
+    R.forEach(function(r,i){var f=r.fields||{},dt=f['Post Date']||'',when='';try{when=new Date(dt+'T12:00').toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'});}catch(e){when=dt;}
+      h+='<div style="background:#fff;border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 2px 8px rgba(74,58,48,.1);border-top:6px solid '+cols[i%cols.length]+'">'
+       +'<div style="font-weight:800;font-size:1.15rem">'+esc(f.Title||'Message from Mrs. Bear')+'</div>'
+       +'<div style="color:#8a7566;font-weight:700;margin:2px 0 8px">'+esc(when)+(f.Kind?' · '+esc(f.Kind):'')+'</div>'
+       +'<div style="white-space:pre-wrap;line-height:1.55">'+esc(f.English||'')+'</div>';
+      if(f.Translation){h+='<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:800;color:#1d7fd1">🌍 Translation'+(f['Translation Language']?' ('+esc(f['Translation Language'])+')':'')+'</summary><div dir="auto" style="white-space:pre-wrap;line-height:1.6;margin-top:8px">'+esc(f.Translation)+'</div></details>';}
+      h+='</div>';});
+    box.innerHTML=h;
+  }catch(e){box.innerHTML='<div class="empty">Could not load the messages right now. Please try again in a minute.</div>';}
+};
+(async function(){try{if(location.hash==='#sf'){var t=[].slice.call(document.querySelectorAll('nav .tab')).find(function(x){return /Staff &/.test(x.textContent);});if(t){show('sf',t);sfLoad();}}}catch(e){}})();
 (async function(){try{var d=await api({action:'whoami'});if(d&&d.school)ftLockSchool(d.school);}catch(e){}})();
 
 loadPlans(); ftInit();

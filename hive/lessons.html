@@ -44,7 +44,7 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
 </style><script src="bl-brand.js?v=20261113b" defer></script>
 </head>
 <body><div id="app"></div>
-<script>(function(){var V='20261203f';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
+<script>(function(){var V='20261203g';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
 <script src="training-who.js?v=2"></script>
 <script>
 const PIN=sessionStorage.getItem('hivePin'), ROLE=sessionStorage.getItem('hiveRole')||'teacher', TSCH=sessionStorage.getItem('hiveSchool')||'';
@@ -651,6 +651,18 @@ const LESSONS=[
  quiz:[
   {q:'A copier salesperson calls and you are not interested. What do you do?',a:['Log it and set the status to "Not interested"','Agree to a meeting','Ignore it and don\'t log it'],c:0,w:'Log it so everyone can see it was handled.'},
   {q:'Where do business and event contacts show up?',a:['Contact History → Business & other','The Rooms Board','The parent portal'],c:0,w:'They are filed under Business & other.'}]},
+{id:'J1',sec:'J. Staff & Family and Weekend Events',title:'Staff & Family card (instead of Slack)',min:2,intro:'Messages for our team now live on the Teacher Portal, not in the Slack staff-family channel. The weekend guide and other news from Mrs. Bear show up on the Staff & Family card for your school, and families see the weekend list on the Parent Portal.',
+ steps:[
+ [ALL,B('Open the Teacher Portal')+' and tap '+B('💛 Staff & Family')+'. The newest message is on top. Only your school\'s messages show.'],
+ [T,B('Need it in your language?')+' Tap '+B('🌍 Translation')+' under a message (Sanford: Hindi; DeLand 2: Spanish and Farsi).'],
+ [ALL,B('Wednesday:')+' the weekend guide ("Family Time Matters") posts on this card for staff, and the family version goes on the Parent Portal under '+B('🎉 Events & Sign-Ups')+' at the same time. It is replaced every week.'],
+ [D,B('Directors:')+' remind new teachers to check this card each morning. Slack is going away for teachers.']
+ ],
+ tip:'Families ask "what is there to do this weekend?" Show them Events & Sign-Ups on the Parent Portal.',
+ stop:'Never post a child\'s full name, a price or a PIN in a staff message.',
+ quiz:[
+  {q:'Where do staff messages from Mrs. Bear go now?',a:['The Staff & Family card on the Teacher Portal','The Slack staff-family channel','A paper on the wall'],c:0,w:'They post on the Staff & Family card.'},
+  {q:'Where do families see things to do this weekend?',a:['Parent Portal, Events & Sign-Ups','In ProCare','They do not'],c:0,w:'The weekend list shows under Events & Sign-Ups and is replaced every week.'}]},
 ];
 
 
