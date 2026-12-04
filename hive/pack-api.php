@@ -51,6 +51,10 @@ if ($act === 'loc'){
   http_response_code(403); echo json_encode(['error'=>in_array($er, ['too_far','slow_down','no_location'], true) ? $er : 'check_failed']); exit;
 }
 if (!okpass($sk, $in['pass'] ?? '')) fail('need_location', 403);
+/* 12/4/26 Mrs. Bear: Front Office and Kitchen packs need the director PIN; the visitor pack can only sign visitors in/out */
+$pk = (string)($in['p'] ?? '');
+if (in_array($pk, ['office','kitchen'], true) && !okdtok($sk, $in['dtok'] ?? '')) fail('need_director', 403);
+if ($pk === 'visitor' && !in_array($act, ['info','visitor_in','visitor_out'], true)) fail('Not available here.', 403);
 
 /* ---- fixed forms (match the Director Portal official forms) ---- */
 $BLDG = 'Whole Building / Common Areas';
