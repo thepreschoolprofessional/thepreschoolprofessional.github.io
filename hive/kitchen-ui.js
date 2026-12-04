@@ -38,28 +38,36 @@ mountSan:function(el,o){css();
  draw();ld();
 },
 mountMenu:function(el,o){css();
+ var INFO=(window.MENU_DATA||{})[o.school]||null,PDF='files/food-program/menus/';
  var d0=new Date(),st={month:d0.getFullYear()+'-'+('0'+(d0.getMonth()+1)).slice(-2),days:{},name:'',msg:'',err:''};
  function wk(m){var p=m.split('-'),y=+p[0],mo=+p[1]-1,out=[],n=new Date(y,mo+1,0).getDate();for(var i=1;i<=n;i++){var g=new Date(y,mo,i).getDay();if(g>0&&g<6)out.push(m+'-'+('0'+i).slice(-2))}return out}
+ function plan(dt){return(INFO&&INFO.days&&INFO.days[dt])||{}}
  function shift(k){var p=st.month.split('-'),d=new Date(+p[0],+p[1]-1+k,1);st.month=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);ld()}
- function ld(){st.days=null;st.msg='';st.err='';draw();o.post({act:'menu_get',month:st.month}).then(function(r){st.days=(r&&r.days)||{};draw()}).catch(function(){st.days={};st.err='Could not load.';draw()})}
+ /* saved entries win; empty days are filled from the planned menu */
+ function ld(){st.days=null;st.msg='';st.err='';draw();o.post({act:'menu_get',month:st.month}).then(function(r){var sv=(r&&r.days)||{},o2={};wk(st.month).forEach(function(dt){var x=sv[dt],pl=plan(dt);if(x&&(x.b||x.l||x.s||x.chg||x.served))o2[dt]=x;else if(pl.b||pl.l||pl.s)o2[dt]={b:pl.b||'',l:pl.l||'',s:pl.s||'',served:false,chg:'',planned:1}});st.days=o2;draw()}).catch(function(){st.days={};st.err='Could not load.';draw()})}
  function grab(){if(!st.days)return;[].forEach.call(el.querySelectorAll('.day'),function(c){var dt=c.getAttribute('data-d');st.days[dt]={b:c.querySelector('.b').value,l:c.querySelector('.l').value,s:c.querySelector('.s').value,served:c.querySelector('.sv').checked,chg:c.querySelector('.c').value}});var n=el.querySelector('#kmn');if(n)st.name=n.value}
  function mname(m){var p=m.split('-');return['January','February','March','April','May','June','July','August','September','October','November','December'][+p[1]-1]+' '+p[0]}
+ function printDays(){var o2={};wk(st.month).forEach(function(dt){var x=st.days[dt]||{},pl=plan(dt);o2[dt]={b:x.b,l:x.l,s:x.s,chg:x.chg,wk:pl.wk,closed:pl.closed,note:pl.note}});return o2}
  function draw(){
   var today=d0.getFullYear()+'-'+('0'+(d0.getMonth()+1)).slice(-2)+'-'+('0'+d0.getDate()).slice(-2);
   var h='<div class="ku"><div class="box"><div class="row2"><button class="btn s" id="kmp" style="margin:0">&larr;</button><h3 style="margin:0;flex:1;text-align:center">'+mname(st.month)+' Menu</h3><button class="btn s" id="kmn2" style="margin:0">&rarr;</button></div>';
   if(st.days===null)h+='<div class="sub">Loading...</div>';else{
-   h+='<div class="sub">Type what is planned for each day. After the meal, check Served as planned, or write what changed.</div><label>Your name</label><input type="text" id="kmn" value="'+esc(st.name)+'">';
-   wk(st.month).forEach(function(dt){var x=st.days[dt]||{},p=dt.split('-'),w=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(+p[0],+p[1]-1,+p[2]).getDay()];
-    h+='<div class="day'+(dt===today?' t':'')+'" data-d="'+dt+'"><h4>'+w+' '+(+p[1])+'/'+(+p[2])+(dt===today?' (today)':'')+'</h4><input type="text" class="b" placeholder="Breakfast" value="'+esc(x.b)+'" style="margin-bottom:6px"><input type="text" class="l" placeholder="Lunch" value="'+esc(x.l)+'" style="margin-bottom:6px"><input type="text" class="s" placeholder="Snack" value="'+esc(x.s)+'" style="margin-bottom:6px"><div class="row2"><input type="checkbox" class="sv"'+(x.served?' checked':'')+'><b>Served as planned</b></div><input type="text" class="c" placeholder="What changed (if anything)" value="'+esc(x.chg)+'" style="margin-top:6px"></div>'});
-   h+='<div class="err">'+esc(st.err)+'</div><div class="ok">'+esc(st.msg)+'</div><button class="btn g" id="kms">Save this month</button><button class="btn s" id="kmpr">Print the menu chart</button>'}
-  h+='</div></div>';el.innerHTML=h;
+   h+='<div class="sub">The planned menu is filled in for you. If you serve something different, write it in the <b>Substitution</b> box for that day and tap Save, so the food program can see what was served. The printed menu shows every substitution under its day.</div><label>Your name</label><input type="text" id="kmn" value="'+esc(st.name)+'">';
+   wk(st.month).forEach(function(dt){var x=st.days[dt]||{},pl=plan(dt),p=dt.split('-'),g=new Date(+p[0],+p[1]-1,+p[2]).getDay(),w=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][g],inf=INFO&&INFO.infant&&INFO.infant[String(g)];
+    h+='<div class="day'+(dt===today?' t':'')+'" data-d="'+dt+'"><h4>'+w+' '+(+p[1])+'/'+(+p[2])+(dt===today?' (today)':'')+(pl.wk?' <span class="sub">Week '+esc(pl.wk)+'</span>':'')+(pl.closed?' <span style="color:#c62828">CLOSED'+(pl.closed===true?'':': '+esc(pl.closed))+'</span>':'')+'</h4>'+
+     '<input type="text" class="b" placeholder="Breakfast" value="'+esc(x.b)+'" style="margin-bottom:6px"><input type="text" class="l" placeholder="Lunch" value="'+esc(x.l)+'" style="margin-bottom:6px"><input type="text" class="s" placeholder="Snack" value="'+esc(x.s)+'" style="margin-bottom:6px">'+
+     (inf?'<div class="sub" style="margin:2px 0 6px">Infants 6&ndash;11 mo: B '+esc(inf[0])+' &middot; L '+esc(inf[1])+' &middot; S '+esc(inf[2])+'</div>':'')+
+     '<div class="row2"><input type="checkbox" class="sv"'+(x.served?' checked':'')+'><b>Served as planned</b></div><label style="margin-top:6px">Substitution (what was served instead, and why)</label><textarea class="c" rows="2" placeholder="Example: Lunch: no tuna delivered, served canned chicken instead">'+esc(x.chg)+'</textarea></div>'});
+   h+='<div class="err">'+esc(st.err)+'</div><div class="ok">'+esc(st.msg)+'</div><button class="btn g" id="kms">Save this month</button><button class="btn s" id="kmpr">Print this month (official menu with substitutions)</button>'}
+  h+='</div>';
+  if(INFO&&INFO.pdfs){h+='<div class="box"><h3 style="margin:0 0 6px">Printable menus, whole year</h3><div class="sub">The planned menu for each month, with an empty substitution box under every day to write in by hand.</div><div style="margin-top:8px">'+INFO.pdfs.map(function(x){return'<a class="btn s" style="display:inline-block;width:auto;margin:4px 6px 4px 0;padding:8px 12px;text-decoration:none" target="_blank" rel="noopener" href="'+PDF+x[1]+'.pdf">'+esc(mname(x[0]))+'</a>'}).join('')+(INFO.pdfAll?'<a class="btn s" style="display:inline-block;width:auto;margin:4px 6px 4px 0;padding:8px 12px;text-decoration:none" target="_blank" rel="noopener" href="'+PDF+INFO.pdfAll+'.pdf">All of 2027</a>':'')+'</div></div>'}
+  h+='</div>';el.innerHTML=h;
   el.querySelector('#kmp').onclick=function(){grab();shift(-1)};el.querySelector('#kmn2').onclick=function(){grab();shift(1)};
   var sv=el.querySelector('#kms');if(sv){sv.onclick=function(){grab();st.err='';st.msg='';if(!st.name.trim()){st.err='Type your name first.';draw();return}
    var arr=Object.keys(st.days).map(function(k){var x=st.days[k];return{date:k,b:x.b,l:x.l,s:x.s,served:x.served?1:0,chg:x.chg}});
    sv.disabled=true;sv.textContent='Saving...';
    o.post({act:'menu_save',month:st.month,name:st.name,days:arr}).then(function(r){if(r&&r.ok)st.msg='Saved '+r.n+' days.';else st.err=(r&&r.error)||'Did not save.';draw()}).catch(function(){st.err='No connection. Try again.';draw()})};
-   el.querySelector('#kmpr').onclick=function(){grab();var w=window.open('','_blank');if(!w)return;
-    w.document.write('<html><head><title>Menu</title><style>body{font-family:Arial;padding:18px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #333;padding:5px;font-size:12px;vertical-align:top}</style></head><body><h2>'+esc(o.school||'')+' - '+mname(st.month)+' Menu</h2><table><tr><th>Date</th><th>Breakfast</th><th>Lunch</th><th>Snack</th><th>Served</th><th>Changes</th></tr>'+wk(st.month).map(function(dt){var x=st.days[dt]||{},p=dt.split('-');return'<tr><td>'+(+p[1])+'/'+(+p[2])+'</td><td>'+esc(x.b)+'</td><td>'+esc(x.l)+'</td><td>'+esc(x.s)+'</td><td>'+(x.served?'Yes':'')+'</td><td>'+esc(x.chg)+'</td></tr>'}).join('')+'</table></body></html>');w.document.close();w.focus();w.print()}}
+   el.querySelector('#kmpr').onclick=function(){grab();if(window.MenuPrint)MenuPrint.open({school:o.school,month:st.month,days:printDays(),info:INFO||{name:o.school}})}}
  }
  ld();
 }};
