@@ -1756,99 +1756,99 @@ window.MENU_DATA={
 "days": {
 "2026-12-01": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2026-12-02": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2026-12-03": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce"
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus"
 },
 "2026-12-04": {
 "wk": "2",
-"b": "Honey Bunches of Oats, Pears",
-"l": "Macaroni & Cheese, Broccoli, Pineapple",
-"s": "Pita Chips, Hummus"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Pears",
+"l": "Macaroni & Cheese - HM, Macaroni Pasta Enriched, Broccoli, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2026-12-07": {
 "wk": "3",
-"b": "WG Cheerios, Mixed Fruit",
-"l": "Turkey & Cheese, Tortilla, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Saltine Crackers, Cheese"
+"b": "WG Cheerios, Mixed Fruit Cup",
+"l": "Turkey & Cheese (sliced), WG Tortilla, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Cheese, Saltine Crackers"
 },
 "2026-12-08": {
 "wk": "3",
-"b": "Pancakes, Pineapple",
-"l": "Beef Sliders, French Fries, Peaches",
-"s": "Graham Crackers, Yogurt"
+"b": "Pancake w/ Syrup, Pineapple",
+"l": "Beef Ground, WG Bun, Hamburger, French Fries, Peaches (note: /Cheese)",
+"s": "Yogurt, Graham Cracker"
 },
 "2026-12-09": {
 "wk": "3",
-"b": "WG Kix, Oranges",
-"l": "Beans, Rice, Fajita Veggies (Bell Peppers/Onions), Pears",
-"s": "Gold Fish, Apples"
+"b": "WGR Kix, Plain, Oranges",
+"l": "Beans, WG Brown Rice, Bell Pepper Strips, Pears",
+"s": "Goldfish Crackers, Apples"
 },
 "2026-12-10": {
 "wk": "3",
-"b": "Waffles, Applesauce",
-"l": "Egg, Bread, Mixed Vegetables, Mixed Fruit",
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Egg, WG Bread Wheat, Mixed Vegetables, Mixed Fruit Cup",
 "s": "Tortilla Chips, Salsa"
 },
 "2026-12-11": {
 "wk": "3",
-"b": "WG Frosted Mini, Peaches",
+"b": "WG Frosted Mini Wheats, Peaches",
 "l": "Chicken, Rolls, Mashed Potatoes, Pineapple",
-"s": "Pretzels, Apple Juice"
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2026-12-14": {
 "wk": "4",
 "b": "Corn Flakes, Pears",
-"l": "Turkey & Cheese, WG Bread, Oranges, Cucumber",
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Cucumbers, Oranges",
 "s": "Chex Mix, Oranges"
 },
 "2026-12-15": {
 "wk": "4",
-"b": "Sausage Biscuits, Mixed Fruit",
-"l": "Chicken, Pasta, Corn, Peaches",
-"s": "Animal Crackers, Juice"
+"b": "Sausages, Biscuits, Mixed Fruit Cup",
+"l": "Chicken, WG Pasta, Corn, Peaches",
+"s": "Animal Crackers, 100% Mixed/Blended Juices"
 },
 "2026-12-16": {
 "wk": "4",
 "b": "Rice Krispies, Pineapple",
-"l": "Yogurt, Rice, Mixed Vegetables, Pears",
-"s": "Sun Chips, Bananas"
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Pears",
+"s": "WG Sun Chips, Bananas"
 },
 "2026-12-17": {
 "wk": "4",
 "b": "French Toast Sticks, Mangoes",
-"l": "Cheese, WG Bread, Hash Brown, Mixed Fruit",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Mixed Fruit Cup",
 "s": "Ritz Crackers, Peaches"
 },
 "2026-12-18": {
 "wk": "4",
-"b": "Honey Bunches of Oats, Oranges",
-"l": "Macaroni & Cheese, Tater Tots, Pineapple",
-"s": "Wheat Thins, Applesauce"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Oranges",
+"l": "Macaroni & Cheese - HM, WG Macaroni, Tater Tots, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2026-12-21": {
 "wk": "1",
 "b": "WG Cheerios, Oranges",
-"l": "Turkey & Cheese, WG Bread, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Graham Crackers, Yogurt"
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Yogurt, Graham Cracker"
 },
 "2026-12-22": {
 "wk": "1",
-"b": "Pancakes, Peaches",
-"l": "Lentils, Jasmine Rice, Peaches, Cucumber",
-"s": "Gold Fish, Apples"
+"b": "Pancake w/ Syrup, Peaches",
+"l": "Lentil Stew, WG Brown Rice, Cucumbers, Peaches",
+"s": "Goldfish Crackers, Apples"
 },
 "2026-12-23": {
 "closed": "Christmas Break"
@@ -1861,27 +1861,27 @@ window.MENU_DATA={
 },
 "2026-12-28": {
 "wk": "2",
-"b": "Corn Flakes, Pineapple",
-"l": "Cheese, WG Bread, Oranges, Corn",
-"s": "Animal Crackers, Juice"
+"b": "Corn Flakes, Peaches",
+"l": "Cheese, WG Bread Wheat, Corn, Oranges",
+"s": "Animal Crackers, 100% fruit juice punch"
 },
 "2026-12-29": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2026-12-30": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2026-12-31": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce",
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus",
 "note": "Closing early at 5 PM"
 },
 "2027-01-01": {
@@ -1889,1379 +1889,1379 @@ window.MENU_DATA={
 },
 "2027-01-04": {
 "wk": "3",
-"b": "WG Cheerios, Mixed Fruit",
-"l": "Turkey & Cheese, Tortilla, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Saltine Crackers, Cheese"
+"b": "WG Cheerios, Mixed Fruit Cup",
+"l": "Turkey & Cheese (sliced), WG Tortilla, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Cheese, Saltine Crackers"
 },
 "2027-01-05": {
 "wk": "3",
-"b": "Pancakes, Pineapple",
-"l": "Beef Sliders, French Fries, Peaches",
-"s": "Graham Crackers, Yogurt"
+"b": "Pancake w/ Syrup, Pineapple",
+"l": "Beef Ground, WG Bun, Hamburger, French Fries, Peaches (note: /Cheese)",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-01-06": {
 "wk": "3",
-"b": "WG Kix, Oranges",
-"l": "Beans, Rice, Fajita Veggies (Bell Peppers/Onions), Pears",
-"s": "Gold Fish, Apples"
+"b": "WGR Kix, Plain, Oranges",
+"l": "Beans, WG Brown Rice, Bell Pepper Strips, Pears",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-01-07": {
 "wk": "3",
-"b": "Waffles, Applesauce",
-"l": "Egg, Bread, Mixed Vegetables, Mixed Fruit",
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Egg, WG Bread Wheat, Mixed Vegetables, Mixed Fruit Cup",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-01-08": {
 "wk": "3",
-"b": "WG Frosted Mini, Peaches",
+"b": "WG Frosted Mini Wheats, Peaches",
 "l": "Chicken, Rolls, Mashed Potatoes, Pineapple",
-"s": "Pretzels, Apple Juice"
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-01-11": {
 "wk": "4",
 "b": "Corn Flakes, Pears",
-"l": "Turkey & Cheese, WG Bread, Oranges, Cucumber",
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Cucumbers, Oranges",
 "s": "Chex Mix, Oranges"
 },
 "2027-01-12": {
 "wk": "4",
-"b": "Sausage Biscuits, Mixed Fruit",
-"l": "Chicken, Pasta, Corn, Peaches",
-"s": "Animal Crackers, Juice"
+"b": "Sausages, Biscuits, Mixed Fruit Cup",
+"l": "Chicken, WG Pasta, Corn, Peaches",
+"s": "Animal Crackers, 100% Mixed/Blended Juices"
 },
 "2027-01-13": {
 "wk": "4",
 "b": "Rice Krispies, Pineapple",
-"l": "Yogurt, Rice, Mixed Vegetables, Pears",
-"s": "Sun Chips, Bananas"
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Pears",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-01-14": {
 "wk": "4",
 "b": "French Toast Sticks, Mangoes",
-"l": "Cheese, WG Bread, Hash Brown, Mixed Fruit",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Mixed Fruit Cup",
 "s": "Ritz Crackers, Peaches"
 },
 "2027-01-15": {
 "wk": "4",
-"b": "Honey Bunches of Oats, Oranges",
-"l": "Macaroni & Cheese, Tater Tots, Pineapple",
-"s": "Wheat Thins, Applesauce"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Oranges",
+"l": "Macaroni & Cheese - HM, WG Macaroni, Tater Tots, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-01-18": {
 "closed": "MLK Day"
 },
 "2027-01-19": {
 "wk": "1",
-"b": "Pancakes, Peaches",
-"l": "Lentils, Jasmine Rice, Peaches, Cucumber",
-"s": "Gold Fish, Apples"
+"b": "Pancake w/ Syrup, Peaches",
+"l": "Lentil Stew, WG Brown Rice, Cucumbers, Peaches",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-01-20": {
 "wk": "1",
-"b": "WG Kix, Pears",
-"l": "Cheese, WG Bun, Hash Brown Patty, Pears",
+"b": "WGR Kix, Plain, Pears",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Pears",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-01-21": {
 "wk": "1",
-"b": "Waffles, Applesauce",
-"l": "Yogurt, Rice, Mixed Vegetables, Mixed Fruit",
-"s": "Chex Mix, Cheese"
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Mixed Fruit Cup",
+"s": "Cheese, Chex Mix"
 },
 "2027-01-22": {
 "wk": "1",
-"b": "WG Frosted Mini, Mixed Fruit",
-"l": "Chicken Nuggets, Rolls, Green Beans, Pineapple",
-"s": "Pretzels, Apple Juice"
+"b": "WG Frosted Mini Wheats, Mixed Fruit Cup",
+"l": "Chicken Nuggets (CN), Rolls, Green Beans, Pineapple",
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-01-25": {
 "wk": "2",
-"b": "Corn Flakes, Pineapple",
-"l": "Cheese, WG Bread, Oranges, Corn",
-"s": "Animal Crackers, Juice"
+"b": "Corn Flakes, Peaches",
+"l": "Cheese, WG Bread Wheat, Corn, Oranges",
+"s": "Animal Crackers, 100% fruit juice punch"
 },
 "2027-01-26": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-01-27": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2027-01-28": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce"
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus"
 },
 "2027-01-29": {
 "wk": "2",
-"b": "Honey Bunches of Oats, Pears",
-"l": "Macaroni & Cheese, Broccoli, Pineapple",
-"s": "Pita Chips, Hummus"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Pears",
+"l": "Macaroni & Cheese - HM, Macaroni Pasta Enriched, Broccoli, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-02-01": {
 "wk": "3",
-"b": "WG Cheerios, Mixed Fruit",
-"l": "Turkey & Cheese, Tortilla, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Saltine Crackers, Cheese"
+"b": "WG Cheerios, Mixed Fruit Cup",
+"l": "Turkey & Cheese (sliced), WG Tortilla, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Cheese, Saltine Crackers"
 },
 "2027-02-02": {
 "wk": "3",
-"b": "Pancakes, Pineapple",
-"l": "Beef Sliders, French Fries, Peaches",
-"s": "Graham Crackers, Yogurt"
+"b": "Pancake w/ Syrup, Pineapple",
+"l": "Beef Ground, WG Bun, Hamburger, French Fries, Peaches (note: /Cheese)",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-02-03": {
 "wk": "3",
-"b": "WG Kix, Oranges",
-"l": "Beans, Rice, Fajita Veggies (Bell Peppers/Onions), Pears",
-"s": "Gold Fish, Apples"
+"b": "WGR Kix, Plain, Oranges",
+"l": "Beans, WG Brown Rice, Bell Pepper Strips, Pears",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-02-04": {
 "wk": "3",
-"b": "Waffles, Applesauce",
-"l": "Egg, Bread, Mixed Vegetables, Mixed Fruit",
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Egg, WG Bread Wheat, Mixed Vegetables, Mixed Fruit Cup",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-02-05": {
 "wk": "3",
-"b": "WG Frosted Mini, Peaches",
+"b": "WG Frosted Mini Wheats, Peaches",
 "l": "Chicken, Rolls, Mashed Potatoes, Pineapple",
-"s": "Pretzels, Apple Juice"
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-02-08": {
 "wk": "4",
 "b": "Corn Flakes, Pears",
-"l": "Turkey & Cheese, WG Bread, Oranges, Cucumber",
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Cucumbers, Oranges",
 "s": "Chex Mix, Oranges"
 },
 "2027-02-09": {
 "wk": "4",
-"b": "Sausage Biscuits, Mixed Fruit",
-"l": "Chicken, Pasta, Corn, Peaches",
-"s": "Animal Crackers, Juice"
+"b": "Sausages, Biscuits, Mixed Fruit Cup",
+"l": "Chicken, WG Pasta, Corn, Peaches",
+"s": "Animal Crackers, 100% Mixed/Blended Juices"
 },
 "2027-02-10": {
 "wk": "4",
 "b": "Rice Krispies, Pineapple",
-"l": "Yogurt, Rice, Mixed Vegetables, Pears",
-"s": "Sun Chips, Bananas"
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Pears",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-02-11": {
 "wk": "4",
 "b": "French Toast Sticks, Mangoes",
-"l": "Cheese, WG Bread, Hash Brown, Mixed Fruit",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Mixed Fruit Cup",
 "s": "Ritz Crackers, Peaches"
 },
 "2027-02-12": {
 "wk": "4",
-"b": "Honey Bunches of Oats, Oranges",
-"l": "Macaroni & Cheese, Tater Tots, Pineapple",
-"s": "Wheat Thins, Applesauce"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Oranges",
+"l": "Macaroni & Cheese - HM, WG Macaroni, Tater Tots, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-02-15": {
 "wk": "1",
 "b": "WG Cheerios, Oranges",
-"l": "Turkey & Cheese, WG Bread, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Graham Crackers, Yogurt"
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-02-16": {
 "wk": "1",
-"b": "Pancakes, Peaches",
-"l": "Lentils, Jasmine Rice, Peaches, Cucumber",
-"s": "Gold Fish, Apples"
+"b": "Pancake w/ Syrup, Peaches",
+"l": "Lentil Stew, WG Brown Rice, Cucumbers, Peaches",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-02-17": {
 "wk": "1",
-"b": "WG Kix, Pears",
-"l": "Cheese, WG Bun, Hash Brown Patty, Pears",
+"b": "WGR Kix, Plain, Pears",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Pears",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-02-18": {
 "wk": "1",
-"b": "Waffles, Applesauce",
-"l": "Yogurt, Rice, Mixed Vegetables, Mixed Fruit",
-"s": "Chex Mix, Cheese"
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Mixed Fruit Cup",
+"s": "Cheese, Chex Mix"
 },
 "2027-02-19": {
 "wk": "1",
-"b": "WG Frosted Mini, Mixed Fruit",
-"l": "Chicken Nuggets, Rolls, Green Beans, Pineapple",
-"s": "Pretzels, Apple Juice"
+"b": "WG Frosted Mini Wheats, Mixed Fruit Cup",
+"l": "Chicken Nuggets (CN), Rolls, Green Beans, Pineapple",
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-02-22": {
 "wk": "2",
-"b": "Corn Flakes, Pineapple",
-"l": "Cheese, WG Bread, Oranges, Corn",
-"s": "Animal Crackers, Juice"
+"b": "Corn Flakes, Peaches",
+"l": "Cheese, WG Bread Wheat, Corn, Oranges",
+"s": "Animal Crackers, 100% fruit juice punch"
 },
 "2027-02-23": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-02-24": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2027-02-25": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce"
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus"
 },
 "2027-02-26": {
 "wk": "2",
-"b": "Honey Bunches of Oats, Pears",
-"l": "Macaroni & Cheese, Broccoli, Pineapple",
-"s": "Pita Chips, Hummus"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Pears",
+"l": "Macaroni & Cheese - HM, Macaroni Pasta Enriched, Broccoli, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-03-01": {
 "wk": "3",
-"b": "WG Cheerios, Mixed Fruit",
-"l": "Turkey & Cheese, Tortilla, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Saltine Crackers, Cheese"
+"b": "WG Cheerios, Mixed Fruit Cup",
+"l": "Turkey & Cheese (sliced), WG Tortilla, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Cheese, Saltine Crackers"
 },
 "2027-03-02": {
 "wk": "3",
-"b": "Pancakes, Pineapple",
-"l": "Beef Sliders, French Fries, Peaches",
-"s": "Graham Crackers, Yogurt"
+"b": "Pancake w/ Syrup, Pineapple",
+"l": "Beef Ground, WG Bun, Hamburger, French Fries, Peaches (note: /Cheese)",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-03-03": {
 "wk": "3",
-"b": "WG Kix, Oranges",
-"l": "Beans, Rice, Fajita Veggies (Bell Peppers/Onions), Pears",
-"s": "Gold Fish, Apples"
+"b": "WGR Kix, Plain, Oranges",
+"l": "Beans, WG Brown Rice, Bell Pepper Strips, Pears",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-03-04": {
 "wk": "3",
-"b": "Waffles, Applesauce",
-"l": "Egg, Bread, Mixed Vegetables, Mixed Fruit",
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Egg, WG Bread Wheat, Mixed Vegetables, Mixed Fruit Cup",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-03-05": {
 "wk": "3",
-"b": "WG Frosted Mini, Peaches",
+"b": "WG Frosted Mini Wheats, Peaches",
 "l": "Chicken, Rolls, Mashed Potatoes, Pineapple",
-"s": "Pretzels, Apple Juice"
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-03-08": {
 "wk": "4",
 "b": "Corn Flakes, Pears",
-"l": "Turkey & Cheese, WG Bread, Oranges, Cucumber",
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Cucumbers, Oranges",
 "s": "Chex Mix, Oranges"
 },
 "2027-03-09": {
 "wk": "4",
-"b": "Sausage Biscuits, Mixed Fruit",
-"l": "Chicken, Pasta, Corn, Peaches",
-"s": "Animal Crackers, Juice"
+"b": "Sausages, Biscuits, Mixed Fruit Cup",
+"l": "Chicken, WG Pasta, Corn, Peaches",
+"s": "Animal Crackers, 100% Mixed/Blended Juices"
 },
 "2027-03-10": {
 "wk": "4",
 "b": "Rice Krispies, Pineapple",
-"l": "Yogurt, Rice, Mixed Vegetables, Pears",
-"s": "Sun Chips, Bananas"
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Pears",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-03-11": {
 "wk": "4",
 "b": "French Toast Sticks, Mangoes",
-"l": "Cheese, WG Bread, Hash Brown, Mixed Fruit",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Mixed Fruit Cup",
 "s": "Ritz Crackers, Peaches"
 },
 "2027-03-12": {
 "wk": "4",
-"b": "Honey Bunches of Oats, Oranges",
-"l": "Macaroni & Cheese, Tater Tots, Pineapple",
-"s": "Wheat Thins, Applesauce"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Oranges",
+"l": "Macaroni & Cheese - HM, WG Macaroni, Tater Tots, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-03-15": {
 "wk": "1",
 "b": "WG Cheerios, Oranges",
-"l": "Turkey & Cheese, WG Bread, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Graham Crackers, Yogurt"
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-03-16": {
 "wk": "1",
-"b": "Pancakes, Peaches",
-"l": "Lentils, Jasmine Rice, Peaches, Cucumber",
-"s": "Gold Fish, Apples"
+"b": "Pancake w/ Syrup, Peaches",
+"l": "Lentil Stew, WG Brown Rice, Cucumbers, Peaches",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-03-17": {
 "wk": "1",
-"b": "WG Kix, Pears",
-"l": "Cheese, WG Bun, Hash Brown Patty, Pears",
+"b": "WGR Kix, Plain, Pears",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Pears",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-03-18": {
 "wk": "1",
-"b": "Waffles, Applesauce",
-"l": "Yogurt, Rice, Mixed Vegetables, Mixed Fruit",
-"s": "Chex Mix, Cheese"
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Mixed Fruit Cup",
+"s": "Cheese, Chex Mix"
 },
 "2027-03-19": {
 "wk": "1",
-"b": "WG Frosted Mini, Mixed Fruit",
-"l": "Chicken Nuggets, Rolls, Green Beans, Pineapple",
-"s": "Pretzels, Apple Juice"
+"b": "WG Frosted Mini Wheats, Mixed Fruit Cup",
+"l": "Chicken Nuggets (CN), Rolls, Green Beans, Pineapple",
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-03-22": {
 "wk": "2",
-"b": "Corn Flakes, Pineapple",
-"l": "Cheese, WG Bread, Oranges, Corn",
-"s": "Animal Crackers, Juice"
+"b": "Corn Flakes, Peaches",
+"l": "Cheese, WG Bread Wheat, Corn, Oranges",
+"s": "Animal Crackers, 100% fruit juice punch"
 },
 "2027-03-23": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-03-24": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2027-03-25": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce"
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus"
 },
 "2027-03-26": {
 "closed": "Good Friday"
 },
 "2027-03-29": {
 "wk": "3",
-"b": "WG Cheerios, Mixed Fruit",
-"l": "Turkey & Cheese, Tortilla, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Saltine Crackers, Cheese"
+"b": "WG Cheerios, Mixed Fruit Cup",
+"l": "Turkey & Cheese (sliced), WG Tortilla, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Cheese, Saltine Crackers"
 },
 "2027-03-30": {
 "wk": "3",
-"b": "Pancakes, Pineapple",
-"l": "Beef Sliders, French Fries, Peaches",
-"s": "Graham Crackers, Yogurt"
+"b": "Pancake w/ Syrup, Pineapple",
+"l": "Beef Ground, WG Bun, Hamburger, French Fries, Peaches (note: /Cheese)",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-03-31": {
 "wk": "3",
-"b": "WG Kix, Oranges",
-"l": "Beans, Rice, Fajita Veggies (Bell Peppers/Onions), Pears",
-"s": "Gold Fish, Apples"
+"b": "WGR Kix, Plain, Oranges",
+"l": "Beans, WG Brown Rice, Bell Pepper Strips, Pears",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-04-01": {
 "wk": "3",
-"b": "Waffles, Applesauce",
-"l": "Egg, Bread, Mixed Vegetables, Mixed Fruit",
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Egg, WG Bread Wheat, Mixed Vegetables, Mixed Fruit Cup",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-04-02": {
 "wk": "3",
-"b": "WG Frosted Mini, Peaches",
+"b": "WG Frosted Mini Wheats, Peaches",
 "l": "Chicken, Rolls, Mashed Potatoes, Pineapple",
-"s": "Pretzels, Apple Juice"
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-04-05": {
 "wk": "4",
 "b": "Corn Flakes, Pears",
-"l": "Turkey & Cheese, WG Bread, Oranges, Cucumber",
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Cucumbers, Oranges",
 "s": "Chex Mix, Oranges"
 },
 "2027-04-06": {
 "wk": "4",
-"b": "Sausage Biscuits, Mixed Fruit",
-"l": "Chicken, Pasta, Corn, Peaches",
-"s": "Animal Crackers, Juice"
+"b": "Sausages, Biscuits, Mixed Fruit Cup",
+"l": "Chicken, WG Pasta, Corn, Peaches",
+"s": "Animal Crackers, 100% Mixed/Blended Juices"
 },
 "2027-04-07": {
 "wk": "4",
 "b": "Rice Krispies, Pineapple",
-"l": "Yogurt, Rice, Mixed Vegetables, Pears",
-"s": "Sun Chips, Bananas"
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Pears",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-04-08": {
 "wk": "4",
 "b": "French Toast Sticks, Mangoes",
-"l": "Cheese, WG Bread, Hash Brown, Mixed Fruit",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Mixed Fruit Cup",
 "s": "Ritz Crackers, Peaches"
 },
 "2027-04-09": {
 "wk": "4",
-"b": "Honey Bunches of Oats, Oranges",
-"l": "Macaroni & Cheese, Tater Tots, Pineapple",
-"s": "Wheat Thins, Applesauce"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Oranges",
+"l": "Macaroni & Cheese - HM, WG Macaroni, Tater Tots, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-04-12": {
 "wk": "1",
 "b": "WG Cheerios, Oranges",
-"l": "Turkey & Cheese, WG Bread, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Graham Crackers, Yogurt"
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-04-13": {
 "wk": "1",
-"b": "Pancakes, Peaches",
-"l": "Lentils, Jasmine Rice, Peaches, Cucumber",
-"s": "Gold Fish, Apples"
+"b": "Pancake w/ Syrup, Peaches",
+"l": "Lentil Stew, WG Brown Rice, Cucumbers, Peaches",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-04-14": {
 "wk": "1",
-"b": "WG Kix, Pears",
-"l": "Cheese, WG Bun, Hash Brown Patty, Pears",
+"b": "WGR Kix, Plain, Pears",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Pears",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-04-15": {
 "wk": "1",
-"b": "Waffles, Applesauce",
-"l": "Yogurt, Rice, Mixed Vegetables, Mixed Fruit",
-"s": "Chex Mix, Cheese"
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Mixed Fruit Cup",
+"s": "Cheese, Chex Mix"
 },
 "2027-04-16": {
 "wk": "1",
-"b": "WG Frosted Mini, Mixed Fruit",
-"l": "Chicken Nuggets, Rolls, Green Beans, Pineapple",
-"s": "Pretzels, Apple Juice"
+"b": "WG Frosted Mini Wheats, Mixed Fruit Cup",
+"l": "Chicken Nuggets (CN), Rolls, Green Beans, Pineapple",
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-04-19": {
 "wk": "2",
-"b": "Corn Flakes, Pineapple",
-"l": "Cheese, WG Bread, Oranges, Corn",
-"s": "Animal Crackers, Juice"
+"b": "Corn Flakes, Peaches",
+"l": "Cheese, WG Bread Wheat, Corn, Oranges",
+"s": "Animal Crackers, 100% fruit juice punch"
 },
 "2027-04-20": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-04-21": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2027-04-22": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce"
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus"
 },
 "2027-04-23": {
 "wk": "2",
-"b": "Honey Bunches of Oats, Pears",
-"l": "Macaroni & Cheese, Broccoli, Pineapple",
-"s": "Pita Chips, Hummus"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Pears",
+"l": "Macaroni & Cheese - HM, Macaroni Pasta Enriched, Broccoli, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-04-26": {
 "wk": "3",
-"b": "WG Cheerios, Mixed Fruit",
-"l": "Turkey & Cheese, Tortilla, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Saltine Crackers, Cheese"
+"b": "WG Cheerios, Mixed Fruit Cup",
+"l": "Turkey & Cheese (sliced), WG Tortilla, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Cheese, Saltine Crackers"
 },
 "2027-04-27": {
 "wk": "3",
-"b": "Pancakes, Pineapple",
-"l": "Beef Sliders, French Fries, Peaches",
-"s": "Graham Crackers, Yogurt"
+"b": "Pancake w/ Syrup, Pineapple",
+"l": "Beef Ground, WG Bun, Hamburger, French Fries, Peaches (note: /Cheese)",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-04-28": {
 "wk": "3",
-"b": "WG Kix, Oranges",
-"l": "Beans, Rice, Fajita Veggies (Bell Peppers/Onions), Pears",
-"s": "Gold Fish, Apples"
+"b": "WGR Kix, Plain, Oranges",
+"l": "Beans, WG Brown Rice, Bell Pepper Strips, Pears",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-04-29": {
 "wk": "3",
-"b": "Waffles, Applesauce",
-"l": "Egg, Bread, Mixed Vegetables, Mixed Fruit",
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Egg, WG Bread Wheat, Mixed Vegetables, Mixed Fruit Cup",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-04-30": {
 "wk": "3",
-"b": "WG Frosted Mini, Peaches",
+"b": "WG Frosted Mini Wheats, Peaches",
 "l": "Chicken, Rolls, Mashed Potatoes, Pineapple",
-"s": "Pretzels, Apple Juice"
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-05-03": {
 "wk": "4",
 "b": "Corn Flakes, Pears",
-"l": "Turkey & Cheese, WG Bread, Oranges, Cucumber",
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Cucumbers, Oranges",
 "s": "Chex Mix, Oranges"
 },
 "2027-05-04": {
 "wk": "4",
-"b": "Sausage Biscuits, Mixed Fruit",
-"l": "Chicken, Pasta, Corn, Peaches",
-"s": "Animal Crackers, Juice"
+"b": "Sausages, Biscuits, Mixed Fruit Cup",
+"l": "Chicken, WG Pasta, Corn, Peaches",
+"s": "Animal Crackers, 100% Mixed/Blended Juices"
 },
 "2027-05-05": {
 "wk": "4",
 "b": "Rice Krispies, Pineapple",
-"l": "Yogurt, Rice, Mixed Vegetables, Pears",
-"s": "Sun Chips, Bananas"
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Pears",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-05-06": {
 "wk": "4",
 "b": "French Toast Sticks, Mangoes",
-"l": "Cheese, WG Bread, Hash Brown, Mixed Fruit",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Mixed Fruit Cup",
 "s": "Ritz Crackers, Peaches"
 },
 "2027-05-07": {
 "wk": "4",
-"b": "Honey Bunches of Oats, Oranges",
-"l": "Macaroni & Cheese, Tater Tots, Pineapple",
-"s": "Wheat Thins, Applesauce"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Oranges",
+"l": "Macaroni & Cheese - HM, WG Macaroni, Tater Tots, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-05-10": {
 "wk": "1",
 "b": "WG Cheerios, Oranges",
-"l": "Turkey & Cheese, WG Bread, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Graham Crackers, Yogurt"
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-05-11": {
 "wk": "1",
-"b": "Pancakes, Peaches",
-"l": "Lentils, Jasmine Rice, Peaches, Cucumber",
-"s": "Gold Fish, Apples"
+"b": "Pancake w/ Syrup, Peaches",
+"l": "Lentil Stew, WG Brown Rice, Cucumbers, Peaches",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-05-12": {
 "wk": "1",
-"b": "WG Kix, Pears",
-"l": "Cheese, WG Bun, Hash Brown Patty, Pears",
+"b": "WGR Kix, Plain, Pears",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Pears",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-05-13": {
 "wk": "1",
-"b": "Waffles, Applesauce",
-"l": "Yogurt, Rice, Mixed Vegetables, Mixed Fruit",
-"s": "Chex Mix, Cheese"
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Mixed Fruit Cup",
+"s": "Cheese, Chex Mix"
 },
 "2027-05-14": {
 "wk": "1",
-"b": "WG Frosted Mini, Mixed Fruit",
-"l": "Chicken Nuggets, Rolls, Green Beans, Pineapple",
-"s": "Pretzels, Apple Juice"
+"b": "WG Frosted Mini Wheats, Mixed Fruit Cup",
+"l": "Chicken Nuggets (CN), Rolls, Green Beans, Pineapple",
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-05-17": {
 "wk": "2",
-"b": "Corn Flakes, Pineapple",
-"l": "Cheese, WG Bread, Oranges, Corn",
-"s": "Animal Crackers, Juice"
+"b": "Corn Flakes, Peaches",
+"l": "Cheese, WG Bread Wheat, Corn, Oranges",
+"s": "Animal Crackers, 100% fruit juice punch"
 },
 "2027-05-18": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-05-19": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2027-05-20": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce"
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus"
 },
 "2027-05-21": {
 "wk": "2",
-"b": "Honey Bunches of Oats, Pears",
-"l": "Macaroni & Cheese, Broccoli, Pineapple",
-"s": "Pita Chips, Hummus"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Pears",
+"l": "Macaroni & Cheese - HM, Macaroni Pasta Enriched, Broccoli, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-05-24": {
 "wk": "3",
-"b": "WG Cheerios, Mixed Fruit",
-"l": "Turkey & Cheese, Tortilla, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Saltine Crackers, Cheese"
+"b": "WG Cheerios, Mixed Fruit Cup",
+"l": "Turkey & Cheese (sliced), WG Tortilla, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Cheese, Saltine Crackers"
 },
 "2027-05-25": {
 "wk": "3",
-"b": "Pancakes, Pineapple",
-"l": "Beef Sliders, French Fries, Peaches",
-"s": "Graham Crackers, Yogurt"
+"b": "Pancake w/ Syrup, Pineapple",
+"l": "Beef Ground, WG Bun, Hamburger, French Fries, Peaches (note: /Cheese)",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-05-26": {
 "wk": "3",
-"b": "WG Kix, Oranges",
-"l": "Beans, Rice, Fajita Veggies (Bell Peppers/Onions), Pears",
-"s": "Gold Fish, Apples"
+"b": "WGR Kix, Plain, Oranges",
+"l": "Beans, WG Brown Rice, Bell Pepper Strips, Pears",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-05-27": {
 "wk": "3",
-"b": "Waffles, Applesauce",
-"l": "Egg, Bread, Mixed Vegetables, Mixed Fruit",
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Egg, WG Bread Wheat, Mixed Vegetables, Mixed Fruit Cup",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-05-28": {
 "wk": "3",
-"b": "WG Frosted Mini, Peaches",
+"b": "WG Frosted Mini Wheats, Peaches",
 "l": "Chicken, Rolls, Mashed Potatoes, Pineapple",
-"s": "Pretzels, Apple Juice"
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-05-31": {
 "closed": "Memorial Day"
 },
 "2027-06-01": {
 "wk": "4",
-"b": "Sausage Biscuits, Mixed Fruit",
-"l": "Chicken, Pasta, Corn, Peaches",
-"s": "Animal Crackers, Juice"
+"b": "Sausages, Biscuits, Mixed Fruit Cup",
+"l": "Chicken, WG Pasta, Corn, Peaches",
+"s": "Animal Crackers, 100% Mixed/Blended Juices"
 },
 "2027-06-02": {
 "wk": "4",
 "b": "Rice Krispies, Pineapple",
-"l": "Yogurt, Rice, Mixed Vegetables, Pears",
-"s": "Sun Chips, Bananas"
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Pears",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-06-03": {
 "wk": "4",
 "b": "French Toast Sticks, Mangoes",
-"l": "Cheese, WG Bread, Hash Brown, Mixed Fruit",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Mixed Fruit Cup",
 "s": "Ritz Crackers, Peaches"
 },
 "2027-06-04": {
 "wk": "4",
-"b": "Honey Bunches of Oats, Oranges",
-"l": "Macaroni & Cheese, Tater Tots, Pineapple",
-"s": "Wheat Thins, Applesauce"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Oranges",
+"l": "Macaroni & Cheese - HM, WG Macaroni, Tater Tots, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-06-07": {
 "wk": "1",
 "b": "WG Cheerios, Oranges",
-"l": "Turkey & Cheese, WG Bread, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Graham Crackers, Yogurt"
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-06-08": {
 "wk": "1",
-"b": "Pancakes, Peaches",
-"l": "Lentils, Jasmine Rice, Peaches, Cucumber",
-"s": "Gold Fish, Apples"
+"b": "Pancake w/ Syrup, Peaches",
+"l": "Lentil Stew, WG Brown Rice, Cucumbers, Peaches",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-06-09": {
 "wk": "1",
-"b": "WG Kix, Pears",
-"l": "Cheese, WG Bun, Hash Brown Patty, Pears",
+"b": "WGR Kix, Plain, Pears",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Pears",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-06-10": {
 "wk": "1",
-"b": "Waffles, Applesauce",
-"l": "Yogurt, Rice, Mixed Vegetables, Mixed Fruit",
-"s": "Chex Mix, Cheese"
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Mixed Fruit Cup",
+"s": "Cheese, Chex Mix"
 },
 "2027-06-11": {
 "wk": "1",
-"b": "WG Frosted Mini, Mixed Fruit",
-"l": "Chicken Nuggets, Rolls, Green Beans, Pineapple",
-"s": "Pretzels, Apple Juice"
+"b": "WG Frosted Mini Wheats, Mixed Fruit Cup",
+"l": "Chicken Nuggets (CN), Rolls, Green Beans, Pineapple",
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-06-14": {
 "wk": "2",
-"b": "Corn Flakes, Pineapple",
-"l": "Cheese, WG Bread, Oranges, Corn",
-"s": "Animal Crackers, Juice"
+"b": "Corn Flakes, Peaches",
+"l": "Cheese, WG Bread Wheat, Corn, Oranges",
+"s": "Animal Crackers, 100% fruit juice punch"
 },
 "2027-06-15": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-06-16": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2027-06-17": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce"
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus"
 },
 "2027-06-18": {
 "closed": "Juneteenth"
 },
 "2027-06-21": {
 "wk": "3",
-"b": "WG Cheerios, Mixed Fruit",
-"l": "Turkey & Cheese, Tortilla, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Saltine Crackers, Cheese"
+"b": "WG Cheerios, Mixed Fruit Cup",
+"l": "Turkey & Cheese (sliced), WG Tortilla, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Cheese, Saltine Crackers"
 },
 "2027-06-22": {
 "wk": "3",
-"b": "Pancakes, Pineapple",
-"l": "Beef Sliders, French Fries, Peaches",
-"s": "Graham Crackers, Yogurt"
+"b": "Pancake w/ Syrup, Pineapple",
+"l": "Beef Ground, WG Bun, Hamburger, French Fries, Peaches (note: /Cheese)",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-06-23": {
 "wk": "3",
-"b": "WG Kix, Oranges",
-"l": "Beans, Rice, Fajita Veggies (Bell Peppers/Onions), Pears",
-"s": "Gold Fish, Apples"
+"b": "WGR Kix, Plain, Oranges",
+"l": "Beans, WG Brown Rice, Bell Pepper Strips, Pears",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-06-24": {
 "wk": "3",
-"b": "Waffles, Applesauce",
-"l": "Egg, Bread, Mixed Vegetables, Mixed Fruit",
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Egg, WG Bread Wheat, Mixed Vegetables, Mixed Fruit Cup",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-06-25": {
 "wk": "3",
-"b": "WG Frosted Mini, Peaches",
+"b": "WG Frosted Mini Wheats, Peaches",
 "l": "Chicken, Rolls, Mashed Potatoes, Pineapple",
-"s": "Pretzels, Apple Juice"
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-06-28": {
 "wk": "4",
 "b": "Corn Flakes, Pears",
-"l": "Turkey & Cheese, WG Bread, Oranges, Cucumber",
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Cucumbers, Oranges",
 "s": "Chex Mix, Oranges"
 },
 "2027-06-29": {
 "wk": "4",
-"b": "Sausage Biscuits, Mixed Fruit",
-"l": "Chicken, Pasta, Corn, Peaches",
-"s": "Animal Crackers, Juice"
+"b": "Sausages, Biscuits, Mixed Fruit Cup",
+"l": "Chicken, WG Pasta, Corn, Peaches",
+"s": "Animal Crackers, 100% Mixed/Blended Juices"
 },
 "2027-06-30": {
 "wk": "4",
 "b": "Rice Krispies, Pineapple",
-"l": "Yogurt, Rice, Mixed Vegetables, Pears",
-"s": "Sun Chips, Bananas"
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Pears",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-07-01": {
 "wk": "4",
 "b": "French Toast Sticks, Mangoes",
-"l": "Cheese, WG Bread, Hash Brown, Mixed Fruit",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Mixed Fruit Cup",
 "s": "Ritz Crackers, Peaches"
 },
 "2027-07-02": {
 "wk": "4",
-"b": "Honey Bunches of Oats, Oranges",
-"l": "Macaroni & Cheese, Tater Tots, Pineapple",
-"s": "Wheat Thins, Applesauce"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Oranges",
+"l": "Macaroni & Cheese - HM, WG Macaroni, Tater Tots, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-07-05": {
 "closed": "Independence Day*"
 },
 "2027-07-06": {
 "wk": "1",
-"b": "Pancakes, Peaches",
-"l": "Lentils, Jasmine Rice, Peaches, Cucumber",
-"s": "Gold Fish, Apples"
+"b": "Pancake w/ Syrup, Peaches",
+"l": "Lentil Stew, WG Brown Rice, Cucumbers, Peaches",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-07-07": {
 "wk": "1",
-"b": "WG Kix, Pears",
-"l": "Cheese, WG Bun, Hash Brown Patty, Pears",
+"b": "WGR Kix, Plain, Pears",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Pears",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-07-08": {
 "wk": "1",
-"b": "Waffles, Applesauce",
-"l": "Yogurt, Rice, Mixed Vegetables, Mixed Fruit",
-"s": "Chex Mix, Cheese"
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Mixed Fruit Cup",
+"s": "Cheese, Chex Mix"
 },
 "2027-07-09": {
 "wk": "1",
-"b": "WG Frosted Mini, Mixed Fruit",
-"l": "Chicken Nuggets, Rolls, Green Beans, Pineapple",
-"s": "Pretzels, Apple Juice"
+"b": "WG Frosted Mini Wheats, Mixed Fruit Cup",
+"l": "Chicken Nuggets (CN), Rolls, Green Beans, Pineapple",
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-07-12": {
 "wk": "2",
-"b": "Corn Flakes, Pineapple",
-"l": "Cheese, WG Bread, Oranges, Corn",
-"s": "Animal Crackers, Juice"
+"b": "Corn Flakes, Peaches",
+"l": "Cheese, WG Bread Wheat, Corn, Oranges",
+"s": "Animal Crackers, 100% fruit juice punch"
 },
 "2027-07-13": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-07-14": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2027-07-15": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce"
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus"
 },
 "2027-07-16": {
 "wk": "2",
-"b": "Honey Bunches of Oats, Pears",
-"l": "Macaroni & Cheese, Broccoli, Pineapple",
-"s": "Pita Chips, Hummus"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Pears",
+"l": "Macaroni & Cheese - HM, Macaroni Pasta Enriched, Broccoli, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-07-19": {
 "wk": "3",
-"b": "WG Cheerios, Mixed Fruit",
-"l": "Turkey & Cheese, Tortilla, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Saltine Crackers, Cheese"
+"b": "WG Cheerios, Mixed Fruit Cup",
+"l": "Turkey & Cheese (sliced), WG Tortilla, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Cheese, Saltine Crackers"
 },
 "2027-07-20": {
 "wk": "3",
-"b": "Pancakes, Pineapple",
-"l": "Beef Sliders, French Fries, Peaches",
-"s": "Graham Crackers, Yogurt"
+"b": "Pancake w/ Syrup, Pineapple",
+"l": "Beef Ground, WG Bun, Hamburger, French Fries, Peaches (note: /Cheese)",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-07-21": {
 "wk": "3",
-"b": "WG Kix, Oranges",
-"l": "Beans, Rice, Fajita Veggies (Bell Peppers/Onions), Pears",
-"s": "Gold Fish, Apples"
+"b": "WGR Kix, Plain, Oranges",
+"l": "Beans, WG Brown Rice, Bell Pepper Strips, Pears",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-07-22": {
 "wk": "3",
-"b": "Waffles, Applesauce",
-"l": "Egg, Bread, Mixed Vegetables, Mixed Fruit",
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Egg, WG Bread Wheat, Mixed Vegetables, Mixed Fruit Cup",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-07-23": {
 "wk": "3",
-"b": "WG Frosted Mini, Peaches",
+"b": "WG Frosted Mini Wheats, Peaches",
 "l": "Chicken, Rolls, Mashed Potatoes, Pineapple",
-"s": "Pretzels, Apple Juice"
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-07-26": {
 "wk": "4",
 "b": "Corn Flakes, Pears",
-"l": "Turkey & Cheese, WG Bread, Oranges, Cucumber",
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Cucumbers, Oranges",
 "s": "Chex Mix, Oranges"
 },
 "2027-07-27": {
 "wk": "4",
-"b": "Sausage Biscuits, Mixed Fruit",
-"l": "Chicken, Pasta, Corn, Peaches",
-"s": "Animal Crackers, Juice"
+"b": "Sausages, Biscuits, Mixed Fruit Cup",
+"l": "Chicken, WG Pasta, Corn, Peaches",
+"s": "Animal Crackers, 100% Mixed/Blended Juices"
 },
 "2027-07-28": {
 "wk": "4",
 "b": "Rice Krispies, Pineapple",
-"l": "Yogurt, Rice, Mixed Vegetables, Pears",
-"s": "Sun Chips, Bananas"
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Pears",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-07-29": {
 "wk": "4",
 "b": "French Toast Sticks, Mangoes",
-"l": "Cheese, WG Bread, Hash Brown, Mixed Fruit",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Mixed Fruit Cup",
 "s": "Ritz Crackers, Peaches"
 },
 "2027-07-30": {
 "wk": "4",
-"b": "Honey Bunches of Oats, Oranges",
-"l": "Macaroni & Cheese, Tater Tots, Pineapple",
-"s": "Wheat Thins, Applesauce"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Oranges",
+"l": "Macaroni & Cheese - HM, WG Macaroni, Tater Tots, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-08-02": {
 "wk": "1",
 "b": "WG Cheerios, Oranges",
-"l": "Turkey & Cheese, WG Bread, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Graham Crackers, Yogurt"
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-08-03": {
 "wk": "1",
-"b": "Pancakes, Peaches",
-"l": "Lentils, Jasmine Rice, Peaches, Cucumber",
-"s": "Gold Fish, Apples"
+"b": "Pancake w/ Syrup, Peaches",
+"l": "Lentil Stew, WG Brown Rice, Cucumbers, Peaches",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-08-04": {
 "wk": "1",
-"b": "WG Kix, Pears",
-"l": "Cheese, WG Bun, Hash Brown Patty, Pears",
+"b": "WGR Kix, Plain, Pears",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Pears",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-08-05": {
 "wk": "1",
-"b": "Waffles, Applesauce",
-"l": "Yogurt, Rice, Mixed Vegetables, Mixed Fruit",
-"s": "Chex Mix, Cheese"
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Mixed Fruit Cup",
+"s": "Cheese, Chex Mix"
 },
 "2027-08-06": {
 "wk": "1",
-"b": "WG Frosted Mini, Mixed Fruit",
-"l": "Chicken Nuggets, Rolls, Green Beans, Pineapple",
-"s": "Pretzels, Apple Juice"
+"b": "WG Frosted Mini Wheats, Mixed Fruit Cup",
+"l": "Chicken Nuggets (CN), Rolls, Green Beans, Pineapple",
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-08-09": {
 "wk": "2",
-"b": "Corn Flakes, Pineapple",
-"l": "Cheese, WG Bread, Oranges, Corn",
-"s": "Animal Crackers, Juice"
+"b": "Corn Flakes, Peaches",
+"l": "Cheese, WG Bread Wheat, Corn, Oranges",
+"s": "Animal Crackers, 100% fruit juice punch"
 },
 "2027-08-10": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-08-11": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2027-08-12": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce"
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus"
 },
 "2027-08-13": {
 "wk": "2",
-"b": "Honey Bunches of Oats, Pears",
-"l": "Macaroni & Cheese, Broccoli, Pineapple",
-"s": "Pita Chips, Hummus"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Pears",
+"l": "Macaroni & Cheese - HM, Macaroni Pasta Enriched, Broccoli, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-08-16": {
 "wk": "3",
-"b": "WG Cheerios, Mixed Fruit",
-"l": "Turkey & Cheese, Tortilla, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Saltine Crackers, Cheese"
+"b": "WG Cheerios, Mixed Fruit Cup",
+"l": "Turkey & Cheese (sliced), WG Tortilla, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Cheese, Saltine Crackers"
 },
 "2027-08-17": {
 "wk": "3",
-"b": "Pancakes, Pineapple",
-"l": "Beef Sliders, French Fries, Peaches",
-"s": "Graham Crackers, Yogurt"
+"b": "Pancake w/ Syrup, Pineapple",
+"l": "Beef Ground, WG Bun, Hamburger, French Fries, Peaches (note: /Cheese)",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-08-18": {
 "wk": "3",
-"b": "WG Kix, Oranges",
-"l": "Beans, Rice, Fajita Veggies (Bell Peppers/Onions), Pears",
-"s": "Gold Fish, Apples"
+"b": "WGR Kix, Plain, Oranges",
+"l": "Beans, WG Brown Rice, Bell Pepper Strips, Pears",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-08-19": {
 "wk": "3",
-"b": "Waffles, Applesauce",
-"l": "Egg, Bread, Mixed Vegetables, Mixed Fruit",
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Egg, WG Bread Wheat, Mixed Vegetables, Mixed Fruit Cup",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-08-20": {
 "wk": "3",
-"b": "WG Frosted Mini, Peaches",
+"b": "WG Frosted Mini Wheats, Peaches",
 "l": "Chicken, Rolls, Mashed Potatoes, Pineapple",
-"s": "Pretzels, Apple Juice"
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-08-23": {
 "wk": "4",
 "b": "Corn Flakes, Pears",
-"l": "Turkey & Cheese, WG Bread, Oranges, Cucumber",
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Cucumbers, Oranges",
 "s": "Chex Mix, Oranges"
 },
 "2027-08-24": {
 "wk": "4",
-"b": "Sausage Biscuits, Mixed Fruit",
-"l": "Chicken, Pasta, Corn, Peaches",
-"s": "Animal Crackers, Juice"
+"b": "Sausages, Biscuits, Mixed Fruit Cup",
+"l": "Chicken, WG Pasta, Corn, Peaches",
+"s": "Animal Crackers, 100% Mixed/Blended Juices"
 },
 "2027-08-25": {
 "wk": "4",
 "b": "Rice Krispies, Pineapple",
-"l": "Yogurt, Rice, Mixed Vegetables, Pears",
-"s": "Sun Chips, Bananas"
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Pears",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-08-26": {
 "wk": "4",
 "b": "French Toast Sticks, Mangoes",
-"l": "Cheese, WG Bread, Hash Brown, Mixed Fruit",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Mixed Fruit Cup",
 "s": "Ritz Crackers, Peaches"
 },
 "2027-08-27": {
 "wk": "4",
-"b": "Honey Bunches of Oats, Oranges",
-"l": "Macaroni & Cheese, Tater Tots, Pineapple",
-"s": "Wheat Thins, Applesauce"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Oranges",
+"l": "Macaroni & Cheese - HM, WG Macaroni, Tater Tots, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-08-30": {
 "wk": "1",
 "b": "WG Cheerios, Oranges",
-"l": "Turkey & Cheese, WG Bread, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Graham Crackers, Yogurt"
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-08-31": {
 "wk": "1",
-"b": "Pancakes, Peaches",
-"l": "Lentils, Jasmine Rice, Peaches, Cucumber",
-"s": "Gold Fish, Apples"
+"b": "Pancake w/ Syrup, Peaches",
+"l": "Lentil Stew, WG Brown Rice, Cucumbers, Peaches",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-09-01": {
 "wk": "1",
-"b": "WG Kix, Pears",
-"l": "Cheese, WG Bun, Hash Brown Patty, Pears",
+"b": "WGR Kix, Plain, Pears",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Pears",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-09-02": {
 "wk": "1",
-"b": "Waffles, Applesauce",
-"l": "Yogurt, Rice, Mixed Vegetables, Mixed Fruit",
-"s": "Chex Mix, Cheese"
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Mixed Fruit Cup",
+"s": "Cheese, Chex Mix"
 },
 "2027-09-03": {
 "wk": "1",
-"b": "WG Frosted Mini, Mixed Fruit",
-"l": "Chicken Nuggets, Rolls, Green Beans, Pineapple",
-"s": "Pretzels, Apple Juice"
+"b": "WG Frosted Mini Wheats, Mixed Fruit Cup",
+"l": "Chicken Nuggets (CN), Rolls, Green Beans, Pineapple",
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-09-06": {
 "closed": "Labor Day*"
 },
 "2027-09-07": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-09-08": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2027-09-09": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce"
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus"
 },
 "2027-09-10": {
 "wk": "2",
-"b": "Honey Bunches of Oats, Pears",
-"l": "Macaroni & Cheese, Broccoli, Pineapple",
-"s": "Pita Chips, Hummus"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Pears",
+"l": "Macaroni & Cheese - HM, Macaroni Pasta Enriched, Broccoli, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-09-13": {
 "wk": "3",
-"b": "WG Cheerios, Mixed Fruit",
-"l": "Turkey & Cheese, Tortilla, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Saltine Crackers, Cheese"
+"b": "WG Cheerios, Mixed Fruit Cup",
+"l": "Turkey & Cheese (sliced), WG Tortilla, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Cheese, Saltine Crackers"
 },
 "2027-09-14": {
 "wk": "3",
-"b": "Pancakes, Pineapple",
-"l": "Beef Sliders, French Fries, Peaches",
-"s": "Graham Crackers, Yogurt"
+"b": "Pancake w/ Syrup, Pineapple",
+"l": "Beef Ground, WG Bun, Hamburger, French Fries, Peaches (note: /Cheese)",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-09-15": {
 "wk": "3",
-"b": "WG Kix, Oranges",
-"l": "Beans, Rice, Fajita Veggies (Bell Peppers/Onions), Pears",
-"s": "Gold Fish, Apples"
+"b": "WGR Kix, Plain, Oranges",
+"l": "Beans, WG Brown Rice, Bell Pepper Strips, Pears",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-09-16": {
 "wk": "3",
-"b": "Waffles, Applesauce",
-"l": "Egg, Bread, Mixed Vegetables, Mixed Fruit",
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Egg, WG Bread Wheat, Mixed Vegetables, Mixed Fruit Cup",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-09-17": {
 "wk": "3",
-"b": "WG Frosted Mini, Peaches",
+"b": "WG Frosted Mini Wheats, Peaches",
 "l": "Chicken, Rolls, Mashed Potatoes, Pineapple",
-"s": "Pretzels, Apple Juice"
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-09-20": {
 "wk": "4",
 "b": "Corn Flakes, Pears",
-"l": "Turkey & Cheese, WG Bread, Oranges, Cucumber",
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Cucumbers, Oranges",
 "s": "Chex Mix, Oranges"
 },
 "2027-09-21": {
 "wk": "4",
-"b": "Sausage Biscuits, Mixed Fruit",
-"l": "Chicken, Pasta, Corn, Peaches",
-"s": "Animal Crackers, Juice"
+"b": "Sausages, Biscuits, Mixed Fruit Cup",
+"l": "Chicken, WG Pasta, Corn, Peaches",
+"s": "Animal Crackers, 100% Mixed/Blended Juices"
 },
 "2027-09-22": {
 "wk": "4",
 "b": "Rice Krispies, Pineapple",
-"l": "Yogurt, Rice, Mixed Vegetables, Pears",
-"s": "Sun Chips, Bananas"
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Pears",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-09-23": {
 "wk": "4",
 "b": "French Toast Sticks, Mangoes",
-"l": "Cheese, WG Bread, Hash Brown, Mixed Fruit",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Mixed Fruit Cup",
 "s": "Ritz Crackers, Peaches"
 },
 "2027-09-24": {
 "wk": "4",
-"b": "Honey Bunches of Oats, Oranges",
-"l": "Macaroni & Cheese, Tater Tots, Pineapple",
-"s": "Wheat Thins, Applesauce"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Oranges",
+"l": "Macaroni & Cheese - HM, WG Macaroni, Tater Tots, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-09-27": {
 "wk": "1",
 "b": "WG Cheerios, Oranges",
-"l": "Turkey & Cheese, WG Bread, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Graham Crackers, Yogurt"
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-09-28": {
 "wk": "1",
-"b": "Pancakes, Peaches",
-"l": "Lentils, Jasmine Rice, Peaches, Cucumber",
-"s": "Gold Fish, Apples"
+"b": "Pancake w/ Syrup, Peaches",
+"l": "Lentil Stew, WG Brown Rice, Cucumbers, Peaches",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-09-29": {
 "wk": "1",
-"b": "WG Kix, Pears",
-"l": "Cheese, WG Bun, Hash Brown Patty, Pears",
+"b": "WGR Kix, Plain, Pears",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Pears",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-09-30": {
 "wk": "1",
-"b": "Waffles, Applesauce",
-"l": "Yogurt, Rice, Mixed Vegetables, Mixed Fruit",
-"s": "Chex Mix, Cheese"
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Mixed Fruit Cup",
+"s": "Cheese, Chex Mix"
 },
 "2027-10-01": {
 "wk": "1",
-"b": "WG Frosted Mini, Mixed Fruit",
-"l": "Chicken Nuggets, Rolls, Green Beans, Pineapple",
-"s": "Pretzels, Apple Juice"
+"b": "WG Frosted Mini Wheats, Mixed Fruit Cup",
+"l": "Chicken Nuggets (CN), Rolls, Green Beans, Pineapple",
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-10-04": {
 "wk": "2",
-"b": "Corn Flakes, Pineapple",
-"l": "Cheese, WG Bread, Oranges, Corn",
-"s": "Animal Crackers, Juice"
+"b": "Corn Flakes, Peaches",
+"l": "Cheese, WG Bread Wheat, Corn, Oranges",
+"s": "Animal Crackers, 100% fruit juice punch"
 },
 "2027-10-05": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-10-06": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2027-10-07": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce"
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus"
 },
 "2027-10-08": {
 "wk": "2",
-"b": "Honey Bunches of Oats, Pears",
-"l": "Macaroni & Cheese, Broccoli, Pineapple",
-"s": "Pita Chips, Hummus"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Pears",
+"l": "Macaroni & Cheese - HM, Macaroni Pasta Enriched, Broccoli, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-10-11": {
 "wk": "3",
-"b": "WG Cheerios, Mixed Fruit",
-"l": "Turkey & Cheese, Tortilla, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Saltine Crackers, Cheese"
+"b": "WG Cheerios, Mixed Fruit Cup",
+"l": "Turkey & Cheese (sliced), WG Tortilla, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Cheese, Saltine Crackers"
 },
 "2027-10-12": {
 "wk": "3",
-"b": "Pancakes, Pineapple",
-"l": "Beef Sliders, French Fries, Peaches",
-"s": "Graham Crackers, Yogurt"
+"b": "Pancake w/ Syrup, Pineapple",
+"l": "Beef Ground, WG Bun, Hamburger, French Fries, Peaches (note: /Cheese)",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-10-13": {
 "wk": "3",
-"b": "WG Kix, Oranges",
-"l": "Beans, Rice, Fajita Veggies (Bell Peppers/Onions), Pears",
-"s": "Gold Fish, Apples"
+"b": "WGR Kix, Plain, Oranges",
+"l": "Beans, WG Brown Rice, Bell Pepper Strips, Pears",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-10-14": {
 "wk": "3",
-"b": "Waffles, Applesauce",
-"l": "Egg, Bread, Mixed Vegetables, Mixed Fruit",
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Egg, WG Bread Wheat, Mixed Vegetables, Mixed Fruit Cup",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-10-15": {
 "wk": "3",
-"b": "WG Frosted Mini, Peaches",
+"b": "WG Frosted Mini Wheats, Peaches",
 "l": "Chicken, Rolls, Mashed Potatoes, Pineapple",
-"s": "Pretzels, Apple Juice"
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-10-18": {
 "wk": "4",
 "b": "Corn Flakes, Pears",
-"l": "Turkey & Cheese, WG Bread, Oranges, Cucumber",
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Cucumbers, Oranges",
 "s": "Chex Mix, Oranges"
 },
 "2027-10-19": {
 "wk": "4",
-"b": "Sausage Biscuits, Mixed Fruit",
-"l": "Chicken, Pasta, Corn, Peaches",
-"s": "Animal Crackers, Juice"
+"b": "Sausages, Biscuits, Mixed Fruit Cup",
+"l": "Chicken, WG Pasta, Corn, Peaches",
+"s": "Animal Crackers, 100% Mixed/Blended Juices"
 },
 "2027-10-20": {
 "wk": "4",
 "b": "Rice Krispies, Pineapple",
-"l": "Yogurt, Rice, Mixed Vegetables, Pears",
-"s": "Sun Chips, Bananas"
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Pears",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-10-21": {
 "wk": "4",
 "b": "French Toast Sticks, Mangoes",
-"l": "Cheese, WG Bread, Hash Brown, Mixed Fruit",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Mixed Fruit Cup",
 "s": "Ritz Crackers, Peaches"
 },
 "2027-10-22": {
 "wk": "4",
-"b": "Honey Bunches of Oats, Oranges",
-"l": "Macaroni & Cheese, Tater Tots, Pineapple",
-"s": "Wheat Thins, Applesauce"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Oranges",
+"l": "Macaroni & Cheese - HM, WG Macaroni, Tater Tots, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-10-25": {
 "wk": "1",
 "b": "WG Cheerios, Oranges",
-"l": "Turkey & Cheese, WG Bread, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Graham Crackers, Yogurt"
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-10-26": {
 "wk": "1",
-"b": "Pancakes, Peaches",
-"l": "Lentils, Jasmine Rice, Peaches, Cucumber",
-"s": "Gold Fish, Apples"
+"b": "Pancake w/ Syrup, Peaches",
+"l": "Lentil Stew, WG Brown Rice, Cucumbers, Peaches",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-10-27": {
 "wk": "1",
-"b": "WG Kix, Pears",
-"l": "Cheese, WG Bun, Hash Brown Patty, Pears",
+"b": "WGR Kix, Plain, Pears",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Pears",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-10-28": {
 "wk": "1",
-"b": "Waffles, Applesauce",
-"l": "Yogurt, Rice, Mixed Vegetables, Mixed Fruit",
-"s": "Chex Mix, Cheese"
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Mixed Fruit Cup",
+"s": "Cheese, Chex Mix"
 },
 "2027-10-29": {
 "wk": "1",
-"b": "WG Frosted Mini, Mixed Fruit",
-"l": "Chicken Nuggets, Rolls, Green Beans, Pineapple",
-"s": "Pretzels, Apple Juice"
+"b": "WG Frosted Mini Wheats, Mixed Fruit Cup",
+"l": "Chicken Nuggets (CN), Rolls, Green Beans, Pineapple",
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-11-01": {
 "wk": "2",
-"b": "Corn Flakes, Pineapple",
-"l": "Cheese, WG Bread, Oranges, Corn",
-"s": "Animal Crackers, Juice"
+"b": "Corn Flakes, Peaches",
+"l": "Cheese, WG Bread Wheat, Corn, Oranges",
+"s": "Animal Crackers, 100% fruit juice punch"
 },
 "2027-11-02": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-11-03": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2027-11-04": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce"
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus"
 },
 "2027-11-05": {
 "wk": "2",
-"b": "Honey Bunches of Oats, Pears",
-"l": "Macaroni & Cheese, Broccoli, Pineapple",
-"s": "Pita Chips, Hummus"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Pears",
+"l": "Macaroni & Cheese - HM, Macaroni Pasta Enriched, Broccoli, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-11-08": {
 "wk": "3",
-"b": "WG Cheerios, Mixed Fruit",
-"l": "Turkey & Cheese, Tortilla, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Saltine Crackers, Cheese"
+"b": "WG Cheerios, Mixed Fruit Cup",
+"l": "Turkey & Cheese (sliced), WG Tortilla, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Cheese, Saltine Crackers"
 },
 "2027-11-09": {
 "wk": "3",
-"b": "Pancakes, Pineapple",
-"l": "Beef Sliders, French Fries, Peaches",
-"s": "Graham Crackers, Yogurt"
+"b": "Pancake w/ Syrup, Pineapple",
+"l": "Beef Ground, WG Bun, Hamburger, French Fries, Peaches (note: /Cheese)",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-11-10": {
 "wk": "3",
-"b": "WG Kix, Oranges",
-"l": "Beans, Rice, Fajita Veggies (Bell Peppers/Onions), Pears",
-"s": "Gold Fish, Apples"
+"b": "WGR Kix, Plain, Oranges",
+"l": "Beans, WG Brown Rice, Bell Pepper Strips, Pears",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-11-11": {
 "closed": "Veteran's Day*"
 },
 "2027-11-12": {
 "wk": "3",
-"b": "WG Frosted Mini, Peaches",
+"b": "WG Frosted Mini Wheats, Peaches",
 "l": "Chicken, Rolls, Mashed Potatoes, Pineapple",
-"s": "Pretzels, Apple Juice"
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-11-15": {
 "wk": "4",
 "b": "Corn Flakes, Pears",
-"l": "Turkey & Cheese, WG Bread, Oranges, Cucumber",
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Cucumbers, Oranges",
 "s": "Chex Mix, Oranges"
 },
 "2027-11-16": {
 "wk": "4",
-"b": "Sausage Biscuits, Mixed Fruit",
-"l": "Chicken, Pasta, Corn, Peaches",
-"s": "Animal Crackers, Juice"
+"b": "Sausages, Biscuits, Mixed Fruit Cup",
+"l": "Chicken, WG Pasta, Corn, Peaches",
+"s": "Animal Crackers, 100% Mixed/Blended Juices"
 },
 "2027-11-17": {
 "wk": "4",
 "b": "Rice Krispies, Pineapple",
-"l": "Yogurt, Rice, Mixed Vegetables, Pears",
-"s": "Sun Chips, Bananas"
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Pears",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-11-18": {
 "wk": "4",
 "b": "French Toast Sticks, Mangoes",
-"l": "Cheese, WG Bread, Hash Brown, Mixed Fruit",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Mixed Fruit Cup",
 "s": "Ritz Crackers, Peaches"
 },
 "2027-11-19": {
 "wk": "4",
-"b": "Honey Bunches of Oats, Oranges",
-"l": "Macaroni & Cheese, Tater Tots, Pineapple",
-"s": "Wheat Thins, Applesauce"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Oranges",
+"l": "Macaroni & Cheese - HM, WG Macaroni, Tater Tots, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-11-22": {
 "wk": "1",
 "b": "WG Cheerios, Oranges",
-"l": "Turkey & Cheese, WG Bread, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Graham Crackers, Yogurt"
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-11-23": {
 "wk": "1",
-"b": "Pancakes, Peaches",
-"l": "Lentils, Jasmine Rice, Peaches, Cucumber",
-"s": "Gold Fish, Apples"
+"b": "Pancake w/ Syrup, Peaches",
+"l": "Lentil Stew, WG Brown Rice, Cucumbers, Peaches",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-11-24": {
 "wk": "1",
-"b": "WG Kix, Pears",
-"l": "Cheese, WG Bun, Hash Brown Patty, Pears",
+"b": "WGR Kix, Plain, Pears",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Pears",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-11-25": {
@@ -3272,144 +3272,144 @@ window.MENU_DATA={
 },
 "2027-11-29": {
 "wk": "2",
-"b": "Corn Flakes, Pineapple",
-"l": "Cheese, WG Bread, Oranges, Corn",
-"s": "Animal Crackers, Juice"
+"b": "Corn Flakes, Peaches",
+"l": "Cheese, WG Bread Wheat, Corn, Oranges",
+"s": "Animal Crackers, 100% fruit juice punch"
 },
 "2027-11-30": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-12-01": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2027-12-02": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce"
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus"
 },
 "2027-12-03": {
 "wk": "2",
-"b": "Honey Bunches of Oats, Pears",
-"l": "Macaroni & Cheese, Broccoli, Pineapple",
-"s": "Pita Chips, Hummus"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Pears",
+"l": "Macaroni & Cheese - HM, Macaroni Pasta Enriched, Broccoli, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-12-06": {
 "wk": "3",
-"b": "WG Cheerios, Mixed Fruit",
-"l": "Turkey & Cheese, Tortilla, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Saltine Crackers, Cheese"
+"b": "WG Cheerios, Mixed Fruit Cup",
+"l": "Turkey & Cheese (sliced), WG Tortilla, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Cheese, Saltine Crackers"
 },
 "2027-12-07": {
 "wk": "3",
-"b": "Pancakes, Pineapple",
-"l": "Beef Sliders, French Fries, Peaches",
-"s": "Graham Crackers, Yogurt"
+"b": "Pancake w/ Syrup, Pineapple",
+"l": "Beef Ground, WG Bun, Hamburger, French Fries, Peaches (note: /Cheese)",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-12-08": {
 "wk": "3",
-"b": "WG Kix, Oranges",
-"l": "Beans, Rice, Fajita Veggies (Bell Peppers/Onions), Pears",
-"s": "Gold Fish, Apples"
+"b": "WGR Kix, Plain, Oranges",
+"l": "Beans, WG Brown Rice, Bell Pepper Strips, Pears",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-12-09": {
 "wk": "3",
-"b": "Waffles, Applesauce",
-"l": "Egg, Bread, Mixed Vegetables, Mixed Fruit",
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Egg, WG Bread Wheat, Mixed Vegetables, Mixed Fruit Cup",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-12-10": {
 "wk": "3",
-"b": "WG Frosted Mini, Peaches",
+"b": "WG Frosted Mini Wheats, Peaches",
 "l": "Chicken, Rolls, Mashed Potatoes, Pineapple",
-"s": "Pretzels, Apple Juice"
+"s": "Pretzel (Hard Or Soft), Apple Juice"
 },
 "2027-12-13": {
 "wk": "4",
 "b": "Corn Flakes, Pears",
-"l": "Turkey & Cheese, WG Bread, Oranges, Cucumber",
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Cucumbers, Oranges",
 "s": "Chex Mix, Oranges"
 },
 "2027-12-14": {
 "wk": "4",
-"b": "Sausage Biscuits, Mixed Fruit",
-"l": "Chicken, Pasta, Corn, Peaches",
-"s": "Animal Crackers, Juice"
+"b": "Sausages, Biscuits, Mixed Fruit Cup",
+"l": "Chicken, WG Pasta, Corn, Peaches",
+"s": "Animal Crackers, 100% Mixed/Blended Juices"
 },
 "2027-12-15": {
 "wk": "4",
 "b": "Rice Krispies, Pineapple",
-"l": "Yogurt, Rice, Mixed Vegetables, Pears",
-"s": "Sun Chips, Bananas"
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Pears",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-12-16": {
 "wk": "4",
 "b": "French Toast Sticks, Mangoes",
-"l": "Cheese, WG Bread, Hash Brown, Mixed Fruit",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Mixed Fruit Cup",
 "s": "Ritz Crackers, Peaches"
 },
 "2027-12-17": {
 "wk": "4",
-"b": "Honey Bunches of Oats, Oranges",
-"l": "Macaroni & Cheese, Tater Tots, Pineapple",
-"s": "Wheat Thins, Applesauce"
+"b": "WGR Honey Bunches of Oats - Whole Grain Honey Crunch, Oranges",
+"l": "Macaroni & Cheese - HM, WG Macaroni, Tater Tots, Pineapple",
+"s": "WG Wheat Thins, Applesauce"
 },
 "2027-12-20": {
 "wk": "1",
 "b": "WG Cheerios, Oranges",
-"l": "Turkey & Cheese, WG Bread, Oranges, Salad (Lettuce/Cucumber/Tomato)",
-"s": "Graham Crackers, Yogurt"
+"l": "Turkey & Cheese (sliced), WG Bread Wheat, Tossed Salad (Lettuce, Tomatoes, Cucumber), Oranges",
+"s": "Yogurt, Graham Cracker"
 },
 "2027-12-21": {
 "wk": "1",
-"b": "Pancakes, Peaches",
-"l": "Lentils, Jasmine Rice, Peaches, Cucumber",
-"s": "Gold Fish, Apples"
+"b": "Pancake w/ Syrup, Peaches",
+"l": "Lentil Stew, WG Brown Rice, Cucumbers, Peaches",
+"s": "Goldfish Crackers, Apples"
 },
 "2027-12-22": {
 "wk": "1",
-"b": "WG Kix, Pears",
-"l": "Cheese, WG Bun, Hash Brown Patty, Pears",
+"b": "WGR Kix, Plain, Pears",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Pears",
 "s": "Tortilla Chips, Salsa"
 },
 "2027-12-23": {
 "wk": "1",
-"b": "Waffles, Applesauce",
-"l": "Yogurt, Rice, Mixed Vegetables, Mixed Fruit",
-"s": "Chex Mix, Cheese"
+"b": "Waffle w/ Syrup, Applesauce",
+"l": "Yogurt, WG Brown Rice, Mixed Vegetables, Mixed Fruit Cup",
+"s": "Cheese, Chex Mix"
 },
 "2027-12-24": {
 "closed": "Christmas*"
 },
 "2027-12-27": {
 "wk": "2",
-"b": "Corn Flakes, Pineapple",
-"l": "Cheese, WG Bread, Oranges, Corn",
-"s": "Animal Crackers, Juice"
+"b": "Corn Flakes, Peaches",
+"l": "Cheese, WG Bread Wheat, Corn, Oranges",
+"s": "Animal Crackers, 100% fruit juice punch"
 },
 "2027-12-28": {
 "wk": "2",
-"b": "Sausage Biscuits, Oranges",
-"l": "Chicken, Penne Pasta, Carrots, Peaches",
-"s": "Sun Chips, Bananas"
+"b": "Sausages, Biscuits, Oranges",
+"l": "Chicken, WG Pasta, Carrots, Peaches",
+"s": "WG Sun Chips, Bananas"
 },
 "2027-12-29": {
 "wk": "2",
 "b": "Rice Krispies, Peaches",
-"l": "Beans, Rice, Cucumber, Pears",
-"s": "Ritz Crackers, Cheese"
+"l": "Beans, WG Brown Rice, Cucumbers, Pears",
+"s": "Cheese, Ritz Crackers"
 },
 "2027-12-30": {
 "wk": "2",
 "b": "French Toast Sticks, Mangoes",
-"l": "Almond Butter, WG Bread, Carrot Sticks, Mixed Fruit",
-"s": "Wheat Thins, Applesauce"
+"l": "Egg, WG Bread Wheat, Carrot Sticks, Mixed Fruit Cup (note: Almond Butter)",
+"s": "Pita Chips, Hummus"
 },
 "2027-12-31": {
 "closed": "New Year's Eve*"
@@ -3417,29 +3417,29 @@ window.MENU_DATA={
 },
 "infant": {
 "1": [
-"Formula/breast milk, Infant Oatmeal Cereal, Applesauce",
-"Formula/breast milk, Infant Cereal, Carrots, Pears",
-"Formula/breast milk, Infant Cereal, Applesauce"
+"Formula/breast milk, Infant Cereal, Infant Fruit",
+"Formula/breast milk, Infant Cereal, Infant Meats, Infant Vegetable, Infant Fruit",
+"Formula/breast milk, Saltine Crackers, Infant Fruit"
 ],
 "2": [
-"Formula/breast milk, Infant Rice Cereal, Pears",
-"Formula/breast milk, Infant Cereal, Peas, Applesauce",
-"Formula/breast milk, Infant Cereal, Pears"
+"Formula/breast milk, Infant Cereal, Infant Fruit",
+"Formula/breast milk, Infant Cereal, Infant Meats, Infant Vegetable, Infant Fruit",
+"Formula/breast milk, Saltine Crackers, Infant Fruit"
 ],
 "3": [
-"Formula/breast milk, Infant Oatmeal Cereal, Peaches",
-"Formula/breast milk, Infant Cereal, Sweet Potato, Peaches",
-"Formula/breast milk, Infant Cereal, Peaches"
+"Formula/breast milk, Infant Cereal, Infant Fruit",
+"Formula/breast milk, Infant Cereal, Infant Meats, Infant Vegetable, Infant Fruit",
+"Formula/breast milk, Saltine Crackers, Infant Fruit"
 ],
 "4": [
-"Formula/breast milk, Infant Mixed Cereal, Applesauce",
-"Formula/breast milk, Infant Cereal, Green Beans, Pears",
-"Formula/breast milk, Infant Cereal, Applesauce"
+"Formula/breast milk, Infant Cereal, Infant Fruit",
+"Formula/breast milk, Infant Cereal, Infant Meats, Infant Vegetable, Infant Fruit",
+"Formula/breast milk, Saltine Crackers, Infant Fruit"
 ],
 "5": [
-"Formula/breast milk, Infant Oatmeal Cereal, Pears",
-"Formula/breast milk, Infant Cereal, Squash, Applesauce",
-"Formula/breast milk, Infant Cereal, Pears"
+"Formula/breast milk, Infant Cereal, Infant Fruit",
+"Formula/breast milk, Infant Cereal, Infant Meats, Infant Vegetable, Infant Fruit",
+"Formula/breast milk, Saltine Crackers, Infant Fruit"
 ]
 },
 "infantNote": "Infants 0\u20135 months: formula or breast milk only. No juice for infants.",
