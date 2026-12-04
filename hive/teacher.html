@@ -347,7 +347,7 @@ window.sfLoad=async function(){
     box.innerHTML=h;
   }catch(e){box.innerHTML='<div class="empty">Could not load the messages right now. Please try again in a minute.</div>';}
 };
-(async function(){try{if(location.hash==='#sf'){var t=[].slice.call(document.querySelectorAll('nav .tab')).find(function(x){return /Staff &/.test(x.textContent);});if(t){show('sf',t);sfLoad();}}}catch(e){}})();
+window.addEventListener('load',function(){try{if(location.hash==='#sf'){var t=[].slice.call(document.querySelectorAll('nav .tab')).find(function(x){return /Staff &/.test(x.textContent);});if(t){window.show('sf',t);sfLoad();}}}catch(e){}});
 (async function(){try{var d=await api({action:'whoami'});if(d&&d.school)ftLockSchool(d.school);}catch(e){}})();
 
 loadPlans(); ftInit();
@@ -356,6 +356,7 @@ loadPlans(); ftInit();
 <script src="transport.js?v=10"></script>
 <script>
 window.HIVE_CARDS={prompt:'What do you want to open?',order:[
+ {k:'Staff & Family',l:['Messages from Mrs. Bear for our team','The weekend guide every Wednesday','Tap Translation to read it in your language'],s:'Takes the place of the Slack staff-family channel',c:'#f2a900'},
  {k:'Teacher Bear Chat',l:['Ask how to do anything on the Teacher Portal','Rooms board, meals, lesson plans, time off, handbook rules','Type or speak your question'],s:'Ask a question, get the steps',c:'#d81b60'},
  {k:'Bear Phonics Academy Online',l:['Tap a class and it opens with every lesson unlocked','Teach from the screen or let children work through it','In beta: some voices may sound robotic. Tell your director what you think'],s:'Reading lessons for the classroom (beta)',c:'#9b6bff'},
  {k:'My Packet 2026-27',l:['Re-sign the Kid City USA employee packet on screen by Fri Dec 18','Open it with the same 4-digit PIN you clock in with on the Bear Line','Sign each form with your finger, then upload your CPR, First Aid, license and other papers','Your director signs her lines and it goes into your Staff File'],s:'Your 2026-27 employee packet',c:'#6a1b9a'},
