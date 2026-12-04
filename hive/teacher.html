@@ -58,7 +58,8 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 </header>
 <nav>
 <div class="tab t-lesson active" onclick="show('lesson',this)">📚 Lesson Plan Wizard</div>
-<div class="tab" style="background:#f2a900" onclick="show('sf',this);sfLoad()">💛 Staff &amp; Family</div>
+<div class="tab" id="sfTab" data-icon="staff-family-icon.svg" style="background:#e0457b" onclick="show('sf',this);sfLoad()">Staff Family</div>
+<script>(function(){try{var s=sessionStorage.getItem('hiveSchool')||localStorage.getItem('hiveSchool')||'';var t=document.getElementById('sfTab');if(t&&s)t.textContent=(s==='DeLand 2'?'DeLand':s)+' Staff Family';}catch(e){}})();</script>
 <div class="tab" data-icon="chat-logo.png" style="background:#d81b60" onclick="location.href='teacher-chat.html'">💬 Teacher Bear Chat</div>
 <div class="tab" data-icon="bp-logo.png" style="background:#9b6bff" onclick="window.open('https://bearphonicsacademy.com/online/demo.html?teach=bpa-classroom-26','_blank','noopener')">🎓 Bear Phonics Academy Online</div>
 <div class="tab" style="background:#e91e63" onclick="location.href='parent.html'">🏡 Parent Portal</div>
@@ -159,8 +160,8 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div id="sdMine" class="empty">Type your name above to see what you have sent.</div>
 </div>
 <div class="panel" id="p-sf">
-<div class="result show" style="border-top-color:#f2a900">
-<h2>💛 Staff &amp; Family</h2>
+<div class="result show" style="border-top-color:#e0457b">
+<h2 id="sfH"><img src="staff-family-icon.svg" alt="" style="height:34px;vertical-align:middle"> Staff Family</h2>
 <div class="note">Messages from Mrs. Bear for our team: the weekend guide, reminders and good news. This card takes the place of the Slack staff-family channel. Tap <b>Translation</b> under a message to read it in your language.</div>
 <div id="sfPick" style="display:none;margin:8px 0"><b>Pick your school:</b> <button type="button" class="go g1" style="display:inline-block;width:auto;padding:8px 16px" onclick="sfSet('Sanford')">Sanford</button> <button type="button" class="go g1" style="display:inline-block;width:auto;padding:8px 16px" onclick="sfSet('DeLand 2')">DeLand 2</button></div>
 <div id="sfBox" class="empty">Loading… 🐝</div>
@@ -334,11 +335,11 @@ window.sfLoad=async function(){
     var d=await api({action:'list',table:'Staff Family Posts',filterByFormula:"AND(IS_AFTER({Post Date},'"+since+"'),OR({School}='"+sc+"',{School}='Both'))",sortField:'Post Date',sortDir:'desc',maxRecords:40});
     var R=(d&&d.records)||[];
     if(d&&d.error){box.innerHTML='<div class="empty">'+esc(d.error)+'</div>';return;}
-    var h='<div style="font-weight:800;margin:6px 0 10px">🏫 Kid City USA '+esc(sc)+'</div>';
+    var h='';try{document.getElementById('sfH').lastChild.textContent=' '+(sc==='DeLand 2'?'DeLand':sc)+' Staff Family';}catch(e){}
     if(!R.length)h+='<div class="empty">No messages yet. Check back soon! 💛</div>';
     var cols=['#f2a900','#e0457b','#2e8b57','#1d7fd1','#9b6bff'];
     R.forEach(function(r,i){var f=r.fields||{},dt=f['Post Date']||'',when='';try{when=new Date(dt+'T12:00').toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'});}catch(e){when=dt;}
-      h+='<div style="background:#fff;border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 2px 8px rgba(74,58,48,.1);border-top:6px solid '+cols[i%cols.length]+'">'
+      h+='<div style="background:#fff;border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 2px 8px rgba(74,58,48,.1);text-align:left;color:#4a3a30;font-weight:500;border-top:6px solid '+cols[i%cols.length]+'">'
        +'<div style="font-weight:800;font-size:1.15rem">'+esc(f.Title||'Message from Mrs. Bear')+'</div>'
        +'<div style="color:#8a7566;font-weight:700;margin:2px 0 8px">'+esc(when)+(f.Kind?' · '+esc(f.Kind):'')+'</div>'
        +'<div style="white-space:pre-wrap;line-height:1.55">'+esc(f.English||'')+'</div>';
@@ -347,7 +348,8 @@ window.sfLoad=async function(){
     box.innerHTML=h;
   }catch(e){box.innerHTML='<div class="empty">Could not load the messages right now. Please try again in a minute.</div>';}
 };
-window.addEventListener('load',function(){try{if(location.hash==='#sf'){var t=[].slice.call(document.querySelectorAll('nav .tab')).find(function(x){return /Staff &/.test(x.textContent);});if(t){window.show('sf',t);sfLoad();}}}catch(e){}});
+window.addEventListener('load',function(){try{var sc=sessionStorage.getItem('hiveSchool')||'';if(sc){var nm=(sc==='DeLand 2'?'DeLand':sc)+' Staff Family';[].slice.call(document.querySelectorAll('#cardGrid button .tt')).forEach(function(x){if(/Staff Family/.test(x.textContent))x.textContent=nm;});}}catch(e){}});
+window.addEventListener('load',function(){try{if(location.hash==='#sf'){var t=[].slice.call(document.querySelectorAll('nav .tab')).find(function(x){return /Staff Family/.test(x.textContent);});if(t){window.show('sf',t);sfLoad();}}}catch(e){}});
 (async function(){try{var d=await api({action:'whoami'});if(d&&d.school)ftLockSchool(d.school);}catch(e){}})();
 
 loadPlans(); ftInit();
@@ -356,7 +358,7 @@ loadPlans(); ftInit();
 <script src="transport.js?v=10"></script>
 <script>
 window.HIVE_CARDS={prompt:'What do you want to open?',order:[
- {k:'Staff & Family',l:['Messages from Mrs. Bear for our team','The weekend guide every Wednesday','Tap Translation to read it in your language'],s:'Takes the place of the Slack staff-family channel',c:'#f2a900'},
+ {k:'Staff Family',l:['Messages from Mrs. Bear for our team','Things to do this weekend, every Wednesday','Tap Translation to read it in your language'],s:'Takes the place of the Slack staff-family channel',c:'#e0457b'},
  {k:'Teacher Bear Chat',l:['Ask how to do anything on the Teacher Portal','Rooms board, meals, lesson plans, time off, handbook rules','Type or speak your question'],s:'Ask a question, get the steps',c:'#d81b60'},
  {k:'Bear Phonics Academy Online',l:['Tap a class and it opens with every lesson unlocked','Teach from the screen or let children work through it','In beta: some voices may sound robotic. Tell your director what you think'],s:'Reading lessons for the classroom (beta)',c:'#9b6bff'},
  {k:'My Packet 2026-27',l:['Re-sign the Kid City USA employee packet on screen by Fri Dec 18','Open it with the same 4-digit PIN you clock in with on the Bear Line','Sign each form with your finger, then upload your CPR, First Aid, license and other papers','Your director signs her lines and it goes into your Staff File'],s:'Your 2026-27 employee packet',c:'#6a1b9a'},
