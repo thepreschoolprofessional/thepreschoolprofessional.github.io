@@ -32,6 +32,9 @@ $SECRET = hash('sha256', 'roomloc|'.$__t);
 function mkpass($sk){ global $SECRET; $e = time() + 1200; return $e.'.'.hash_hmac('sha256', $sk.'|'.$e, $SECRET); }
 function okpass($sk, $p){ global $SECRET; $x = explode('.', (string)$p); if (count($x) !== 2 || !ctype_digit($x[0]) || (int)$x[0] < time()) return false; return hash_equals(hash_hmac('sha256', $sk.'|'.$x[0], $SECRET), $x[1]); }
 if (($in['act'] ?? '') === 'loc'){
+  /* 12/4/26 Mrs. Bear: staff also need their OWN Bear Line clock-in PIN (staff-login.php hands the page a signed staff pass). Blocked staff are refused. */
+  require_once __DIR__.'/staff-pin.inc.php';
+  if (!sp_pass_read((string)($in['staff'] ?? ''), $school)){ http_response_code(401); echo json_encode(['error'=>'need_staff']); exit; }
   $bl = ($sk === 'deland') ? 'https://bearphonicsacademy.com/elc-1ce53ee46c/bearline-api.php' : 'https://bearphonicsacademy.com/elc-94f077be04/bearline-api.php';
   $o = ['http'=>['method'=>'GET','header'=>"Authorization: Bearer $__t\r\n",'ignore_errors'=>true,'timeout'=>20]];
   $kd = json_decode(@file_get_contents('https://api.airtable.com/v0/app2HNkUSJqx9IkYZ/'.rawurlencode('Door Keys').'?'.http_build_query(['maxRecords'=>10]), false, stream_context_create($o)) ?: '', true);

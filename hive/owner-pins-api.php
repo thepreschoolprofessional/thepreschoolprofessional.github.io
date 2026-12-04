@@ -20,7 +20,7 @@ foreach (($res['records'] ?? []) as $r){
 }
 if (!$pin || !$isOwner){ usleep(400000); fail('That is not the owner PIN.', 401); }
 $names = ['owner'=>'Owner Portal','director-sanford'=>'Sanford Director Portal','director-deland'=>'DeLand 2 Director Portal','teacher-sanford'=>'Sanford Teacher Portal','teacher-deland'=>'DeLand 2 Teacher Portal','parent-sanford'=>'Sanford Parent Portal','parent-deland'=>'DeLand 2 Parent Portal'];
-$hive = []; foreach ($rows as $r) $hive[] = ['label'=>$names[$r['role']] ?? $r['role'], 'pin'=>$r['pin']];
+$hive = []; foreach ($rows as $r) $hive[] = ['label'=>$names[$r['role']] ?? $r['role'], 'pin'=>(strpos($r['role'], 'teacher') === 0 ? 'Own Bear Line clock-in PIN (no shared teacher PIN)' : $r['pin'])];   // 12/4/26
 $bl = [];
 foreach (['Sanford'=>'elc-94f077be04','DeLand 2'=>'elc-1ce53ee46c'] as $sch=>$dir){
   $ch = curl_init("https://bearphonicsacademy.com/$dir/bearline-owner-pins.php");

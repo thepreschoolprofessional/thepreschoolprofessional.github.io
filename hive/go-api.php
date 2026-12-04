@@ -21,11 +21,9 @@ $bl = $school === 'Sanford' ? 'https://bearphonicsacademy.com/elc-94f077be04/bea
 $ctx = stream_context_create(['http'=>['method'=>'POST','header'=>"Content-Type: application/json\r\n",'content'=>json_encode(['action'=>'clean_verify','code'=>ELC_SYNC_CODE,'pass'=>$pass]),'timeout'=>20,'ignore_errors'=>true]]);
 $v = json_decode(@file_get_contents($bl, false, $ctx) ?: '', true);
 if (!is_array($v) || empty($v['ok'])) fail('This link has timed out (they last 30 minutes). Go back to the Bear Line and tap it again.', 403);
-$want = $school === 'Sanford' ? 'teacher-sanford' : 'teacher-deland';
-$url = 'https://api.airtable.com/v0/'.BASE_ID.'/'.rawurlencode('Portal Access').'?maxRecords=50&fields%5B%5D=Role&fields%5B%5D=PIN';
-$o = ['http'=>['method'=>'GET','header'=>"Authorization: Bearer ".AT_TOKEN."\r\n",'ignore_errors'=>true,'timeout'=>20]];
-$d = json_decode(@file_get_contents($url, false, stream_context_create($o)) ?: '', true);
-$pin = '';
-foreach (($d['records'] ?? []) as $r){ if (strtolower(trim($r['fields']['Role'] ?? '')) === $want){ $pin = trim($r['fields']['PIN'] ?? ''); break; } }
+/* 12/4/26: the portal key is today's rotating teacher key (staff-pin.inc.php), and blocked staff are turned away. */
+require_once __DIR__.'/staff-pin.inc.php';
+if (sp_blocked($school, (string)($v['name'] ?? ''))) fail('This does not open the Teacher Portal. Please see Mrs. Bear.', 403);
+$pin = sp_teacher_key($school);
 if ($pin === '') fail('The teacher sign-in is not set up for this school yet. Tell your director.', 404);
 echo json_encode(['ok'=>true,'pin'=>$pin,'role'=>'teacher','school'=>$school,'name'=>(string)($v['name'] ?? '')]);
