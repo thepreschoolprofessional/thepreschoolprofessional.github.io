@@ -18,7 +18,7 @@ closures: {
     ['2026-11-23','2026-11-25','vpk','Thanksgiving Break (school district)'],
     ['2026-11-26','2026-11-27','all','Thanksgiving and the day after'],
     ['2026-12-21','2026-12-22','vpk','Winter Break (school district)'],
-    ['2026-12-23','2026-12-25','all','Christmas Break'],
+    ['2026-12-24','2026-12-25','all','Christmas Break (Sanford is open Wed Dec 23)'],
     ['2026-12-28','2026-12-30','vpk','Winter Break (school district)'],
     ['2026-12-31','2026-12-31','early',"New Year's Eve: we close early at 5 PM, and VPK and school-age are closed (Break Camp available)"],
     ['2027-01-01','2027-01-01','all',"New Year's Day"],

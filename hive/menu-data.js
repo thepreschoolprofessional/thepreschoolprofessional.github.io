@@ -1851,7 +1851,10 @@ window.MENU_DATA={
 "s": "Goldfish Crackers, Apples"
 },
 "2026-12-23": {
-"closed": "Christmas Break"
+"wk": "1",
+"b": "WGR Kix, Plain, Pears",
+"l": "Cheese, WG Bread Wheat, Hash Browns, Pears",
+"s": "Tortilla Chips, Salsa"
 },
 "2026-12-24": {
 "closed": "Christmas Eve"
