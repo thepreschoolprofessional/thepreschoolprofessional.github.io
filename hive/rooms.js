@@ -197,7 +197,8 @@ function loginHTML(){
 function headerHTML(){
   var h='<div class="hdr"><div class="hl"><b>'+esc(S.school)+'</b><span class="chip">'+(S.embed?'Classroom pack':(S.role==='director'?'Director':(S.asTeacher?'Teacher view':'Teacher')))+'</span></div>'
    +'<div class="hr"><span id="sv" class="sv ok">Saved</span><button class="ib" data-act="refresh" title="Refresh">&#8635;</button><button class="ib" data-act="help" title="Help">?</button>'+(S.embed?'':'<button class="ib" data-act="logout" title="Log out">&#9099;</button>')+'</div></div>'
-   +'<div class="dnav"><button class="ib" data-act="dprev">&lsaquo;</button><div class="dt">'+esc(niceDate(S.date))+(isToday()?' <span class="chip g">Today</span>':' <span class="chip o">Back-fill (director)</span>')+'</div><button class="ib" data-act="dnext">&rsaquo;</button>'+(isToday()?'':'<button class="btn sec sm" data-act="dtoday">Today</button>')+'</div>';
+   +'<div class="dnav"><button class="ib" data-act="dprev" title="Day before">&lsaquo;</button><div class="dt">'+esc(niceDate(S.date))+(isToday()?' <span class="chip g">Today</span>':' <span class="chip o">Back-fill (director)</span>')+'</div><button class="ib" data-act="dnext" title="Next day">&rsaquo;</button>'
+   +'<label class="dpk" title="Pick any date from the calendar">&#128197; <input type="date" data-act="dpick" value="'+esc(S.date)+'"'+(S.role==='teacher'?' max="'+todayISO()+'"':'')+' aria-label="Pick a date"></label>'+(isToday()?'':'<button class="btn sec sm" data-act="dtoday">Today</button>')+'</div>';
   return h;
 }
 function boardHTML(){
@@ -561,6 +562,8 @@ var ACT = {
  help: function(){ openModal('<h3>Put this on your phone</h3><p><b>iPhone / iPad:</b> open this page in Safari &rarr; tap the Share button &rarr; <b>Add to Home Screen</b>.</p><p><b>Android:</b> open in Chrome &rarr; tap the &#8942; menu &rarr; <b>Add to Home screen</b> (or Install app).</p><p>It opens full-screen like an app. You will need your PIN the first time.</p><div class="mrow"><button class="btn" data-act="mclose2">Got it</button></div>'); },
  mclose: function(){ closeModal(); }, mclose2: function(){ closeModal(); },
  dprev: function(){ var go=function(){ shiftDate(-1); S.sel={}; refresh(); }; if(S.role==='teacher') needDirector(go); else go(); }, dnext: function(){ var d=new Date(S.date+'T12:00:00'); d.setDate(d.getDate()+1); var nd=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); if(S.role==='teacher' && nd>todayISO()) return; var go=function(){ shiftDate(1); S.sel={}; refresh(); }; if(S.role==='teacher' && nd!==todayISO()) needDirector(go); else go(); }, dtoday: function(){ S.date=todayISO(); S.sel={}; refresh(); },
+ /* 2026-12-04: calendar date picker — jump straight to any day instead of clicking back one day at a time. Same rules as the arrows: teachers need a director PIN for any day but today, and cannot pick a future day. */
+ dpick: function(el){ var nd=el.value||''; if(!/^\d{4}-\d{2}-\d{2}$/.test(nd) || nd<'2020-01-01') return; if(nd===S.date) return; if(S.role==='teacher' && nd>todayISO()){ el.value=S.date; toast('Pick today or an earlier day.', true); return; } var go=function(){ S.date=nd; S.sel={}; refresh(); }; if(S.role==='teacher' && nd!==todayISO()) needDirector(go); else go(); },
  openroom: function(el){ S.room=decodeURIComponent(el.getAttribute('data-r')); S.view='room'; S.tab='sheet'; S.sel={}; render(); window.scrollTo(0,0); autoCatch(); },
  back: function(){ S.view='board'; S.sel={}; render(); },
  prevroom: function(){ ACT.gotoroom(-1); }, nextroom: function(){ ACT.gotoroom(1); },
@@ -796,11 +799,11 @@ function maybeAdd(){
 document.addEventListener('click', function(e){
   var el=e.target.closest('[data-act]'); if(!el) return;
   var act=el.getAttribute('data-act'); var fn=ACT[act]; if(!fn) return;
-  if(act==='sel'||act==='pick'||act==='pickroom') return; // handled on change
+  if(act==='sel'||act==='pick'||act==='pickroom'||act==='dpick') return; // handled on change
   if(act==='mclose' && e.target!==el) return;
   fn(el);
 });
-document.addEventListener('change', function(e){ var el=e.target; if(el.getAttribute && el.getAttribute('data-act')==='sel') ACT.sel(el); else if(el.getAttribute && el.getAttribute('data-act')==='pick') ACT.pick(el); else if(el.getAttribute && el.getAttribute('data-act')==='pickroom') ACT.pickroom(el); });
+document.addEventListener('change', function(e){ var el=e.target; if(el.getAttribute && el.getAttribute('data-act')==='sel') ACT.sel(el); else if(el.getAttribute && el.getAttribute('data-act')==='pick') ACT.pick(el); else if(el.getAttribute && el.getAttribute('data-act')==='pickroom') ACT.pickroom(el); else if(el.getAttribute && el.getAttribute('data-act')==='dpick') ACT.dpick(el); });
 document.addEventListener('keydown', function(e){ if(e.key==='Enter'){ var t=e.target; if(t.id==='pin') ACT.login(); if(t.id==='dpin') ACT.dpinok(); } });
 
 /* ---------- boot / timers ---------- */
