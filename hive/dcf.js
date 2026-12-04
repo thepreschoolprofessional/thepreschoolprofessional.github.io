@@ -57,7 +57,7 @@ function monday(s){ var d=dow(s); return addDays(s, d===0?-6:1-d); }
 function monthStart(s){ return s.slice(0,8)+'01'; }
 function monthEnd(s){ var d=d2(s); return iso(new Date(d.getFullYear(), d.getMonth()+1, 0, 12)); }
 function nice(s){ return d2(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
-function isSchoolDay(s){ var w=dow(s); return w>=1&&w<=5 && CLOSED.indexOf(s)<0; }
+function isSchoolDay(s){ var w=dow(s); return w>=1&&w<=5 && (CLOSED.indexOf(s)<0 || (s==='2026-12-23'&&S.school==='Sanford')); } /* Sanford is open Dec 23, 2026 */
 function toast(m,bad){ var t=$('toast'); t.textContent=m; t.className='toast show'+(bad?' bad':''); clearTimeout(toast.h); toast.h=setTimeout(function(){t.className='toast';},3200); }
 function api(action,table,extra){
   var body={pin:PIN,action:action,table:table||''}; for(var k in (extra||{})) body[k]=extra[k];

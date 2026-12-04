@@ -304,7 +304,7 @@ $haveRoom = []; $haveType = [];
 foreach ($byWeek[$m] as $r){ $haveRoom[$r['type'].'|'.$r['room'].'|'.$r['date']] = 1; $haveType[$r['type'].'|'.$r['date']] = 1; }
 $missing = [];
 for ($d = 0; $d < 5; $d++){ $ds = (new DateTime($m))->modify('+'.$d.' days')->format('Y-m-d');
-if ($ds >= $todayStr || in_array($ds, $CLOSED)) continue; // today is not flagged until it is over
+if ($ds >= $todayStr || (in_array($ds, $CLOSED) && !($ds === '2026-12-23' && $school === 'Sanford'))) continue; /* Sanford open Dec 23 */ // today is not flagged until it is over
 foreach ($DAILY as $key => $def){
 if ($def[1]){ foreach (($CLASSROOMS[$school] ?? []) as $room){ if (!isset($haveRoom[$def[0].'|'.$room.'|'.$ds])) $missing[] = ['form'=>$key, 'type'=>$def[0], 'room'=>$room, 'date'=>$ds, 'cell'=>$key.'|'.$ds.'|'.$room]; } }
 else { if (!isset($haveType[$def[0].'|'.$ds])) $missing[] = ['form'=>$key, 'type'=>$def[0], 'room'=>$def[2], 'date'=>$ds, 'cell'=>$key.'|'.$ds.'|(building)']; }
