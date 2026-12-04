@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop — The Preschool Professional</title>
+<meta name="description" content="Shop with Mrs. Bear: the Bright Futures Fundraiser, the Holiday Shop and the Little Besties Book Fair. Every purchase supports early learning.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Preschool Professional">
+<meta property="og:url" content="https://thepreschoolprofessional.net/shop.html">
+<meta property="og:title" content="Shop with Mrs. Bear — The Preschool Professional">
+<meta property="og:description" content="Choose a shop: the Bright Futures Fundraiser, the Holiday Shop or the Little Besties Book Fair.">
+<meta property="og:image" content="https://thepreschoolprofessional.net/mrs-bear-headshot.jpg">
+<meta property="og:image:alt" content="Mrs. Bear, founder of The Preschool Professional">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Shop with Mrs. Bear — The Preschool Professional">
+<meta name="twitter:description" content="Choose a shop: the Bright Futures Fundraiser, the Holiday Shop or the Little Besties Book Fair.">
+<meta name="twitter:image" content="https://thepreschoolprofessional.net/mrs-bear-headshot.jpg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FBF3E5; --sand:#F4E7CB; --ink:#2A1D12; --ink2:#6B5844; --gold:#E0A02E; --gold2:#C9821A;
+    --rose:#F6D9D2; --sage:#DDE8D3; --sky:#D7E6F0; --butter:#F8E7B5; --lilac:#E6DDF0; --peach:#FBE0C6;
+    --line:rgba(42,29,18,.10); --shadow:0 10px 30px rgba(42,29,18,.10);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--cream);color:var(--ink);font-family:"Nunito Sans",system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  img{max-width:100%;display:block}
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  h1,h2,h3{font-family:Newsreader,Georgia,serif;line-height:1.12;margin:0}
+  .eyebrow{display:inline-block;font-size:13px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2)}
+
+  /* ===== Menu =====
+     To add a tab later, add one <a> line inside .menu below. It works on phones too. */
+  header{position:sticky;top:0;z-index:50;background:rgba(251,243,229,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:20px;max-width:1240px;margin:0 auto;padding:8px 24px}
+  .brand img{height:56px;width:auto}
+  .menu{display:flex;gap:6px;margin-left:auto;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .menu::-webkit-scrollbar{display:none}
+  .menu a{flex-shrink:0;padding:9px 14px;border-radius:999px;font-size:14px;font-weight:800;color:var(--ink2);text-decoration:none;white-space:nowrap;transition:background .2s,color .2s}
+  .menu a:hover{background:var(--sand);color:var(--ink)}
+  .menu a.shop{background:var(--ink);color:var(--cream)}
+  .menu a.shop:hover{background:#3d2a1a}
+  .menu .soon{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--gold);color:var(--ink);font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;vertical-align:2px}
+  @media (max-width:760px){
+    .bar{flex-direction:column;align-items:stretch;gap:4px;padding:8px 0 10px}
+    .brand{align-self:center}
+    .brand img{height:48px}
+    .menu{margin-left:0;padding:0 12px;flex-wrap:wrap;justify-content:center;gap:4px}
+    .menu a{padding:7px 11px;font-size:13px}
+  }
+
+  /* ===== Hero ===== */
+  .hero{position:relative;overflow:hidden;padding:72px 0 64px}
+  .hero:before{content:"";position:absolute;width:560px;height:560px;right:-160px;top:-160px;border-radius:50%;background:radial-gradient(circle,var(--butter),transparent 70%);opacity:.9}
+  .hero:after{content:"";position:absolute;width:420px;height:420px;left:-180px;bottom:-200px;border-radius:50%;background:radial-gradient(circle,var(--rose),transparent 70%)}
+  .hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:1.25fr .75fr;gap:48px;align-items:center}
+  .hero h1{font-size:clamp(40px,6vw,68px);font-weight:600;margin:14px 0 18px}
+  .hero h1 em{color:var(--gold2);font-style:italic}
+  .hero p.lead{font-size:19px;color:var(--ink2);max-width:560px;margin:0 0 28px}
+  .btns{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:15px 26px;border-radius:999px;font-weight:900;font-size:16px;text-decoration:none;transition:transform .2s,box-shadow .2s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn.gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--ink);box-shadow:0 12px 28px rgba(201,130,26,.35)}
+  .btn.dark{background:var(--ink);color:var(--cream);box-shadow:0 10px 24px rgba(42,29,18,.2)}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+  .chips span{padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px;font-weight:800;color:var(--ink2)}
+  .portrait{position:relative;justify-self:center;width:min(340px,80vw)}
+  .portrait .ring{position:absolute;inset:-14px;border-radius:44% 56% 52% 48%/50% 44% 56% 50%;background:linear-gradient(135deg,var(--gold),var(--rose));opacity:.55}
+  .portrait img{position:relative;width:100%;aspect-ratio:1;object-fit:cover;border-radius:44% 56% 52% 48%/50% 44% 56% 50%;border:6px solid #fff;box-shadow:var(--shadow)}
+  .portrait .tag{position:absolute;left:-10px;bottom:18px;background:#fff;border-radius:16px;padding:10px 14px;box-shadow:var(--shadow);font-size:13px;font-weight:800;line-height:1.3}
+  .portrait .tag b{display:block;font-family:Newsreader,serif;font-size:18px}
+  @media (max-width:860px){
+    .hero{padding:44px 0 48px}
+    .hero .wrap{grid-template-columns:1fr;gap:36px}
+    .portrait{order:-1;width:min(240px,64vw)}
+  }
+
+  /* ===== Resources ===== */
+  section{padding:84px 0;scroll-margin-top:72px}
+  .head{max-width:680px;margin:0 auto 44px;text-align:center}
+  .head h2{font-size:clamp(32px,4.4vw,48px);font-weight:600;margin:10px 0 12px}
+  .head p{color:var(--ink2);font-size:17px;margin:0}
+  .resources{background:linear-gradient(180deg,var(--sand),#F0DFBE)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  @media (max-width:960px){.grid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:620px){.grid{grid-template-columns:1fr}}
+  .card{display:flex;flex-direction:column;background:#fff;border-radius:22px;padding:24px;border:1px solid var(--line);box-shadow:0 4px 14px rgba(42,29,18,.05);text-decoration:none;transition:transform .2s,box-shadow .2s}
+  .card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+  .card .icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;margin-bottom:16px}
+  .card .icon svg{width:26px;height:26px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .card .kind{font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+  .card h3{font-size:22px;font-weight:600;margin:6px 0 8px}
+  .card p{margin:0 0 18px;color:var(--ink2);font-size:15px}
+  .card .go{margin-top:auto;font-weight:900;font-size:15px;color:var(--gold2)}
+  .card.feature{grid-column:span 2;background:linear-gradient(135deg,#fff,var(--butter))}
+  @media (max-width:620px){.card.feature{grid-column:auto}}
+  .bg-rose{background:var(--rose)} .bg-sage{background:var(--sage)} .bg-sky{background:var(--sky)}
+  .bg-butter{background:var(--butter)} .bg-lilac{background:var(--lilac)} .bg-peach{background:var(--peach)}
+
+  /* ===== Bear Line coming soon ===== */
+  .bearline{background:var(--ink);color:var(--cream);position:relative;overflow:hidden}
+  .bearline:before{content:"";position:absolute;width:520px;height:520px;right:-140px;top:-180px;border-radius:50%;background:radial-gradient(circle,rgba(224,160,46,.35),transparent 70%)}
+  .bearline .wrap{position:relative;display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center}
+  .pill{display:inline-block;padding:6px 14px;border-radius:999px;background:var(--gold);color:var(--ink);font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+  .bearline h2{font-size:clamp(36px,5vw,56px);font-weight:600;margin:18px 0 12px}
+  .bearline h2 em{color:var(--gold);font-style:italic}
+  .bearline p{font-size:18px;color:rgba(251,243,229,.82);margin:0 0 26px;max-width:520px}
+  .soonbox{border:1px dashed rgba(251,243,229,.35);border-radius:24px;padding:30px;text-align:center}
+  .soonbox b{display:block;font-family:Newsreader,serif;font-size:30px;font-weight:600;color:var(--gold)}
+  .soonbox span{font-size:15px;color:rgba(251,243,229,.75)}
+  @media (max-width:860px){.bearline .wrap{grid-template-columns:1fr}}
+
+  /* ===== About ===== */
+  .about .wrap{display:grid;grid-template-columns:.7fr 1.3fr;gap:48px;align-items:center}
+  .about img{width:100%;max-width:300px;border-radius:28px;box-shadow:var(--shadow);justify-self:center}
+  .about h2{font-size:clamp(30px,4vw,44px);font-weight:600;margin:10px 0 16px}
+  .about p{color:var(--ink2);font-size:17px;margin:0 0 14px}
+  .about .sig{font-family:Newsreader,serif;font-style:italic;font-size:22px;color:var(--ink)}
+  @media (max-width:860px){.about .wrap{grid-template-columns:1fr;gap:28px}}
+
+  /* ===== Join + footer ===== */
+  .join{background:linear-gradient(135deg,var(--sand),var(--peach));text-align:center}
+  .join h2{font-size:clamp(32px,4.6vw,50px);font-weight:600;margin:10px 0 12px}
+  .join p{color:var(--ink2);font-size:18px;max-width:560px;margin:0 auto 26px}
+  footer{background:var(--ink);color:rgba(251,243,229,.75);padding:44px 0;font-size:14px;text-align:center}
+  footer .name{font-family:Newsreader,serif;font-size:24px;color:var(--cream);margin-bottom:4px}
+  footer .social{display:flex;justify-content:center;gap:18px;margin:16px 0}
+  footer .social a{color:var(--gold);font-weight:800;text-decoration:none}
+  footer small{display:block;margin-top:10px;opacity:.7}
+  @media (max-width:620px){section{padding:60px 0}.wrap{padding:0 16px}}
+  /* ===== Shop chooser ===== */
+  .shophero{position:relative;overflow:hidden;padding:72px 0 40px;text-align:center}
+  .shophero:before{content:"";position:absolute;width:520px;height:520px;right:-160px;top:-180px;border-radius:50%;background:radial-gradient(circle,var(--butter),transparent 70%)}
+  .shophero:after{content:"";position:absolute;width:420px;height:420px;left:-180px;bottom:-240px;border-radius:50%;background:radial-gradient(circle,var(--rose),transparent 70%)}
+  .shophero .wrap{position:relative;z-index:1;max-width:760px}
+  .shophero h1{font-size:clamp(38px,5.6vw,62px);font-weight:600;margin:14px 0 16px}
+  .shophero h1 em{color:var(--gold2);font-style:italic}
+  .shophero p{font-size:19px;color:var(--ink2);margin:0}
+  .shops{padding:24px 0 84px}
+  .shopgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  @media (max-width:960px){.shopgrid{grid-template-columns:1fr;max-width:560px;margin:0 auto}}
+  .shopcard{display:flex;flex-direction:column;background:#fff;border-radius:26px;border:1px solid var(--line);box-shadow:0 4px 14px rgba(42,29,18,.05);overflow:hidden;transition:transform .2s,box-shadow .2s}
+  .shopcard:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+  .shopcard .top{padding:28px 26px 22px;display:flex;align-items:center;gap:16px}
+  .shopcard .icon{width:60px;height:60px;flex-shrink:0;border-radius:18px;background:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(42,29,18,.08)}
+  .shopcard .icon svg{width:30px;height:30px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .shopcard .kind{font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+  .shopcard h2{font-size:26px;font-weight:600;margin:4px 0 0}
+  .shopcard .body{padding:22px 26px 28px;display:flex;flex-direction:column;flex:1}
+  .shopcard p{margin:0 0 14px;color:var(--ink2);font-size:16px}
+  .shopcard ul{margin:0 0 24px;padding:0;list-style:none}
+  .shopcard li{position:relative;padding-left:22px;margin-bottom:6px;font-size:15px;font-weight:700;color:var(--ink)}
+  .shopcard li:before{content:"";position:absolute;left:2px;top:9px;width:9px;height:9px;border-radius:50%;background:var(--gold)}
+  .shopcard .btn{margin-top:auto;justify-content:center}
+  .note{text-align:center;color:var(--ink2);font-size:15px;margin:36px auto 0;max-width:620px}
+  @media (max-width:620px){.shophero{padding:44px 0 28px}.shops{padding:16px 0 60px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <a class="brand" href="index.html" aria-label="The Preschool Professional home"><img src="logo-preschool-professional.png" alt="The Preschool Professional"></a>
+    <nav class="menu" aria-label="Main menu">
+      <a href="index.html#resources">Free Resources</a>
+      <a href="lesson-plan-wizard.html">Lesson Plans</a>
+      <a href="milestone-wizard.html">Milestones</a>
+      <a href="class-training.html">CLASS Training</a>
+      <a class="shop" href="shop.html" aria-current="page">Shop</a>
+      <a href="index.html#bearline">Bear Line<span class="soon">Soon</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="shophero">
+    <div class="wrap">
+      <span class="eyebrow">Shop with Mrs. Bear</span>
+      <h1>Pick a shop, <em>support little learners.</em></h1>
+      <p>I run three shops, each for a different reason. Choose the one that fits what you're looking for. Each opens in a new tab, so you can always come back here.</p>
+    </div>
+  </div>
+
+  <section class="shops" aria-label="Choose a shop">
+    <div class="wrap">
+      <div class="shopgrid">
+
+        <article class="shopcard">
+          <div class="top bg-butter">
+            <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-9.3-9A5.3 5.3 0 0 1 12 6.6 5.3 5.3 0 0 1 21.3 12C19 16.6 12 21 12 21z"/></svg></div>
+            <div><span class="kind">Year-round</span><h2>Bright Futures Fundraiser</h2></div>
+          </div>
+          <div class="body">
+            <p>Mrs. Bear's year-round fundraiser store. 10% of profit from every order goes back into programs that support early childhood education, all year long.</p>
+            <ul>
+              <li>Enter your school's code so it gets credit</li>
+              <li>Share it with grandparents and families anywhere</li>
+            </ul>
+            <a class="btn gold" href="https://fundraiser.thepreschoolprofessional.net/" target="_blank" rel="noopener">Shop the Fundraiser →</a>
+          </div>
+        </article>
+
+        <article class="shopcard">
+          <div class="top bg-rose">
+            <div class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-1.5-3-5-4-5-1.5S10 9 12 9zM12 9c1.5-3 5-4 5-1.5S14 9 12 9z"/></svg></div>
+            <div><span class="kind">Seasonal</span><h2>Holiday Shop</h2></div>
+          </div>
+          <div class="body">
+            <p>Mrs. Bear's Christmas gift guide, with hand-picked toys, books and gifts for every age from infants through Pre-K, plus the fundraiser's Holiday Collection.</p>
+            <ul>
+              <li>Gift ideas organized by age</li>
+              <li>Teacher gifts and classroom must-haves</li>
+            </ul>
+            <a class="btn gold" href="https://fundraiser.thepreschoolprofessional.net/christmas-picks.html" target="_blank" rel="noopener">Shop the Holiday Shop →</a>
+          </div>
+        </article>
+
+        <article class="shopcard">
+          <div class="top bg-sky">
+            <div class="icon"><svg viewBox="0 0 24 24"><path d="M2 5h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg></div>
+            <div><span class="kind">Books</span><h2>Little Besties Book Fair</h2></div>
+          </div>
+          <div class="body">
+            <p>An online book fair of Mrs. Bear's children's books, from Your Feelings Matter to holiday sing-along books and BEAR Phonics readers.</p>
+            <ul>
+              <li>Books for home and the classroom</li>
+              <li>Schools can host their own fair</li>
+            </ul>
+            <a class="btn gold" href="https://bearphonicsacademy.com/bookfair/" target="_blank" rel="noopener">Shop the Book Fair →</a>
+          </div>
+        </article>
+
+      </div>
+      <p class="note">Thank you for shopping with us. Every purchase helps bring more free resources to preschool teachers.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="name">The Preschool Professional</div>
+    <div>Normalize. Elevate. Thrive.</div>
+    <div class="social">
+      <a href="https://www.facebook.com/profile.php?id=61592129031248" target="_blank" rel="noopener">Facebook</a>
+      <a href="https://www.instagram.com/the.preschoolprofessional" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://www.tiktok.com/@thepreschoolprofessional" target="_blank" rel="noopener">TikTok</a>
+    </div>
+    <div>Created by Mrs. Bear · Owner, Director &amp; Author · © 2026 The Preschool Professional</div>
+    <small>CLASS® is a registered trademark of Teachstone, Inc. The Preschool Professional is not affiliated with or endorsed by Teachstone.</small>
+  </div>
+</footer>
+
+</body>
+</html>
