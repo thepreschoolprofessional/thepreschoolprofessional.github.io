@@ -44,7 +44,7 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
 </style><script src="bl-brand.js?v=20261113b" defer></script>
 </head>
 <body><div id="app"></div>
-<script>(function(){var V='20261204a';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
+<script>(function(){var V='20261204bm';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
 <script src="training-who.js?v=2"></script>
 <script>
 const PIN=sessionStorage.getItem('hivePin'), ROLE=sessionStorage.getItem('hiveRole')||'teacher', TSCH=sessionStorage.getItem('hiveSchool')||'';
@@ -663,6 +663,46 @@ const LESSONS=[
  quiz:[
   {q:'Where do staff messages from Mrs. Bear go now?',a:['The Staff Family card on the Teacher Portal','The Slack staff-family channel','A paper on the wall'],c:0,w:'They post on the Staff Family card.'},
   {q:'Where do families see things to do this weekend?',a:['Parent Portal, Things to Do This Weekend','In ProCare','They do not'],c:0,w:'The weekend list shows under Things to Do This Weekend and is replaced every week.'}]},
+{id:'L1',sec:'L. BM (Bear Messages) and Parent Emails',title:'BM: your private messages and to-dos',min:3,intro:'BM (Bear Messages) is your private inbox. Like My Child for parents, you open it with your OWN Bear Line staff PIN, so only you see your messages. Your director and Mrs. Bear can message you there, and you can message anyone at your school or Mrs. Bear.',
+ steps:[
+ [ALL,B('Open the Teacher Portal')+' and tap '+B('💬 BM · My Messages')+'.'],
+ [ALL,'Type your '+B('4-digit Bear Line staff PIN')+' (the one you clock in with) and tap '+B('Open my messages')+'.'],
+ [ALL,B('To read:')+' tap a name on the left. A red number means new messages.'],
+ [ALL,B('To send:')+' tap '+B('✏️ New message')+', pick the person from the drop-down, type, and tap '+B('Send')+'. To answer, open the conversation and type in the reply box.'],
+ [ALL,'Tap '+B('✅ My to-dos')+' to see papers missing from your staff file, your training hours and your time-off requests.'],
+ [ALL,'On a shared tablet, tap '+B('🔒 Lock')+' when you are done. BM also locks itself after 15 minutes.']
+ ],
+ tip:'Have a question for Mrs. Bear? Send it to her in BM. It goes straight to her, nobody else sees it.',
+ stop:'Never type someone else\'s PIN, and never share yours. Never put a child\'s full last name in a message.',
+ quiz:[
+  {q:'What opens your BM?',a:['Your own Bear Line staff PIN','The teacher portal password','Your director\'s PIN'],c:0,w:'Your own clock-in PIN, so only you see your messages.'},
+  {q:'Who can see a BM you send to Mrs. Bear?',a:['Only you and Mrs. Bear','Everyone at your school','All parents'],c:0,w:'BM is private between the two people.'}]},
+{id:'L2',sec:'L. BM (Bear Messages) and Parent Emails',title:'BM for directors and Mrs. Bear',min:2,intro:'Directors use BM to give a teacher a private to-do (finish a training, upload a paper) and to answer questions. Mrs. Bear reads BM from the Owner Portal for both schools.',
+ steps:[
+ [D,B('Director Portal')+' → '+B('💬 BM · My Messages')+' → type your own Bear Line PIN.'],
+ [D,B('✏️ New message')+' → pick the teacher → write what they need to do and by when → '+B('Send')+'. Their reply comes back in the same conversation.'],
+ [ALL,B('Mrs. Bear:')+' Owner Portal → '+B('💬 BM · My Messages')+' (top). No PIN needed. A new BM to you also shows as an alert on the Owner Portal.'],
+ [D,'The drop-down lists people who have opened BM at least once. Ask new staff to open BM with their PIN on their first day.']
+ ],
+ tip:'Keep each to-do in its own short message so the teacher can answer it right there.',
+ stop:'BM is for work messages. Never send pay, discipline or anything legal in BM. Talk to Mrs. Bear.',
+ quiz:[
+  {q:'A teacher still needs her CPR card. How do you remind her privately?',a:['Send her a BM','Post it in a group chat','Tape a note on the door'],c:0,w:'BM is private between you and her.'},
+  {q:'Why is a teacher missing from the drop-down?',a:['She has not opened BM with her PIN yet','She was fired','BM is broken'],c:0,w:'People show up after they open BM once.'}]},
+{id:'L3',sec:'L. BM (Bear Messages) and Parent Emails',title:'Send parents an email (everyone in BCC)',min:3,intro:'This replaces ProCare messages to parents. Write your own email and send it to every current family at your school from the office Gmail. All parents go in BCC, so no family sees another family\'s email.',
+ steps:[
+ [D,B('Director Portal')+' → '+B('✉️ Automations / CRM')+' → the purple card '+B('📣 Send parents an email')+'.'],
+ [D,'Type a '+B('Subject')+' and your message. Use the buttons for bold, a heading, a list, a color or a link. The preview shows what parents will see.'],
+ [D,B('Who gets it')+' shows how many parents are on the list. Tap '+B('See / change the list')+' to add a new family\'s email or take off a family who left.'],
+ [D,'Tap '+B('📨 Send email')+'. Your office Gmail opens with the parents already in '+B('Bcc')+' and the subject filled in.'],
+ [D,'Click in the Gmail message box, press '+B('Ctrl + V')+' to paste, check the parents are in Bcc (not To), then press '+B('Send')+'.'],
+ [D,'Back on the page, tap '+B('✅ I sent it, clear my draft')+'.']
+ ],
+ tip:'Your message saves on that device while you type, so you can come back and finish it.',
+ stop:'Never put parents in the To line, and never put a child\'s last name, a price or a password in a group email.',
+ quiz:[
+  {q:'Where do the parent emails go when you tap Send email?',a:['The Bcc line','The To line','Nowhere, you type them'],c:0,w:'All current parents go in Bcc automatically.'},
+  {q:'A family left the school. What do you do?',a:['Take them off the list on the card','Nothing','Email them anyway'],c:0,w:'Tap See / change the list, then Take off.'}]},
 {id:'K1',sec:'K. Family Billing',title:'Parents see their billing in My Child',min:3,intro:'Families can see their own balance and transactions at home, the same way ProCare shows a billing box and ledger. It is inside My Child, behind the family\'s own tablet PIN, so each family only ever sees their own account. Parents still pay in the ProCare app.',
  steps:[
  [ALL,'At home: Parent Portal, then '+B('My Child')+', then their tablet PIN. The '+B('💳 Billing')+' card shows the balance due (red) or "All paid up" (green), the last payment, and the weekly amount.'],
