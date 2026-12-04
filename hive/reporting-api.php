@@ -289,7 +289,7 @@ $offset = $res['offset'] ?? null;
 } while ($offset && ++$guard < 30);
 // Same rules as the Inspector view (dcf.js): which daily charts each school must complete, and which days are closed.
 $CLASSROOMS = ['Sanford'=>['Honeybees - Tod./Inf.','VPK/Pre-School (Pollen-Jocks)','Schoolagers (Worker Bees)'], 'DeLand 2'=>['Infant/Toddler','Honey Bees - Tod. Front',"Three's - Honey Combs","Four's - Honey Combs"]];
-$CLOSED = ['2026-07-03','2026-07-31','2026-09-07','2026-11-11','2026-11-26','2026-11-27','2026-12-24','2026-12-25','2027-01-01','2027-01-18','2027-03-26','2027-05-31','2027-06-18'];
+$CLOSED = ['2026-07-03','2026-07-31','2026-09-07','2026-11-11','2026-11-26','2026-11-27','2026-12-23','2026-12-24','2026-12-25','2027-01-01','2027-01-18','2027-03-26','2027-05-31','2027-06-18'];
 $BLDG = 'Whole Building / Common Areas';
 $DAILY = [ // key => [form type, room-based?, building-form room label]
 'bath'=>['🚽 Bathroom Cleaning', true, ''], 'cls'=>['🧹 Classroom Cleaning', true, ''], 'ind'=>['🏠 Indoor Inspection', true, ''],

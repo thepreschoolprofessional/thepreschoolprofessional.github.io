@@ -430,7 +430,7 @@ if ($act === 'menu_get'){
 if ($act === 'menu_save'){
   $m = (string)($in['month'] ?? ''); if (!preg_match('/^\d{4}-\d{2}$/', $m)) fail('Bad month'); $who = nm($in['name'] ?? '', 60); if ($who === '') fail('Type your name.');
   $recs = []; foreach ((array)($in['days'] ?? []) as $d){ $dt = (string)($d['date'] ?? ''); if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dt) || substr($dt, 0, 7) !== $m) continue;
-    $b = nm($d['b'] ?? '', 120); $l = nm($d['l'] ?? '', 160); $s = nm($d['s'] ?? '', 120); $chg = nm($d['chg'] ?? '', 160); $sv = !empty($d['served']);
+    $b = nm($d['b'] ?? '', 120); $l = nm($d['l'] ?? '', 160); $s = nm($d['s'] ?? '', 120); $chg = nm($d['chg'] ?? '', 500); $sv = !empty($d['served']);
     if ($b === '' && $l === '' && $s === '' && !$sv && $chg === '') continue;
     $recs[] = ['fields'=>['Key'=>$school.'|'.$dt, 'School'=>$school, 'Date'=>$dt, 'Breakfast'=>$b, 'Lunch'=>$l, 'Snack'=>$s, 'Served As Planned'=>$sv, 'Changes'=>$chg, 'Entered By'=>$who]]; }
   if (!$recs) fail('Nothing to save yet.'); if (count($recs) > 40) fail('Too many days.');
