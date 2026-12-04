@@ -225,7 +225,9 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
       <a href="rooms.html?add=1&amp;back=director.html%23open%3DFood%2520Program" style="background:#1565c0"><b>➕ Add a child</b><small>Puts the child on the classroom roster, the sign-in sheet and the food program form. Charles adds them in KidKare at the next check.</small></a>
       <a href="dcf.html?tab=pack&amp;from=food" style="background:#6a1b9a"><b>📦 Month-End Packet</b><small>Entrances, terminations, PAR, receipts, then review &amp; submit by the 5th.</small></a>
       <a href="#" onclick="var t=document.querySelector('.tab[onclick*=&quot;foodforms&quot;]');if(t)t.click();window.scrollTo(0,0);return false;" style="background:#3f8f5c"><b>📋 Blank forms to print</b><small>Every CACFP/CCFP form by category, to print or hand a parent.</small></a>
+      <a href="#fpMenus" onclick="var m=document.getElementById('fpMenus');if(m)m.scrollIntoView({behavior:'smooth'});return false;" style="background:#e65100"><b>🥦 Menus</b><small>This month's menu and every month to open, download or print.</small></a>
     </div>
+    <div id="fpMenus" style="margin:0 0 16px"></div>
     <div class="fphd">📊 Daily KidKare meal counts. Charles records &amp; saves these daily; <b>you submit the claim at month-end</b>.</div>
     <div id="foodList" class="empty">Loading…</div>
   </div>
@@ -507,8 +509,32 @@ async function loadHours(){
     </div>`; }).join('') : '<div class="empty">Hours land with the weekday refresh ⏱</div>';
 }
 
+// ---- FOOD PROGRAM — MENUS (printable PDFs in files/food-program/menus/) ----
+const FP_MENUS = {
+  'DeLand 2': { live:'files/menu-deland2.html', months:[
+    ['December 2026','deland2-2026-12'],['January 2027','deland2-2027-01'],['February 2027','deland2-2027-02'],['March 2027','deland2-2027-03'],
+    ['April 2027','deland2-2027-04'],['May 2027','deland2-2027-05'],['June 2027','deland2-2027-06'],['July 2027','deland2-2027-07'],
+    ['August 2027','deland2-2027-08'],['September 2027','deland2-2027-09'],['October 2027','deland2-2027-10'],['November 2027','deland2-2027-11'],
+    ['December 2027','deland2-2027-12']], all:['All of 2027 (one file)','deland2-2027-all'] },
+  'Sanford': { live:'files/menu-sanford.html', months:[], all:null }
+};
+function renderFoodMenus(){
+  const box = document.getElementById('fpMenus'); if(!box) return;
+  const m = FP_MENUS[SCHOOL==='Sanford'?'Sanford':'DeLand 2'];
+  const now = new Date(), key = now.toLocaleString('en-US',{month:'long'})+' '+now.getFullYear();
+  const pdf = f => 'files/food-program/menus/'+f+'.pdf';
+  const chip = (label,href,hl) => `<a href="${href}" target="_blank" rel="noopener" style="display:inline-block;margin:4px 6px 4px 0;padding:7px 12px;border-radius:10px;text-decoration:none;font-weight:700;font-size:.85rem;${hl?'background:#e65100;color:#fff':'background:#fff3e0;color:#8a3b00'}">${esc(label)}${hl?' · this month':''}</a>`;
+  box.innerHTML = `<div class="card" style="border-left-color:#e65100">
+    <b>🥦 Menus</b> <span style="color:var(--soft);font-size:.85rem">Tap a month to open the PDF, then download or print.</span>
+    <div style="margin-top:8px">${chip("This month's menu (what parents see)", m.live, false)}</div>
+    ${m.months.length?`<div style="margin-top:4px">${m.months.map(x=>chip(x[0],pdf(x[1]),x[0]===key)).join('')}</div>`:''}
+    ${m.all?`<div style="margin-top:4px">${chip(m.all[0],pdf(m.all[1]),false)}</div>`:''}
+  </div>`;
+}
+
 // ---- FOOD PROGRAM ----
 async function loadFood(){
+  renderFoodMenus();
   const d = await api({action:'list', table:'Food Program Log', sortField:'Day', sortDir:'desc', maxRecords:12});
   const box = document.getElementById('foodList'); box.classList.remove('empty');
   box.innerHTML = (d.records||[]).map(r=>{ const f=r.fields; const st=sel(f.Status);
@@ -952,7 +978,7 @@ window.HIVE_CARDS={prompt:'What do you want to work on?',order:[
  {k:'Family and Staff PINs',l:['Click a classroom to see its children','Every adult has their own PIN','Staff PINs on their own tab','Private: directors and owner only'],s:'Look up a PIN',c:'#6a1b9a'},
  {k:'Bear’s Den Portal PINs',l:['Director, Teacher and Parent portal PINs for your school','Updated the moment a PIN changes','Private: directors only'],s:'Current portal PINs',c:'#00796b'},
  {k:'Admin Sign-In',l:['Sign a child in or out with your director signature','For a parent who is not on the list','No second PIN needed'],s:'Sign a child in',c:'#ef6c00'},
- {k:'Food Program',l:["Food Program Attendance: the official weekly form to fix, sign and print", "Add a child to a classroom", "Month-End Packet", "Daily KidKare meal counts"],s:'Start here for the food program',c:'#d9822b'},
+ {k:'Food Program',l:["Food Program Attendance: the official weekly form to fix, sign and print", "Add a child to a classroom", "Month-End Packet", "Menus: this month and every month to print", "Daily KidKare meal counts"],s:'Start here for the food program',c:'#d9822b'},
  {k:'Food Forms',l:["Blank CACFP/CCFP forms by category", "Open and print the exact form", "Filled weekly forms are on Food Program"],s:'Blank forms to print',c:'#3f8f5c'},
  {k:'DCF Binder',l:["Missing items by day", "Cleaning, inspections, temps and security", "End of day, drills (fire drill log)", "Transportation, attendance, food program", "Month-end packet and forms to print"],s:'Inspector view',c:'#c62828'},
  {k:'Transportation',l:["Trips and riders", "Transportation packet"],s:'Trips, riders, packet',c:'#00838f'},
