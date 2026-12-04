@@ -22,6 +22,7 @@ if (!$pin || $mine === ''){ usleep(400000); fail('Only a director can open this 
 $sc = ($mine === 'director-sanford') ? 'sanford' : 'deland'; $name = ($sc === 'sanford') ? 'Sanford' : 'DeLand 2';
 $out = [];
 foreach (['director'=>'Director Portal (you and the other director)', 'teacher'=>'Teacher Portal (all teachers at '.$name.')', 'parent'=>'Parent Portal (all '.$name.' families)'] as $k=>$lbl){
+  if ($k === 'teacher'){ $out[] = ['label'=>$lbl, 'pin'=>'Own Bear Line clock-in PIN (no shared teacher PIN)']; continue; }   // 12/4/26
   $v = $rows[$k.'-'.$sc] ?? ''; if ($v !== '') $out[] = ['label'=>$lbl, 'pin'=>$v];
 }
 /* The director's own Bear Line PIN(s): only people with a Director role at THEIR school (never Owner PINs). */

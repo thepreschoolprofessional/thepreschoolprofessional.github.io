@@ -158,7 +158,13 @@ if(!S||!R){document.getElementById('rn').textContent='Bear Classroom Pack';docum
 try{if(q.get('app'))localStorage.setItem('bearRoomPick',JSON.stringify({s:S,r:R}))}catch(e){}
  var APP=document.getElementById('app');
  function getPass(){try{var x=JSON.parse(localStorage.getItem('roomPass_'+S)||'null');if(x&&x.p&&x.e>Date.now())return x.p}catch(e){}return ''}
- function post(o){o.s=S;o.r=R;return fetch('room-api.php',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(o)}).then(function(r){return r.json()})}
+ /* 12/4/26 Mrs. Bear: staff open the Classroom Pack with their OWN 4-digit Bear Line clock-in PIN (good until midnight), on top of the at-school location check. */
+ function staffPass(){try{var x=JSON.parse(localStorage.getItem('roomStaff_'+S)||'null');if(x&&x.p&&x.e>Date.now())return x.p}catch(e){}return ''}
+ window.staffPin=function(m){msg("<h2 style='margin:0 0 6px'>🍎 Your clock-in PIN</h2><p>Type the same 4-digit PIN you clock in and out with on the Bear Line.<br>Escriba el PIN de 4 dígitos que usa para marcar entrada y salida.</p>"+(m?"<p style='color:#b3261e;font-weight:700'>"+String(m).replace(/[<>&]/g,'')+"</p>":"")+"<input id='spx' type='password' inputmode='numeric' pattern='[0-9]*' maxlength='4' autocomplete='off' placeholder='••••' style='display:block;width:100%;max-width:220px;margin:0 auto 10px;font:inherit;font-size:28px;letter-spacing:10px;text-align:center;padding:12px;border:1px solid #e6dcc6;border-radius:12px'><button id='spgo' style='font:inherit;padding:12px 26px;border-radius:12px;border:0;background:#e8730c;color:#fff;font-weight:700'>Open / Abrir</button>"+dirBtn());
+  var go=function(){var v=(document.getElementById('spx').value||'').replace(/\D/g,'');if(v.length!==4){window.staffPin('Type your 4-digit PIN.');return}var b=document.getElementById('spgo');b.disabled=true;b.textContent='Checking...';
+   fetch('staff-login.php',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({school:S==='deland'?'DeLand 2':'Sanford',pin:v,day:1})}).then(function(r){return r.json()}).then(function(r){if(r&&r.ok&&r.pass){var e=new Date();e.setHours(23,59,0,0);try{localStorage.setItem('roomStaff_'+S,JSON.stringify({p:r.pass,e:e.getTime()}))}catch(x){}locate()}else window.staffPin((r&&r.error)||'That PIN did not work.')}).catch(function(){window.staffPin("Can't reach the server. Check your connection.")})};
+  document.getElementById('spgo').onclick=go;document.getElementById('spx').onkeydown=function(e){if(e.key==='Enter')go()};setTimeout(function(){var i=document.getElementById('spx');if(i)i.focus()},50)};
+ function post(o){o.s=S;o.r=R;if(o.act==='loc')o.staff=staffPass();return fetch('room-api.php',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(o)}).then(function(r){return r.json()})}
  function msg(h){APP.className='';APP.innerHTML='<div class="sec" style="text-align:center;padding:26px 18px">'+h+'</div>'}
  function again(){return "<p><button onclick='location.reload()' style='font:inherit;padding:12px 26px;border-radius:12px;border:0;background:#e8730c;color:#fff;font-weight:700'>Try again / Intentar de nuevo</button></p>"+dirBtn()}
  function dirBtn(){return "<p style='margin-top:16px'><button onclick='dirCode()' style='font:inherit;padding:10px 18px;border-radius:12px;border:1px solid #8d5524;background:#fff;color:#5d4037;font-weight:700'>🔑 Director? Use your director code (works anywhere)</button></p>"}
@@ -169,10 +175,12 @@ try{if(q.get('app'))localStorage.setItem('bearRoomPick',JSON.stringify({s:S,r:R}
   document.getElementById('dcgo').onclick=go;document.getElementById('dcx').onkeydown=function(e){if(e.key==='Enter')go()};setTimeout(function(){var i=document.getElementById('dcx');if(i)i.focus()},50)};
  var LASTACC=0;
  function locate(){
+  if(!staffPass()){window.staffPin();return}
   msg("<p style='font-size:20px'><b>Checking that you are at the school...</b><br>Verificando que está en la escuela...</p><p>Please tap <b>Allow</b> if your phone asks for your location.<br>Toque <b>Permitir</b> si su teléfono pide su ubicación.</p>"+dirBtn());
   var done=false;
   function send(lat,lng,acc){LASTACC=acc;post({act:'loc',lat:lat,lng:lng,acc:acc}).then(function(r){
    if(r&&r.ok){try{localStorage.setItem('roomPass_'+S,JSON.stringify({p:r.pass,e:Date.now()+19*60000}))}catch(e){}load();}
+   else if(r&&r.error==='need_staff'){try{localStorage.removeItem('roomStaff_'+S)}catch(e){}window.staffPin(r.why||'');}
    else if(r&&r.error==='too_far')msg("<p style='font-size:20px'><b>These classroom pages can only be opened at the school.</b><br>Estas páginas solo se pueden abrir en la escuela.</p><p>Scan the poster in the classroom again when you are here.<br>Escanee el cartel en el salón cuando esté aquí.</p><p style='font-size:13px;color:#888'>If you ARE at the school: stand near a window or the front door, make sure Wi-Fi is on, and tap Try again. (Phone location accuracy: "+Math.round(LASTACC||0)+" m)</p>"+again());
    else if(r&&r.error==='slow_down')msg("<p>Too many tries. Please wait a few minutes.<br>Demasiados intentos. Espere unos minutos.</p>"+dirBtn());
    else if(r&&r.error==='no_location')msg("<p style='font-size:20px'><b>Location is needed.</b> Turn on location for your browser, then try again.<br>Se necesita su ubicación. Actívela y vuelva a intentar.</p>"+again());

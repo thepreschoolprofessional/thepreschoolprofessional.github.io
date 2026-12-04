@@ -46,6 +46,11 @@ footer{margin-top:34px;font-size:.8rem;color:#c9bcae;}
 .keys button{width:76px;height:76px;border-radius:50%;border:none;background:#fff3e6;color:var(--ink);font-size:2rem;font-weight:600;cursor:pointer;box-shadow:0 2px 6px rgba(74,58,48,.15);-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
 .keys button:active{background:var(--orange);color:#fff;}
 .keys button.ghost{background:transparent;box-shadow:none;font-size:1rem;color:#9b8576;}
+.schools{display:none;gap:10px;justify-content:center;margin:0 0 14px;flex-wrap:wrap;}
+.schools.show{display:flex;}
+.schools button{font:inherit;font-weight:800;font-size:1rem;padding:10px 18px;border-radius:14px;border:3px solid var(--orange);background:#fff;color:var(--ink);cursor:pointer;}
+.schools button.on{background:var(--orange);color:#fff;}
+.hint{font-size:.9rem;color:#9b8576;margin:-4px 0 10px;}
 </style>
 <script src="bl-brand.js?v=20261130w" defer></script>
 </head>
@@ -94,6 +99,8 @@ footer{margin-top:34px;font-size:.8rem;color:#c9bcae;}
   <form class="gate" id="gate" onsubmit="event.preventDefault();enter();" autocomplete="on">
     <h3 id="gateTitle">Enter your PIN 🔑</h3>
     <input type="text" id="user" name="username" autocomplete="username" value="" readonly tabindex="-1" aria-label="Door" style="border:none;background:transparent;text-align:center;color:#9b8576;font-size:.9rem;width:260px;margin-bottom:8px;">
+    <div class="schools" id="schools"><button type="button" data-s="Sanford" onclick="pickSchool('Sanford')">Sanford</button><button type="button" data-s="DeLand 2" onclick="pickSchool('DeLand 2')">DeLand 2</button></div>
+    <div class="hint" id="hint" style="display:none">Use the same 4-digit PIN you clock in and out with on the Bear Line.</div>
     <div class="pad" id="pad">
       <div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="keys">
@@ -114,7 +121,11 @@ footer{margin-top:34px;font-size:.8rem;color:#c9bcae;}
 </div>
 <script>
 let role = null;
-const TITLES = {director:'Director PIN, please 👑', teacher:'Teacher PIN, please 🍎', parent:'Parent PIN, please 🏠'};
+const TITLES = {director:'Director PIN, please 👑', teacher:'Your clock-in PIN, please 🍎', parent:'Parent PIN, please 🏠'};
+let tSchool = ''; try{ tSchool = localStorage.getItem('hiveTeacherSchool')||''; }catch(e){}
+function pickSchool(s){ tSchool = s; try{ localStorage.setItem('hiveTeacherSchool', s); }catch(e){}
+  document.querySelectorAll('#schools button').forEach(b=>b.classList.toggle('on', b.dataset.s===s)); document.getElementById('err').textContent=''; }
+function plen(){ return role==='teacher' ? 4 : 6; }
 const DEST = {director:'director.html?v=20261019b', teacher:'teacher.html?v=20261019b', parent:'parent.html?v=20261116a'};
 const LABEL = {director:'Director Portal', teacher:'Teacher Portal', parent:'Parent Portal'};
 function pick(r){ role = r; document.getElementById('gate').classList.add('show');
@@ -127,22 +138,50 @@ function pick(r){ role = r; document.getElementById('gate').classList.add('show'
   const pad = (r==='director' || r==='teacher');
   document.getElementById('pad').classList.toggle('show', pad);
   document.getElementById('pinrow').style.display = pad ? 'none' : '';
-  p.required = !pad; paint();
+  p.required = !pad;
+  document.getElementById('schools').classList.toggle('show', r==='teacher'); document.getElementById('hint').style.display = r==='teacher' ? '' : 'none';
+  if(r==='teacher' && tSchool) pickSchool(tSchool);
+  document.querySelectorAll('#dots i').forEach((d,i)=>d.style.display = i<(r==='teacher'?4:6) ? '' : 'none');
+  paint();
   try{ localStorage.removeItem('hiveKeep_director'); }catch(e){}
   const kp=document.querySelector('.keep'); if(kp) kp.style.display = (r==='director') ? 'none' : '';
   let saved=null; if(r!=='director'){ try{ saved = JSON.parse(localStorage.getItem('hiveKeep_'+r)||'null'); }catch(e){} }
-  if(saved && saved.pin){ p.value = saved.pin; enter(true); return; }
+  if(r==='teacher'){ if(saved && saved.pass && saved.school){ teacherEnter(saved); return; } if(saved) try{ localStorage.removeItem('hiveKeep_teacher'); }catch(e){} }
+  else if(saved && saved.pin){ p.value = saved.pin; enter(true); return; }
   if(!pad) p.focus(); }
 function paint(){ const n=document.getElementById('pin').value.length; document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('on',i<n)); }
 function key(k){
   if(role!=='director' && role!=='teacher') return;
   const p=document.getElementById('pin');
-  if(k==='del') p.value=p.value.slice(0,-1); else if(p.value.length<6) p.value+=k;
+  if(k==='del') p.value=p.value.slice(0,-1); else if(p.value.length<plen()) p.value+=k;
   document.getElementById('err').textContent=''; paint();
-  if(p.value.length===6) setTimeout(()=>enter(),120);
+  if(p.value.length===plen()) setTimeout(()=>enter(),120);
 }
 document.addEventListener('keydown',e=>{ if((role==='director'||role==='teacher') && !e.ctrlKey && !e.metaKey){ if(/^[0-9]$/.test(e.key)) key(e.key); else if(e.key==='Backspace') key('del'); } });
+/* Teacher Portal (12/4/26): each staff member signs in with their OWN 4-digit Bear Line clock-in PIN. No shared teacher password. */
+async function teacherEnter(saved){
+  const err = document.getElementById('err'); err.textContent = '';
+  const school = saved ? saved.school : tSchool;
+  const p = document.getElementById('pin'); const pin = p.value.replace(/\D/g,'');
+  if(!school){ err.textContent = 'Tap your school first! 😊'; p.value=''; paint(); return; }
+  if(!saved && pin.length!==4){ err.textContent = 'Type your 4-digit PIN.'; return; }
+  err.textContent = saved ? 'Signing you in…' : 'Checking…';
+  try{
+    const r = await fetch('staff-login.php', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(saved ? {school, pass:saved.pass} : {school, pin})});
+    const d = await r.json();
+    if(d.ok && d.key){
+      sessionStorage.setItem('hivePin', d.key); sessionStorage.setItem('hiveRole', 'teacher'); sessionStorage.setItem('hiveSchool', d.school||school);
+      sessionStorage.setItem('hiveStaffName', d.name||''); sessionStorage.setItem('hiveStaffPass', d.pass||'');
+      try{ if(document.getElementById('keep').checked) localStorage.setItem('hiveKeep_teacher', JSON.stringify({school:d.school||school, pass:d.pass})); else localStorage.removeItem('hiveKeep_teacher'); }catch(e){}
+      location.href = DEST.teacher; return;
+    }
+    if(saved){ try{ localStorage.removeItem('hiveKeep_teacher'); }catch(e){} }
+    p.value=''; paint(); const dd=document.getElementById('dots'); dd.classList.remove('shake'); void dd.offsetWidth; dd.classList.add('shake');
+    err.textContent = (saved ? 'Please type your PIN again. ' : '') + (d.error || 'Hmm, that PIN didn\'t work.');
+  } catch(e){ err.textContent = 'Connection hiccup — try again.'; }
+}
 async function enter(auto){
+  if(role==='teacher') return teacherEnter();
   const pin = document.getElementById('pin').value.trim().toUpperCase();
   const err = document.getElementById('err'); err.textContent = '';
   if(!pin){ err.textContent = 'Type your PIN first! 😊'; return; }
@@ -161,6 +200,7 @@ async function enter(auto){
     }
   } catch(e){ err.textContent = 'Connection hiccup — try again.'; }
 }
+if(location.hash==='#teacher') pick('teacher');
 </script>
 </body>
 </html>

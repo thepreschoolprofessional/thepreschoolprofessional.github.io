@@ -32,6 +32,13 @@ function api(action, table, extra, pinOverride){
   return fetch(API, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)})
     .then(function(r){ return r.json().then(function(j){ if(!r.ok || j.error){ if(j.error==='need_location'){ try{ parent.postMessage({bearRoomsNeedPass:1},location.origin); }catch(e){} throw new Error('The school location check ran out. One moment, it is renewing. Tap Refresh in a few seconds.'); } throw new Error(j.error||('Error '+r.status)); } return j; }); });
 }
+/* 12/4/26: teachers sign in with their OWN 4-digit Bear Line clock-in PIN (no shared teacher PIN). staff-login.php checks it with the
+   school's Bear Line and hands back today's teacher key; a signed 7-day staff pass is kept so the board reopens without typing. */
+function staffLogin(body){
+  return fetch('staff-login.php', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)})
+    .then(function(r){ return r.json().then(function(j){ if(!r.ok || !j.ok || !j.key) throw new Error(j.error||('Error '+r.status)); return j; }); });
+}
+function savedStaff(){ try{ var x=JSON.parse(localStorage.getItem('hiveRoomsStaff')||'null'); return (x&&x.pass&&x.school)?x:null; }catch(e){ return null; } }
 var chain = Promise.resolve();
 function enqueue(fn){
   S.pending++; paintSaving();
@@ -189,7 +196,8 @@ function render(){
 function loginHTML(){
   var sch=ls('hiveRoomsSchool')||portalSchool(); /* 2026-11-18: no more DeLand 2 default */
   return '<div class="login"><div class="hex">&#11042;</div><h1>Bear’s Den Rooms</h1><p class="sub">Fast sign-in / sign-out for every classroom</p>'
-   +'<label class="lbl">Your PIN</label><input class="inp" id="pin" type="password" autocomplete="off" autocapitalize="characters" placeholder="Staff or director PIN" value="'+esc(ls('hiveRoomsPin')||'')+'">'
+   +'<label class="lbl">Your PIN</label><input class="inp" id="pin" type="password" autocomplete="off" autocapitalize="characters" placeholder="Your 4-digit clock-in PIN (directors: director PIN)" value="">'
+   +'<p class="sub" style="margin:4px 0 8px">Teachers: use the same 4-digit PIN you clock in and out with on the Bear Line, and pick your school.</p>'
    +'<label class="lbl">School (teachers pick; directors are set automatically)</label><select class="inp" id="sch"><option value=""'+(sch?'':' selected')+'>Pick your school…</option><option'+(sch==='DeLand 2'?' selected':'')+'>DeLand 2</option><option'+(sch==='Sanford'?' selected':'')+'>Sanford</option></select>'
    +'<button class="btn big" data-act="login">Open my rooms</button><div id="lerr" class="err"></div>'
    +'<button class="link" data-act="help">How do I put this on my phone like an app?</button></div>';
@@ -549,7 +557,17 @@ function showCatch(r){
 var ACT = {
  login: function(){
   var pin=val('pin').trim(), sch=val('sch'); if(!pin){ document.getElementById('lerr').textContent='Enter your PIN.'; return; }
-  S.pin=pin; S.school=sch; document.getElementById('lerr').textContent='Checking…';
+  document.getElementById('lerr').textContent='Checking…';
+  if(/^\d{4}$/.test(pin)){
+    if(!sch){ document.getElementById('lerr').textContent='Pick your school first.'; return; }
+    staffLogin({school:sch, pin:pin}).then(function(d){
+      try{ localStorage.setItem('hiveRoomsStaff', JSON.stringify({school:d.school||sch, pass:d.pass})); }catch(e){}
+      ls('hiveRoomsPin',null); ls('hiveRoomsSchool',d.school||sch); S.pin=d.key; S.school=d.school||sch; S.role='teacher';
+      S.view='board'; S.loaded=false; return refresh().then(maybeAdd);
+    }).catch(function(e){ S.pin=null; var el=document.getElementById('lerr'); if(el) el.textContent=e.message; });
+    return;
+  }
+  S.pin=pin; S.school=sch;
   api('whoami','').then(function(w){
     S.role=w.role; if(w.school) S.school=w.school;
     if(!S.school){ S.pin=null; var le=document.getElementById('lerr'); if(le) le.textContent='Pick your school first.'; return; }
@@ -557,7 +575,7 @@ var ACT = {
     S.view='board'; S.loaded=false; return refresh().then(maybeAdd);
   }).catch(function(e){ S.pin=null; var el=document.getElementById('lerr'); if(el) el.textContent=e.message; });
  },
- logout: function(){ ls('hiveRoomsPin',null); S.pin=null; S.view='login'; S.loaded=false; render(); },
+ logout: function(){ ls('hiveRoomsPin',null); try{ localStorage.removeItem('hiveRoomsStaff'); }catch(e){} S.pin=null; S.view='login'; S.loaded=false; render(); },
  refresh: function(){ reloadAll().then(function(){ toast('Refreshed'); }); },
  help: function(){ openModal('<h3>Put this on your phone</h3><p><b>iPhone / iPad:</b> open this page in Safari &rarr; tap the Share button &rarr; <b>Add to Home Screen</b>.</p><p><b>Android:</b> open in Chrome &rarr; tap the &#8942; menu &rarr; <b>Add to Home screen</b> (or Install app).</p><p>It opens full-screen like an app. You will need your PIN the first time.</p><div class="mrow"><button class="btn" data-act="mclose2">Got it</button></div>'); },
  mclose: function(){ closeModal(); }, mclose2: function(){ closeModal(); },
@@ -821,7 +839,7 @@ function boot(){
   if(!pin && ADDQ){ try{ pin=sessionStorage.getItem('hivePin')||''; }catch(e){ pin=''; } if(pin){ try{ sessionStorage.setItem('hiveRoomsPin',pin); }catch(e){} } }   /* from the portal: same sign-in, this tab only */
   if(pin){ S.pin=pin; S.school=ls('hiveRoomsSchool')||portalSchool();
     api('whoami','').then(function(w){ S.role=w.role; if(w.school) S.school=w.school; if(!S.school){ S.pin=null; S.view='login'; render(); return; } if(S.role==='director' && /[?&]as=teacher\b/.test(location.search)){ S.role='teacher'; S.asTeacher=1; } S.view='board'; return refresh().then(maybeAdd); }).catch(function(){ S.view='login'; render(); });
-  } else render();
+  } else { var sv=savedStaff(); if(sv){ staffLogin({school:sv.school, pass:sv.pass}).then(function(d){ S.pin=d.key; S.school=d.school||sv.school; S.role='teacher'; S.view='board'; return refresh().then(maybeAdd); }).catch(function(){ try{ localStorage.removeItem('hiveRoomsStaff'); }catch(e){} S.view='login'; render(); }); } else render(); }
 }
 setInterval(function(){ if(S.view!=='login' && document.visibilityState==='visible' && !modalOpen() && S.pending===0 && isToday()) refresh(true); }, 20000);
 setInterval(function(){ if(S.view!=='login' && !modalOpen() && S.view!=='dcf' && S.tab!=='paper' && S.view!=='dcf') render(); }, 60000);
