@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>📣 Send Parents an Email — Bear’s Den</title>
+<style>
+:root{--sch:#c62828;--ink:#4a3a30;--soft:#9b8576;}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;}
+body{min-height:100vh;background:linear-gradient(160deg,#fff7ef,#ffe7d4);color:var(--ink);padding-bottom:60px;}
+header{padding:18px 16px 6px;text-align:center;}
+h1{font-size:1.55rem;}
+.sub{color:var(--soft);font-weight:600;margin-top:4px;max-width:640px;margin-left:auto;margin-right:auto;}
+.schools{display:flex;gap:10px;justify-content:center;margin:12px 0 4px;flex-wrap:wrap;}
+.schools button{border:0;border-radius:999px;padding:10px 22px;font-weight:900;font-size:1rem;color:#fff;cursor:pointer;opacity:.45;}
+.schools button.on{opacity:1;transform:scale(1.05);}
+main{max-width:860px;margin:0 auto;padding:4px 16px;}
+.back{display:inline-block;color:var(--sch);font-weight:800;text-decoration:none;margin:6px 0 10px;}
+.box{background:#fff;border-radius:18px;padding:18px;box-shadow:0 6px 18px rgba(74,58,48,.10);margin-bottom:14px;border-left:8px solid var(--sch);}
+.box h2{font-size:1.15rem;margin-bottom:6px;}
+label{display:block;font-weight:800;margin:12px 0 6px;}
+input[type=text],input[type=email]{width:100%;border:2px solid #f0e2d4;border-radius:12px;padding:11px 13px;font-size:1rem;}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;}
+.tools button,.tools select{border:2px solid #f0e2d4;background:#fffaf5;border-radius:10px;padding:7px 11px;font-size:.95rem;font-weight:800;cursor:pointer;color:var(--ink);}
+.tools button:hover{border-color:var(--sch);}
+#ed{min-height:220px;border:2px solid #f0e2d4;border-radius:12px;padding:14px;font-size:15px;line-height:1.55;outline:none;background:#fff;overflow-wrap:anywhere;}
+#ed:focus{border-color:var(--sch);}
+#ed:empty:before{content:attr(data-ph);color:#b9a89a;}
+.big{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:1.15rem;font-weight:900;color:#fff;cursor:pointer;margin-top:14px;background:var(--sch);box-shadow:0 6px 16px rgba(0,0,0,.15);}
+.big:disabled{opacity:.5;cursor:not-allowed;}
+.small{border:2px solid var(--sch);background:#fff;color:var(--sch);border-radius:12px;padding:9px 12px;font-weight:800;cursor:pointer;font-size:.9rem;}
+.row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;}
+.row2 > *{flex:1 1 180px;}
+.who{background:#f7f2ec;border-radius:12px;padding:12px 14px;margin-top:10px;font-weight:700;}
+.who b{color:var(--sch);}
+.list{max-height:300px;overflow:auto;margin-top:10px;border:1px solid #f0e2d4;border-radius:12px;}
+.list div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #f6ece2;font-size:.92rem;}
+.list div span{overflow-wrap:anywhere;}
+.list button{border:0;background:#fdecea;color:#b71c1c;border-radius:8px;padding:5px 9px;font-weight:800;cursor:pointer;flex:none;}
+.steps{background:#fff8e1;border:2px solid #f6a821;border-radius:14px;padding:14px 16px;margin-top:14px;display:none;}
+.steps ol{margin:6px 0 0 20px;} .steps li{margin:6px 0;font-weight:600;}
+kbd{background:#fff;border:1px solid #c9b8a8;border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-weight:800;}
+.prevlabel{font-weight:900;margin:4px 0 8px;}
+.preview{border:2px dashed #e7d6c5;border-radius:14px;overflow:hidden;background:#fff7ef;}
+.note{color:var(--soft);font-size:.88rem;margin-top:8px;}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:#4a3a30;color:#fff;padding:12px 20px;border-radius:14px;font-weight:700;transition:.25s;z-index:9;max-width:90vw;text-align:center;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+#copyZone{position:fixed;left:-9999px;top:0;width:640px;}
+.err{background:#fdecea;color:#b71c1c;border-radius:12px;padding:12px 14px;font-weight:700;margin-top:10px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>📣 Send Parents an Email</h1>
+  <div class="sub">Type your message, then tap <b>Send email</b>. Your office Gmail opens with <b>every current parent already in BCC</b>, so no parent can see the other parents’ emails.</div>
+  <div class="schools" id="schoolBtns"></div>
+</header>
+<main>
+  <a class="back" id="backLink" href="email-automations.html">← Back to Automations / CRM</a>
+
+  <div class="box">
+    <h2>1. Write your email</h2>
+    <label for="subj">Subject</label>
+    <input type="text" id="subj" maxlength="150" placeholder="Example: Pajama Day this Friday!" oninput="saveDraft();renderPrev()">
+    <label>Message</label>
+    <div class="tools">
+      <button type="button" onclick="fmt('bold')" title="Bold"><b>B</b></button>
+      <button type="button" onclick="fmt('italic')" title="Italic"><i>I</i></button>
+      <button type="button" onclick="fmt('underline')" title="Underline"><u>U</u></button>
+      <button type="button" onclick="fmt('formatBlock','<h3>')" title="Big heading">Heading</button>
+      <button type="button" onclick="fmt('formatBlock','<p>')" title="Normal text">Normal</button>
+      <button type="button" onclick="fmt('insertUnorderedList')" title="Bullets">• List</button>
+      <button type="button" onclick="fmt('insertOrderedList')" title="Numbers">1. List</button>
+      <select onchange="if(this.value){fmt('foreColor',this.value);this.value='';}" title="Text color">
+        <option value="">Color</option><option value="#c62828">Red</option><option value="#1565c0">Blue</option><option value="#2e7d32">Green</option><option value="#6a1b9a">Purple</option><option value="#ef6c00">Orange</option><option value="#3b3029">Brown (normal)</option>
+      </select>
+      <button type="button" onclick="addLink()" title="Add a link">🔗 Link</button>
+      <button type="button" onclick="clearAll()" title="Start over">Clear</button>
+    </div>
+    <div id="ed" contenteditable="true" data-ph="Hi families! ..." oninput="saveDraft();renderPrev()"></div>
+    <div class="note">Your words are saved on this device until you send. Don't put a child's last name, prices or any password in a group email.</div>
+  </div>
+
+  <div class="box">
+    <h2>2. Who gets it</h2>
+    <div class="who" id="whoLine">Loading the parent list…</div>
+    <div class="row2">
+      <button class="small" type="button" onclick="toggleList()" id="listBtn">See / change the list</button>
+    </div>
+    <div id="listWrap" style="display:none">
+      <div class="list" id="list"></div>
+      <label for="newEm">Add a parent email</label>
+      <div class="row2">
+        <input type="email" id="newEm" placeholder="parent@email.com">
+        <input type="text" id="newFam" placeholder="Parent name (optional)">
+      </div>
+      <div class="row2"><button class="small" type="button" onclick="addEm()">➕ Add to the list</button></div>
+      <div class="note">“Take off” only removes them from these group emails. Families who leave the school should be taken off.</div>
+    </div>
+    <div id="errBox"></div>
+  </div>
+
+  <div class="box">
+    <h2>3. Send it</h2>
+    <button class="big" id="sendBtn" onclick="sendIt()">📨 Send email</button>
+    <div class="steps" id="steps">
+      <b>✅ Your email is copied. Gmail is opening with every parent in BCC.</b>
+      <ol>
+        <li>In Gmail, click inside the big message box.</li>
+        <li>Paste: press <kbd>Ctrl</kbd> + <kbd>V</kbd> (Mac: <kbd>⌘</kbd> + <kbd>V</kbd>; phone: tap and hold, then <b>Paste</b>).</li>
+        <li>Check that the parents are in the <b>Bcc</b> line (not To), then press <b>Send</b>.</li>
+      </ol>
+      <div class="note">If Gmail opens in the wrong account, switch to the office account (top-right picture) and tap Send email again.</div>
+      <div class="row2"><button class="small" type="button" onclick="copyEmail(true)">📋 Copy the email again</button><button class="small" type="button" onclick="doneSent()">✅ I sent it, clear my draft</button></div>
+    </div>
+  </div>
+
+  <div class="prevlabel">👀 What parents will see</div>
+  <div class="preview" id="preview"></div>
+</main>
+<div id="copyZone"></div>
+<div class="toast" id="toast"></div>
+<script>
+/* Built 12/4/26 for Mrs. Bear. Replaces ProCare broadcast messages. Sends from the school OFFICE Gmail only.
+   Browsers can't put HTML straight into Gmail, so: copy the email, open Gmail compose (To = the office itself,
+   Bcc = every current parent, Subject filled), the director pastes and presses Send. Nothing is sent by this page. */
+const SCH = {
+  'Sanford': {name:'Sanford Kid City USA', email:'sanfordoffice.1320@gmail.com', phone:'(407) 942-3242', addr:'1320 Hickory Ave, Sanford, FL 32771', color:'#c62828', light:'#fdecea', q:'sanford'},
+  'DeLand 2': {name:'Kid City USA DeLand 2', email:'delandoffice.238@gmail.com', phone:'(386) 279-7553', addr:'238 S. Amelia Ave, DeLand, FL 32724', color:'#1565c0', light:'#e8f1fc', q:'deland'}
+};
+const $ = id => document.getElementById(id);
+const PIN = (()=>{ try{ return sessionStorage.getItem('hivePin') || sessionStorage.getItem('hiveOwnerPin') || ''; }catch(e){ return ''; } })();
+const Q = new URLSearchParams(location.search);
+let SCHOOL = (()=>{ const s=(Q.get('s')||'').toLowerCase(); if(s.startsWith('del')) return 'DeLand 2'; if(s.startsWith('san')) return 'Sanford';
+  try{ const h=sessionStorage.getItem('hiveSchool'); if(h&&SCH[h]) return h; }catch(e){} return 'Sanford'; })();
+const LOCKED = !!Q.get('s') && !Q.get('any');
+let EMAILS = [], ALLOWED = Object.keys(SCH);
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2800); }
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+async function api(action, x){
+  const r = await fetch('parent-blast-api.php', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.assign({pin:PIN, action, school:SCHOOL}, x||{}))});
+  const j = await r.json().catch(()=>({error:'The server did not answer. Try again.'}));
+  if(!r.ok || j.error) throw new Error(j.error || 'Something went wrong.');
+  return j;
+}
+function renderSchools(){
+  $('schoolBtns').innerHTML = ALLOWED.filter(n=>!LOCKED||n===SCHOOL).map(n=>`<button class="${n===SCHOOL?'on':''}" style="background:${SCH[n].color}" onclick="setSchool('${n}')">${n}</button>`).join('');
+  document.documentElement.style.setProperty('--sch', SCH[SCHOOL].color);
+  $('backLink').href = 'email-automations.html?s='+SCH[SCHOOL].q+(LOCKED?'':'&any=1');
+  $('sendBtn').textContent = '📨 Send email from '+SCH[SCHOOL].email;
+}
+function setSchool(n){ SCHOOL=n; renderSchools(); loadList(); loadDraft(); renderPrev(); }
+async function loadList(){
+  $('errBox').innerHTML=''; $('whoLine').textContent='Loading the parent list…';
+  if(!PIN){ $('whoLine').innerHTML='Open this page from your <b>Director Portal</b> (Automations / CRM card) so it knows your school.'; return; }
+  try{
+    const j = await api('list'); EMAILS = j.emails||[];
+    if(j.schools && j.schools.length){ ALLOWED=j.schools; if(!ALLOWED.includes(SCHOOL)){ SCHOOL=ALLOWED[0]; } renderSchools(); }
+    $('whoLine').innerHTML = `This email goes to <b>${EMAILS.length}</b> current ${SCHOOL} parent email${EMAILS.length===1?'':'s'}, all in BCC. Replies come back to ${esc(SCH[SCHOOL].email)}.`;
+    renderList();
+  }catch(e){ $('whoLine').textContent='Could not load the parent list.'; $('errBox').innerHTML='<div class="err">'+esc(e.message)+'</div>'; }
+}
+function renderList(){
+  $('list').innerHTML = EMAILS.length ? EMAILS.map(x=>`<div><span>${esc(x.email)}${x.family?' · <small>'+esc(x.family)+'</small>':''}</span><button onclick="rm('${x.id}')">Take off</button></div>`).join('') : '<div><span>No parent emails yet. Add them below.</span></div>';
+}
+function toggleList(){ const w=$('listWrap'); const on=w.style.display==='none'; w.style.display=on?'block':'none'; $('listBtn').textContent=on?'Hide the list':'See / change the list'; }
+function me(){ try{ return localStorage.getItem('crmName')||''; }catch(e){ return ''; } }
+async function addEm(){
+  const e=$('newEm').value.trim(); if(!e) return;
+  try{ await api('add',{email:e, family:$('newFam').value.trim(), who:me()}); $('newEm').value=''; $('newFam').value=''; toast('Added ✅'); loadList(); }
+  catch(err){ toast(err.message); }
+}
+async function rm(id){
+  const x=EMAILS.find(y=>y.id===id); if(!x) return;
+  if(!confirm('Take '+x.email+' off the '+SCHOOL+' parent emails?')) return;
+  try{ await api('remove',{id, who:me()}); toast('Taken off'); loadList(); }catch(err){ toast(err.message); }
+}
+/* ---------- editor ---------- */
+function fmt(c,v){ $('ed').focus(); document.execCommand(c,false,v||null); saveDraft(); renderPrev(); }
+function addLink(){ const u=prompt('Paste the web address (starts with https://)'); if(!u) return; if(!/^https?:\/\//i.test(u)){ toast('The link must start with https://'); return; } fmt('createLink',u); }
+function clearAll(){ if(!confirm('Start over? This clears the subject and message.')) return; $('subj').value=''; $('ed').innerHTML=''; saveDraft(); renderPrev(); }
+function dkey(){ return 'pblastDraft_'+SCHOOL; }
+function saveDraft(){ try{ localStorage.setItem(dkey(), JSON.stringify({s:$('subj').value, h:$('ed').innerHTML})); }catch(e){} }
+function loadDraft(){ try{ const d=JSON.parse(localStorage.getItem(dkey())||'null'); $('subj').value=d?d.s:''; $('ed').innerHTML=d?d.h:''; }catch(e){ $('subj').value=''; $('ed').innerHTML=''; } }
+function doneSent(){ try{ localStorage.removeItem(dkey()); }catch(e){} $('subj').value=''; $('ed').innerHTML=''; $('steps').style.display='none'; renderPrev(); toast('Draft cleared. Thank you! 🐻'); }
+/* Clean the typed message into email-safe HTML with inline styles only (Gmail drops <style>). */
+function bodyHtml(){
+  const z=document.createElement('div'); z.innerHTML=$('ed').innerHTML;
+  z.querySelectorAll('script,style,iframe,object,embed,img').forEach(n=>n.remove());
+  z.querySelectorAll('*').forEach(n=>{ [...n.attributes].forEach(a=>{ const k=a.name.toLowerCase(); if(k.startsWith('on')||(k!=='href'&&k!=='color'&&k!=='style')) n.removeAttribute(a.name); if(k==='href'&&!/^(https?:|mailto:)/i.test(a.value)) n.removeAttribute('href'); }); });
+  const F='font-family:Arial,Helvetica,sans-serif;';
+  z.querySelectorAll('p,div').forEach(n=>n.setAttribute('style',F+'margin:0 0 12px;font-size:15px;line-height:1.55;color:#3b3029;'));
+  z.querySelectorAll('h3,h2,h1').forEach(n=>n.setAttribute('style',F+'margin:16px 0 8px;font-size:19px;font-weight:bold;color:'+SCH[SCHOOL].color+';'));
+  z.querySelectorAll('ul,ol').forEach(n=>n.setAttribute('style',F+'margin:0 0 12px 22px;padding:0;font-size:15px;line-height:1.55;color:#3b3029;'));
+  z.querySelectorAll('a').forEach(n=>{ n.setAttribute('style','color:'+SCH[SCHOOL].color+';font-weight:bold;'); n.setAttribute('target','_blank'); });
+  let h=z.innerHTML.trim();
+  if(!/^<(p|div|h\d|ul|ol)/i.test(h)) h='<div style="'+F+'margin:0 0 12px;font-size:15px;line-height:1.55;color:#3b3029;">'+h+'</div>';
+  return h;
+}
+function emailHtml(){
+  const s=SCH[SCHOOL], F='font-family:Arial,Helvetica,sans-serif;';
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#fff7ef;"><tr><td align="center" style="padding:18px 10px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;">
+<tr><td bgcolor="${s.color}" style="background:${s.color};padding:18px 22px;${F}color:#ffffff;font-size:20px;font-weight:bold;">${esc(s.name)}</td></tr>
+<tr><td style="padding:22px 22px 8px;">${bodyHtml()}</td></tr>
+<tr><td bgcolor="${s.light}" style="background:${s.light};padding:14px 22px;${F}font-size:13px;line-height:1.5;color:#6b5a4e;">${esc(s.name)} · ${esc(s.addr)}<br>Questions? Just reply to this email or call ${esc(s.phone)}.</td></tr>
+</table></td></tr></table>`;
+}
+function renderPrev(){ $('preview').innerHTML = $('ed').innerText.trim() ? emailHtml() : '<div style="padding:24px;color:#9b8576;font-weight:700;text-align:center">Your email will show here as you type.</div>'; }
+function copyEmail(say){
+  const z=$('copyZone'); z.innerHTML=emailHtml(); let ok=false;
+  try{ const r=document.createRange(); r.selectNodeContents(z); const sl=window.getSelection(); sl.removeAllRanges(); sl.addRange(r); ok=document.execCommand('copy'); sl.removeAllRanges(); }catch(e){}
+  if(!ok && navigator.clipboard && window.ClipboardItem){ try{ navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([z.innerHTML],{type:'text/html'}),'text/plain':new Blob([z.innerText],{type:'text/plain'})})]); ok=true; }catch(e){} }
+  if(say) toast(ok?'Copied! Paste it into the Gmail message box 📋':'Could not copy. Select the preview below and copy it.');
+  return ok;
+}
+function sendIt(){
+  const subj=$('subj').value.trim();
+  if(!subj){ toast('Please type a subject first.'); $('subj').focus(); return; }
+  if(!$('ed').innerText.trim()){ toast('Please type your message first.'); $('ed').focus(); return; }
+  if(!EMAILS.length){ toast('There are no parent emails on the list yet.'); return; }
+  if(EMAILS.length>95){ toast('Over 95 parents: Gmail may block it. Ask Mrs. Bear to split the list.'); }
+  const s=SCH[SCHOOL]; copyEmail(false);
+  const url='https://mail.google.com/mail/?authuser='+encodeURIComponent(s.email)+'&view=cm&fs=1&tf=1&to='+encodeURIComponent(s.email)+
+    '&bcc='+encodeURIComponent(EMAILS.map(x=>x.email).join(','))+'&su='+encodeURIComponent(subj);
+  window.open(url,'_blank');
+  $('steps').style.display='block';
+  toast('Copied! Now paste it into Gmail 📋');
+}
+renderSchools(); loadDraft(); renderPrev(); loadList();
+</script>
+</body>
+</html>

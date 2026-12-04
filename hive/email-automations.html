@@ -288,7 +288,9 @@ function renderSchools(){
 function setSchool(n){ SCHOOL=n; renderSchools(); renderPast(); if(CUR) openEmail(CUR.k); if(window.CRM) CRM.reload(); }
 function renderCards(){
   const card = e => `<button class="card" style="background:${e.c}" onclick="openEmail('${e.k}')"><span class="ic">${e.ic}</span><b>${e.t}</b><small>${e.d}</small></button>`;
-  $('gFam').innerHTML = EMAILS.filter(e=>e.grp==='fam').map(card).join('');
+  /* 12/4/26: "Send parents an email" = one email to EVERY current parent of this school, all in BCC (replaces ProCare broadcasts) */
+  const blast = `<button class="card" style="background:linear-gradient(135deg,#6a1b9a,#c2185b)" onclick="location.href='parent-blast.html?s='+(SCHOOL==='Sanford'?'sanford':'deland')+(LOCKED?'':'&any=1')"><span class="ic">📣</span><b>Send parents an email</b><small>Write your own email. Every current parent goes in BCC automatically.</small></button>`;
+  $('gFam').innerHTML = blast + EMAILS.filter(e=>e.grp==='fam').map(card).join('');
   $('gStaff').innerHTML = EMAILS.filter(e=>e.grp==='staff').map(card).join('');
 }
 /* 12/3/26: emails already sent to families (past-parent-emails.js), last 2 months, this school only */

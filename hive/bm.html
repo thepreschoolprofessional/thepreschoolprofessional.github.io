@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>💬 BM — Bear Messages</title>
+<style>
+:root{--hon:#e0a100;--brown:#4a3a30;--soft:#9b8576;--line:#f0e2d4;--me:#fff3cd;--them:#ffffff;}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;}
+body{min-height:100vh;background:linear-gradient(160deg,#fff7ef,#ffe7d4);color:var(--brown);padding-bottom:40px;}
+header{padding:16px 16px 4px;text-align:center;}
+h1{font-size:1.55rem;}
+.sub{color:var(--soft);font-weight:600;margin-top:4px;}
+main{max-width:900px;margin:0 auto;padding:8px 16px;}
+.box{background:#fff;border-radius:18px;padding:18px;box-shadow:0 6px 18px rgba(74,58,48,.10);margin-bottom:14px;}
+.lock{max-width:420px;margin:20px auto;text-align:center;border-top:8px solid var(--hon);}
+.lock input{width:100%;font-size:2rem;letter-spacing:.6em;text-align:center;border:2px solid var(--line);border-radius:14px;padding:12px;margin:14px 0 6px;}
+.lock select{width:100%;font-size:1rem;border:2px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;font-weight:700;}
+.big{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-size:1.1rem;font-weight:900;color:#fff;cursor:pointer;margin-top:12px;background:var(--hon);box-shadow:0 6px 16px rgba(0,0,0,.12);}
+.big:disabled{opacity:.5;}
+.err{background:#fdecea;color:#b71c1c;border-radius:12px;padding:10px 12px;font-weight:700;margin-top:10px;display:none;}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.hi{font-weight:900;font-size:1.1rem;}
+.small{border:2px solid var(--hon);background:#fff;color:#8a6200;border-radius:12px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:.9rem;}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.tabs button{border:0;border-radius:999px;padding:10px 18px;font-weight:900;cursor:pointer;background:#fff;color:var(--brown);box-shadow:0 3px 10px rgba(74,58,48,.1);}
+.tabs button.on{background:var(--hon);color:#fff;}
+.cnt{display:inline-block;background:#c62828;color:#fff;border-radius:999px;padding:1px 8px;font-size:.78rem;margin-left:6px;}
+.grid{display:grid;grid-template-columns:280px 1fr;gap:14px;}
+@media(max-width:720px){.grid{grid-template-columns:1fr;} .grid.open .convs{display:none;} .grid:not(.open) .thread{display:none;}}
+.convs{padding:10px;}
+.conv{display:block;width:100%;text-align:left;border:0;background:#fffaf5;border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer;border-left:5px solid transparent;}
+.conv.on{border-left-color:var(--hon);background:#fff3cd;}
+.conv b{display:block;} .conv small{color:var(--soft);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.new{width:100%;margin-bottom:10px;}
+.thread{display:flex;flex-direction:column;min-height:420px;}
+.thead{font-weight:900;padding-bottom:8px;border-bottom:2px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.msgs{flex:1;overflow:auto;padding:12px 2px;max-height:55vh;}
+.m{max-width:80%;padding:10px 13px;border-radius:14px;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 2px 6px rgba(74,58,48,.08);}
+.m.me{margin-left:auto;background:var(--me);border-bottom-right-radius:4px;}
+.m.them{background:#f4f8ff;border-bottom-left-radius:4px;}
+.m .t{display:block;font-size:.74rem;color:var(--soft);margin-top:4px;}
+.compose{display:flex;gap:8px;border-top:2px solid var(--line);padding-top:10px;}
+.compose textarea{flex:1;border:2px solid var(--line);border-radius:12px;padding:10px;font-size:1rem;min-height:56px;resize:vertical;}
+.compose button{border:0;border-radius:12px;background:var(--hon);color:#fff;font-weight:900;padding:0 18px;cursor:pointer;}
+.pick{width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;font-size:1rem;font-weight:700;margin-bottom:8px;}
+.empty{color:var(--soft);text-align:center;padding:30px 10px;font-weight:700;}
+.todo li{list-style:none;padding:10px 12px;border-radius:12px;background:#fffaf5;margin-bottom:8px;border-left:6px solid #f6a821;}
+.todo li.red{border-left-color:#c62828;} .todo li.ok{border-left-color:#2e7d32;}
+.todo h3{margin:6px 0 8px;font-size:1rem;}
+.note{color:var(--soft);font-size:.86rem;margin-top:8px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>💬 BM · Bear Messages</h1>
+  <div class="sub">Your private messages and to-dos. Only you can see them.</div>
+</header>
+<main>
+  <div class="box lock" id="lockBox">
+    <h2 id="lockTitle">Type your Bear Line PIN</h2>
+    <div class="note">Use your own 4-digit staff PIN, the one you clock in with.</div>
+    <select id="schoolSel" style="display:none"><option value="">Pick your school</option><option>Sanford</option><option>DeLand 2</option></select>
+    <input id="bpin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" onkeydown="if(event.key==='Enter')unlock()">
+    <button class="big" id="unlockBtn" onclick="unlock()">Open my messages</button>
+    <div class="err" id="lockErr"></div>
+    <div class="note">Sharing a tablet? Tap <b>Lock</b> when you are done. BM also locks itself after 15 minutes.</div>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="bar">
+      <div class="hi" id="hiLine"></div>
+      <div><a class="small" id="backLink" href="javascript:history.back()" style="text-decoration:none;display:inline-block">← Back</a> <button class="small" onclick="lockNow()">🔒 Lock</button></div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div id="vMsgs">
+      <div class="grid" id="grid">
+        <div class="box convs">
+          <button class="big new" onclick="newMsg()">✏️ New message</button>
+          <div id="convList"></div>
+        </div>
+        <div class="box thread" id="thread">
+          <div class="empty">Pick a conversation, or tap <b>New message</b>.</div>
+        </div>
+      </div>
+    </div>
+    <div id="vTodo" style="display:none"><div class="box" id="todoBox"></div></div>
+  </div>
+</main>
+<script>
+/* Built 12/4/26 for Mrs. Bear. Server: bm-api.php. Private: each person sees only their own messages. */
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const OWNER = Q.get('as') === 'owner';
+const PIN = (()=>{ try{
+  if(OWNER){ let p=sessionStorage.getItem('hiveOwnerPin'); if(!p){ try{ p=(JSON.parse(localStorage.getItem('hiveKeep_owner')||'{}')||{}).pin||''; }catch(e){} } return p||''; }
+  return sessionStorage.getItem('hivePin')||sessionStorage.getItem('hiveOwnerPin')||''; }catch(e){ return ''; } })();
+let PASS = (()=>{ try{ return sessionStorage.getItem('bmPass'+(OWNER?'O':''))||''; }catch(e){ return ''; } })();
+let DATA = null, WITH = null, TAB = 'msgs', POLL = null, IDLE = null;
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+async function api(action, x){
+  const r = await fetch('bm-api.php', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.assign({pin:PIN, action, t:PASS}, x||{}))});
+  const j = await r.json().catch(()=>({error:'The server did not answer. Try again.'}));
+  if(!r.ok || j.error){ const e = new Error(j.error||'Something went wrong.'); e.code=r.status; throw e; }
+  return j;
+}
+function setPass(p){ PASS=p; try{ p ? sessionStorage.setItem('bmPass'+(OWNER?'O':''), p) : sessionStorage.removeItem('bmPass'+(OWNER?'O':'')); }catch(e){} }
+function showErr(m){ const e=$('lockErr'); e.textContent=m; e.style.display='block'; }
+async function unlock(){
+  $('lockErr').style.display='none';
+  try{
+    const sc = $('schoolSel').style.display==='none' ? '' : $('schoolSel').value;
+    const j = await api('unlock', {bpin:$('bpin').value, school:sc});
+    $('bpin').value=''; setPass(j.t); start();
+  }catch(e){ showErr(e.message); }
+}
+function lockNow(){ setPass(''); clearInterval(POLL); DATA=null; WITH=null; $('app').style.display='none'; $('lockBox').style.display='block'; if(OWNER) ownerStart(); }
+function bumpIdle(){ clearTimeout(IDLE); IDLE=setTimeout(()=>{ if(PASS && !OWNER) lockNow(); }, 15*60*1000); }
+['click','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,bumpIdle,{passive:true}));
+async function ownerStart(){
+  $('lockTitle').textContent='Opening your messages…'; $('bpin').style.display='none'; $('unlockBtn').style.display='none';
+  try{ const j=await api('owner_unlock'); setPass(j.t); start(); }catch(e){ showErr(e.message+' Open BM from your Owner Portal.'); }
+}
+async function start(){
+  try{ await load(); }catch(e){ if(e.code===401){ setPass(''); if(OWNER) return; $('lockBox').style.display='block'; $('app').style.display='none'; if(e.message!=='locked') showErr(e.message); return; } showErr(e.message); return; }
+  $('lockBox').style.display='none'; $('app').style.display='block'; bumpIdle();
+  clearInterval(POLL); POLL=setInterval(()=>{ if(!document.hidden) load().catch(()=>{}); }, 30000);
+}
+async function load(){ DATA = await api('inbox'); render(); }
+function convs(){
+  const me=DATA.me.k, map={};
+  DATA.msgs.forEach(m=>{ const other = m.f===me ? m.to : m.f; const nm = m.f===me ? m.tn : m.fn;
+    const c = map[other] || (map[other]={k:other, name:nm, last:null, unread:0}); c.last=m; if(m.to===me && !m.read) c.unread++; });
+  return Object.values(map).sort((a,b)=>b.last.ms-a.last.ms);
+}
+function nameOf(k){ const p=(DATA.people||[]).find(x=>x.k===k); return p ? p.name : (convs().find(c=>c.k===k)||{}).name || 'Someone'; }
+function when(ms){ const d=new Date(ms), t=new Date(); const same=d.toDateString()===t.toDateString();
+  return same ? d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : d.toLocaleDateString([], {month:'short', day:'numeric'})+' '+d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); }
+function render(){
+  const cs=convs(), unread=cs.reduce((a,c)=>a+c.unread,0);
+  $('hiLine').textContent='Hi, '+DATA.me.name+' · '+DATA.me.school;
+  const hasTodo = !OWNER;
+  const td = DATA.todo, tdn = td ? ((td.files||[]).length + ((td.timeoff||[]).filter(x=>x.status==='pending').length)) : 0;
+  $('tabs').innerHTML = `<button class="${TAB==='msgs'?'on':''}" onclick="go('msgs')">💬 Messages${unread?'<span class="cnt">'+unread+'</span>':''}</button>`+
+    (hasTodo?`<button class="${TAB==='todo'?'on':''}" onclick="go('todo')">✅ My to-dos${tdn?'<span class="cnt">'+tdn+'</span>':''}</button>`:'');
+  $('vMsgs').style.display = TAB==='msgs'?'block':'none'; $('vTodo').style.display = TAB==='todo'?'block':'none';
+  $('convList').innerHTML = cs.length ? cs.map(c=>`<button class="conv ${c.k===WITH?'on':''}" onclick="openConv('${c.k}')"><b>${esc(c.name)}${c.unread?'<span class="cnt">'+c.unread+'</span>':''}</b><small>${c.last.f===DATA.me.k?'You: ':''}${esc(c.last.text)}</small></button>`).join('')
+    : '<div class="empty">No messages yet.</div>';
+  if(WITH && WITH!=='__new') drawThread();
+  if(TAB==='todo') drawTodo();
+}
+function go(t){ TAB=t; render(); }
+function newMsg(){
+  WITH='__new'; $('grid').classList.add('open');
+  const ppl=DATA.people||[];
+  $('thread').innerHTML = `<div class="thead"><span>✏️ New message</span><button class="small" onclick="closeConv()">Close</button></div>
+    <label style="font-weight:800;margin:10px 0 6px;display:block">Send to</label>
+    <select class="pick" id="toSel"><option value="">Choose a person…</option>${ppl.map(p=>`<option value="${esc(p.k)}">${esc(p.name)}${OWNER?' · '+esc(p.school):''}</option>`).join('')}</select>
+    ${ppl.length<=1?'<div class="note">Only people who have opened BM at least once are listed. Ask them to open BM with their PIN.</div>':''}
+    <div class="compose" style="margin-top:10px"><textarea id="txt" placeholder="Type your message…" maxlength="2000"></textarea><button onclick="send(true)">Send</button></div>`;
+}
+function openConv(k){ WITH=k; $('grid').classList.add('open'); drawThread(); markRead(k); }
+function closeConv(){ WITH=null; $('grid').classList.remove('open'); $('thread').innerHTML='<div class="empty">Pick a conversation, or tap <b>New message</b>.</div>'; render(); }
+function drawThread(){
+  const me=DATA.me.k, list=DATA.msgs.filter(m=>(m.f===me&&m.to===WITH)||(m.f===WITH&&m.to===me));
+  const keep = ($('txt')||{}).value||'';
+  $('thread').innerHTML = `<div class="thead"><span>💬 ${esc(nameOf(WITH))}</span><button class="small" onclick="closeConv()">Close</button></div>
+    <div class="msgs" id="msgs">${list.map(m=>`<div class="m ${m.f===me?'me':'them'}">${esc(m.text)}<span class="t">${m.f===me?'You':esc(m.fn)} · ${when(m.ms)}${m.f===me&&m.read?' · Seen':''}</span></div>`).join('') || '<div class="empty">No messages yet.</div>'}</div>
+    <div class="compose"><textarea id="txt" placeholder="Write a reply…" maxlength="2000"></textarea><button onclick="send(false)">Send</button></div>`;
+  $('txt').value=keep; const b=$('msgs'); b.scrollTop=b.scrollHeight;
+}
+async function markRead(k){ const c=convs().find(x=>x.k===k); if(!c||!c.unread) return; try{ await api('read',{with:k}); DATA.msgs.forEach(m=>{ if(m.f===k&&m.to===DATA.me.k) m.read=true; }); render(); }catch(e){} }
+async function send(isNew){
+  const to = isNew ? $('toSel').value : WITH, text=$('txt').value.trim();
+  if(!to){ alert('Pick who the message is for.'); return; } if(!text){ alert('Type a message first.'); return; }
+  try{ await api('send',{to, text}); $('txt').value=''; WITH=to; await load(); openConv(to); }
+  catch(e){ if(e.code===401){ lockNow(); return; } alert(e.message); }
+}
+function drawTodo(){
+  const t=DATA.todo, B=$('todoBox');
+  if(!t){ B.innerHTML='<h2>✅ My to-dos</h2><div class="empty">Nothing found in your staff file right now. Messages from your director with things to do show under 💬 Messages.</div>'; return; }
+  const ST={missing:['Missing','red'], expired:['Expired','red'], soon:['Expires soon',''], needdate:['Needs the expiration date','']};
+  const files=(t.files||[]).map(f=>{ const s=ST[f.status]||[f.status,'']; return `<li class="${s[1]}"><b>${esc(f.label)}</b><br><small>${s[0]}${f.exp?' · expires '+esc(f.exp):''}</small></li>`; }).join('');
+  const hrs=+t.hrs||0, goal=+t.goal||0;
+  const to=(t.timeoff||[]).map(x=>`<li class="${x.status==='approved'?'ok':''}"><b>${esc(x.type||'Time off')}</b> ${esc(x.from)}${x.to&&x.to!==x.from?' to '+esc(x.to):''}<br><small>${esc(x.status)}</small></li>`).join('');
+  B.innerHTML = `<h2>✅ My to-dos</h2>
+    <h3>📁 My staff file</h3><ul class="todo">${files||'<li class="ok">All set. Nothing missing. 🎉</li>'}</ul>
+    <div class="note">Upload missing papers on the Teacher Portal under your staff file, or give them to your director.</div>
+    ${goal?`<h3>🎓 Training hours this year</h3><ul class="todo"><li class="${hrs>=goal?'ok':''}"><b>${hrs} of ${goal} hours</b>${hrs>=goal?' · Done! 🎉':''}</li></ul>`:''}
+    ${to?`<h3>🌴 My time-off requests</h3><ul class="todo">${to}</ul>`:''}`;
+}
+/* Start */
+if(!PIN){ $('lockTitle').textContent='Open BM from your portal'; $('bpin').style.display='none'; $('unlockBtn').style.display='none'; showErr('Go to your Teacher, Director or Owner Portal and tap the BM card.'); }
+else if(OWNER){ PASS ? start() : ownerStart(); }
+else { (async()=>{ try{ const w=await (await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:PIN,action:'whoami'})})).json(); if(!w.school) $('schoolSel').style.display='block'; }catch(e){} })(); if(PASS) start(); else $('bpin').focus(); }
+</script>
+</body>
+</html>
