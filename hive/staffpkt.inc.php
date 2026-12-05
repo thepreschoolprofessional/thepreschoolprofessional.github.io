@@ -29,7 +29,6 @@ $SP_TRAIN = [
  ['doc'=>'fa',    'days'=>30, 'en'=>'Step 2: First Aid certificate'],
  ['doc'=>'dcf',   'days'=>60, 'en'=>'Step 3: Child Care Facility Part 1 + SNP and your DCF test. Upload your DCF training transcript or test results'],
  ['doc'=>'dl',    'days'=>0,  'en'=>'Driver\'s license or photo ID'],
- ['doc'=>'tb',    'days'=>0,  'en'=>'TB / health screening'],
  ['doc'=>'edu',   'days'=>0,  'en'=>'Education papers (diploma, transcript or degree)'],
 ];
 function sp_start_date($st){ $h = (string)($st['data']['hiredate'] ?? ''); if (preg_match('#^(\d{1,2})/(\d{1,2})/(\d{4})$#', trim($h), $m) && checkdate((int)$m[1], (int)$m[2], (int)$m[3])) return sprintf('%04d-%02d-%02d', $m[3], $m[1], $m[2]);
