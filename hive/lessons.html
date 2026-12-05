@@ -481,7 +481,8 @@ const LESSONS=[
  steps:[
  [D,'Pick the month at the top. Use the program list to see '+B('All children')+', '+B('School Readiness (ELC) only')+' (the children we report to ELC), or '+B('VPK only')+'. A child in both programs is on both lists. You can also pick a room, tap '+B('Needs attention only')+', or type a name.'],
  [D,'Colors: green = here and signed. Orange "Sign" = a parent signature or a time is missing. Red "Why?" = no sign-in and no reason. Blue = absent with a reason. Grey = closed. Dotted = not scheduled. A purple '+B('D')+' means a director changed the day.'],
- [D,'Tap a day. Choose '+B('Was here')+' and set drop-off and pick-up (times we already have stay; a missing time starts at 8:30 AM to 4:30 PM), or '+B('Was absent')+' and pick the reason. A day that has sign-in times can only be changed to different times.'],
+ [D,'Tap a day. Choose '+B('Was here')+' and set drop-off and pick-up (times we already have stay; a missing time starts at 8:30 AM to 4:30 PM), or '+B('Was absent')+' and pick the reason.'],
+ [D,'Child marked here by mistake (for example, the Rooms board says the child was not there but a parent signed in by accident): tap the day, tap '+B('Was absent')+' and pick the reason. Even a day with sign-in times can be marked absent. The sign-ins come off the calendar, the official form and the ELC sheets, but they are kept on record, not erased. Make sure the Rooms board shows the child absent too.'],
  [D,'Type why you are changing the day (required), for example "Parent forgot to sign out, picked up at 4:30 per Miss Sheena." Your name and reason are saved on the day.'],
  [D,'Choose who signs: '+B('Send to the parent')+' (the day stays orange; the parent sees it on the tablet at the next sign-in and in My Child at home), or '+B('Parent is here, hand them the screen')+' (the parent taps their own Bear Line name and signs, or types their own PIN to use their saved signature). Then tap '+B('Save and initial')+'.']
  ],
@@ -489,7 +490,8 @@ const LESSONS=[
  stop:'Never sign for a parent. Your name goes on the change; only the parent signs the parent line.',
  quiz:[
   {q:'You fix a day and the parent is not at school. What happens?',a:['The day stays orange until the parent signs on the tablet or at home','You sign for the parent','The day turns green right away'],c:0,w:'Choose Send to the parent. Only the parent signs the parent line.'},
-  {q:'Which list shows the children we report to ELC?',a:['School Readiness (ELC) only','VPK only','Needs attention only'],c:0,w:'Pick School Readiness (ELC) only in the program list.'}]},
+  {q:'Which list shows the children we report to ELC?',a:['School Readiness (ELC) only','VPK only','Needs attention only'],c:0,w:'Pick School Readiness (ELC) only in the program list.'},
+  {q:'A parent signed a child in by mistake on a day the child was not there. What do you do?',a:['Tap the day, choose Was absent, pick the reason and say why','Leave it, a signed day cannot change','Type different times'],c:0,w:'Was absent works even on a signed day. The mistaken sign-in is kept on record but comes off the forms.'}]},
 {id:'H2',sec:'H. Month-End Reconciliation',title:'How parents fix their days',min:4,intro:'Parents take care of missed days themselves, one day at a time, on the tablet or at home. Nobody signs a child in or out from home.',
  steps:[
  [ALL,'On the tablet: after a parent types their PIN, if any day needs them, the month calendar opens by itself. They tap each day and sign it, pick why the child was out, add the times, or leave a note for the director. Then '+B('Done, back to sign-in')+'.'],
