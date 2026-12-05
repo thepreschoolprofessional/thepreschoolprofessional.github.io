@@ -38,24 +38,43 @@ pre.copy{white-space:pre-wrap;background:#f6f2ee;border-radius:12px;padding:12px
 </div>
 <script src="pdf-lib.min.js?v=117"></script>
 <script src="packet-kc.js?v=2"></script>
+<script src="rep-board.js?v=2"></script>
 <script>
 var PIN=sessionStorage.getItem('hivePin');if(!PIN||sessionStorage.getItem('hiveRole')!=='director')location.href='index.html';
-var L=null,FILTER='parent',CUR=null,ST=null,PHOTO=null,SG={drawn:false};
+var L=null,FILTER='all',CUR=null,ST=null,PHOTO=null,SG={drawn:false};
 var $=function(i){return document.getElementById(i);};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 async function api(action,extra){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:action},extra||{}))});var j=await r.json();if(j.error)throw new Error(j.error);return j;}
 var COL={new:'#c62828',draft:'#e07b00',parent:'#1d7fd1',done:'#2e8b57'},LBL={new:'Not started',draft:'Started',parent:'Needs your signature',done:'Complete'};
 var DOC={imm:'Shot record',phys:'Physical',pid:'Parent ID',elcpay:'ELC certificate',cust:'Custody'};
 async function load(){try{L=await api('re_list');}catch(e){$('out').innerHTML='<div class="sec msg err">'+esc(e.message)+'</div>';return;}draw();}
+/* 12/5/26 Mrs. Bear: same board look as the Paperwork Board. One card per child, one box per step: packet, family signed, director signed, filed, then each paper. Tap any box to open the child. */
+var RF={room:'',q:''};
+function reCells(r){var c=[],s=r.status;
+ c.push({l:'2026-27 Packet',s:s==='done'?'ok':s==='parent'?'or':s==='draft'?'yel':'red',t:s==='done'?'Complete':s==='parent'?'Sign it':s==='draft'?'Started':'Not started'});
+ c.push({l:'Family signed',s:r.parentAt?'ok':s==='draft'?'yel':'red',t:r.parentAt?'Signed '+new Date(r.parentAt).toLocaleDateString('en-US',{month:'numeric',day:'numeric'}):s==='draft'?'Started':'Not yet'});
+ c.push({l:'Director signed',s:s==='done'||r.dirAt?'ok':s==='parent'?'or':'na',t:s==='done'||r.dirAt?'Signed':s==='parent'?'Sign your lines':'After the family'});
+ if(r.new)c.push({l:'Filed',s:r.needsFile?'or':s==='done'?'ok':'na',t:r.needsFile?'Add to Rooms, then file':s==='done'?'In Student File':'After signing'});
+ var miss={};r.miss.forEach(function(m){miss[m.doc]=m;});
+ ['imm','phys','pid','elcpay','cust'].forEach(function(d){var m=miss[d];if(!m&&(d==='elcpay'||d==='cust'))return;
+  if(!m){c.push({l:DOC[d],s:'ok',t:'On file'});return;}
+  c.push({l:DOC[d],s:m.sent?'or':m.promised?'yel':'red',t:m.sent?'Sent · check it':m.promised?'Promised':m.status==='expired'?'Expired':'Missing'});});
+ return c;}
+function reBoard(rows){if(!window.RB)return '';var E=RB.E,rooms=[];L.rows.forEach(function(r){if(r.room&&rooms.indexOf(r.room)<0)rooms.push(r.room);});rooms.sort();
+ var h='<div class="rb-bar"><select style="width:auto" onchange="RF.room=this.value;draw()"><option value="">All rooms</option>'+rooms.map(function(x){return '<option'+(RF.room===x?' selected':'')+'>'+E(x)+'</option>';}).join('')+'</select><input class="inp" style="max-width:240px" placeholder="Find a child" value="'+E(RF.q)+'" onchange="RF.q=this.value;draw()"></div>'
+ +'<div class="rb-leg"><span><i style="background:#e8f5e9;border-color:#a5d6a7"></i>Done</span><span><i style="background:#ffebee;border-color:#c62828"></i>Not there</span><span><i style="background:#fffde7;border-color:#f9a825"></i>Started / promised</span><span><i style="background:#fff3e0;border-color:#ef6c00"></i>Needs you</span><span><i style="border-style:dashed;border-color:#cfc6b8"></i>Comes later</span></div>';
+ if(!rows.length)return h+'<p class="sub">Nobody here right now.</p>';
+ return h+'<div class="rb-grid">'+rows.map(function(r){var c=reCells(r),need=c.filter(function(b){return b.s==='red'||b.s==='or';}).length;
+  return '<div class="rb-card"><h3><span>'+E(r.name)+'<div class="sub" style="margin:0;font-weight:400">'+E(r.room)+'</div></span><span class="rb-ready '+(need?'n':'y')+'">'+(need?need+' to go':'✅ All done')+'</span></h3>'
+  +'<div class="rb-cal">'+c.map(function(b){return '<button type="button" class="rb-dy '+b.s+'" onclick="openKid(\''+r.key+'\')"><b>'+E(b.l)+'</b><span class="tg">'+E(b.t)+'</span></button>';}).join('')+'</div></div>';}).join('')+'</div>';}
 function draw(){var c=L.counts;$('sch').textContent='· '+L.school;
   var h='<div class="sec"><div class="tiles">'+[['parent','Needs your signature',c.parent,COL.parent],['new','Not started',c.new,COL.new],['draft','Started',c.draft,COL.draft],['done','Complete',c.done,COL.done],['docs','Missing papers',c.docs,'#8d5a00'],['all','All children',c.total,'#455a64'],['newe','New enrollments'+(L.newCounts&&L.newCounts.parent?' ('+L.newCounts.parent+' to sign)':''),(L.newCounts||{}).total||0,'#6a1b9a']].map(function(t){return '<button class="tile'+(FILTER===t[0]?' on':'')+'" style="background:'+t[3]+'" onclick="FILTER=\''+t[0]+'\';draw()"><b>'+t[2]+'</b>'+t[1]+'</button>';}).join('')+'</div>'
    +'<div class="sub" style="margin-top:8px">'+c.done+' of '+c.total+' complete · '+(c.parent+c.done)+' families have signed.'+(L.notes?' Tablet reminders last updated '+new Date(L.notes.at).toLocaleString()+(L.notes.added?' ('+L.notes.added+' new)':'')+'.':'')+'</div></div>';
   var rows=FILTER==='newe'?(L.newRows||[]):L.rows.filter(function(r){return FILTER==='all'||(FILTER==='docs'?r.miss.length:r.status===FILTER);});
+  rows=rows.filter(function(r){return (!RF.room||r.room===RF.room)&&(!RF.q||r.name.toLowerCase().indexOf(RF.q.toLowerCase())>-1);});
   h+='<div class="sec"><h3>'+(FILTER==='newe'?'New enrollments (new families)':FILTER==='docs'?'Children still missing papers':FILTER==='all'?'All children':LBL[FILTER])+' ('+rows.length+')</h3>'
    +(FILTER==='newe'?'<p class="sub">New families fill out the same packet from Parent Portal → New Family Enrollment. When they sign, you sign your lines here. Then add the child to the Rooms board and the Bear Line, and tap “File it now” to put the packet in the Student File.</p>':'')
-   +(rows.length?rows.map(function(r){return '<div class="row" onclick="openKid(\''+r.key+'\')"><span class="nm">'+esc(r.name)+'</span><span class="rm">'+esc(r.room)+'</span><span class="pill" style="background:'+COL[r.status]+'">'+LBL[r.status]+'</span>'+(r.needsFile?'<span class="chip">Not filed yet</span>':'')
-     +r.miss.map(function(m){return '<span class="chip'+(m.sent?' s':(m.promised?' p':''))+'">'+DOC[m.doc]+(m.sent?' sent':(m.promised?' promised':(m.status==='expired'?' expired':' missing')))+'</span>';}).join('')
-     +(r.parentAt?'<span class="sub">signed '+new Date(r.parentAt).toLocaleDateString()+'</span>':'')+'</div>';}).join(''):'<p class="sub">Nobody here right now.</p>')+'</div>';
+   +reBoard(rows)+'</div>';
   h+='<div class="sec"><h3>Invite families</h3><p class="sub">Parent messages go out as an email blast from your school office email (all parents in BCC), never through ProCare. Mrs. Bear approves the email first. The tablet also shows a reminder to every family that still has something to do.</p><pre class="copy" id="inv"></pre><button class="b blue" onclick="navigator.clipboard.writeText($(\'inv\').textContent);this.textContent=\'Copied ✓\'">Copy the message</button>'
    +'<button class="b sec" onclick="remind(this)">Refresh tablet reminders now</button></div>';
   h+='<div class="sec"><h3>Family details for the pre-filled packets</h3><p class="sub">'+(L.prefill.n?L.prefill.n+' children loaded from ProCare (as of '+esc(L.prefill.asOf)+'). Families see these answers already filled in and only fix what changed.':'Not loaded yet: families will start with blank pages.')+'</p><input type="file" accept=".json" onchange="prefill(this)"><div id="pfm" class="msg"></div></div>';
