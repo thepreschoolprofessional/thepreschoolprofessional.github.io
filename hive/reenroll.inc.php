@@ -17,7 +17,9 @@ define('RE_DUE', '2026-12-18');
 define('RE_YEAR', '2026-27');
 define('RE_DUE_TXT', 'Friday, December 18');
 define('GIFT_DAY', '2026-12-18'); define('GIFT_CLOSE', '2026-12-16'); define('GIFT_MAX', 20);
-function gift_info(){ return ['day'=>GIFT_DAY, 'close'=>GIFT_CLOSE, 'max'=>GIFT_MAX, 'open'=>date('Y-m-d') <= GIFT_CLOSE]; }
+/* Virtual book fair (same day): kids pick books, books are mailed home. Put the school's book fair link here when Mrs. Bear has it. */
+$GIFT_BOOK_URL = ['Sanford'=>'', 'DeLand 2'=>''];
+function gift_info($school = ''){ global $GIFT_BOOK_URL; return ['day'=>GIFT_DAY, 'close'=>GIFT_CLOSE, 'max'=>GIFT_MAX, 'open'=>date('Y-m-d') <= GIFT_CLOSE, 'bookUrl'=>(string)($GIFT_BOOK_URL[$school] ?? '')]; }
 function gift_dir($school){ $d = school_dir($school); if (!$d) fail('The server could not save this. Please tell the office.', 500); $p = $d.'/giftshop'; if (!is_dir($p)) @mkdir($p, 0750, true); return $p; }
 function gift_file($school, $key){ return gift_dir($school).'/'.preg_replace('/[^a-z0-9-]/', '', $key).'.json'; }
 function gift_read($school, $key){ $f = gift_file($school, $key); return is_file($f) ? jread($f, null) : null; }
@@ -220,7 +222,7 @@ if ($action === 'mc_home'){
    Saved in hive-vault/<school>/giftshop/<kid>.json (Hostinger only). No email goes out (Mrs. Bear: no emails unless she asks). */
 if (strpos($action, 'mc_gift_') === 0){
   if ($NEW) fail('The gift shop is for enrolled families.', 403);
-  if ($action === 'mc_gift_get'){ $o = []; foreach ($names as $k => $nm0){ $o[$k] = gift_read($school, $k); } echo json_encode(['gifts'=>(object)$o, 'info'=>gift_info()]); exit; }
+  if ($action === 'mc_gift_get'){ $o = []; foreach ($names as $k => $nm0){ $o[$k] = gift_read($school, $k); } echo json_encode(['gifts'=>(object)$o, 'info'=>gift_info($school)]); exit; }
   if (date('Y-m-d') > GIFT_CLOSE) fail('Gift shop sign-up is closed. Please see the front office.');
   $nm0 = $names[$key]; $f = gift_file($school, $key);
   if ($action === 'mc_gift_cancel'){ if (is_file($f)) @unlink($f); echo json_encode(['ok'=>true]); exit; }
@@ -228,11 +230,15 @@ if (strpos($action, 'mc_gift_') === 0){
     $t = function($v, $n){ return mb_substr(trim(strip_tags((string)$v)), 0, $n); };
     $ppl = []; foreach (array_slice((array)($input['people'] ?? []), 0, 10) as $x){ if (!is_array($x)) continue; $n = $t($x['name'] ?? '', 40); if ($n === '') continue;
       $ppl[] = ['name'=>$n, 'rel'=>$t($x['rel'] ?? '', 30), 'age'=>$t($x['age'] ?? '', 12), 'note'=>$t($x['note'] ?? '', 120)]; }
-    if (!$ppl) fail('Please add at least one person to shop for.');
-    $amt = (int)round((float)($input['amount'] ?? 0)); if ($amt < 1 || $amt > GIFT_MAX) fail('Please pick an amount from $1 to $'.GIFT_MAX.'.');
     $old = gift_read($school, $key); $p0 = re_find_child($school, $key);
+    $bk = (array)($input['book'] ?? []); $book = null;
+    if (!empty($bk['on'])){ $book = ['on'=>true, 'budget'=>max(0, min(200, (int)round((float)($bk['budget'] ?? 0)))), 'to'=>$t($bk['to'] ?? '', 60), 'street'=>$t($bk['street'] ?? '', 100), 'city'=>$t($bk['city'] ?? '', 50), 'state'=>$t($bk['state'] ?? 'FL', 2), 'zip'=>$t($bk['zip'] ?? '', 10)];
+      if ($book['to'] === '' || $book['street'] === '' || $book['city'] === '' || !preg_match('/^\d{5}(-\d{4})?$/', $book['zip'])) fail('Please fill in the mailing address for the books (name, street, city, ZIP).'); }
+    if (!$ppl && !$book) fail('Please add at least one person to shop for, or sign up for the book fair.');
+    $amt = $ppl ? (int)round((float)($input['amount'] ?? 0)) : 0; if ($ppl && ($amt < 1 || $amt > GIFT_MAX)) fail('Please pick an amount from $1 to $'.GIFT_MAX.'.');
     $rec = ['kid'=>$key, 'child'=>$nm0, 'room'=>(string)($p0['sub'] ?? ''), 'parent'=>mb_substr((string)$tk['w'], 0, 80), 'people'=>$ppl, 'amount'=>$amt, 'pay'=>'cash',
-      'note'=>$t($input['note'] ?? '', 200), 'at'=>$old['at'] ?? gmdate('c'), 'upd'=>gmdate('c'), 'paid'=>$old['paid'] ?? null];
+      'book'=>$book, 'note'=>$t($input['note'] ?? '', 200),
+       'at'=>$old['at'] ?? gmdate('c'), 'upd'=>gmdate('c'), 'paid'=>$old['paid'] ?? null];
     jwrite($f, $rec); echo json_encode(['ok'=>true, 'gift'=>$rec]); exit;
   }
   fail('Unknown request.');
@@ -298,7 +304,7 @@ if (!$isDir) fail('Directors only.', 403);
 if ($action === 're_gift_list'){ /* Holiday Gift Shop sign-ups for this school */
   $L = []; foreach ((glob(gift_dir($school).'/*.json') ?: []) as $f){ $x = json_decode((string)file_get_contents($f), true); if (is_array($x) && !empty($x['kid'])) $L[] = $x; }
   usort($L, function($a, $b){ return strcmp(($a['room'] ?? '').'|'.($a['child'] ?? ''), ($b['room'] ?? '').'|'.($b['child'] ?? '')); });
-  echo json_encode(['school'=>$school, 'list'=>$L, 'info'=>gift_info()]); exit;
+  echo json_encode(['school'=>$school, 'list'=>$L, 'info'=>gift_info($school)]); exit;
 }
 if ($action === 're_gift_paid'){ /* director marks the envelope as received (or not) */
   $k = preg_replace('/[^a-z0-9-]/', '', (string)($input['kid'] ?? '')); $f = gift_file($school, $k); if ($k === '' || !is_file($f)) fail('That sign-up was not found.', 404);
