@@ -213,13 +213,13 @@ if ($action === 'mc_billing'){ /* 12/4/26: My Child > Billing. Balance + payment
 }
 $key = (string)($input['kid'] ?? ''); if ($action !== 'mc_home' && $action !== 'mc_gift_get' && !isset($names[$key])) fail('That child is not on your PIN.', 403);
 if ($action === 'mc_home'){
-  $out = [];
-  if ($NEW){ foreach ($names as $k => $nm){ $st = re_state($school, $k); if (empty($st['new'])) fail('That packet was not found.', 404); $out[] = ['key'=>$k, 'name'=>re_new_name($st), 'room'=>'New enrollment', 'status'=>$st['status'] ?? 'new', 'todo'=>re_todo($school, $st, null, ''), 'att'=>[], 'onRoster'=>false, 'new'=>true]; }
-    echo json_encode(['kids'=>$out, 'who'=>'', 'due'=>'', 'new'=>true]); exit; }
+  $out = []; require_once __DIR__.'/board.inc.php'; $bdU = up_all($school); $bdQ = rq_all($school); /* 12/5/26: Paperwork Board boxes for the parent's own children only */
+  if ($NEW){ foreach ($names as $k => $nm){ $st = re_state($school, $k); if (empty($st['new'])) fail('That packet was not found.', 404); $out[] = ['key'=>$k, 'name'=>re_new_name($st), 'room'=>'New enrollment', 'status'=>$st['status'] ?? 'new', 'todo'=>re_todo($school, $st, null, ''), 'att'=>[], 'onRoster'=>false, 'new'=>true, 'board'=>bd_student_new($school, $st, $bdU)['cells']]; }
+    echo json_encode(['kids'=>$out, 'who'=>'', 'due'=>'', 'new'=>true, 'labels'=>bd_labels('student'), 'upTypes'=>array_keys($UP_TYPES)]); exit; }
   foreach ($names as $k => $nm){ if (stripos($nm, 'testy') === 0){ $out[] = ['key'=>$k, 'name'=>$nm, 'room'=>'Test account', 'status'=>'done', 'todo'=>[['kind'=>'info', 'en'=>'Test account: no enrollment packet.', 'es'=>'Cuenta de prueba: sin paquete.']], 'att'=>[], 'onRoster'=>false]; continue; }
     $p = re_find_child($school, $k); $st = re_state($school, $k);
-    $out[] = ['key'=>$k, 'name'=>$nm, 'room'=>$p['sub'] ?? '', 'status'=>$st['status'] ?? 'new', 'todo'=>re_todo($school, $st, $p, $nm), 'att'=>re_attendance($school, $p['name'] ?? $nm), 'onRoster'=>(bool)$p, 'imp'=>re_dates($school, $p)]; }
-  echo json_encode(['kids'=>$out, 'who'=>$tk['w'], 'due'=>RE_DUE]); exit;
+    $out[] = ['key'=>$k, 'name'=>$nm, 'room'=>$p['sub'] ?? '', 'status'=>$st['status'] ?? 'new', 'todo'=>re_todo($school, $st, $p, $nm), 'att'=>re_attendance($school, $p['name'] ?? $nm), 'onRoster'=>(bool)$p, 'imp'=>re_dates($school, $p), 'board'=>($p ? bd_student($school, $p, $bdU, $bdQ)['cells'] : bd_student_new($school, $st, $bdU)['cells']), 'sr'=>!empty($p['sr'])]; }
+  echo json_encode(['kids'=>$out, 'who'=>$tk['w'], 'due'=>RE_DUE, 'labels'=>bd_labels('student'), 'upTypes'=>array_keys($UP_TYPES)]); exit;
 }
 /* 12/5/26 Holiday Gift Shop (Mrs. Bear, both schools): parents send up to $20 per child and list the people their child shops for, with ages.
    Saved in hive-vault/<school>/giftshop/<kid>.json (Hostinger only). No email goes out (Mrs. Bear: no emails unless she asks). */

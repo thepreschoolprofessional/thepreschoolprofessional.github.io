@@ -516,7 +516,7 @@ if (!in_array($school, $SCHOOLS, true)) fail('Pick your school first.');
 if ($action === 'whoami'){ echo json_encode(['role'=>$isDir ? 'director' : 'teacher', 'school'=>$school]); exit; }
 /* ---- Parent document uploads (built 11/11/26). Parents send a document from the Parent Portal; it waits in a private holding area
    (hive-vault/<school>/uploads/) until a director checks it and files it in the child's Student File (or keeps it under Pending Enrollment). Never public. ---- */
-$UP_TYPES = ['imm'=>'Immunization record (DH 680 / 681)', 'phys'=>'Physical exam (DH 3040)', 'pid'=>'Parent ID copy', 'allg'=>'Allergy / special needs care plan', 'face'=>'Child photo (face picture for the file)', 'dmed'=>'Medical statement / dietary request', 'medauth'=>'Medication authorization', 'elcpay'=>'ELC / School Readiness payment certificate', 'elc'=>'Other ELC / 4C paperwork', 'fr'=>'Free & reduced meal application', 'cust'=>'Custody / court papers', 'other'=>'Something else'];
+$UP_TYPES = ['imm'=>'Immunization record (DH 680 / 681)', 'phys'=>'Physical exam (DH 3040)', 'pid'=>'Parent ID copy', 'allg'=>'Allergy / special needs care plan', 'face'=>'Child photo (face picture for the file)', 'dmed'=>'Medical statement / dietary request', 'medauth'=>'Medication authorization', 'elcpay'=>'ELC / School Readiness payment certificate', 'elc'=>'Other ELC / 4C paperwork', 'fr'=>'Free & reduced meal application', 'cust'=>'Custody / court papers', 'vpkcoe'=>'VPK Certificate of Eligibility', 'vpkapp'=>'VPK application', 'other'=>'Something else'];
 function up_dir($school){ $d = school_dir($school); if (!$d) return null; $p = $d.'/uploads'; if (!is_dir($p)) @mkdir($p, 0750, true); return is_dir($p) ? $p : null; }
 function up_all($school){ $d = up_dir($school); $o = []; if (!$d) return $o; foreach (glob($d.'/up*.json') ?: [] as $f){ $x = json_decode(file_get_contents($f), true); if (is_array($x) && !empty($x['id'])) $o[] = $x; } usort($o, function($a, $b){ return strcmp((string)$b['at'], (string)$a['at']); }); return $o; }
 function up_find($school, $id){ $id = preg_replace('/[^a-z0-9]/', '', strtolower((string)$id)); if ($id === '') return [null, null]; $d = up_dir($school); if (!$d) return [null, null]; $f = $d.'/'.$id.'.json'; if (!is_file($f)) return [null, null]; $x = json_decode(file_get_contents($f), true); return is_array($x) ? [$x, $f] : [null, null]; }
@@ -1802,6 +1802,22 @@ if (!is_file($fp)){ $nophoto++; continue; }
 $list[] = ['id'=>$p0['id'], 'name'=>$p0['name'], 'room'=>$p0['sub'], 'b64'=>base64_encode(file_get_contents($fp))];
 }
 echo json_encode(['school'=>$school, 'kids'=>$list, 'noPhoto'=>$nophoto, 'noRelease'=>$norelease]); exit;
+}
+
+/* ---- Paperwork Board (12/5/26, Mrs. Bear): the whole school's Student or Staff Files as one board of colored boxes (paperwork.html). Read only. ---- */
+if ($action === 'board'){
+if (!function_exists('re_state')){ if (!defined('RE_LIB_ONLY')) define('RE_LIB_ONLY', 1); require __DIR__.'/reenroll.inc.php'; }
+if ($kind === 'staff' && !function_exists('sp_state')){ if (!defined('SP_LIB_ONLY')) define('SP_LIB_ONLY', 1); require __DIR__.'/staffpkt.inc.php'; }
+require_once __DIR__.'/board.inc.php';
+$r = roster($school, $kind); if ($r === null) fail('Could not read the roster right now. Try again in a minute.', 502);
+$out = [];
+if ($kind === 'student'){ $ups = up_all($school); $rqs = rq_all($school);
+  foreach ($r as $p0){ if (strpos($p0['id'], 'recTEST') === 0) continue; $out[] = bd_student($school, $p0, $ups, $rqs); }
+  foreach (re_new_all($school) as $st0){ $s0 = $st0['status'] ?? 'new'; if (!empty($st0['recId']) || re_find_child($school, re_key($st0['data']['cname'] ?? ''))) continue; if ($s0 === 'new' || trim((string)($st0['name'] ?? '')) === '') continue; $out[] = bd_student_new($school, $st0, $ups); }
+} else { foreach ($r as $p0){ if (strpos($p0['id'], 'recTEST') === 0) continue; $out[] = bd_staff($school, $p0); } }
+usort($out, function($a, $b){ return strcasecmp($a['name'], $b['name']); });
+$askable = ($kind === 'student') ? array_keys($UP_TYPES) : [];
+echo json_encode(['school'=>$school, 'kind'=>$kind, 'labels'=>bd_labels($kind), 'people'=>$out, 'askable'=>$askable, 'today'=>date('Y-m-d')]); exit;
 }
 
 $id = $input['id'] ?? '';
