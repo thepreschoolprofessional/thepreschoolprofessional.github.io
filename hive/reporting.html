@@ -26,21 +26,28 @@ h1{margin:6px 0 2px;font-size:1.5rem}.sub{color:#666;font-size:.9rem;margin-bott
 .yr{margin:16px 0 4px;font-weight:900;font-size:1.1rem}.mo{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:8px 0}
 .mo summary{padding:12px;font-weight:800;cursor:pointer}.mo .in{padding:0 12px 12px}
 .pill{font-size:.78rem;background:rgba(255,255,255,.25);border-radius:12px;padding:2px 9px;white-space:nowrap}
-details.ydet>summary.yr{cursor:pointer;list-style:revert;padding:12px 8px;margin:8px 0 0;background:#fff;border:1px solid var(--line);border-radius:10px}.yin{padding:4px 0 4px 10px}.lk{background:#4e342e;color:#fff;padding:6px 12px;border-radius:8px;text-decoration:none;font-weight:700;font-size:.85rem}.sgm{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:none;overflow:auto;padding:10px}.sgi{background:#fff;border-radius:14px;max-width:760px;margin:0 auto;padding:12px}.sgi canvas{max-width:100%;border:1px solid #bbb;touch-action:none;display:block;margin:6px auto;background:#fff}.sgi button{border:0;border-radius:8px;padding:9px 12px;font-weight:800;cursor:pointer;background:#222;color:#fff;margin:3px}.sgi button.g{background:#2e7d32}.sgi button.x{background:#888}</style><script src="jspdf.umd.min.js?v=251"></script><script src="pdf-lib.min.js?v=117"></script><script src="pdfjs.min.js?v=3111"></script><script src="bl-brand.js?v=20261113b" defer></script>
+details.ydet>summary.yr{cursor:pointer;list-style:revert;padding:12px 8px;margin:8px 0 0;background:#fff;border:1px solid var(--line);border-radius:10px}.yin{padding:4px 0 4px 10px}.lk{background:#4e342e;color:#fff;padding:6px 12px;border-radius:8px;text-decoration:none;font-weight:700;font-size:.85rem}.sgm{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:none;overflow:auto;padding:10px}.sgi{background:#fff;border-radius:14px;max-width:760px;margin:0 auto;padding:12px}.sgi canvas{max-width:100%;border:1px solid #bbb;touch-action:none;display:block;margin:6px auto;background:#fff}.sgi button{border:0;border-radius:8px;padding:9px 12px;font-weight:800;cursor:pointer;background:#222;color:#fff;margin:3px}.sgi button.g{background:#2e7d32}.sgi button.x{background:#888}</style><script src="jspdf.umd.min.js?v=251"></script><script src="pdf-lib.min.js?v=117"></script><script src="pdfjs.min.js?v=3111"></script><script src="bl-brand.js?v=20261113b" defer></script><script src="rep-board.js?v=1"></script>
 </head><body>
 <a class="back" href="director.html">← Director Dashboard</a>
 <h1>🗄️ Reporting & Audit Vault <span class="badge" id="sch">…</span></h1>
 <div class="sub">Everything we report each month, and every file we must keep for 5 years, in one place. Files are private (director PIN only).</div>
-<div class="tabs"><button class="m on" id="tM" onclick="tab('m')">📋 Monthly Reporting</button><button class="v" id="tV" onclick="tab('v')">🏛️ Audit Vault</button><button class="v" style="background:#2e7d32;color:#fff" onclick="location.href='payroll.html'">💵 Bi-weekly Staff Pay</button></div>
+<div class="tabs"><button class="m on" id="tM" onclick="tab('m')">📋 Monthly Reporting</button><button class="v" id="tC" style="background:#999" onclick="tab('c')">🧹 Cleaning Charts</button><button class="v" id="tV" onclick="tab('v')">🏛️ Audit Vault</button><button class="v" style="background:#2e7d32;color:#fff" onclick="location.href='payroll.html'">💵 Bi-weekly Staff Pay</button></div>
 <div class="msg" id="msg"></div>
 <div id="pM">
  <div id="wait"></div>
  <div class="bar"><b>Reporting month:</b><select id="mon" onchange="render()"></select><span id="drv"></span></div>
+ <div id="rbBoard"></div>
+ <details id="fullList" style="margin-top:14px"><summary style="cursor:pointer;font-weight:900;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px">📄 Full list, files and signing</summary>
  <div id="secs"></div>
+ </details>
 </div>
+<div id="pC" style="display:none"><div class="note"><b>Cleaning Charts.</b> One card for each chart and room, one box for each school day. Tap any day to see it, fix it, or fill in a missed day.</div><div id="rbClean"></div></div>
 <div id="pV" style="display:none">
  <div class="note"><b>Audit Vault.</b> Every month back to <b>January 2021</b> is here, and nothing is ever deleted. Once a month is older than the last 2, each section (ELC, Food Program, DCF) can be combined into <b>one file</b> marked ⭐ COMPLETE. Pick any month (on <i>Monthly Reporting</i>, or tap a month below) to add scans, agendas or files. Keep each month for at least <b>5 years</b> (the "keep until" date is shown). If there's an audit, open the month and download what's needed.</div>
+ <div id="rbVault"></div>
+ <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:900;padding:12px;background:#fff;border:1px solid var(--line);border-radius:12px">📄 Every month and file</summary>
  <div id="vault"></div>
+ </details>
 </div>
 <script>
 const PIN=sessionStorage.getItem('hivePin');
@@ -125,7 +132,7 @@ function render(){MON=$('mon').value;const d=mdata(MON);let h='';
   const fl=d.files.filter(f=>f.cat===c&&!sup(MON,f));
   h+='<div class="files"><h3>Files for '+esc(lbl(MON))+'</h3>'+(c==='food'?'<div class="hint" style="font-size:13px;color:#555;margin:2px 0 6px">Keep every month here: Walmart receipts, signed Free &amp; Reduced applications, signed Month-End Packet forms, and copies of the claim.</div>':'')+(fl.length?fl.map(f=>fileRow(MON,f)).join(''):'<div class="none">Nothing filed yet</div>')+drvFiles(MON,c)+'<label class="up">⬆ Add a file<input type="file" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" onchange="up(\''+c+'\',this)"></label>'+drvLink(c)+'</div></div></div>';}
  h+='<div class="sec"><h2 style="background:#00695c"><span>🧹 Facility Packet (cleaning, bathroom, inspections)</span></h2><div class="body"><div id="pk">'+packetBox(MON)+'</div></div></div>';
- $('secs').innerHTML=h;loadStatus(MON);}
+ $('secs').innerHTML=h;loadStatus(MON);if(window.RB)RB.month(MON);}
 const VAULT_DRIVE={'Sanford':{root:'https://drive.google.com/drive/folders/1eRLG9myJfoPizIaupd9YilS8IMxK4n56',elc:'https://drive.google.com/drive/folders/1klaqsCo2vdvZDxzANZIn4NzUcvd6pKLs',food:'https://drive.google.com/drive/folders/1Nkk8EYS76kl25VgjKNfm100PLnCLjlnz',dcf:'https://drive.google.com/drive/folders/1EwV-ubA8YMhMLfgh1LO58xph1aS5zdBT',other:'https://drive.google.com/drive/folders/1N2yFjHILMdmhUI3NLZtTTdup5fonmZVJ'},
  'DeLand 2':{root:'https://drive.google.com/drive/folders/1pPK13B6VB7-kciYj9ntKVnxcgIaOBa61',elc:'https://drive.google.com/drive/folders/1erO0oqooW_b0u_TCyfSRF9CKj7zJB8aY',food:'https://drive.google.com/drive/folders/1wuT878FEmytBZivkTgRYeMpW9djNKCex',dcf:'https://drive.google.com/drive/folders/1iRDDgxJ8cXDUN0tub-Hos_46OXJLxUP4',other:'https://drive.google.com/drive/folders/1W47Q79ZP4gMB19fiPb0V9ezeR2fRaWcA'}};
 /* exact Drive files (added when a file lands in Drive instead of the vault) */
@@ -182,7 +189,7 @@ function renderVault(){const ms=monthsList();
   const d=mdata(m);const keep=MN[+m.slice(5)-1]+' '+(+m.slice(0,4)+5);
   h+='<details class="mo"><summary>'+lbl(m)+' <small style="font-weight:400;color:#777">· '+d.files.length+' files · keep until '+keep+'</small></summary><div class="in">';
   for(const c of Object.keys(CATS)){const fl=d.files.filter(f=>f.cat===c&&!sup(m,f)).sort((a,b)=>(isDone(b)-isDone(a))||a.name.localeCompare(b.name));const mg=mergeable(m,c);h+='<h3 style="margin:10px 0 2px;color:'+CATS[c].c+'">'+CATS[c].t+'</h3>'+(fl.length?fl.map(f=>fileRow(m,f)).join(''):'<div class="none">—</div>')+(mg.length>=2?'<button class="up" style="border:0;margin:4px 0;background:#37474f" onclick="combine(\''+m+'\',\''+c+'\')">📦 Combine '+mg.length+' files into ONE '+esc(CATS[c].t.replace(/^\S+\s/,''))+' file</button>':'');}
-  h+='<button class="up" style="border:0;margin-top:10px" onclick="openMonth(\''+m+'\')">⬆ Add files / checklist for '+lbl(m)+'</button></div></details>';});if(yr)h+='</div></details>';$('vault').innerHTML=vaultBanner()+h;}
+  h+='<button class="up" style="border:0;margin-top:10px" onclick="openMonth(\''+m+'\')">⬆ Add files / checklist for '+lbl(m)+'</button></div></details>';});if(yr)h+='</div></details>';$('vault').innerHTML=vaultBanner()+h;if(window.RB)RB.vault();}
 async function tick(key,on){try{let by=localStorage.getItem('hiveName')||'';if(on&&!by){by=prompt("What's your name? (saved for next time)")||'';if(by)localStorage.setItem('hiveName',by);}
  const r=await api('check',{month:MON,key,done:on,by});(DATA.months[MON]=mdata(MON)).checklist=r.checklist;render();}catch(e){say(e.message,true);render();}}
 async function up(cat,inp){const fs=[...inp.files];if(!fs.length)return;let n=0;
@@ -195,8 +202,9 @@ async function dl(m,cat,name){try{const j=await api('getfile',{month:m,cat,name}
  const ext=name.split('.').pop().toLowerCase();const mime={pdf:'application/pdf',jpg:'image/jpeg',png:'image/png',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}[ext]||'application/octet-stream';
  const u=URL.createObjectURL(new Blob([a],{type:mime}));if(ext==='pdf'||ext==='jpg'||ext==='png'){window.open(u,'_blank')||(location.href=u);}else{const l=document.createElement('a');l.href=u;l.download=name;l.click();}}catch(e){say(e.message,true);}}
 function openMonth(m){$('mon').value=m;MON=m;render();tab('m');window.scrollTo(0,0);}
-function tab(t){$('pM').style.display=t==='m'?'':'none';$('pV').style.display=t==='v'?'':'none';$('tM').className='m'+(t==='m'?' on':'');$('tV').className='v'+(t==='v'?' on':'');}
+function tab(t){$('pM').style.display=t==='m'?'':'none';$('pV').style.display=t==='v'?'':'none';$('pC').style.display=t==='c'?'':'none';$('tM').className='m'+(t==='m'?' on':'');$('tV').className='v'+(t==='v'?' on':'');$('tC').style.background=t==='c'?'#00695c':'#999';if(t==='c'&&window.RB)RB.clean();try{history.replaceState(null,'',location.pathname+(t==='m'?'':'?tab='+t));}catch(e){}}
 load();
+try{var T0=new URLSearchParams(location.search).get('tab');if(T0==='c'||T0==='v')tab(T0);}catch(e){}
 
 /* ---- on-screen signing ---- */
 let SG={doc:null,bytes:null,img:null,name:'',page:1,n:1,marks:[],sig:null,mode:'sig',pw:612,ph:792,hot:[]};
@@ -211,7 +219,7 @@ function sgEl(){let m=document.getElementById('sgm');if(!m){m=document.createEle
 const TOSIGN=/^(Pages to Sign|To Sign)/i;
 function waiting(){const out=[];Object.keys(DATA.months).sort().forEach(m=>{mdata(m).files.forEach(f=>{if(f.cat==='dcf'&&TOSIGN.test(f.name)&&!sup(m,f))out.push([m,f.name]);});});return out;}
 let WK=[],WKM=[],WKR=[],WKC=[];
-async function loadWeeks(){try{const j=await api('weeks');WK=j.weeks||[];WKM=j.monthly||[];WKR=j.rooms||[];WKC=j.closed||[];}catch(e){WK=[];WKM=[];WKR=[];WKC=[];}renderWait();}
+async function loadWeeks(){try{const j=await api('weeks');WK=j.weeks||[];WKM=j.monthly||[];WKR=j.rooms||[];WKC=j.closed||[];}catch(e){WK=[];WKM=[];WKR=[];WKC=[];}renderWait();if(window.RB)RB.month(MON);}
 const wkLbl=w=>{const a=new Date(w.monday+'T12:00'),b=new Date(w.friday+'T12:00');return MN[a.getMonth()].slice(0,3)+' '+a.getDate()+' - '+(a.getMonth()!==b.getMonth()?MN[b.getMonth()].slice(0,3)+' ':'')+b.getDate()+', '+b.getFullYear();};
 function wkWaiting(){return WK.map((w,i)=>[w,i]).filter(x=>!x[0].signed&&(x[0].rows.length>0||(x[0].missing||[]).length>0));}
 function renderWait(){const w=waiting(),wk=wkWaiting(),el=$('wait');if(!el)return;const n=w.length+wk.length+WKM.length;
