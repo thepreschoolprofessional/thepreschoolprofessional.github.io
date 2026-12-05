@@ -160,7 +160,9 @@ $st = sp_state($school, $key);
 if ($NEW){ if (empty($st['new'])) fail('That packet was not found.', 404); $p = null; $nm = trim((string)($st['name'] ?? '')) ?: 'New team member'; }
 else { $p = sp_find_by_id($school, (string)$tk['r']); $nm = (string)$tk['n']; if (!isset($st['recId'])){ $st['recId'] = $tk['r']; $st['name'] = $nm; } }
 if ($action === 'sp_home'){
-  echo json_encode(['name'=>$nm, 'status'=>$st['status'] ?? 'new', 'label'=>sp_label($st['status'] ?? 'new'), 'todo'=>sp_todo($school, $st, $p), 'due'=>$NEW ? '' : SP_DUE, 'new'=>$NEW, 'role'=>$p['sub'] ?? '']); exit;
+  require_once __DIR__.'/board.inc.php'; /* 12/5/26 Paperwork Board: this staff member's own boxes only */
+  $bdc = $NEW ? bd_staff_new($school, $st)['cells'] : ($p ? bd_staff($school, $p)['cells'] : []);
+  echo json_encode(['board'=>$bdc, 'labels'=>bd_labels('staff'), 'upTypes'=>array_keys($SP_DOCS), 'name'=>$nm, 'status'=>$st['status'] ?? 'new', 'label'=>sp_label($st['status'] ?? 'new'), 'todo'=>sp_todo($school, $st, $p), 'due'=>$NEW ? '' : SP_DUE, 'new'=>$NEW, 'role'=>$p['sub'] ?? '']); exit;
 }
 if ($action === 'sp_get'){
   $D = $st['data'] ?? [];

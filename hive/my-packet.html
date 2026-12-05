@@ -51,6 +51,7 @@ label.q{display:block;font-weight:800;margin:14px 0 5px}
 <div id="mod"><div class="box" id="mbox"></div></div>
 <script src="pdf-lib.min.js?v=117"></script>
 <script src="packet-kcemp.js?v=2"></script>
+<script src="paper-grid.js?v=1"></script>
 <script>
 /* Staff employee packet (Kid City USA Employee Packet, FL, signed on screen). Built 12/2/26.
    Current staff: Teacher Portal > My Packet > their own Bear Line clock-in PIN (asked every time this page opens).
@@ -98,8 +99,10 @@ async function newResume(){var c=($('nc').value||'').toUpperCase().replace(/[^A-
 var PROMTXT=NEWM?'I will upload it by the due date':'I will upload by Dec 18';
 async function home(){app('<div class="card">Loading your packet… 🐝</div>');
   try{HOME=await api('sp_home');}catch(e){return loginView(e.message);}
-  var k=HOME,h='<div class="card"><h2>'+esc(k.name)+' <span class="pill" style="background:'+({new:'#c62828',draft:'#e07b00',emp:'#1d7fd1',done:'#2e8b57'}[k.status])+'">'+esc(k.label)+'</span></h2>'+(k.role?'<div class="note">'+esc(k.role)+'</div>':'')+'<h3>To do</h3>';
+  var k=HOME,h='<div class="card"><h2>'+esc(k.name)+' <span class="pill" style="background:'+({new:'#c62828',draft:'#e07b00',emp:'#1d7fd1',done:'#2e8b57'}[k.status])+'">'+esc(k.label)+'</span></h2>'+(k.role?'<div class="note">'+esc(k.role)+'</div>':'')+'<h3>My papers</h3>'+(k.board&&k.board.length?PG.html(k.board,k.labels||{},k.upTypes||[],'pgTap',0):'');
+  var bkeys=(k.board||[]).map(function(x){return x.k;});
   k.todo.forEach(function(t){
+    if(k.board&&k.board.length&&(t.kind==='packet'||t.kind==='info'||bkeys.indexOf(t.doc)>=0))return; /* 12/5/26: these are the boxes above */
     if(t.kind==='packet')h+='<div class="todo red" onclick="openPacket()" style="flex-direction:column;cursor:pointer"><div class="t">📝 '+esc(t.en)+'</div><button class="bigstart" onclick="event.stopPropagation();openPacket()">'+(k.status==='draft'?'✏️ Continue my packet':'✏️ Start my packet')+'</button></div>';
     else if(t.kind==='info')h+='<div class="todo ok"><div class="t">✅ '+esc(t.en)+'</div><div class="acts"><button class="mini g" onclick="openPacket()">View</button></div></div>';
     else h+='<div class="todo '+(t.sent?'ok':'red')+'"'+(t.late&&!t.sent?' style="border-color:#c62828;background:#ffe3e3"':'')+'><div class="t">'+(t.filed?'✅ ':(t.sent?'📨 ':'📄 '))+esc(t.en)+(t.filed?'<div class="note">Checked and filed in your Staff File.</div>':(t.sent?'<div class="note">Sent. Your director is checking it.</div>':''))+'</div>'+(t.sent?'':'<div class="acts"><button onclick="upPick(\''+t.doc+'\')">📷 Upload</button><button class="mini '+(t.promised?'on':'g')+'" onclick="promise(\''+t.doc+'\','+(t.promised?0:1)+')">'+(t.promised?'✓ '+PROMTXT:PROMTXT)+'</button></div>')+'</div>';
@@ -107,6 +110,13 @@ async function home(){app('<div class="card">Loading your packet… 🐝</div>')
   h+='<h3>Other papers</h3><p class="note">Have another certificate or paper for your file? Upload it here.</p><button class="mini" onclick="upOther()">📎 Upload another paper</button>';
   if(NEWM){var c='';try{c=localStorage.getItem('spCode_'+SCHOOL)||'';}catch(e){}if(c)h+='<p class="note">Your packet code: <b>'+esc(c)+'</b>. Use it to come back and finish.</p>';}
   h+='<button class="go sec" onclick="TOK=\'\';loginView(\'\')">Sign out</button></div>';app(h);}
+/* 12/5/26 Paperwork Board box tapped (paper-grid.js). Box 1 opens the packet; a needed paper opens Upload / Take photo. */
+function pgTap(g,c,info){var k=HOME,x=k.board[c],lb=(k.labels||{})[x.k]||{s:x.k,full:x.k},a=PG.act(x,k.upTypes||[],c===0),t=(k.todo||[]).filter(function(y){return y.doc===x.k;})[0]||{};
+  if(a==='packet'&&!info){PG.close();return openPacket();}
+  if(a!=='send'){PG.sheet(PG.esc(lb.full||lb.s),'<p>'+(x.s==='ok'||(x.s==='or'&&!x.up&&!x.pk)?'This paper is in your Staff File. Thank you!':(x.up?'You sent it. Your director is checking it.':(x.pk?'This is part of your Employee Packet.':'Please bring this paper to your director.')))+'</p>'+(x.exp?'<p class="note">Expires '+PG.esc(x.exp)+'</p>':''),'');return;}
+  PG.sheet(PG.esc(lb.full||lb.s),(x.rq?'<p class="note">📣 Your director asked for this paper.</p>':'')+(lb.hint?'<p class="note">'+PG.esc(lb.hint)+'</p>':'')+'<p>Take a clear photo of the paper, or choose a PDF.</p>',
+   '<button style="background:var(--blue);color:#fff" onclick="PG.close();upPick(\''+x.k+'\')">📷 Take a photo or upload</button>'
+   +'<button style="background:#f6efe8" onclick="PG.close();promise(\''+x.k+'\','+(t.promised?0:1)+')">'+(t.promised?'✓ ':'')+esc(PROMTXT)+'</button>');}
 async function promise(doc,on){try{await api('sp_promise',{doc:doc,on:!!on});home();}catch(e){alert(e.message);}}
 
 /* ---------------- Uploads ---------------- */

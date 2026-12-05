@@ -60,6 +60,7 @@ label.q{display:block;font-weight:800;margin:14px 0 5px}
 <div id="mod"><div class="box" id="mbox"></div></div>
 <script src="pdf-lib.min.js?v=117"></script>
 <script src="packet-kc.js?v=1"></script>
+<script src="paper-grid.js?v=1"></script>
 <script>
 var HPIN=sessionStorage.getItem('hivePin')||'';
 /* The school comes from the parent portal door they signed in through (Sanford or DeLand 2 parent portal). Parents never pick a school here. */
@@ -120,14 +121,17 @@ async function home(){
   app('<div class="card">Loading your child… 🐝</div>');
   var j;try{j=await api('mc_home');}catch(e){return loginView(e.message);}
   var code=sessionStorage.getItem('neCode')||'';
-  KIDS=j.kids;DUE=j.due;$('hsub').textContent=SCHOOL+(j.who?' · '+j.who:'');
+  KIDS=j.kids;DUE=j.due;LABELS=j.labels||{};UPT=j.upTypes||[];$('hsub').textContent=SCHOOL+(j.who?' · '+j.who:'');
   var h='';
   KIDS.forEach(function(k,i){
     h+='<div class="card"><h2>'+esc(kidLabel(k,i))+' <span class="pill" style="background:'+({new:'#c62828',draft:'#e07b00',parent:'#1d7fd1',done:'#2e8b57'}[k.status])+'">'+({new:'Packet not started',draft:'Packet started',parent:'Signed: waiting for director',done:'Complete'}[k.status])+'</span></h2>'
       +(k.room?'<div class="note">'+esc(k.room)+'</div>':'')
       +(k.imp&&k.imp.note?'<div class="todo red"><div class="t">⚠️ '+bi(k.imp.note.en+'|'+k.imp.note.es)+'</div><div class="acts"><button onclick="upPick(\''+k.key+'\',\'elcpay\',\'\')">📷 Upload</button></div></div>':'')
-      +'<h3>'+bi('To do|Pendiente')+'</h3>';
+      +'<h3>'+bi('My papers|Mis documentos')+'</h3>'+(k.board?PG.html(k.board,LABELS,UPT,'pgTap',i):'');
+    var bkeys=(k.board||[]).map(function(x){return x.k;});
     k.todo.forEach(function(t){
+      if(k.board&&(t.kind==='packet'||t.kind==='info'||t.kind==='doc'))return; /* 12/5/26: these are the boxes above */
+      if(k.board&&t.kind==='req'&&bkeys.indexOf(t.doc)>=0)return;
       if(t.kind==='packet')h+='<div class="todo red pk" onclick="openPacket('+i+')" style="flex-direction:column;cursor:pointer"><div class="t">📝 '+bi(t.en+'|'+t.es)+'</div><button class="bigstart" onclick="event.stopPropagation();openPacket('+i+')">'+(k.status==='draft'?bi('✏️ Continue the packet|Continuar el paquete'):bi('✏️ Start the packet|Empezar el paquete'))+'</button></div>';
       else if(t.kind==='info')h+='<div class="todo ok"><div class="t">✅ '+bi(t.en+'|'+t.es)+'</div>'+(k.status!=='new'&&k.status!=='draft'?'<div class="acts"><button class="mini g" onclick="openPacket('+i+')">View</button></div>':'')+'</div>';
       else if(t.kind==='doc'||t.kind==='req'){var doc=t.doc;
@@ -243,6 +247,16 @@ function openEom(){var B='https://bearphonicsacademy.com', f=SCHOOL==='Sanford'?
     if(d.type==='eom-done')window.removeEventListener('message',onMsg);}
   window.addEventListener('message',onMsg);setTimeout(function(){window.removeEventListener('message',onMsg);},30*60000);
 }
+var LABELS={},UPT=[],PROMOK=['imm','phys','pid','elcpay','cust'];
+/* 12/5/26 Paperwork Board box tapped (paper-grid.js). Box 1 opens the packet; a needed paper opens Upload / Take photo. */
+function pgTap(i,c,info){var k=KIDS[i],x=k.board[c],lb=LABELS[x.k]||{s:x.k,full:x.k},a=PG.act(x,UPT,c===0);
+  if(a==='packet'&&!info){PG.close();return openPacket(i);}
+  var body='<p class="note">'+PG.esc(kidLabel(k,i))+'</p>';
+  if(a!=='send'){PG.sheet(PG.esc(lb.full||lb.s),body+'<p>'+PG.esc(x.s==='ok'||(x.s==='or'&&!x.up&&!x.pk)?'This paper is in your child’s file. Thank you! · Está en el archivo. ¡Gracias!':(x.up?'You sent it. The office is checking it. · Lo envió. La oficina lo está revisando.':(x.pk?'This is part of the enrollment packet. · Es parte del paquete.':'Please bring this paper to the front office. · Traiga este documento a la oficina.')))+'</p>','');return;}
+  var req=x.rq||'';var canProm=!req&&PROMOK.indexOf(x.k)>=0;
+  PG.sheet(PG.esc(lb.full||lb.s),body+(req?'<p class="note">📣 '+bi('The office asked for this paper.|La oficina pidió este documento.')+'</p>':'')+'<p>'+bi('Take a clear photo of the paper, or choose a PDF.|Tome una foto clara del documento o escoja un PDF.')+'</p>',
+   '<button style="background:var(--blue);color:#fff" onclick="PG.close();upPick(\''+k.key+'\',\''+x.k+'\',\''+req+'\')">📷 '+bi('Take a photo or upload|Tomar foto o subir')+'</button>'
+   +(canProm?'<button style="background:#f6efe8" onclick="PG.close();promise(\''+k.key+'\',\''+x.k+'\','+(/^You will|Promised/.test(x.t)?0:1)+')">'+(x.t==='Promised'?'✓ ':'')+PG.esc(PROMTXT)+'</button>':''));}
 async function promise(key,doc,on){try{await api('mc_promise',{kid:key,doc:doc,on:!!on});home();}catch(e){alert(e.message);}}
 
 /* ---------------- Uploads ---------------- */

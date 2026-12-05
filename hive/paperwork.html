@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Paperwork Board · Bear’s Den</title>
+<!-- Paperwork Board (Mrs. Bear, 12/5/26, both schools). Same look as Month-End Reconciliation (Bear Line eom-review.html).
+     One card per child / staff member, one box per paper. Reads files-api.php action "board"; files with the same "upload", "setexp",
+     "up_req_create" actions the Student/Staff Files and Parent Uploads pages use, so everything stays connected. -->
+<style>
+:root{--brown:#4a2c17;--honey2:#fff4d6;--line:#ead9c2;--muted:#7a6a5c;--ok:#2e7d32;--okbg:#e8f5e9;--warn:#b26a00;--warnbg:#fff3e0;--bad:#c62828;--badbg:#ffebee;--info:#1565c0;--infobg:#e3f2fd;--yel:#f9a825;--yelbg:#fffde7;--or:#e65100;--orbg:#ffe0b2}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#fbf6ee;color:#2b1d12}
+header{background:var(--brown);color:#fff;padding:14px 16px}header h1{margin:0;font-size:18px}header small{opacity:.85}header a{color:#fff;opacity:.85;font-size:13px;text-decoration:none;display:inline-block;margin-bottom:4px}
+main{max-width:1400px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 8px}
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+select,input{font-size:15px;padding:8px 10px;border-radius:10px;border:1px solid var(--line)}
+.btn{border:0;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:600;background:var(--brown);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.alt{background:#fff;color:var(--brown);border:1px solid var(--brown)}.btn.gr{background:var(--ok)}.btn.or{background:var(--or)}.btn.bl{background:var(--info)}.btn.r{background:var(--bad)}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.stat{background:var(--honey2);border-radius:12px;padding:8px 12px;font-size:13px}.stat b{font-size:18px;display:block}
+.sub{color:var(--muted);font-size:13px}.err{color:var(--bad);font-weight:600}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.tabs button,.tabs a{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;color:inherit;text-decoration:none}.tabs button.on{background:var(--brown);color:#fff;border-color:var(--brown)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bar input[type=search]{width:170px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;margin-top:10px}.legend span{display:inline-flex;align-items:center;gap:5px}.legend i{width:16px;height:16px;border-radius:5px;border:1.5px solid;display:inline-block}
+.kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.kid{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px}
+.kid h3{margin:0;font-size:15px;display:flex;justify-content:space-between;gap:6px;align-items:baseline}.kid h3 small{font-weight:400;color:var(--muted);font-size:12px}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0 7px}.chip{font-size:11px;border-radius:999px;padding:1px 8px;background:#f4efe8}.chip.elc{background:var(--infobg);color:var(--info);font-weight:700}.chip.vpk{background:#f3e5f5;color:#6a1b9a;font-weight:700}.chip.red{background:var(--badbg);color:var(--bad);font-weight:700}.chip.or{background:var(--orbg);color:var(--or);font-weight:700}
+.cal{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.dy{min-height:52px;border-radius:9px;border:1px solid var(--line);padding:4px 2px;font-size:9.5px;line-height:1.15;text-align:center;background:#fff;cursor:pointer;position:relative}
+.dy b{font-size:10.5px;display:block;margin-bottom:2px}.dy .tg{font-weight:700}
+.dy.ok{background:var(--okbg);border-color:#a5d6a7}.dy.ok .tg{color:var(--ok)}
+.dy.red{background:var(--badbg);border:2px solid var(--bad)}.dy.red .tg{color:var(--bad)}
+.dy.yel{background:var(--yelbg);border:2px solid var(--yel)}.dy.yel .tg{color:#8d6e00}
+.dy.or{background:var(--orbg);border:2px solid var(--or)}.dy.or .tg{color:var(--or)}
+.dy.na{background:transparent;border-style:dashed;color:#c8bfb4;cursor:default}
+.dy:not(.na):hover{outline:2px solid var(--brown)}
+.dy .rq{position:absolute;top:1px;right:3px;font-size:10px}
+.kact{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}.kact .btn{font-size:12px;padding:5px 10px}
+.extra{font-size:11.5px;margin-top:6px;color:var(--or);font-weight:600}
+.ov{position:fixed;inset:0;background:rgba(30,20,10,.45);display:flex;align-items:flex-start;justify-content:center;z-index:30;overflow:auto;padding:20px 10px}
+.sheet{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.sheet h3{margin:0 0 2px}.sheet label.q{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+textarea{width:100%;font-size:15px;padding:8px;border-radius:10px;border:1px solid var(--line);min-height:56px;font-family:inherit}
+.box{border-radius:10px;padding:8px 10px;font-size:13px;margin-top:8px}.box.or{background:var(--orbg);color:#7a2e00}.box.yel{background:var(--yelbg)}.box.red{background:var(--badbg);color:#7f1414}.box.ok{background:var(--okbg)}
+.pages{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ups{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.ups label{margin:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--brown);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;z-index:40;max-width:90vw}
+@media print{.btn,.tabs,select,.bar,.kact{display:none}}
+</style><script src="bl-brand.js?v=20261113b" defer></script></head><body>
+<header><a href="director.html">← Director Dashboard</a><h1>📋 Paperwork Board <span id="sch"></span></h1><small>Every child’s and every staff member’s file on one screen. Tap any box to see it, take a photo of it, or ask for it.</small></header>
+<main>
+<div class="tabs"><button id="tS" onclick="setKind('student')">🧒 Students</button><button id="tT" onclick="setKind('staff')">🍎 Staff</button>
+<a href="reenroll.html">📝 Re-Enrollment (sign packets)</a><a id="lkPk" href="staffpkt.html">🗂️ Staff Packets</a><a href="uploads.html">📥 Parent Uploads</a></div>
+<div class="card"><div class="top"><h2 id="ttl">Loading… 🐝</h2><div class="bar" id="bar"></div></div>
+<div class="stats" id="stats"></div>
+<div class="legend">
+<span><i style="background:var(--okbg);border-color:#a5d6a7"></i>On file</span>
+<span><i style="background:var(--badbg);border-color:var(--bad)"></i>Missing or expired</span>
+<span><i style="background:var(--yelbg);border-color:var(--yel)"></i>Pending: asked for, promised, started, or expires soon</span>
+<span><i style="background:var(--orbg);border-color:var(--or)"></i>Needs you: sent in, waiting for you to check, sign or type a date</span>
+<span><i style="border-style:dashed;border-color:#c8bfb4"></i>Does not apply</span>
+<span>📣 you asked the family for it</span>
+</div><div class="err" id="err"></div></div>
+<div class="kids" id="kids"></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+var PIN=sessionStorage.getItem('hivePin');if(!PIN||sessionStorage.getItem('hiveRole')!=='director')location.href='index.html';
+var KIND=/kind=staff/.test(location.search)?'staff':'student',DATA={student:null,staff:null},ROOM='',PROG='',ONLY=false,Q='',CUR=null;
+function $(i){return document.getElementById(i);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+async function api(action,x){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:action,school:sessionStorage.getItem('hiveSchool')||''},x||{}))});var j=await r.json().catch(function(){return {error:'Server error. Try again in a minute.'};});if(j.error)throw new Error(j.error);return j;}
+function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(window._tt);window._tt=setTimeout(function(){e.style.display='none';},3800);}
+function setKind(k){KIND=k;ROOM='';PROG='';$('tS').className=k==='student'?'on':'';$('tT').className=k==='staff'?'on':'';history.replaceState(null,'',k==='staff'?'?kind=staff':'?');load();}
+async function load(force){$('err').textContent='';if(!DATA[KIND]||force){$('ttl').textContent='Loading… 🐝';try{DATA[KIND]=await api('board',{kind:KIND});$('sch').textContent='· '+DATA[KIND].school;}catch(e){$('err').textContent=e.message;$('ttl').textContent='';return;}}draw();}
+function C(){return DATA[KIND];}
+function draw(){
+ var D=C(),L=D.people,rooms={};L.forEach(function(p){rooms[p.room||'—']=1;});
+ $('ttl').textContent=KIND==='student'?'Student files · all children':'Staff files · all staff';
+ var b='<select onchange="ROOM=this.value;draw()"><option value="">'+(KIND==='student'?'All rooms':'All roles')+'</option>'+Object.keys(rooms).sort().map(function(r){return '<option'+(r===ROOM?' selected':'')+'>'+esc(r)+'</option>';}).join('')+'</select>';
+ if(KIND==='student')b+='<select onchange="PROG=this.value;draw()"><option value="">All children</option><option value="elc"'+(PROG==='elc'?' selected':'')+'>School Readiness (ELC) only</option><option value="vpk"'+(PROG==='vpk'?' selected':'')+'>VPK only</option></select>';
+ b+='<label class="sub"><input type="checkbox"'+(ONLY?' checked':'')+' onchange="ONLY=this.checked;draw()"> Needs attention only</label><input type="search" id="q" placeholder="'+(KIND==='student'?'Find a child':'Find a staff member')+'" value="'+esc(Q)+'" oninput="Q=this.value;drawCards()"><button class="btn alt" onclick="load(1)">↻ Refresh</button>';
+ $('bar').innerHTML=b;drawCards();}
+function drawCards(){
+ var D=C(),L=D.people,tot={ok:0,red:0,yel:0,or:0},h='';
+ L.forEach(function(p,pi){
+  if(ROOM&&(p.room||'—')!==ROOM)return;if(PROG==='elc'&&!p.sr)return;if(PROG==='vpk'&&!p.vpk)return;if(Q&&p.name.toLowerCase().indexOf(Q.toLowerCase())<0)return;
+  var c={ok:0,red:0,yel:0,or:0},cells='';
+  p.cells.forEach(function(x,ci){var lb=D.labels[x.k]||{s:x.k};if(c[x.s]!==undefined)c[x.s]++;
+   cells+='<div class="dy '+x.s+'"'+(x.s==='na'?'':' onclick="openBox('+pi+','+ci+')"')+'>'+(x.rq?'<span class="rq">📣</span>':'')+'<b>'+esc(lb.s)+'</b><span class="tg">'+esc(x.s==='na'?'—':x.t)+'</span></div>';});
+  var ex=(p.extra||[]).length;if(ex)c.or+=ex;
+  if(ONLY&&!c.red&&!c.or&&!c.yel)return;
+  for(var k in tot)tot[k]+=c[k];
+  var all=c.ok+c.red+c.yel+c.or-ex;
+  var chips='<span class="chip">'+esc(p.room||'')+'</span>'+(p.new?'<span class="chip or">Not on the Rooms board yet</span>':'')+(p.sr?'<span class="chip elc">School Readiness</span>':'')+(p.vpk?'<span class="chip vpk">VPK</span>':'')+(c.red?'<span class="chip red">'+c.red+' missing</span>':'')+(c.or?'<span class="chip or">'+c.or+' for you</span>':'');
+  var reds=p.cells.filter(function(x){return x.s==='red'&&!x.pk&&!x.rq;}).length;
+  h+='<div class="kid"><h3>'+esc(p.name)+'<small>'+c.ok+' of '+all+' on file</small></h3><div class="chips">'+chips+'</div><div class="cal">'+cells+'</div>'
+   +(ex?'<div class="extra">📥 Also sent in: '+p.extra.map(function(e){return esc(e.k);}).join(', ')+' · <a href="'+(KIND==='student'?'uploads.html':'staffpkt.html')+'">check it</a></div>':'')
+   +'<div class="kact">'+(KIND==='student'&&p.id&&reds?'<button class="btn alt" onclick="askAll('+pi+')">📣 Ask the family for all '+reds+' missing</button>':'')
+   +(p.id?'<a class="btn alt" href="files.html?kind='+KIND+'&open='+encodeURIComponent(p.id)+'">Open full file</a>':'<a class="btn alt" href="'+(KIND==='student'?'reenroll.html':'staffpkt.html')+'">Open packet</a>')+'</div></div>';
+ });
+ $('kids').innerHTML=h||'<div class="card sub">Nobody matches.</div>';
+ $('stats').innerHTML='<div class="stat"><b style="color:var(--ok)">'+tot.ok+'</b>on file</div><div class="stat"><b style="color:var(--bad)">'+tot.red+'</b>missing or expired</div><div class="stat"><b style="color:#8d6e00">'+tot.yel+'</b>pending</div><div class="stat"><b style="color:var(--or)">'+tot.or+'</b>need you</div>';
+ var q=$('q');if(q&&document.activeElement!==q&&Q)q.value=Q;}
+function closeOv(){var o=$('ov');if(o)o.remove();}
+function sheet(html){closeOv();var o=document.createElement('div');o.className='ov';o.id='ov';o.onclick=function(e){if(e.target===o)closeOv();};o.innerHTML='<div class="sheet">'+html+'</div>';document.body.appendChild(o);}
+async function openBox(pi,ci){
+ var D=C(),p=D.people[pi],x=p.cells[ci],lb=D.labels[x.k]||{s:x.k,full:x.k};CUR={p:p,x:x,pi:pi,ci:ci};
+ var pk=(x.k==='reg'||x.k==='pkt'),fam=KIND==='student'?'the family':'the staff member';
+ var h='<h3>'+esc(lb.full)+'</h3><div class="sub">'+esc(p.name)+' · '+esc(p.room||'')+'</div>'+(lb.hint?'<div class="sub" style="margin-top:4px">'+esc(lb.hint)+'</div>':'');
+ var msg={ok:'On file. ',red:'',yel:'',or:''}[x.s]||'';
+ h+='<div class="box '+x.s+'">'+esc(msg+x.t)+'</div>';
+ if(!p.id){h+='<div class="box yel">This is a new family packet. The child is not on the Rooms board yet, so there is no Student File to put pages in. Add them in Rooms, then file the packet from Re-Enrollment.</div><div class="row"><button class="btn alt" onclick="closeOv()">Close</button><a class="btn" href="reenroll.html">Open Re-Enrollment</a></div>';sheet(h);return;}
+ if(pk){h+='<div class="row"><button class="btn alt" onclick="closeOv()">Close</button><a class="btn '+(x.s==='or'?'or':'')+'" href="'+(KIND==='student'?'reenroll.html':'staffpkt.html')+'">'+(x.s==='or'?'✍ Open it and sign your lines':'Open '+(KIND==='student'?'Re-Enrollment':'Staff Packets'))+'</a></div>';sheet(h);return;}
+ if(x.up)h+='<div class="row" style="justify-content:flex-start"><a class="btn or" href="'+(KIND==='student'?'uploads.html':'staffpkt.html')+'">📥 Check what they sent</a></div>';
+ if(x.pk&&x.s!=='ok')h+='<div class="sub" style="margin-top:6px">This page is part of the '+(KIND==='student'?'enrollment':'employee')+' packet. It turns green by itself when the packet is signed by both sides. You can also add a paper copy below.</div>';
+ h+='<div id="pg" class="pages sub">'+(x.n?'Loading pages…':'No pages in the file yet.')+'</div>';
+ if(lb.exp)h+='<label class="q">Expiration or next due date</label><input type="date" id="bxexp" value="'+esc(x.exp||'')+'"> <button class="btn alt" onclick="saveExp()">Save date</button>';
+ h+='<label class="q">Have the paper? Add it to the file</label><div class="ups"><label class="btn bl">📷 Take photo<input type="file" accept="image/*" capture="environment" style="display:none" onchange="upBox(this)"></label><label class="btn alt">📎 Choose file or PDF<input type="file" accept="image/*,application/pdf" multiple style="display:none" onchange="upBox(this)"></label></div><div class="sub" id="upm"></div>';
+ if(KIND==='student'&&(x.s==='red'||x.s==='yel')){
+  if(x.rq)h+='<div class="box yel">📣 You asked the family for this. It is waiting in their My Child. <button class="btn alt" style="padding:3px 8px;font-size:12px" onclick="cancelAsk(\''+x.rq+'\')">Cancel the request</button></div>';
+  else if(x.s==='red'&&!x.pk)h+='<label class="q">Or ask the family (shows in their My Child, behind their Bear Line PIN)</label><textarea id="asknote" maxlength="200" placeholder="Note for the parent (optional). Example: the doctor-signed DH 680, please"></textarea>';}
+ h+='<div class="row"><button class="btn alt" onclick="closeOv()">Close</button><a class="btn alt" href="files.html?kind='+KIND+'&open='+encodeURIComponent(p.id)+'&doc='+x.k+'">Open in the file</a>'
+  +(KIND==='student'&&x.s==='red'&&!x.pk&&!x.rq?'<button class="btn" onclick="ask()">📣 Ask the family</button>':'')+'</div>';
+ sheet(h);
+ if(x.n){try{var v=await api('person',{kind:KIND,id:p.id});var d=(v.docs||[]).filter(function(z){return z.key===x.k;})[0];var fl=d?d.files:[];
+   $('pg').innerHTML=(fl.length?fl.map(function(f,i){return '<button class="btn alt" style="font-size:12px;padding:4px 10px" onclick="viewPage(\''+esc(f.name)+'\')">📄 Page '+(i+1)+'</button>';}).join(''):'')+(d&&d.drive?'<a class="btn alt" style="font-size:12px;padding:4px 10px" target="_blank" rel="noopener" href="'+esc(d.drive.url)+'">📄 In Drive</a>':'')+(d&&d.marked?'<span>Marked as on file (paper copy)</span>':'');
+  }catch(e){$('pg').textContent=e.message;}}
+}
+async function viewPage(name){var w=window.open('about:blank','_blank');try{var j=await api('getfile',{kind:KIND,id:CUR.p.id,name:name});var bin=atob(j.b64),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);var t=/\.pdf$/i.test(name)?'application/pdf':(/\.png$/i.test(name)?'image/png':'image/jpeg');var u=URL.createObjectURL(new Blob([a],{type:t}));if(w)w.location.href=u;else location.href=u;}catch(e){if(w)w.close();toast(e.message);}}
+function shrink(file){return new Promise(function(ok){
+ if(!/^image\//.test(file.type)){var r=new FileReader();r.onload=function(){ok({b64:r.result.split(',')[1],name:file.name});};r.onerror=function(){ok(null);};r.readAsDataURL(file);return;}
+ var u=URL.createObjectURL(file),im=new Image();
+ im.onload=function(){var M=1800,k=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok({b64:c.toDataURL('image/jpeg',0.82).split(',')[1],name:file.name.replace(/\.\w+$/,'')+'.jpg'});};
+ im.onerror=function(){URL.revokeObjectURL(u);var r=new FileReader();r.onload=function(){ok({b64:r.result.split(',')[1],name:file.name});};r.onerror=function(){ok(null);};r.readAsDataURL(file);};im.src=u;});}
+async function upBox(inp){var fs=[].slice.call(inp.files);inp.value='';if(!fs.length)return;var n=0,ex=$('bxexp')?$('bxexp').value:'';
+ for(var i=0;i<fs.length;i++){$('upm').textContent='Saving page '+(i+1)+' of '+fs.length+'…';var s=await shrink(fs[i]);if(!s){$('upm').textContent='Could not read that file.';return;}
+  try{await api('upload',{kind:KIND,id:CUR.p.id,doc:CUR.x.k,name:s.name,b64:s.b64,exp:ex});n++;}catch(e){$('upm').textContent=e.message;return;}}
+ closeOv();toast(n+' page'+(n===1?'':'s')+' saved to '+CUR.p.name+'’s file.'+(CUR.x.up?' The parent’s copy is still in Parent Uploads.':''));await load(1);}
+async function saveExp(){try{await api('setexp',{kind:KIND,id:CUR.p.id,doc:CUR.x.k,exp:$('bxexp').value});closeOv();toast('Date saved.');await load(1);}catch(e){toast(e.message);}}
+function askDoc(k){var a=C().askable||[];return a.indexOf(k)>=0?{doc:k,other:''}:{doc:'other',other:(C().labels[k]||{}).full||k};}
+async function ask(){var a=askDoc(CUR.x.k);try{await api('up_req_create',{childId:CUR.p.id,doc:a.doc,other:a.other,note:($('asknote')||{}).value||''});closeOv();toast('Asked. It is waiting in '+CUR.p.name+'’s My Child.');await load(1);}catch(e){toast(e.message);}}
+async function cancelAsk(id){try{await api('up_req_cancel',{id:id});closeOv();toast('Request cancelled.');await load(1);}catch(e){toast(e.message);}}
+async function askAll(pi){var p=C().people[pi],L=p.cells.filter(function(x){return x.s==='red'&&!x.pk&&!x.rq;});if(!L.length)return;
+ if(!confirm('Ask '+p.name+'’s family for '+L.length+' paper'+(L.length===1?'':'s')+'? They will see each one in My Child with an upload button.'))return;
+ var n=0,bad='';for(var i=0;i<L.length;i++){var a=askDoc(L[i].k);try{await api('up_req_create',{childId:p.id,doc:a.doc,other:a.other,note:''});n++;}catch(e){bad=e.message;}}
+ toast(n+' request'+(n===1?'':'s')+' sent to My Child.'+(bad?' '+bad:''));await load(1);}
+setKind(KIND);
+</script></body></html>
