@@ -75,7 +75,7 @@ function loginView(msg){
   if(!SCHOOL){app('<div class="card"><h2>Which school do you work at?</h2><button class="go" onclick="SCHOOL=\'Sanford\';loginView(\'\')">Sanford</button><button class="go" onclick="SCHOOL=\'DeLand 2\';loginView(\'\')">DeLand 2</button></div>');return;}
   if(NEWM){var saved='';try{saved=localStorage.getItem('spCode_'+SCHOOL)||'';}catch(e){}
     app('<div class="card"><h2>Welcome to Kid City USA '+esc(SCHOOL)+'! 🐝</h2><p class="note">Fill out your employee packet on your phone or computer and sign each page with your finger. It takes about 30 minutes. You can stop and finish later.</p>'
-     +'<p class="note">Have ready: your address and birth date, 4 emergency contacts, your last 5 years of jobs, 2 references, your Social Security number, and pictures of your driver license, CPR, First Aid, TB screening and education papers.</p>'
+     +'<p class="note">Have ready: your address and birth date, 4 emergency contacts, your last 5 years of jobs, 2 references, your Social Security number, and pictures of your driver license, CPR, First Aid and education papers (TB screening only if you will drive children).</p>'
      +'<button class="go" onclick="newStart()">Start my packet</button><h3>Already started? Type your code</h3>'
      +'<input class="inp pin" id="nc" maxlength="6" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em" placeholder="ABC123" value="'+esc(saved)+'" onkeydown="if(event.key===\'Enter\')newResume()">'
      +'<button class="go sec" onclick="newResume()">Continue my packet</button><div class="err" id="lerr">'+esc(msg||'')+'</div>'

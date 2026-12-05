@@ -119,7 +119,7 @@ async function showWeekly(kind,boxId){
   var box=document.getElementById(boxId);if(!box)return;
   if(!school()){needSchool(box);return;}
   box.innerHTML='<div class="empty">Loading… 🐝</div>';
-  var T=kind==='Teddy Bear Talk'?{ic:'🧸',h:'Teddy Bear Talk',sub:'A little something to talk about with your child this week.',g:'linear-gradient(135deg,#ff8fb1,#ffb86b)',cols:['#e0457b','#ef6c00','#9b6bff','#2fc4b2'],em:['💬','🌈','💛','⭐']}:{ic:'🌳',h:'Things to Do This Weekend',sub:'Fun, family-friendly ideas close to home. Updated every week!',g:'linear-gradient(135deg,#46c97f,#5aa9ff)',cols:['#2e8b57','#1d7fd1','#ef6c00','#9b6bff','#e0457b'],em:['🎈','🎨','🍦','🚲','🎪']};
+  var T=kind==='Teddy Bear Talk'?{ic:'🧸',h:'Teddy Bear Talk',sub:'A little something to talk about with your child this week.',g:'linear-gradient(135deg,#ff8fb1,#ffb86b)',cols:['#e0457b','#ef6c00','#9b6bff','#2fc4b2'],em:['💬','🌈','💛','⭐']}:{ic:'🌳',h:'Things to Do',sub:'Weekend fun close to home, plus free kids’ events at the library this week!',g:'linear-gradient(135deg,#46c97f,#5aa9ff)',cols:['#2e8b57','#1d7fd1','#ef6c00','#9b6bff','#e0457b'],em:['🎈','🎨','🍦','🚲','🎪']};
   try{
     var a=await auto(),W=(a.weekly||[]).filter(function(w){return w.kind===kind;});
     var h='<div style="border-radius:20px;overflow:hidden;box-shadow:0 4px 16px rgba(74,58,48,.15);background:#fffaf0"><div style="background:'+T.g+';padding:22px 16px;text-align:center;color:#fff"><div style="font-size:2.4rem">'+T.ic+'✨</div><div style="font-size:1.45rem;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.25)">'+T.h+'</div><div style="font-weight:700;margin-top:4px;text-shadow:0 1px 2px rgba(0,0,0,.25)">'+T.sub+'</div></div><div style="padding:10px 14px 16px">';
@@ -129,9 +129,36 @@ async function showWeekly(kind,boxId){
       h+='<div style="font-weight:800;font-size:1.15rem;color:var(--ink);margin:14px 2px 6px">'+esc(w.title)+'</div>';
       lines.forEach(function(l,i){var c=T.cols[i%T.cols.length],e=T.em[i%T.em.length];h+='<div style="display:flex;gap:12px;align-items:flex-start;background:#fff;border-left:7px solid '+c+';border-radius:14px;padding:12px 14px;margin:9px 0;box-shadow:0 2px 8px rgba(74,58,48,.08)"><div style="font-size:1.6rem">'+e+'</div><div style="line-height:1.5;color:var(--ink)">'+esc(l)+'</div></div>';});
     });
+    if(kind==='Things to do')h+=libHtml();
     h+='<div style="text-align:center;color:var(--soft);font-weight:700;margin-top:12px;font-size:.9rem">New one every week 🐝</div></div></div>';
     box.innerHTML=h;
-  }catch(e){box.innerHTML='<div class="empty">Could not load right now. Please try again in a moment.</div>';}
+  }catch(e){box.innerHTML='<div class="empty">Could not load right now. Please try again in a moment.</div>'+(kind==='Things to do'?libHtml():'');}
+}
+/* Kids (0-5) library events, next 7 days (Mrs. Bear 12/4/26). Data: library-events.js, pulled monthly from the
+   libraries' official calendars by tools/library-events.py. Sanford = SCPL North Branch, DeLand 2 = DeLand Regional. */
+function libYmd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function libHtml(){
+  var L=window.LIB_EVENTS,S=L&&L.schools&&L.schools[school()];if(!S)return '';
+  var now=new Date(),from=libYmd(now),end=new Date(now.getFullYear(),now.getMonth(),now.getDate()+6),to=libYmd(end),days={},order=[];
+  (S.events||[]).forEach(function(e){if(e.date<from||e.date>to)return;if(!days[e.date]){days[e.date]={ev:[],cl:[]};order.push(e.date);}days[e.date].ev.push(e);});
+  (S.closed||[]).forEach(function(c){if(c.date<from||c.date>to)return;if(!days[c.date]){days[c.date]={ev:[],cl:[]};order.push(c.date);}days[c.date].cl.push(c);});
+  order.sort();
+  var cols=['#1d7fd1','#9b6bff','#2e8b57','#ef6c00','#e0457b'];
+  var h='<div style="margin:22px 0 6px;border-top:2px dashed #e6dccb;padding-top:16px"><div style="font-weight:800;font-size:1.25rem;color:var(--ink)">📚 At the Library This Week</div>'
+   +'<div style="color:var(--soft);font-weight:700;line-height:1.45;margin-top:2px">Free story times and kids’ programs for ages 0–5 at the '+esc(S.library)+', '+esc(S.address)+'.</div></div>';
+  if(!order.length)h+='<div class="empty" style="margin:12px 0">No kids’ programs are on the library calendar for the next 7 days. Check the library’s calendar below for what’s coming up. 📖</div>';
+  order.forEach(function(dt,di){
+    var D=days[dt],c=cols[di%cols.length],dl=new Date(dt+'T12:00').toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'});
+    h+='<div style="background:#fff;border-left:7px solid '+c+';border-radius:14px;padding:12px 14px;margin:9px 0;box-shadow:0 2px 8px rgba(74,58,48,.08)"><div style="font-weight:800;color:'+c+';margin-bottom:4px">'+esc(dl)+'</div>';
+    D.cl.forEach(function(x){h+='<div style="background:#fff3d6;border-radius:10px;padding:6px 10px;margin:4px 0;font-weight:700;color:var(--ink)">🚪 '+esc(x.title)+(x.note?'<div style="font-weight:600;font-size:.9rem;color:var(--soft)">'+esc(x.note)+'</div>':'')+'</div>';});
+    D.ev.forEach(function(e){h+='<div style="line-height:1.45;margin:6px 0;color:var(--ink)"><b>'+esc(e.start)+(e.end?'–'+esc(e.end):'')+'</b> · <a href="'+esc(e.url)+'" target="_blank" rel="noopener noreferrer" style="color:var(--ink);font-weight:800">'+esc(e.title)+'</a>'
+      +(e.ages?' <span style="display:inline-block;background:#eef6ff;color:#1d5fa0;border-radius:999px;padding:1px 8px;font-size:.8rem;font-weight:800">'+esc(e.ages)+'</span>':'')
+      +(e.slots?' <span style="font-size:.85rem;color:var(--soft)">(short sign-up times)</span>':'')
+      +(e.register?' <span style="font-size:.85rem;color:#c62828;font-weight:800">Sign up first</span>':'')+'</div>';});
+    h+='</div>';
+  });
+  h+='<div style="font-size:.85rem;color:var(--soft);margin-top:8px;line-height:1.45">Source: <a href="'+esc(S.source)+'" target="_blank" rel="noopener noreferrer">the library’s official events calendar</a>. Times can change, so tap an event to check before you go.</div>';
+  return h;
 }
 function evWhen(e){try{var d=new Date(e.when+'T12:00');var t=(e.time||'').split(':'),h=+t[0],m=t[1]||'00';var tt=e.time?(' at '+((h%12)||12)+':'+m+(h>=12?' PM':' AM')):'';return d.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'})+tt;}catch(x){return e.when;}}
 
