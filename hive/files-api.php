@@ -884,7 +884,7 @@ function en_list_all($school){ $d = en_dir($school); $o = []; if (!$d) return $o
 if (strpos($action, 'en_') === 0){
 if (!$isDir) fail('Only a director can use Enrollment.', 403);
 $d = en_dir($school); if (!$d) fail('Could not open the enrollment storage.', 500);
-if ($action === 'en_list'){ $o = []; foreach (en_list_all($school) as $x){ $o[] = ['id'=>$x['id'], 'at'=>$x['at'], 'status'=>$x['status'], 'name'=>($x['child']['first'] ?? '').' '.($x['child']['last'] ?? ''), 'dob'=>$x['child']['dob'] ?? '', 'parent'=>$x['parents'][0]['name'] ?? '', 'elc'=>($x['assist']['elc'] ?? ''), 'start'=>$x['plan']['start'] ?? '']; } echo json_encode(['items'=>$o]); exit; }
+if ($action === 'en_list'){ $o = []; foreach (en_list_all($school) as $x){ $o[] = ['id'=>$x['id'], 'at'=>$x['at'], 'status'=>$x['status'], 'name'=>($x['child']['first'] ?? '').' '.($x['child']['last'] ?? ''), 'dob'=>$x['child']['dob'] ?? '', 'parent'=>$x['parents'][0]['name'] ?? '', 'elc'=>($x['assist']['elc'] ?? ''), 'start'=>$x['plan']['start'] ?? '', 'steps'=>(object)($x['steps'] ?? []), 'filed'=>!empty($x['filed']), 'bl'=>!empty($x['bearline']['ok']), 'room'=>(string)($x['approvedRoom'] ?? '')]; } echo json_encode(['items'=>$o]); exit; }
 $id = preg_replace('/[^a-z0-9]/', '', strtolower($input['id'] ?? '')); $pf = $d.'/'.$id.'.json';
 if ($id === '' || !is_file($pf)) fail('That packet was not found.', 404);
 $pk = jread($pf, []);

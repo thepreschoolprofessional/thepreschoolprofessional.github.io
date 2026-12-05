@@ -14,7 +14,7 @@ select,textarea{padding:10px;border-radius:10px;border:1px solid #ccc;font-size:
 .msg{padding:10px;border-radius:10px;background:#e3f4e8;margin:8px 0;display:none;font-weight:700}.msg.err{background:#fde0e0}
 .step{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid #eee}.step input{width:22px;height:22px;margin-top:2px}
 @media print{body{background:#fff;padding:0}.noprint{display:none!important}.sec{border:0;padding:0}}
-</style></head><body>
+</style><script src="rep-board.js?v=2"></script></head><body>
 <a class="back noprint" href="director.html">← Director Dashboard</a>
 <h1 class="noprint">🧸 New Enrollments <span class="badge" id="sch">…</span></h1>
 <div class="sub noprint">Registration packets families fill out and sign on the Welcome page. Review, approve, then follow the checklist.</div>
@@ -29,9 +29,9 @@ function say(t,err){const m=$('msg');m.textContent=t;m.className='msg'+(err?' er
 let ROOMS=[];
 async function list(){
  say('');try{const w=await api('whoami');$('sch').textContent=w.school;const j=await api('en_list');
- const it=j.items;let h='<div class="sec"><h2>Packets</h2>'+(it.length?it.map(x=>'<div class="row" onclick="open_(\''+x.id+'\')"><b>'+esc(x.name)+'</b><span class="sub">Parent: '+esc(x.parent)+' · sent '+esc((x.at||'').slice(0,10))+'</span>'+(x.elc==='yes'?'<span class="pill" style="background:#1565c0">ELC</span>':'')+'<span class="pill '+x.status+'">'+x.status+'</span></div>').join(''):'<div class="sub">No packets yet. Send families the Welcome page link (see below).</div>')+'</div>'
+ const it=j.items;ITEMS=it;let h='<div id="enBoard"></div>'
  +'<div class="sec"><h2>Send families the Welcome page</h2><div class="sub">Pick which packet the family gets, then text or email that link:</div><div class="sub" style="margin-top:8px"><b>Kid City USA packet</b> (our Kid City paperwork: families sign it on their phone, or use the fillable PDF). Kid City packets signed on screen show up in <a href="reenroll.html">Re-Enrollment → New enrollments</a>:</div><input readonly style="width:100%;padding:10px;border-radius:10px;border:1px solid #ccc" value="https://thepreschoolprofessional.net/hive/welcome.html?school='+(w.school==='Sanford'?'sanford':'deland')+'&packet=kidcity" onclick="this.select()"><div class="sub" style="margin-top:8px"><b>Bear Phonics Academy packet</b> (fill and sign on the screen):</div><input readonly style="width:100%;padding:10px;border-radius:10px;border:1px solid #ccc" value="https://thepreschoolprofessional.net/hive/welcome.html?school='+(w.school==='Sanford'?'sanford':'deland')+'" onclick="this.select()"></div>';
- $('view').innerHTML=h;}catch(e){say(e.message,1);}
+ $('view').innerHTML=h;enBoard();}catch(e){say(e.message,1);}
 }
 async function open_(id){
  try{const j=await api('en_get',{id});const p=j.packet,f=j.files,c=p.child,D=p.data||{};
@@ -60,6 +60,29 @@ async function open_(id){
  }
  $('view').innerHTML=h;window.scrollTo(0,0);}catch(e){say(e.message,1);}
 }
+
+/* 12/5/26 Mrs. Bear: same board look as the Paperwork Board. One card per new family, one box per step. Tap a box to do it. */
+let ITEMS=[],EF={st:'',q:''};
+const ESTEPS=[['notary','Notarized','Notarize the Authorization for Medical Treatment (packet page 2).'],['id','Parent ID','Copy the parent photo ID (and get license / Social Security numbers in person if needed). File it in Student Files.'],['food','Food Program','Enroll the child in KidKare and do the sponsor forms.'],['procare','ProCare','Add the child in ProCare.'],['cert','ELC certificate','Get the ELC payment certificate and file it in Student Files.'],['welcome','Welcome sent','Send the family the parent portal link and PIN (the ready-made email is inside the packet).']];
+function enCells(x){const ap=x.status==='approved',dec=x.status==='declined',S=x.steps||{},c=[];
+ c.push({k:'pkt',l:'Packet signed',s:'ok',t:'Signed '+(x.at||'').slice(5,10).replace('-','/')});
+ c.push({k:'appr',l:'Approved',s:dec?'na':ap?'ok':'or',t:dec?'Declined':ap?(x.room||'In a room'):'Approve it'});
+ c.push({k:'bl',l:'Bear Line tablet',s:!ap?'off':x.bl?'ok':'red',t:!ap?'After approval':x.bl?'Added':'Not added'});
+ c.push({k:'filed',l:'Student File',s:!ap?'off':x.filed?'ok':'red',t:!ap?'After approval':x.filed?'Filed':'Not filed'});
+ ESTEPS.forEach(st=>{if(st[0]==='cert'&&x.elc!=='yes')return;c.push({k:st[0],l:st[1],hint:st[2],step:1,s:dec?'na':!ap?'off':S[st[0]]?'ok':'red',t:dec?'—':!ap?'After approval':S[st[0]]?'Done ✓':'Not done'});});
+ return c;}
+function enBoard(){const el=$('enBoard');if(!el||!window.RB)return;const E=RB.E;
+ const list=ITEMS.filter(x=>(!EF.st||x.status===EF.st)&&(!EF.q||x.name.toLowerCase().includes(EF.q.toLowerCase())));
+ el.innerHTML='<div class="sec"><h2>New families</h2><div class="rb-bar"><select onchange="EF.st=this.value;enBoard()"><option value="">All packets</option><option value="new"'+(EF.st==='new'?' selected':'')+'>Needs approval</option><option value="approved"'+(EF.st==='approved'?' selected':'')+'>Approved</option><option value="declined"'+(EF.st==='declined'?' selected':'')+'>Declined</option></select><input placeholder="Find a child" value="'+E(EF.q)+'" oninput="EF.q=this.value;enBoard();this.focus()" style="padding:10px;border-radius:10px;border:1px solid #ccc;font-size:1rem"></div>'
+ +'<div class="rb-leg"><span><i style="background:#e8f5e9;border-color:#a5d6a7"></i>Done</span><span><i style="background:#ffebee;border-color:#c62828"></i>Not done</span><span><i style="background:#fff3e0;border-color:#ef6c00"></i>Needs you</span><span><i style="border-style:dashed;border-color:#cfc6b8"></i>Comes after approval</span></div>'
+ +(list.length?'<div class="rb-grid">'+list.map(x=>{const c=enCells(x),need=c.filter(b=>b.s==='red'||b.s==='or').length;
+  return '<div class="rb-card"><h3><span>'+E(x.name)+'<div class="sub" style="margin:0;font-weight:400">Parent: '+E(x.parent)+(x.start?' · start '+E(x.start):'')+'</div></span><span class="rb-ready '+(need?'n':'y')+'">'+(x.status==='declined'?'Declined':need?need+' to go':'✅ All done')+'</span></h3>'
+  +(x.elc==='yes'?'<span class="pill" style="background:#1565c0">School Readiness (ELC)</span>':'')
+  +'<div class="rb-cal">'+c.map((b,i)=>'<button type="button" class="rb-dy '+b.s+'"'+(b.s==='off'?'':' onclick="enTap(\''+x.id+'\','+i+')"')+'><b>'+E(b.l)+'</b><span class="tg">'+E(b.t)+'</span></button>').join('')+'</div></div>';}).join('')+'</div>':'<div class="sub">No packets here. Send families the Welcome page link (see below).</div>')+'</div>';}
+function enTap(id,i){const x=ITEMS.find(y=>y.id===id),b=enCells(x)[i];
+ if(!b.step){open_(id);return;}
+ RB.sheet(RB.E(b.l),'<div class="sub" style="margin:0">'+RB.E(x.name)+'</div><p>'+RB.E(b.hint)+'</p>',(x.steps&&x.steps[b.k]?'<button class="gr" onclick="enStep(\''+id+'\',\''+b.k+'\',0)">↩ Not done yet</button>':'<button class="g" onclick="enStep(\''+id+'\',\''+b.k+'\',1)">✓ Mark done</button>')+'<button class="bl" onclick="RB.close();open_(\''+id+'\')">Open the packet</button>');}
+async function enStep(id,k,on){RB.close();try{await api('en_done',{id,step:k,on:!!on});const x=ITEMS.find(y=>y.id===id);x.steps=Object.assign({},x.steps||{});if(on)x.steps[k]=true;else delete x.steps[k];enBoard();}catch(e){say(e.message,1);}}
 async function openPdf(id){try{const j=await api('en_pdf',{id});const bin=atob(j.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);window.open(URL.createObjectURL(new Blob([u],{type:'application/pdf'})),'_blank');}catch(e){say(e.message,1);}}
 async function approve(id){const room=$('rm').value;if(!room){say('Pick a room first.',1);return;}try{const j=await api('en_approve',{id,room});say(j.name+' was added to '+room+(j.bearline&&j.bearline.ok?' and to the Bear Line tablet.':'. Bear Line is NOT set up yet, see the red box.'),!(j.bearline&&j.bearline.ok));open_(id);}catch(e){say(e.message,1);}}
 async function blRetry(id){try{const j=await api('en_bl',{id});say(j.bearline&&j.bearline.ok?'Added to the Bear Line tablet.':((j.bearline&&j.bearline.error)||'Could not add them.'),!(j.bearline&&j.bearline.ok));open_(id);}catch(x){say(x.message,1);}}
