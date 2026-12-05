@@ -16,13 +16,13 @@ if (!defined('HIVE_FILES_API')) { http_response_code(404); exit; }
 define('RE_DUE', '2026-12-18');
 define('RE_YEAR', '2026-27');
 define('RE_DUE_TXT', 'Friday, December 18');
-define('GIFT_MAX', 20);
+define('GIFT_MIN', 10); define('GIFT_MAX', 30); /* 12/5/26 Mrs. Bear: $10-$30 depending on the holiday list; the same money covers gifts AND book fair books */
 /* 12/5/26 Mrs. Bear: the gift shop is open all week, every school day from Mon 12/14 until the school closes for Christmas.
    School calendar: Sanford is open Wed 12/23, DeLand 2 is closed 12/23. Sign-up closes the day before the last shop day. */
 $GIFT_DATES = ['Sanford'=>['start'=>'2026-12-14', 'end'=>'2026-12-23', 'close'=>'2026-12-22'], 'DeLand 2'=>['start'=>'2026-12-14', 'end'=>'2026-12-22', 'close'=>'2026-12-21']];
 /* Virtual book fair (same day): kids pick books, books are mailed home. Put the school's book fair link here when Mrs. Bear has it. */
 $GIFT_BOOK_URL = ['Sanford'=>'', 'DeLand 2'=>''];
-function gift_info($school = ''){ global $GIFT_BOOK_URL, $GIFT_DATES; $g = $GIFT_DATES[$school] ?? $GIFT_DATES['Sanford']; return ['day'=>$g['start'], 'start'=>$g['start'], 'end'=>$g['end'], 'close'=>$g['close'], 'max'=>GIFT_MAX, 'open'=>date('Y-m-d') <= $g['close'], 'bookUrl'=>(string)($GIFT_BOOK_URL[$school] ?? '')]; }
+function gift_info($school = ''){ global $GIFT_BOOK_URL, $GIFT_DATES; $g = $GIFT_DATES[$school] ?? $GIFT_DATES['Sanford']; return ['day'=>$g['start'], 'start'=>$g['start'], 'end'=>$g['end'], 'close'=>$g['close'], 'min'=>GIFT_MIN, 'max'=>GIFT_MAX, 'open'=>date('Y-m-d') <= $g['close'], 'bookUrl'=>(string)($GIFT_BOOK_URL[$school] ?? '')]; }
 function gift_dir($school){ $d = school_dir($school); if (!$d) fail('The server could not save this. Please tell the office.', 500); $p = $d.'/giftshop'; if (!is_dir($p)) @mkdir($p, 0750, true); return $p; }
 function gift_file($school, $key){ return gift_dir($school).'/'.preg_replace('/[^a-z0-9-]/', '', $key).'.json'; }
 function gift_read($school, $key){ $f = gift_file($school, $key); return is_file($f) ? jread($f, null) : null; }
@@ -235,10 +235,10 @@ if (strpos($action, 'mc_gift_') === 0){
       $ppl[] = ['name'=>$n, 'rel'=>$t($x['rel'] ?? '', 30), 'age'=>$t($x['age'] ?? '', 12), 'note'=>$t($x['note'] ?? '', 120)]; }
     $old = gift_read($school, $key); $p0 = re_find_child($school, $key);
     $bk = (array)($input['book'] ?? []); $book = null;
-    if (!empty($bk['on'])){ $book = ['on'=>true, 'budget'=>max(0, min(200, (int)round((float)($bk['budget'] ?? 0)))), 'to'=>$t($bk['to'] ?? '', 60), 'street'=>$t($bk['street'] ?? '', 100), 'city'=>$t($bk['city'] ?? '', 50), 'state'=>$t($bk['state'] ?? 'FL', 2), 'zip'=>$t($bk['zip'] ?? '', 10)];
+    if (!empty($bk['on'])){ $book = ['on'=>true, 'to'=>$t($bk['to'] ?? '', 60), 'street'=>$t($bk['street'] ?? '', 100), 'city'=>$t($bk['city'] ?? '', 50), 'state'=>$t($bk['state'] ?? 'FL', 2), 'zip'=>$t($bk['zip'] ?? '', 10)];
       if ($book['to'] === '' || $book['street'] === '' || $book['city'] === '' || !preg_match('/^\d{5}(-\d{4})?$/', $book['zip'])) fail('Please fill in the mailing address for the books (name, street, city, ZIP).'); }
     if (!$ppl && !$book) fail('Please add at least one person to shop for, or sign up for the book fair.');
-    $amt = $ppl ? (int)round((float)($input['amount'] ?? 0)) : 0; if ($ppl && ($amt < 1 || $amt > GIFT_MAX)) fail('Please pick an amount from $1 to $'.GIFT_MAX.'.');
+    $amt = (int)round((float)($input['amount'] ?? 0)); if ($amt < GIFT_MIN || $amt > GIFT_MAX) fail('Please pick an amount from $'.GIFT_MIN.' to $'.GIFT_MAX.'.');
     $rec = ['kid'=>$key, 'child'=>$nm0, 'room'=>(string)($p0['sub'] ?? ''), 'parent'=>mb_substr((string)$tk['w'], 0, 80), 'people'=>$ppl, 'amount'=>$amt, 'pay'=>'cash',
       'book'=>$book, 'note'=>$t($input['note'] ?? '', 200),
        'at'=>$old['at'] ?? gmdate('c'), 'upd'=>gmdate('c'), 'paid'=>$old['paid'] ?? null];
