@@ -139,6 +139,16 @@ function evWhen(e){try{var d=new Date(e.when+'T12:00');var t=(e.time||'').split(
    the form is cleared after sending and nothing about the child comes back from the server. */
 var VB_CH=[['w1221','Week of December 21','Mon Dec 21 – Wed Dec 23 (we are closed Dec 24 and 25)','2026-12-21'],['w1228','Week of December 28','Mon Dec 28 – Thu Dec 31 (we are closed Jan 1)','2026-12-28'],['d0104','Monday, January 4','One day','2027-01-04']];
 function vbToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+/* Holiday Cheer Week flyer (12/5/26, Mrs. Bear): shown at the top of Events through each school's last day before Christmas.
+   Sign-up steps live in My Child, so this card only shows the flyer and a button to My Child. */
+function hcHtml(){
+  var sc=school(),td=vbToday(),san=sc==='Sanford',end=san?'2026-12-23':'2026-12-22';if(td>end)return '';
+  var img='events/holiday-cheer-'+(san?'sanford':'deland2')+'.jpg?v=1';
+  return '<div style="background:#fff;border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 2px 8px rgba(74,58,48,.1);border-top:6px solid #c62828"><div style="font-weight:800;font-size:1.2rem;color:var(--ink)">🎄 Holiday Cheer Week · Dec 14 – '+(san?'23':'22')+'</div>'
+   +'<div style="color:var(--soft);font-weight:700;margin:2px 0 10px">A fun theme every day, plus our Holiday Gift Shop and Virtual Book Fair</div>'
+   +'<a href="'+img+'" target="_blank" rel="noopener"><img src="'+img+'" alt="Holiday Cheer Week at Kid City USA '+esc(sc)+': Mon Dec 14 Merry and Bright Day, Tue Dec 15 Holiday Socks Day, Wed Dec 16 Wear Red Day, Thu Dec 17 Cute Sweater Day, Fri Dec 18 Pajama Day with hot cocoa and a movie, Mon Dec 21 Winter Wonderland Day, Tue Dec 22 Elf Day'+(san?', Wed Dec 23 Holiday Hat Day and Jingle Bell Dance Party':' and Jingle Bell Dance Party')+'. Gift shop and book fair open all week." style="width:100%;border-radius:12px;display:block"></a>'
+   +'<a href="my-child.html" style="display:block;text-align:center;background:#2e8b57;color:#fff;padding:13px;border-radius:14px;font-weight:900;text-decoration:none;margin-top:10px">🎁 Sign up for the Gift Shop &amp; Book Fair in My Child</a></div>';
+}
 function vbHtml(){
   var td=vbToday();if(td>'2027-01-03')return '';
   var open=VB_CH.filter(function(c){return c[3]>td;});if(!open.length)return '';
@@ -179,8 +189,8 @@ async function showEvents(){
   try{
     var r=await call('pp_ev_list'),E=(r&&r.events)||[];
     var h='<div style="border-radius:20px;overflow:hidden;box-shadow:0 4px 16px rgba(74,58,48,.15);background:#fffaf0"><div style="background:linear-gradient(135deg,#9b6bff,#ff6b9d);padding:22px 16px;text-align:center;color:#fff"><div style="font-size:2.4rem">🎉✨</div><div style="font-size:1.45rem;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.25)">Events &amp; Sign-Ups</div><div style="font-weight:700;margin-top:4px;text-shadow:0 1px 2px rgba(0,0,0,.25)">Pick what you can bring. It comes off the list for everyone else, and your director sees it right away.</div></div><div style="padding:10px 14px 16px">';
-    var vbh=vbHtml();h+=vbh;
-    if(!E.length&&!vbh)h+='<div class="empty" style="margin:16px 0">No events need sign-ups right now. 🐝 Check back soon!</div>';
+    var hch=hcHtml();h+=hch;var vbh=vbHtml();h+=vbh;
+    if(!E.length&&!vbh&&!hch)h+='<div class="empty" style="margin:16px 0">No events need sign-ups right now. 🐝 Check back soon!</div>';
     E.forEach(function(e,ei){
       h+='<div data-ev="'+esc(e.id)+'" style="background:#fff;border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 2px 8px rgba(74,58,48,.1);border-top:6px solid '+['#9b6bff','#ff6b9d','#2fc4b2','#ef6c00'][ei%4]+'"><div style="font-weight:800;font-size:1.2rem;color:var(--ink)">🍂 '+esc(e.title)+'</div><div style="color:var(--soft);font-weight:700;margin:2px 0 8px">'+esc(evWhen(e))+(e.rooms&&e.rooms.length?' · '+esc(e.rooms.join(', ')):'')+'</div>'+(e.note?'<div style="line-height:1.5;margin-bottom:10px;color:var(--ink)">'+esc(e.note)+'</div>':'');
       e.items.forEach(function(it,ii){var gone=it.left<1;h+='<label style="display:flex;gap:10px;align-items:center;padding:9px 10px;margin:6px 0;border-radius:12px;background:'+(gone?'#f2efea':'#fff8ec')+';border:1px solid #f1e3c8;'+(gone?'opacity:.55':'')+'"><input type="checkbox" value="'+esc(it.name)+'" '+(gone?'disabled':'')+' style="width:20px;height:20px"><span style="flex:1;line-height:1.35">'+esc(it.name)+'</span><b style="font-size:.85rem;color:'+(gone?'#9b8576':'#2e8b57')+'">'+(gone?'All taken':it.left+' left')+'</b></label>';});
