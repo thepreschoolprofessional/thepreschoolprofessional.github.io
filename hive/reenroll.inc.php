@@ -16,10 +16,13 @@ if (!defined('HIVE_FILES_API')) { http_response_code(404); exit; }
 define('RE_DUE', '2026-12-18');
 define('RE_YEAR', '2026-27');
 define('RE_DUE_TXT', 'Friday, December 18');
-define('GIFT_DAY', '2026-12-18'); define('GIFT_CLOSE', '2026-12-16'); define('GIFT_MAX', 20);
+define('GIFT_MAX', 20);
+/* 12/5/26 Mrs. Bear: the gift shop is open all week, every school day from Mon 12/14 until the school closes for Christmas.
+   School calendar: Sanford is open Wed 12/23, DeLand 2 is closed 12/23. Sign-up closes the day before the last shop day. */
+$GIFT_DATES = ['Sanford'=>['start'=>'2026-12-14', 'end'=>'2026-12-23', 'close'=>'2026-12-22'], 'DeLand 2'=>['start'=>'2026-12-14', 'end'=>'2026-12-22', 'close'=>'2026-12-21']];
 /* Virtual book fair (same day): kids pick books, books are mailed home. Put the school's book fair link here when Mrs. Bear has it. */
 $GIFT_BOOK_URL = ['Sanford'=>'', 'DeLand 2'=>''];
-function gift_info($school = ''){ global $GIFT_BOOK_URL; return ['day'=>GIFT_DAY, 'close'=>GIFT_CLOSE, 'max'=>GIFT_MAX, 'open'=>date('Y-m-d') <= GIFT_CLOSE, 'bookUrl'=>(string)($GIFT_BOOK_URL[$school] ?? '')]; }
+function gift_info($school = ''){ global $GIFT_BOOK_URL, $GIFT_DATES; $g = $GIFT_DATES[$school] ?? $GIFT_DATES['Sanford']; return ['day'=>$g['start'], 'start'=>$g['start'], 'end'=>$g['end'], 'close'=>$g['close'], 'max'=>GIFT_MAX, 'open'=>date('Y-m-d') <= $g['close'], 'bookUrl'=>(string)($GIFT_BOOK_URL[$school] ?? '')]; }
 function gift_dir($school){ $d = school_dir($school); if (!$d) fail('The server could not save this. Please tell the office.', 500); $p = $d.'/giftshop'; if (!is_dir($p)) @mkdir($p, 0750, true); return $p; }
 function gift_file($school, $key){ return gift_dir($school).'/'.preg_replace('/[^a-z0-9-]/', '', $key).'.json'; }
 function gift_read($school, $key){ $f = gift_file($school, $key); return is_file($f) ? jread($f, null) : null; }
@@ -223,7 +226,7 @@ if ($action === 'mc_home'){
 if (strpos($action, 'mc_gift_') === 0){
   if ($NEW) fail('The gift shop is for enrolled families.', 403);
   if ($action === 'mc_gift_get'){ $o = []; foreach ($names as $k => $nm0){ $o[$k] = gift_read($school, $k); } echo json_encode(['gifts'=>(object)$o, 'info'=>gift_info($school)]); exit; }
-  if (date('Y-m-d') > GIFT_CLOSE) fail('Gift shop sign-up is closed. Please see the front office.');
+  if (empty(gift_info($school)['open'])) fail('Gift shop sign-up is closed. Please see the front office.');
   $nm0 = $names[$key]; $f = gift_file($school, $key);
   if ($action === 'mc_gift_cancel'){ if (is_file($f)) @unlink($f); echo json_encode(['ok'=>true]); exit; }
   if ($action === 'mc_gift_save'){
