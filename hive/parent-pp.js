@@ -143,7 +143,7 @@ function vbToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth(
    Sign-up steps live in My Child, so this card only shows the flyer and a button to My Child. */
 function hcHtml(){
   var sc=school(),td=vbToday(),san=sc==='Sanford',end=san?'2026-12-23':'2026-12-22';if(td>end)return '';
-  var img='events/holiday-cheer-'+(san?'sanford':'deland2')+'.jpg?v=1';
+  var img='events/holiday-cheer-'+(san?'sanford':'deland2')+'.jpg?v=2';
   return '<div style="background:#fff;border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 2px 8px rgba(74,58,48,.1);border-top:6px solid #c62828"><div style="font-weight:800;font-size:1.2rem;color:var(--ink)">🎄 Holiday Cheer Week · Dec 14 – '+(san?'23':'22')+'</div>'
    +'<div style="color:var(--soft);font-weight:700;margin:2px 0 10px">A fun theme every day, plus our Holiday Gift Shop and Virtual Book Fair</div>'
    +'<a href="'+img+'" target="_blank" rel="noopener"><img src="'+img+'" alt="Holiday Cheer Week at Kid City USA '+esc(sc)+': Mon Dec 14 Merry and Bright Day, Tue Dec 15 Holiday Socks Day, Wed Dec 16 Wear Red Day, Thu Dec 17 Cute Sweater Day, Fri Dec 18 Pajama Day with hot cocoa and a movie, Mon Dec 21 Winter Wonderland Day, Tue Dec 22 Elf Day'+(san?', Wed Dec 23 Holiday Hat Day and Jingle Bell Dance Party':' and Jingle Bell Dance Party')+'. Gift shop and book fair open all week." style="width:100%;border-radius:12px;display:block"></a>'
