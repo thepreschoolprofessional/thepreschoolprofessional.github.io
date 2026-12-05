@@ -141,6 +141,7 @@ async function home(){
     else h+='<table class="att"><tr><th>Day</th><th>In</th><th>Out</th></tr>'+k.att.map(function(a){var d=new Date(a.date+'T12:00:00');return '<tr><td>'+d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+'</td><td>'+esc(a.in||'–')+'</td><td>'+esc(a.out||'–')+'</td></tr>';}).join('')+'</table>';
     h+='<a class="go sec" href="https://bearphonicsacademy.com/'+(SCHOOL==='Sanford'?'elc-94f077be04':'elc-1ce53ee46c')+'/parent-forms.html" target="_blank" rel="noopener">'+bi('Official monthly sign-in/out sheet|Hoja oficial de entrada y salida')+'</a></div>';
   });
+  if(!NEWM&&new Date()<new Date('2026-12-19T00:00:00'))h+='<div class="card" id="giftCard" style="border:3px solid #c62828"><h2>'+bi('🎁 Holiday Gift Shop · Fri, Dec 18|🎁 Tienda de regalos navideños · viernes 18 de dic.')+'</h2><div id="gift"><p class="note">'+bi('Loading…|Cargando…')+'</p></div></div>';
   if(!NEWM)h+='<div class="card" id="billCard"><h2>'+bi('💳 Billing|💳 Facturación')+'</h2><div id="bill">'+(BLPIN?'<p class="note">'+bi('Loading your billing…|Cargando su facturación…')+'</p>':'<p class="note">'+bi('Sign out of My Child and type your PIN again to see your billing.|Salga y escriba su PIN otra vez para ver su facturación.')+'</p>')+'</div></div>';
   if(!NEWM&&BLPIN)h+='<div class="card"><h2>'+bi('✅ End of Month Reconciliation|✅ Conciliación de fin de mes')+'</h2>'
     +'<p class="note">'+bi('See every school day for this month and the 2 months before: signed in and out, absent, or closed.|Vea cada día de clases de este mes y de los 2 meses anteriores.')+'</p>'
@@ -150,6 +151,7 @@ async function home(){
   h+=(NEWM?'<div class="card"><h2>'+bi('Enrolling a brother or sister?|¿Inscribe a un hermano?')+'</h2><p class="note">'+bi('Each child gets their own packet, under the same code. Your family answers (parents, contacts, insurance, food program) copy over, so you only fill in what is different for each child.|Cada niño tiene su paquete con el mismo código. Las respuestas de la familia se copian.')+'</p><button class="go" onclick="addKid()">➕ '+bi('Add another child|Agregar otro niño')+'</button></div>':'')+'<button class="go sec" onclick="logout()">'+bi((NEWM?'Sign out':'Sign out of My Child')+'|Salir')+'</button>';
   app(h);
   if(!NEWM&&BLPIN)loadBill();
+  if(!NEWM)loadGift();
 }
 async function addKid(){try{var j=await api('mc_new_add');TOK=j.token;sessionStorage.setItem(TK,TOK);await home();var i=KIDS.findIndex(function(k){return k.key===j.key;});if(i>-1)openPacket(i);}catch(e){alert(e.message);}}
 function logout(){TOK='';BLPIN='';sessionStorage.removeItem(TK);sessionStorage.removeItem('neCode');loginView('');}
@@ -184,6 +186,45 @@ function printBill(){if(!BILL)return;var w=window.open('','_blank');if(!w){alert
   var css=document.querySelector('style').outerHTML;
   w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Billing · Kid City USA '+esc(SCHOOL)+'</title>'+css+'<style>body{background:#fff}.card{box-shadow:none}</style></head><body><main><div class="card"><h2>Kid City USA '+esc(SCHOOL)+': Billing</h2><p class="note">Printed '+new Date().toLocaleDateString('en-US')+'</p>'+billHTML(BILL,true)+'</div></main><script>window.onload=function(){window.print();}<\/script></body></html>');
   w.document.close();}
+/* Holiday Gift Shop (12/5/26, both schools). Your child shops at school for the people on your list.
+   Up to $20 per child, cash in a labeled envelope. Saved on the school server only; no email is sent. */
+var GIFT={}, GINFO={max:20,close:'2026-12-16',day:'2026-12-18',open:true}, GK=null;
+var GREL='Mom|Mamá,Dad|Papá,Sister|Hermana,Brother|Hermano,Grandma|Abuela,Grandpa|Abuelo,Aunt|Tía,Uncle|Tío,Cousin|Primo/a,Teacher|Maestra,Friend|Amigo/a,Other|Otro'.split(',');
+function gDate(s){return new Date(s+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});}
+async function loadGift(){var el=$('gift');if(!el)return;
+  try{var j=await api('mc_gift_get');GIFT=j.gifts||{};GINFO=j.info||GINFO;}catch(e){el.innerHTML='<p class="note">'+esc(e.message)+'</p>';return;}
+  var h='<p class="note">'+bi('Your child gets to shop at school for the people they love! Send up to $'+GINFO.max+' and tell us who your child is shopping for and their ages. We help your child pick a gift for each person and send them home ready to give.|¡Su hijo podrá comprar regalos en la escuela para su familia! Envíe hasta $'+GINFO.max+' y díganos para quién compra y sus edades.')+'</p>'
+   +'<p class="note">'+bi('Sign up by '+gDate(GINFO.close)+'. Send cash in an envelope with your child’s name on it by Thursday, Dec 17.|Inscríbase antes del '+new Date(GINFO.close+'T12:00:00').toLocaleDateString('es-US',{weekday:'long',day:'numeric',month:'long'})+'. Envíe el dinero en efectivo en un sobre con el nombre de su hijo antes del jueves 17 de dic.')+'</p>';
+  KIDS.forEach(function(k,i){if(/^testy/i.test(k.name)&&KIDS.length>1)return;var g=GIFT[k.key];
+    h+='<div class="todo '+(g?'ok':'')+'"><div class="t">'+(g?'✅ ':'🎁 ')+esc(kidLabel(k,i))
+      +(g?'<span class="es" style="font-style:normal">'+bi('Signed up: '+g.people.length+' '+(g.people.length===1?'person':'people')+', $'+g.amount+(g.paid?'. Money received, thank you!':'')+'|Inscrito: '+g.people.length+' persona(s), $'+g.amount)+'</span>':'<span class="es">'+bi('Not signed up yet|Aún no inscrito')+'</span>')+'</div>'
+      +(GINFO.open?'<div class="acts"><button onclick="giftForm('+i+')">'+(g?bi('Change|Cambiar'):bi('Sign up|Inscribir'))+'</button></div>':'')+'</div>';});
+  if(!GINFO.open)h+='<p class="note">'+bi('Sign-up is closed. Questions? Please see the front office.|La inscripción está cerrada. Hable con la oficina.')+'</p>';
+  el.innerHTML=h;}
+function gRow(x){x=x||{};var o='<option value="">Who is it? · ¿Quién es?</option>'+GREL.map(function(r){var v=r.split('|')[0];return '<option value="'+v+'"'+(x.rel===v?' selected':'')+'>'+esc(r.replace('|',' · '))+'</option>';}).join('');
+  return '<div class="gp" style="background:#f6f2ee;border-radius:14px;padding:10px;margin:8px 0"><div class="row2"><input class="inp gn" maxlength="40" placeholder="Name · Nombre" value="'+esc(x.name||'')+'"><input class="inp ga" maxlength="12" inputmode="text" placeholder="Age · Edad" style="max-width:110px" value="'+esc(x.age||'')+'"></div>'
+   +'<div class="row2" style="margin-top:6px"><select class="gr">'+o+'</select><button class="mini g" style="flex:0 0 auto" onclick="this.closest(\'.gp\').remove()">✕ Remove</button></div>'
+   +'<input class="inp gnote" maxlength="120" style="margin-top:6px" placeholder="Likes (optional): cooking, trucks, purple… · Le gusta (opcional)" value="'+esc(x.note||'')+'"></div>';}
+function giftForm(i){GK=KIDS[i];var g=GIFT[GK.key]||{people:[{},{}],amount:GINFO.max};
+  var amts=[5,10,15,20].filter(function(a){return a<=GINFO.max;});
+  app('<div class="card"><h2>'+bi('🎁 Holiday Gift Shop|🎁 Tienda de regalos')+'</h2><p class="note"><b>'+esc(kidLabel(GK,i))+'</b> · Kid City USA '+esc(SCHOOL)+' · '+esc(gDate(GINFO.day))+'</p>'
+   +'<label class="q">'+bi('Who is your child shopping for?|¿Para quién compra su hijo?')+'</label><p class="note">'+bi('Add each person with their age. Your child picks one gift for each person.|Agregue a cada persona con su edad. Su hijo escoge un regalo para cada uno.')+'</p>'
+   +'<div id="gpl">'+g.people.map(gRow).join('')+'</div><button class="go sec" onclick="gAdd()">➕ '+bi('Add a person|Agregar persona')+'</button>'
+   +'<label class="q">'+bi('How much are you sending? (up to $'+GINFO.max+')|¿Cuánto enviará? (hasta $'+GINFO.max+')')+'</label><div class="opts">'+amts.map(function(a){return '<label><input type="radio" name="gamt" value="'+a+'"'+(Number(g.amount)===a?' checked':'')+'> $'+a+'</label>';}).join('')+'</div>'
+   +'<p class="note">'+bi('Please send cash in an envelope with your child’s name and “Gift Shop” on it by Thursday, Dec 17.|Envíe efectivo en un sobre con el nombre de su hijo y “Gift Shop” antes del jueves 17 de dic.')+'</p>'
+   +'<label class="q">'+bi('Anything else we should know? (optional)|¿Algo más? (opcional)')+'</label><textarea id="gnote" maxlength="200">'+esc(g.note||'')+'</textarea>'
+   +'<button class="go" onclick="gSave()">'+bi('Save my sign-up|Guardar inscripción')+'</button><div class="err" id="gerr"></div>'
+   +(GIFT[GK.key]?'<button class="go red" onclick="gCancel()">'+bi('Take my child off the gift shop list|Quitar a mi hijo de la lista')+'</button>':'')
+   +'<button class="go sec" onclick="home()">← '+bi('Back|Atrás')+'</button></div>');}
+function gAdd(){if(document.querySelectorAll('#gpl .gp').length>=10){$('gerr').textContent='Up to 10 people, please.';return;}$('gpl').insertAdjacentHTML('beforeend',gRow());}
+async function gSave(){var ppl=[];document.querySelectorAll('#gpl .gp').forEach(function(r){var n=r.querySelector('.gn').value.trim();if(n)ppl.push({name:n,age:r.querySelector('.ga').value.trim(),rel:r.querySelector('.gr').value,note:r.querySelector('.gnote').value.trim()});});
+  if(!ppl.length){$('gerr').textContent='Please add at least one person. · Agregue al menos una persona.';return;}
+  if(ppl.some(function(p){return !p.age;})){$('gerr').textContent='Please add each person’s age. · Agregue la edad de cada persona.';return;}
+  var a=document.querySelector('input[name=gamt]:checked');if(!a){$('gerr').textContent='Please pick an amount. · Escoja una cantidad.';return;}
+  $('gerr').textContent='Saving…';try{await api('mc_gift_save',{kid:GK.key,people:ppl,amount:Number(a.value),note:$('gnote').value});
+    app('<div class="card"><h2>'+bi('🎁 You are signed up!|🎁 ¡Inscrito!')+'</h2><p class="note">'+bi(kidLabel(GK,0)+' will shop for '+ppl.length+' '+(ppl.length===1?'person':'people')+' on '+gDate(GINFO.day)+'. Please send $'+a.value+' cash in an envelope with your child’s name on it by Thursday, Dec 17.|Envíe $'+a.value+' en efectivo en un sobre con el nombre de su hijo antes del jueves 17 de dic.')+'</p><button class="go" onclick="home()">'+bi('Done|Listo')+'</button></div>');}
+  catch(e){$('gerr').textContent=e.message;}}
+async function gCancel(){if(!confirm('Take your child off the gift shop list?'))return;try{await api('mc_gift_cancel',{kid:GK.key});home();}catch(e){$('gerr').textContent=e.message;}}
 /* End of Month Reconciliation (Bear Line). Opens in a new tab and hands the PIN over privately (never in the web address, never on screen). */
 function openEom(){var B='https://bearphonicsacademy.com', f=SCHOOL==='Sanford'?'elc-94f077be04':'elc-1ce53ee46c';
   if(!BLPIN){$('eomErr').textContent='Please sign out and type your PIN again.';return;}
