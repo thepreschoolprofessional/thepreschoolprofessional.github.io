@@ -259,6 +259,19 @@ $offset = $res['offset'] ?? null;
 echo json_encode(['month'=>$m, 'school'=>$school, 'rows'=>$rows]); exit;
 }
 
+function rp_rules(){
+// Same rules as the Inspector view (dcf.js): which daily charts each school must complete, and which days are closed.
+$CLASSROOMS = ['Sanford'=>['Honeybees - Tod./Inf.','VPK/Pre-School (Pollen-Jocks)','Schoolagers (Worker Bees)'], 'DeLand 2'=>['Infant/Toddler','Honey Bees - Tod. Front',"Three's - Honey Combs","Four's - Honey Combs"]];
+$CLOSED = ['2026-07-03','2026-07-31','2026-09-07','2026-11-11','2026-11-26','2026-11-27','2026-12-23','2026-12-24','2026-12-25','2027-01-01','2027-01-18','2027-03-26','2027-05-31','2027-06-18'];
+$BLDG = 'Whole Building / Common Areas';
+$DAILY = [ // key => [form type, room-based?, building-form room label]
+'bath'=>['🚽 Bathroom Cleaning', true, ''], 'cls'=>['🧹 Classroom Cleaning', true, ''], 'ind'=>['🏠 Indoor Inspection', true, ''],
+'out'=>['🛝 Outdoor / Playground Inspection', false, 'Playground'], 'san'=>['🧼 Sanitation & Safety', false, $BLDG],
+'tmp'=>['🌡️ Temp & Safety Logs', false, 'Kitchen'], 'sec'=>['🔒 Security & Attendance', false, $BLDG], 'eod'=>['🌙 End of Day Building Sweep', false, $BLDG] ];
+return [$CLASSROOMS, $CLOSED, $BLDG, $DAILY];
+}
+function rp_open($school, $ds, $CLOSED){ return !(in_array($ds, $CLOSED) && !($ds === '2026-12-23' && $school === 'Sanford')); } /* Sanford open Dec 23 */
+
 if ($action === 'weeks'){
 // READ-ONLY: this school's facility checklists grouped by Mon-Fri week (last 6 weeks), plus whether each week has been signed off in the vault.
 date_default_timezone_set('America/New_York');
@@ -287,14 +300,7 @@ $byWeek[$m][] = ['type'=>$f['Form Type'] ?? 'Other', 'room'=>rm_norm($school, $f
 }
 $offset = $res['offset'] ?? null;
 } while ($offset && ++$guard < 30);
-// Same rules as the Inspector view (dcf.js): which daily charts each school must complete, and which days are closed.
-$CLASSROOMS = ['Sanford'=>['Honeybees - Tod./Inf.','VPK/Pre-School (Pollen-Jocks)','Schoolagers (Worker Bees)'], 'DeLand 2'=>['Infant/Toddler','Honey Bees - Tod. Front',"Three's - Honey Combs","Four's - Honey Combs"]];
-$CLOSED = ['2026-07-03','2026-07-31','2026-09-07','2026-11-11','2026-11-26','2026-11-27','2026-12-23','2026-12-24','2026-12-25','2027-01-01','2027-01-18','2027-03-26','2027-05-31','2027-06-18'];
-$BLDG = 'Whole Building / Common Areas';
-$DAILY = [ // key => [form type, room-based?, building-form room label]
-'bath'=>['🚽 Bathroom Cleaning', true, ''], 'cls'=>['🧹 Classroom Cleaning', true, ''], 'ind'=>['🏠 Indoor Inspection', true, ''],
-'out'=>['🛝 Outdoor / Playground Inspection', false, 'Playground'], 'san'=>['🧼 Sanitation & Safety', false, $BLDG],
-'tmp'=>['🌡️ Temp & Safety Logs', false, 'Kitchen'], 'sec'=>['🔒 Security & Attendance', false, $BLDG], 'eod'=>['🌙 End of Day Building Sweep', false, $BLDG] ];
+[$CLASSROOMS, $CLOSED, $BLDG, $DAILY] = rp_rules();
 $todayStr = $today->format('Y-m-d');
 $weeks = [];
 foreach ($mondays as $m){
@@ -321,6 +327,43 @@ $monthly = [];
 if (!isset($drillMonths[$prevM])) $monthly[] = ['form'=>'drl', 'month'=>$prevM, 'label'=>'Fire / emergency drill'];
 if (!isset($drillMonths[$curM]) && (int)$today->format('j') >= 25) $monthly[] = ['form'=>'drl', 'month'=>$curM, 'label'=>'Fire / emergency drill'];
 echo json_encode(['school'=>$school, 'weeks'=>$weeks, 'monthly'=>$monthly, 'rooms'=>($CLASSROOMS[$school] ?? []), 'closed'=>$CLOSED]); exit;
+}
+
+if ($action === 'cleanmonth'){
+// READ-ONLY (12/5/26 Paperwork Board look): every daily cleaning chart / inspection for one month, one card per chart + room, one box per school day.
+// Same rules as the weekly sign-off and the Inspector view. A missing past day is "miss"; tapping it opens dcf.html to fill it in.
+date_default_timezone_set('America/New_York');
+$m = $input['month'] ?? ''; if (!preg_match('/^\d{4}-\d{2}$/', $m)) fail('Bad month');
+[$CLASSROOMS, $CLOSED, $BLDG, $DAILY] = rp_rules();
+$first = $m.'-01'; $last = date('Y-m-t', strtotime($first.' 12:00:00')); $todayStr = date('Y-m-d');
+$from = date('Y-m-d', strtotime($first.' -1 day')); $to = date('Y-m-d', strtotime($last.' +1 day'));
+$formula = "AND({School}='".str_replace("'", "", $school)."', IS_AFTER({Date},'".$from."'), IS_BEFORE({Date},'".$to."'))";
+$have = []; $offset = null; $guard = 0;
+do {
+$q = ['filterByFormula'=>$formula, 'pageSize'=>100, 'fields'=>['Form Type','Room / Classroom','Staff Name','Date','Overall Status']];
+if ($offset) $q['offset'] = $offset;
+$res = at_request('GET', ['Facility Submissions'], preg_replace('/fields%5B\d+%5D/', 'fields%5B%5D', http_build_query($q)));
+if (isset($res['error'])) fail('Could not read the cleaning charts right now.', 502);
+foreach (($res['records'] ?? []) as $r){ $f = $r['fields']; $d = $f['Date'] ?? ''; if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) continue;
+ $t = $f['Form Type'] ?? ''; $rm = rm_norm($school, $f['Room / Classroom'] ?? ''); $bad = (bool)preg_match('/Issues|Incident/', $f['Overall Status'] ?? '');
+ foreach ([$t.'|'.$rm.'|'.$d, $t.'||'.$d] as $k){ if (!isset($have[$k])) $have[$k] = ['staff'=>[], 'bad'=>false]; $st = trim((string)($f['Staff Name'] ?? '')); if ($st !== '' && !in_array($st, $have[$k]['staff'])) $have[$k]['staff'][] = $st; if ($bad) $have[$k]['bad'] = true; } }
+$offset = $res['offset'] ?? null;
+} while ($offset && ++$guard < 40);
+$days = []; for ($t = strtotime($first.' 12:00:00'); date('Y-m-d', $t) <= $last; $t += 86400){ $ds = date('Y-m-d', $t); if ((int)date('N', $t) <= 5) $days[] = $ds; }
+$cards = [];
+foreach ($DAILY as $key => $def){
+ $rooms = $def[1] ? ($CLASSROOMS[$school] ?? []) : ['(building)'];
+ foreach ($rooms as $room){ $cells = [];
+  foreach ($days as $ds){
+   $h = $have[$def[0].'|'.($def[1] ? $room : '').'|'.$ds] ?? null; if (!$def[1]) $h = $have[$def[0].'||'.$ds] ?? null;
+   if (!rp_open($school, $ds, $CLOSED)) $s = $h ? 'ok' : 'closed';
+   elseif ($h) $s = $h['bad'] ? 'bad' : 'ok';
+   elseif ($ds > $todayStr) $s = 'future'; elseif ($ds === $todayStr) $s = 'today'; else $s = 'miss';
+   $cells[] = ['d'=>$ds, 's'=>$s, 'by'=>$h ? implode(', ', $h['staff']) : ''];
+  }
+  $cards[] = ['form'=>$key, 'type'=>$def[0], 'room'=>$room, 'label'=>$def[1] ? $room : ($def[2] ?: 'Building'), 'cells'=>$cells];
+ } }
+echo json_encode(['school'=>$school, 'month'=>$m, 'today'=>$todayStr, 'rooms'=>($CLASSROOMS[$school] ?? []), 'cards'=>$cards]); exit;
 }
 
 fail('Unknown action');
