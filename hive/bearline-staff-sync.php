@@ -29,7 +29,7 @@ $BL = ['Sanford' => 'https://bearphonicsacademy.com/elc-94f077be04/bearline-api.
 
 $today = date('Y-m-d');
 $date = (string)($_GET['date'] ?? $_POST['date'] ?? $today);
-if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date > $today || $date < date('Y-m-d', strtotime('-21 days'))) out(['ok'=>false, 'error'=>'bad_date'], 400);
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date > $today || $date < date('Y-m-d', strtotime('-70 days'))) out(['ok'=>false, 'error'=>'bad_date'], 400);
 $monday = date('Y-m-d', strtotime($date.' -'.(date('N', strtotime($date)) - 1).' days'));
 
 function at($method, $path, $body = null){
