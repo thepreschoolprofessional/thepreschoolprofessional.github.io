@@ -48,6 +48,18 @@ function sp_bearline_pin($school, $pin){
   return is_array($j) ? $j : ['ok'=>false, 'error'=>'unreachable'];
 }
 
+/* 12/7/26 Mrs. Bear: her OWN 4-digit Bear Line clock-in PIN works as the owner code anywhere a director code is asked for
+   (Classroom Pack director button, Front Office, Kitchen and Director packs, Print), at both schools. Only the staff names below count. */
+$SP_OWNER_NAMES = ['mrs bear'];
+function sp_owner_pin($pin){
+  global $SP_OWNER_NAMES; $pin = preg_replace('/\D/', '', (string)$pin); if (strlen($pin) !== 4) return false;
+  foreach (['DeLand 2', 'Sanford'] as $sch){
+    $j = sp_bearline_pin($sch, $pin);
+    if (!empty($j['ok']) && in_array(sp_norm($j['name'] ?? ''), array_map('sp_norm', $SP_OWNER_NAMES), true)) return true;
+  }
+  return false;
+}
+
 /* Signed staff pass (Classroom Pack + "keep me signed in"): school + name + expiry, HMAC'd with a key made from the server token. */
 function sp_secret(){ return hash('sha256', 'staff-pin-pass|'.sp_token()); }
 function sp_pass_make($school, $name, $secs){ $p = rtrim(strtr(base64_encode(json_encode(['s'=>$school, 'n'=>$name, 'e'=>time() + $secs])), '+/', '-_'), '='); return $p.'.'.hash_hmac('sha256', $p, sp_secret()); }

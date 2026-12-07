@@ -30,6 +30,7 @@ foreach ($pr['records'] as $x){
   $role = strtolower(trim($x['fields']['Role'] ?? '')); $pp = strtoupper(trim($x['fields']['PIN'] ?? ''));
   if ($pp !== '' && hash_equals($pp, $pin) && in_array($role, ['owner', 'director-deland', 'director-sanford'], true)){ $ok = true; break; }
 }
+if (!$ok && preg_match('/^\d{4}$/', $pin)){ require_once __DIR__.'/staff-pin.inc.php'; $ok = sp_owner_pin($pin); }
 if (!$ok){ @file_put_contents($lk, (string)($n + 1)); fail('That is not a director PIN. Only a director can print.', 403); }
 @unlink($lk);
 echo json_encode(['ok'=>true]);
