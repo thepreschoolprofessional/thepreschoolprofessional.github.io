@@ -6,7 +6,7 @@ so the Buzz Board, the Director Portal sign-in list and the staff-hours checks c
 It also ticks the Buzz Board clock dots (teacher and director boards) for staff who punched. It only ticks, never unticks.
 Times only. Never pay. Anyone may call it (it only refreshes), at most once every 5 minutes per school and day.
 Call: /hive/bearline-staff-sync.php            -> today, both schools
-      /hive/bearline-staff-sync.php?date=YYYY-MM-DD -> that day (up to 21 days back), both schools
+      /hive/bearline-staff-sync.php?date=YYYY-MM-DD -> that day (up to 70 days back), both schools
 Answer: counts only, never names or times. */
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
