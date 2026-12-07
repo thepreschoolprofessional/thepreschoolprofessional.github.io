@@ -14,7 +14,20 @@ $SCHOOLS = ['deland'=>'DeLand 2', 'sanford'=>'Sanford'];
 $in = json_decode(file_get_contents('php://input'), true); if (!is_array($in)) fail('Bad request');
 $sk = (string)($in['s'] ?? ''); if (!isset($SCHOOLS[$sk])) fail('This page was not found.', 404);
 $school = $SCHOOLS[$sk]; $act = (string)($in['act'] ?? '');
+/* 12/7/26 fix: Airtable sends at most 100 rows per page. A list read that asks for more (maxRecords > 100) now follows every page.
+   Before, only the first 100 rows came back, so the 2-month charts (Playground, End of Day...) missed newer saves and stayed yellow. */
 function at($method, $table, $query = null, $body = null){
+  if ($method === 'GET' && is_array($query) && (int)($query['maxRecords'] ?? 0) > 100 && strpos($table, '/') === false){
+    $all = []; $off = null; $pg = 0;
+    do { $q = $query; $q['pageSize'] = 100; if ($off) $q['offset'] = $off; $r = at1('GET', $table, $q);
+      if (!is_array($r) || isset($r['error'])) return $pg ? ['records'=>$all] : $r;
+      foreach (($r['records'] ?? []) as $x) $all[] = $x; $off = $r['offset'] ?? null; $pg++;
+    } while ($off && $pg < 20);
+    return ['records'=>$all];
+  }
+  return at1($method, $table, $query, $body);
+}
+function at1($method, $table, $query = null, $body = null){
   global $__t;
   $url = 'https://api.airtable.com/v0/app2HNkUSJqx9IkYZ/'.rawurlencode($table).($query ? '?'.http_build_query($query) : '');
   $o = ['http'=>['method'=>$method, 'header'=>"Authorization: Bearer $__t\r\nContent-Type: application/json\r\n", 'ignore_errors'=>true, 'timeout'=>25]];
