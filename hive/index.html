@@ -124,7 +124,10 @@ footer{margin-top:34px;font-size:.8rem;color:#c9bcae;}
 let role = null;
 const TITLES = {director:'Director PIN, please 👑', teacher:'Your clock-in PIN, please 🍎', parent:'Parent PIN, please 🏠'};
 let tSchool = ''; try{ tSchool = localStorage.getItem('hiveTeacherSchool')||''; }catch(e){}
-function pickSchool(s){ tSchool = s; try{ localStorage.setItem('hiveTeacherSchool', s); }catch(e){}
+/* 12/7/26: a link or poster with ?s=deland / ?s=sanford locks the staff sign-in to that school (the other school's button is hidden). */
+const LOCK_SCHOOL = ({deland:'DeLand 2', sanford:'Sanford'})[new URLSearchParams(location.search).get('s')] || '';
+if(LOCK_SCHOOL){ tSchool = LOCK_SCHOOL; document.querySelectorAll('#schools button').forEach(b=>{ if(b.dataset.s!==LOCK_SCHOOL) b.style.display='none'; }); }
+function pickSchool(s){ if(LOCK_SCHOOL) s = LOCK_SCHOOL; tSchool = s; try{ localStorage.setItem('hiveTeacherSchool', s); }catch(e){}
   document.querySelectorAll('#schools button').forEach(b=>b.classList.toggle('on', b.dataset.s===s)); document.getElementById('err').textContent=''; }
 function plen(){ return role==='teacher' ? 4 : 6; }
 const DEST = {director:'director.html?v=20261019b', teacher:'teacher.html?v=20261019b', parent:'parent.html?v=20261116a'};
@@ -147,7 +150,7 @@ function pick(r){ role = r; document.getElementById('gate').classList.add('show'
   try{ localStorage.removeItem('hiveKeep_director'); }catch(e){}
   const kp=document.querySelector('.keep'); if(kp) kp.style.display = (r==='director') ? 'none' : '';
   let saved=null; if(r!=='director'){ try{ saved = JSON.parse(localStorage.getItem('hiveKeep_'+r)||'null'); }catch(e){} }
-  if(r==='teacher'){ if(saved && saved.pass && saved.school){ teacherEnter(saved); return; } if(saved) try{ localStorage.removeItem('hiveKeep_teacher'); }catch(e){} }
+  if(r==='teacher'){ if(saved && saved.pass && saved.school && (!LOCK_SCHOOL || saved.school===LOCK_SCHOOL)){ teacherEnter(saved); return; } if(saved && LOCK_SCHOOL && saved.school!==LOCK_SCHOOL) saved = null; if(saved) try{ localStorage.removeItem('hiveKeep_teacher'); }catch(e){} }
   else if(saved && saved.pin){ p.value = saved.pin; enter(true); return; }
   if(!pad) p.focus(); }
 function paint(){ const n=document.getElementById('pin').value.length; document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('on',i<n)); }

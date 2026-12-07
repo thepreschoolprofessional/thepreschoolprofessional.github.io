@@ -180,8 +180,12 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 </div>
 </main>
 <script>
+/* 12/7/26 Mrs. Bear: the Staff Portal poster carries its school (?s=deland / ?s=sanford). That school always wins: a phone that was
+   signed in to the other school is signed out here, and the sign-in page opens locked to the poster's school. */
+const QS_KEY = new URLSearchParams(location.search).get('s'); const QS_SCHOOL = ({deland:'DeLand 2', sanford:'Sanford'})[QS_KEY] || '';
+try{ if(QS_SCHOOL && sessionStorage.getItem('hiveRole')==='teacher' && sessionStorage.getItem('hiveSchool')!==QS_SCHOOL){ ['hivePin','hiveRole','hiveSchool','hiveStaffName','hiveStaffPass'].forEach(function(k){ sessionStorage.removeItem(k); }); } }catch(e){}
 const PIN = sessionStorage.getItem('hivePin');
-if(!PIN){ try{ if(location.hash==='#facil') localStorage.setItem('hiveNextFacil','1'); }catch(e){} location.href='index.html#teacher'; }
+if(!PIN){ try{ if(location.hash==='#facil') localStorage.setItem('hiveNextFacil','1'); }catch(e){} location.href='index.html'+(QS_SCHOOL?'?s='+QS_KEY:'')+'#teacher'; }
 const esc = s => (s??'').toString().replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function api(payload){ const r = await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:PIN,...payload})}); return r.json(); }
 function show(id, el){ document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));
