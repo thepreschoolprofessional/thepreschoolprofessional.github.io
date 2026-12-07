@@ -129,12 +129,12 @@ function lessonHtml(){
  if(!D.lp){post({act:'lessonplan'}).then(function(r){D.lp=r&&r.plans?r:{plans:[],month:'',err:1};draw()}).catch(function(){D.lp={plans:[],month:'',err:1};draw()});return'<div class="sec"><div class="msg">Loading the lesson plans...</div></div>'}
  var L=D.lp.plans||[],mo=D.lp.month||'';
  if(!L.length)return'<div class="sec"><h2>📖 Lesson Plan</h2><div class="msg">'+(D.lp.err?'The lesson plans did not load. Check the internet and tap Lesson Plan again.':'No lesson plan is posted for this classroom yet. Ask your director.')+'</div>'+(D.lp.err?'<button class="big" onclick="D.lp=null;draw()">Try again</button>':'')+'</div>';
- var top='<div class="sec" style="background:var(--honey-soft);border-color:var(--honey)"><h2>📖 Lesson Plans for '+esc(D.room||'this classroom')+'</h2><div class="sub" style="margin:0">Each age group in this room has: <b>today\'s Bear Phonics plan</b> (Teacher Hub), the <b>Bear Phonics monthly lesson plan</b> and the <b>Kid City lesson plan</b> for '+esc(mo)+'. They show right here on the screen, so ELC and visitors can see the posted lesson plans.</div></div>';
+ var top='<div class="sec" style="background:var(--honey-soft);border-color:var(--honey)"><h2>📖 Lesson Plans for '+esc(D.room||'this classroom')+'</h2><div class="sub" style="margin:0">Each age group in this room has: the <b>Bear Phonics Teacher Hub</b> (tap any day, scroll through the whole lesson), the <b>Bear Phonics monthly lesson plan</b> and the <b>Kid City lesson plan</b> for '+esc(mo)+'. They show right here on the screen, so ELC and visitors can see the posted lesson plans.</div></div>';
  return top+L.map(function(p,i){
   var h='<div class="sec"><h2>'+(AGE_E[p.age]||'📖')+' '+esc(p.age)+(mo?' · '+esc(mo):'')+'</h2>';
   if(p.hub){var k='hub'+i;
-   h+=lpBtn(k,'var(--info)','Today\'s plan','📅 Today\'s Bear Phonics plan (Teacher Hub)','What we are doing today: circle time, songs, books, small groups and workbook pages');
-   if(lpShown[k])h+=lpFrame(p.hub,p.hub,'Open the Teacher Hub full screen')}
+   h+=lpBtn(k,'var(--info)','Teacher Hub','📅 Bear Phonics Teacher Hub (daily lessons)','Opens on today. Tap any day to see that whole lesson, then scroll down through it');
+   if(lpShown[k])h+=lpFrame(p.hub,p.hub,'Open the Teacher Hub full screen (bigger)')}
   (p.bp||[]).forEach(function(b,j){var k='bp'+i+'_'+j;
    h+=lpBtn(k,'var(--ok)','Bear Phonics monthly lesson plan','📋 Bear Phonics monthly lesson plan · '+esc(b.name),b.next?'Next month, ready ahead of time':'Post this one in the classroom. Open it to print.');
    if(lpShown[k])h+=lpFrame(lpPdf(b.u),b.u,'Open or print the monthly lesson plan')});
