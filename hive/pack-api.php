@@ -31,10 +31,15 @@ function mkdtok($sk, $e){ global $SECRET; return hash_hmac('sha256', 'dir|'.$sk.
 function okdtok($sk, $t){ $x = explode('.', (string)$t); if (count($x) !== 2 || !ctype_digit($x[0]) || (int)$x[0] < time()) return false; return hash_equals(mkdtok($sk, $x[0]), $x[1]); }
 if ($act === 'dirlogin'){
   $pin = (string)($in['pin'] ?? ''); if ($pin === '' || strlen($pin) > 40) fail('Type your director code.');
-  $lk = sys_get_temp_dir().'/packdir_'.md5($_SERVER['REMOTE_ADDR'] ?? 'x'); $n = (int)@file_get_contents($lk); if ($n >= 12 && @filemtime($lk) > time() - 900) fail('Too many tries. Wait a few minutes.', 429);
+  $lk = sys_get_temp_dir().'/packdir_'.md5($_SERVER['REMOTE_ADDR'] ?? 'x'); $n = (int)@file_get_contents($lk);
+  /* 12/7/26 fix: the wrong-try count now starts over after 15 quiet minutes and after a good code. Before, once 12 wrong tries ever
+     piled up from one Wi-Fi, a single new wrong try locked out everyone there (owner and directors too) for another 15 minutes. */
+  if (@filemtime($lk) < time() - 900) $n = 0;
+  if ($n >= 12) fail('Too many wrong tries on this Wi-Fi. Wait 15 minutes, then type the code again.', 429);
   $pr = at('GET', 'Portal Access', ['maxRecords'=>20]); $ok = false; $want = 'director-'.$sk; $pu = strtoupper(trim($pin));
   foreach (($pr['records'] ?? []) as $x){ $role = strtolower(trim($x['fields']['Role'] ?? '')); $pp = strtoupper(trim($x['fields']['PIN'] ?? '')); if ($pp !== '' && hash_equals($pp, $pu) && ($role === 'owner' || $role === $want)) { $ok = true; break; } }
   if (!$ok){ @file_put_contents($lk, (string)($n + 1)); fail('That code did not work.', 403); }
+  @unlink($lk);
   $e = time() + 14400; $x = $e.'.'.hash_hmac('sha256', $sk.'|'.$e, $SECRET);
   echo json_encode(['ok'=>true, 'pass'=>$x, 'dtok'=>$e.'.'.mkdtok($sk, $e), 'exp'=>$e]); exit;
 }
