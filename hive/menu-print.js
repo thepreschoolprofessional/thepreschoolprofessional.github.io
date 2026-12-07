@@ -48,5 +48,5 @@ function doc(o){
  '<script>(function(){var b=document.body,pg=document.getElementById("pg"),t=pg.querySelector("table"),fs=9;function fits(){return pg.scrollHeight<=pg.clientHeight+1&&t.getBoundingClientRect().bottom<=pg.getBoundingClientRect().bottom}b.style.setProperty("--fs",fs+"px");while(fs<22){b.style.setProperty("--fs",(fs+.5)+"px");if(!fits()){b.style.setProperty("--fs",fs+"px");break}fs+=.5}window.__menuFs=fs;'+(o.autoprint?'setTimeout(function(){window.print()},300);':'')+'})();<\/script></body></html>';
  return h;
 }
-window.MenuPrint={doc:doc,open:function(o){var w=window.open('','_blank');if(!w)return;o.autoprint=true;w.document.write(doc(o));w.document.close();w.focus()}};
+window.MenuPrint={doc:doc,open:function(o){PL.gate(function(){var w=window.open('','_blank');if(!w)return;o.autoprint=true;w.document.write(doc(o));w.document.close();w.focus()})}};
 })();

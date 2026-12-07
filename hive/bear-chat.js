@@ -178,7 +178,7 @@ var CACHE = {};
 function cached(k, fn){ if (!CACHE[k]) CACHE[k] = fn().catch(function(e){ delete CACHE[k]; throw e; }); return CACHE[k]; }
 function auto(){ return cached('auto', function(){ return filesApi('pp_auto').then(function(j){ if (!j || j.error) throw new Error((j&&j.error)||'x'); return j; }); }); }
 function ppList(){ return cached('list', function(){ return filesApi('pp_list').then(function(j){ if (!j || j.error) throw new Error((j&&j.error)||'x'); return j; }); }); }
-function link(u, t){ return '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+'</a>'; }
+function link(u, t, lk){ return '<a href="'+esc(u)+'"'+(lk?' data-plock':'')+' target="_blank" rel="noopener">'+esc(t)+'</a>'; }
 var ASYNC = {
   doc: function(e){
     return ppList().then(function(j){
@@ -196,7 +196,7 @@ var ASYNC = {
   forms: function(e){ return auto().then(function(a){
     var re = e.formRe ? new RegExp(e.formRe, 'i') : null, F = re ? a.forms.filter(function(f){ return re.test(f.doc); }) : a.forms;
     if (!F.length) return e.a || 'No food program forms are posted yet.';
-    return {html: esc(e.lead || 'Food Program forms (print, fill out and return to the office):')+'<br>'+F.slice(0,10).map(function(f){ return '• '+link(f.link, f.doc); }).join('<br>')+(re ? '<br>Print it, fill it out and return it to the office, or send a photo on the Send Us a Document card.' : '')}; }); },
+    return {html: esc(e.lead || 'Food Program forms (only the office prints these; ask the front office for a copy):')+'<br>'+F.slice(0,10).map(function(f){ return '• '+link(f.link, f.doc, 1); }).join('<br>')+(re ? '<br>Only the office prints this form (director PIN). Ask the front office for a copy, or send a photo of a filled-in form on the Send Us a Document card.' : '')}; }); },
   withEmail: function(e){ return portalData().then(function(P){
     var rx = new RegExp(e.emailRe, 'i'), extra = P.sections.filter(function(x){ return rx.test(x.h+' '+x.body); }).slice(0,2);
     return {html: esc(fill(e.a))+extra.map(function(x){ var ln = x.body.split('\n').filter(function(l){ return rx.test(l); }).slice(0,2).join(' '); return '<br><br><b>From '+esc(x.src)+':</b> '+esc(ln || x.body.slice(0,200)); }).join('')}; }); },
@@ -297,7 +297,7 @@ function loadPortal(){
       q:['Things to do this weekend', 'What can we do this weekend near '+OPT.school+'?'], k:'weekend things do fun family free '+td.title+' '+td.body});
     P.sections.forEach(function(x, i){ Q.push({id:'em-'+i, c:C, go:x.kind, html:'<b>'+esc(x.h)+'</b><br>'+x.body.split('\n').map(esc).join('<br>')+'<br><i>From '+esc(x.src)+'.</i>',
       q:[x.h], k:x.h+' '+x.body+(/suppl/i.test(x.h+x.body) ? ' wipes tissues supplies' : '')}); });
-    (a.forms||[]).forEach(function(f, i){ Q.push({id:'form-'+i, c:C, go:'Food Program Forms', html:link(f.link, f.doc)+'<br>Print it, fill it out and return it to the office, or send a photo on the Send Us a Document card.',
+    (a.forms||[]).forEach(function(f, i){ Q.push({id:'form-'+i, c:C, go:'Food Program Forms', html:link(f.link, f.doc, 1)+'<br>Only the office prints this form (director PIN). Ask the front office for a copy, or send a photo of a filled-in form on the Send Us a Document card.',
       q:[f.doc, 'Where is the '+f.doc+'?'], k:f.doc+' form '+kw(FORMK, f.doc)}); });
     (a.lessons||[]).forEach(function(l, i){ Q.push({id:'lp-'+i, c:C, go:'Lesson Plans', html:a.monthName+' lesson plan for '+esc(l.age||l.plan)+': '+link(l.link, 'Open the lesson plan'),
       q:['Lesson plan for '+(l.age||l.plan), 'What is my '+(l.age||'')+' learning?'], k:'lesson plan learning '+(l.age||'')+' '+(AGE[l.age]||'')}); });

@@ -42,7 +42,8 @@ h2{margin:0 0 4px;font-family:var(--f-display);font-size:21px;font-weight:600;co
 canvas.sig{width:100%;height:150px;border:2px dashed var(--line);border-radius:12px;background:#fff;touch-action:none}
 .ck{display:inline-block;margin:4px 10px 4px 0;font-size:16px}.ck input{width:20px;height:20px;vertical-align:middle;margin-right:6px}
 .tiles.p{grid-template-columns:1fr 1fr}@media(min-width:620px){.tiles.p{grid-template-columns:repeat(4,1fr)}}
-</style></head><body>
+</style><script src="print-lock.js?v=20261207"></script>
+</head><body>
 <header><div class="brand"><img src="bp-logo.png" alt="Bear Phonics Academy" onerror="this.style.display='none'"><div><b>Bear Line</b><small id="pk">School Pack</small></div></div><span class="pill sch" id="sc">Kid City USA</span><div class="dt" id="dt"></div></header><div class="stripe"></div>
 <main><h1 class="ttl" id="rn">School pack</h1><div id="app" class="msg">Loading...</div></main>
 <div class="foot">Bear Line School Pack &middot; Kid City USA &middot; opens only at the school (director pack: with your director code) &middot; showing the last 2 months. Anything saved here goes straight to the official forms.</div>
@@ -161,7 +162,7 @@ function printHtml(){var min=isoAdd(D.today,-62);if(!PRN.from){PRN.from=isoAdd(D
  +PK.prn.map(function(x){return '<label class="ck" style="display:block"><input type="checkbox" '+(PRN.pick[x[0]]?'checked ':'')+'onchange="PRN.pick[\''+x[0]+'\']=this.checked"> '+x[1]+'</label>'}).join('')
  +'<button class="big" onclick="makePrint()">'+(PRN.busy?'Making your forms...':'Make my forms')+'</button>'+(PRN.msg?'<div class="msg">'+PRN.msg+'</div>':'')+(PRN.url?'<p><a href="'+PRN.url+'" target="_blank" style="display:inline-block;padding:13px 26px;border-radius:12px;background:#2e8b57;color:#fff;font-weight:700;text-decoration:none">Open and print</a> &nbsp; <a href="'+PRN.url+'" download="Official-Forms.pdf" style="font-weight:700">Save a copy</a></p>':'')+'</div>'}
 function parseItems(t){return String(t||'').split(/\r?\n/).filter(function(l){return l.trim()}).map(function(l){return{ok:!/^(⚠|❌|🚨)/.test(l.trim()),t:l.replace(/^[^\w]+/,'').trim()}})}
-function makePrint(){if(PRN.busy)return;var f=PRN.from,t=PRN.to,pick=PK.prn.map(function(x){return x[0]}).filter(function(k){return PRN.pick[k]});PRN.url='';
+function makePrint(){if(PRN.busy)return;PL.gate(makePrint0)}function makePrint0(){var f=PRN.from,t=PRN.to,pick=PK.prn.map(function(x){return x[0]}).filter(function(k){return PRN.pick[k]});PRN.url='';
  if(!f||!t||f>t){PRN.msg='Pick a From and a To date (From must come first).';draw();return}if(!pick.length){PRN.msg='Tick at least one form.';draw();return}
  PRN.busy=true;PRN.msg='';draw();
  post({act:'subs',from:f,to:t}).then(function(r){if(!r.ok)throw new Error(r.error||'Could not load');var C={play:[],eod:[],bathroom:[],san:[],sec:[],tmp:[]};

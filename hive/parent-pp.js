@@ -73,7 +73,7 @@ async function auto(){
   if(AUTO&&AUTO._s===school())return AUTO;
   var j=await call('pp_auto'); if(!j||j.error)throw new Error((j&&j.error)||'Could not load'); j._s=school();AUTO=j;return j;
 }
-function linkCard(em,t,sub,u){return '<a class="rescard" style="text-decoration:none;color:inherit" href="'+esc(u)+'" target="_blank" rel="noopener"><div class="em">'+em+'</div><div class="txt"><h3>'+esc(t)+'</h3><p>'+esc(sub||'')+'</p></div></a>';}
+function linkCard(em,t,sub,u,lk){return '<a class="rescard"'+(lk?' data-plock':'')+' style="text-decoration:none;color:inherit" href="'+esc(u)+'" target="_blank" rel="noopener"><div class="em">'+em+'</div><div class="txt"><h3>'+esc(t)+'</h3><p>'+esc(sub||'')+'</p></div></a>';}
 async function showLessons(){
   var box=document.getElementById('lessonBox');if(!box)return;
   if(!school()){needSchool(box);return;}
@@ -94,9 +94,9 @@ async function showForms(){
   if(!school()){needSchool(box);return;}
   box.innerHTML='<div class="empty">Loading… 🐝</div>';
   try{
-    var a=await auto(),h='<h2>🥗 Food Program Forms</h2><div class="note">Print, fill out and return these to the office. Ask us if you need help.</div>';
+    var a=await auto(),h='<h2>🥗 Food Program Forms</h2><div class="note">Only the office prints these forms. Ask the front office for a copy, or send a photo of a filled-in form on the Send Us a Document card.</div>';
     if(!a.forms.length)h+='<div class="empty">No forms are posted yet.</div>';
-    else{var cat='';a.forms.forEach(function(f){if(f.cat!==cat){cat=f.cat;h+='<div class="section">'+esc(cat||'Forms')+'</div>';}h+=linkCard('📄',f.doc,'',f.link);});}
+    else{var cat='';a.forms.forEach(function(f){if(f.cat!==cat){cat=f.cat;h+='<div class="section">'+esc(cat||'Forms')+'</div>';}h+=linkCard('📄',f.doc,'Director PIN to open or print',f.link,1);});}
     box.innerHTML=h;
   }catch(e){box.innerHTML='<div class="empty">Could not load right now. Please try again in a moment.</div>';}
 }

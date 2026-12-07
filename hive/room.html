@@ -34,7 +34,8 @@ h2{margin:0 0 4px;font-family:var(--f-display);font-size:21px;font-weight:600;co
 .foot{text-align:center;color:var(--muted);font-size:12px;padding:6px 16px 26px}.foot a{color:var(--muted)}
 @media print{.tiles,.chips,.noprint,header,.foot,.stripe,#biT{display:none!important}}
 .big{display:block;width:100%;font:inherit;font-weight:800;font-size:18px;border:0;border-radius:14px;padding:15px;background:var(--ok);color:#fff;margin:10px 0;cursor:pointer}.msg{padding:14px;text-align:center;color:var(--muted)}
-</style><script src="bios.js?v=3"></script></head><body>
+</style><script src="bios.js?v=3"></script><script src="print-lock.js?v=20261207"></script>
+</head><body>
 <header><div class="brand"><img src="bp-logo.png" alt="Bear Phonics Academy" onerror="this.style.display='none'"><div><b>Bear Line</b><small>Classroom Pack</small></div></div><span class="pill sch" id="sc">Kid City USA</span><div class="dt" id="dt"></div></header><div class="stripe"></div>
 <main><h1 class="ttl" id="rn">Posted items</h1><div id="app" class="msg">Loading...</div></main>
 <div class="foot"><a href="room.html?pick=1" style="color:#667">Change classroom</a><br>Bear Line Classroom Pack &middot; Kid City USA &middot; these records update live as staff complete them. Showing the last 2 months.</div>
@@ -97,7 +98,7 @@ function formsHtml(){
  +'<div id="fmo">'+(FM.msg?'<div class="msg">'+FM.msg+'</div>':'')+(FM.url?'<p><a href="'+FM.url+'" target="_blank" style="display:inline-block;padding:13px 26px;border-radius:12px;background:#2e8b57;color:#fff;font-weight:700;text-decoration:none">View the forms</a> &nbsp; <a href="'+FM.url+'" download="Official-Forms.pdf" style="font-weight:700">Save a copy</a></p>':'')+'</div>'
  +'<div class="sub">Each page is one month (cleaning charts) or one week (indoor inspection) with only the days you picked filled in. The director signs the inspection form. Days that were not completed stay blank.</div></div>';
  return h}
-function makeForms(){
+function makeForms(){PL.gate(makeForms0)}function makeForms0(){
  if(FM.busy)return;var f=FM.from,t=FM.to,min=isoAdd(D.today,-62);
  var pick=['bee','bath','ind'].filter(function(k){return FM.pick[k]});
  FM.url='';
@@ -123,7 +124,7 @@ function mountFood(){var el=document.getElementById('mnt');if(!el)return;el.inne
 function lpView(u){var m=/\/file\/d\/([\w-]+)/.exec(u||'');return m?'https://drive.google.com/file/d/'+m[1]+'/preview':''}
 function lpPdf(u){return 'https://docs.google.com/viewer?embedded=true&url='+encodeURIComponent(u)}
 var AGE_E={Infant:'👶',Ones:'🧸',Twos:'🚂',Threes:'🖍️',Fours:'🎒','School Age':'⚽'};
-function lpFrame(src,open,label){return '<iframe src="'+esc(src)+'" style="width:100%;height:78vh;border:1px solid var(--line);border-radius:12px;background:#fff" allow="autoplay; fullscreen" allowfullscreen></iframe><div style="margin:8px 0 4px"><a href="'+esc(open)+'" target="_blank" rel="noopener" style="font-weight:800">'+esc(label||'Open it in a new tab')+'</a></div>'}
+function lpFrame(src,open,label,pdf){return '<iframe'+(pdf?' sandbox="allow-scripts allow-same-origin allow-forms"':'')+' src="'+esc(src)+'" style="width:100%;height:78vh;border:1px solid var(--line);border-radius:12px;background:#fff" allow="autoplay; fullscreen" allowfullscreen></iframe><div style="margin:8px 0 4px"><a href="'+esc(open)+'" target="_blank" rel="noopener"'+(pdf?' data-plock':'')+' style="font-weight:800">'+esc(label||'Open it in a new tab')+'</a></div>'}
 function lpBtn(key,color,on,off,sub){return '<button class="big" style="background:'+color+'" onclick="lpToggle(\''+key+'\')">'+(lpShown[key]?'Hide: '+on:off)+(sub&&!lpShown[key]?'<br><small style="font-weight:600">'+sub+'</small>':'')+'</button>'}
 function lessonHtml(){
  if(!D.lp){var lpp=getPass();if(!lpp){D.lp=null;setTimeout(locate,0);return'<div class="sec"><div class="msg">Checking the school location...</div></div>'}post({act:'lessonplan',pass:lpp}).then(function(r){if(r&&r.error==='need_location'){try{localStorage.removeItem('roomPass_'+S)}catch(e){}D.lp=null;locate();return}D.lp=r&&r.plans?r:{plans:[],month:'',err:(r&&r.error)||1};draw()}).catch(function(){D.lp={plans:[],month:'',err:1};draw()});return'<div class="sec"><div class="msg">Loading the lesson plans...</div></div>'}
@@ -136,13 +137,13 @@ function lessonHtml(){
    h+=lpBtn(k,'var(--info)','Teacher Hub','📅 Bear Phonics Teacher Hub (daily lessons)','Opens on today. Tap any day to see that whole lesson, then scroll down through it');
    if(lpShown[k])h+=lpFrame(p.hub,p.hub,'Open the Teacher Hub full screen (bigger)')}
   (p.bp||[]).forEach(function(b,j){var k='bp'+i+'_'+j;
-   h+=lpBtn(k,'var(--ok)','Bear Phonics monthly lesson plan','📋 Bear Phonics monthly lesson plan · '+esc(b.name),b.next?'Next month, ready ahead of time':'Post this one in the classroom. Open it to print.');
-   if(lpShown[k])h+=lpFrame(lpPdf(b.u),b.u,'Open or print the monthly lesson plan')});
+   h+=lpBtn(k,'var(--ok)','Bear Phonics monthly lesson plan','📋 Bear Phonics monthly lesson plan · '+esc(b.name),b.next?'Next month, ready ahead of time':'Post this one in the classroom. Printing needs the director PIN.');
+   if(lpShown[k])h+=lpFrame(lpPdf(b.u),b.u,'Open or print the monthly lesson plan (director PIN)',1)});
   if(p.hub&&!(p.bp||[]).length)h+='<div class="msg">The Bear Phonics monthly lesson plan for '+esc(mo)+' is not up yet.</div>';
   (p.kc||[]).forEach(function(c,j){var k='kc'+i+'_'+j,v=lpView(c.link);
    if(c.link){h+=lpBtn(k,'var(--orange)','Kid City lesson plan','🏙️ Kid City lesson plan · '+esc(c.month||mo),esc(c.plan));
-    if(lpShown[k])h+=v?lpFrame(v,c.link,'Open or print the Kid City lesson plan'):'<div style="margin:4px 0 10px"><a href="'+esc(c.link)+'" target="_blank" rel="noopener" style="font-weight:800">Open the Kid City lesson plan folder</a></div>'}
-   (c.qpp||[]).forEach(function(q){h+='<a class="big" style="text-align:center;text-decoration:none;background:var(--honey)" href="'+esc(q.u)+'" target="_blank" rel="noopener">🖨️ Quick Packet Print · '+esc(q.n)+'<br><small style="font-weight:600">Monday through Friday. Open, then print.</small></a>'})});
+    if(lpShown[k])h+=v?lpFrame(v,c.link,'Open or print the Kid City lesson plan (director PIN)',1):'<div style="margin:4px 0 10px"><a href="'+esc(c.link)+'" target="_blank" rel="noopener" style="font-weight:800">Open the Kid City lesson plan folder</a></div>'}
+   (c.qpp||[]).forEach(function(q){h+='<a class="big" style="text-align:center;text-decoration:none;background:var(--honey)" data-plock href="'+esc(q.u)+'" target="_blank" rel="noopener">🖨️ Quick Packet Print · '+esc(q.n)+'<br><small style="font-weight:600">Monday through Friday. Director PIN to print.</small></a>'})});
   if(!(p.kc||[]).length)h+='<div class="msg">The Kid City lesson plan for '+esc(mo)+' is not posted yet'+(D.lp.kcOk===false?' (it did not load, tap Lesson Plan again)':'')+'.</div>';
   return h+'</div>'}).join('')}
 var lpShown={};function lpToggle(k){lpShown[k]=!lpShown[k];draw()}
