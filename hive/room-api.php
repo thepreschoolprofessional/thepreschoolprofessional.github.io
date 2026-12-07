@@ -49,32 +49,62 @@ if (($in['act'] ?? '') === 'loc'){
   http_response_code(403); echo json_encode(['error'=>in_array($er, ['too_far','slow_down','no_location'], true) ? $er : 'check_failed']); exit;
 }
 if (!okpass($sk, $in['pass'] ?? '')) fail('need_location', 403);
-/* LESSON PLAN TILE (11/18/26): this month's lesson plan (shown on screen for ELC) + the Quick Packet Print PDFs for the age groups that use THIS room. Links only (https), from Lesson Plan Index. */
+/* LESSON PLAN TILE (11/18/26; 12/7/26 Mrs. Bear: fill it in for every room, both schools). For each age group that uses THIS room:
+   1) Bear Phonics Teacher Hub (today's daily plan) on bearphonicsacademy.com/teachers/<age>.html#day (Ones, Twos, Threes, Fours),
+   2) the Bear Phonics MONTHLY lesson plan PDF (posted in the classroom) from the hub's plans/<age>-YYYY-MM/lessonplan.pdf (this month, plus next month once it is up),
+   3) the Kid City monthly lesson plan (File Link in Airtable Lesson Plan Index) + Quick Packet Print PDFs. Links only (https). */
 if (($in['act'] ?? '') === 'lessonplan'){
   date_default_timezone_set('America/New_York');
   $AGES = [
-   'deland'=>['honeybees'=>['Ones','Twos'], 'honeycombs'=>['Threes','Fours','School Age'], 'infant'=>['Infant']],
+   'deland'=>['honeybees'=>['Ones','Twos'], 'honeycombs'=>['Threes','Fours','School Age'], 'infant'=>['Infant','Ones']],
    'sanford'=>['honeybees'=>['Infant','Ones','Twos'], 'vpk'=>['Threes','Fours'], 'schoolagers'=>['School Age']],
   ];
+  $HUB = ['Ones'=>'ones', 'Twos'=>'twos', 'Threes'=>'threes', 'Fours'=>'fours'];
+  $HUBBASE = 'https://bearphonicsacademy.com/teachers/';
   $ages = $AGES[$sk][$rk] ?? [];
   $month = date('F');
-  $o = ['http'=>['method'=>'GET','header'=>"Authorization: Bearer $__t\r\n",'ignore_errors'=>true,'timeout'=>25]];
-  $q = http_build_query(['filterByFormula'=>"{Month}='".$month."'", 'maxRecords'=>20]);
-  $d = json_decode(@file_get_contents('https://api.airtable.com/v0/app2HNkUSJqx9IkYZ/'.rawurlencode('Lesson Plan Index').'?'.$q, false, stream_context_create($o)) ?: '', true);
   $https = function($u){ $u = trim((string)$u); return preg_match('~^https://~i', $u) ? $u : ''; };
-  $out = [];
+  /* which monthly Bear Phonics plans are up (this month + next month), checked with a quick HEAD request */
+  $exists = function($u){
+    $ctx = stream_context_create(['http'=>['method'=>'HEAD','ignore_errors'=>true,'timeout'=>8,'follow_location'=>1]]);
+    $h = @get_headers($u, false, $ctx); if (!is_array($h)) return false;
+    $code = 0; foreach ($h as $ln){ if (preg_match('~^HTTP/\S+\s+(\d+)~', $ln, $m)) $code = (int)$m[1]; }
+    return $code === 200;
+  };
+  $months = [];
+  foreach ([0, 1] as $add){ $t = strtotime(date('Y-m-01').' +'.$add.' month'); $months[] = ['ym'=>date('Y-m', $t), 'name'=>date('F Y', $t), 'm'=>date('F', $t)]; }
+  /* Kid City plans: this month's rows (February has two themed rows, so match by the month word at the start) */
+  $o = ['http'=>['method'=>'GET','header'=>"Authorization: Bearer $__t\r\n",'ignore_errors'=>true,'timeout'=>25]];
+  $q = http_build_query(['filterByFormula'=>"FIND('".$month."',{Month})=1", 'maxRecords'=>40]);
+  $d = json_decode(@file_get_contents('https://api.airtable.com/v0/app2HNkUSJqx9IkYZ/'.rawurlencode('Lesson Plan Index').'?'.$q, false, stream_context_create($o)) ?: '', true);
+  $kc = [];
   foreach (($d['records'] ?? []) as $r){
     $f = $r['fields'] ?? []; $ag = $f['Age Group'] ?? ''; if (is_array($ag)) $ag = $ag['name'] ?? '';
     if (!in_array($ag, $ages, true)) continue;
+    $mo = $f['Month'] ?? ''; if (is_array($mo)) $mo = $mo['name'] ?? '';
     $qpp = [];
     foreach (preg_split('/\r?\n/', (string)($f['Quick Packet Print'] ?? '')) as $ln){
       $i = strpos($ln, '|'); if ($i === false) continue;
-      $n = trim(substr($ln, 0, $i)); $u = $https(substr($ln, $i + 1)); if ($n !== '' && $u !== '') $qpp[] = ['n'=>$n, 'u'=>$u];
+      $n = trim(substr($ln, 0, $i)); $u = $https(substr($ln, $i + 1));
+      if ($n === '' || $u === '' || stripos($u, 'claude.ai/') !== false) continue; /* old Teacher Hub copies: the hub is shown on its own below */
+      $qpp[] = ['n'=>$n, 'u'=>$u];
     }
-    $out[] = ['age'=>$ag, 'plan'=>(string)($f['Plan'] ?? ($month.' - '.$ag)), 'link'=>$https($f['File Link'] ?? ''), 'qpp'=>$qpp];
+    $kc[$ag][] = ['plan'=>(string)($f['Plan'] ?? ($mo.' - '.$ag)), 'month'=>(string)$mo, 'link'=>$https($f['File Link'] ?? ''), 'qpp'=>$qpp];
   }
-  usort($out, function($a, $b) use ($ages){ return array_search($a['age'], $ages) <=> array_search($b['age'], $ages); });
-  echo json_encode(['month'=>$month, 'plans'=>$out]); exit;
+  $out = [];
+  foreach ($ages as $ag){
+    $p = ['age'=>$ag, 'hub'=>'', 'bp'=>[], 'kc'=>$kc[$ag] ?? []];
+    if (isset($HUB[$ag])){
+      $p['hub'] = $HUBBASE.$HUB[$ag].'.html#day';
+      foreach ($months as $i => $m){
+        $u = $HUBBASE.'plans/'.$HUB[$ag].'-'.$m['ym'].'/lessonplan.pdf';
+        if ($exists($u)) $p['bp'][] = ['name'=>$m['name'], 'u'=>$u, 'next'=>$i > 0];
+      }
+    }
+    if ($p['hub'] === '' && !$p['kc']) continue;
+    $out[] = $p;
+  }
+  echo json_encode(['month'=>$month, 'plans'=>$out, 'kcOk'=>is_array($d) && isset($d['records'])]); exit;
 }
 /* CLASSROOM SIGN-IN / OUT (11/17/26): children of THIS room only, first name + last initial, written to the same Room Attendance board the Rooms page and Bear Line use. */
 if (in_array(($in['act'] ?? ''), ['kids','sign'], true)){
