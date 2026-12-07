@@ -38,6 +38,7 @@ if ($act === 'dirlogin'){
   if ($n >= 12) fail('Too many wrong tries on this Wi-Fi. Wait 15 minutes, then type the code again.', 429);
   $pr = at('GET', 'Portal Access', ['maxRecords'=>20]); $ok = false; $want = 'director-'.$sk; $pu = strtoupper(trim($pin));
   foreach (($pr['records'] ?? []) as $x){ $role = strtolower(trim($x['fields']['Role'] ?? '')); $pp = strtoupper(trim($x['fields']['PIN'] ?? '')); if ($pp !== '' && hash_equals($pp, $pu) && ($role === 'owner' || $role === $want)) { $ok = true; break; } }
+  if (!$ok && preg_match('/^\d{4}$/', trim($pin))){ require_once __DIR__.'/staff-pin.inc.php'; $ok = sp_owner_pin($pin); }
   if (!$ok){ @file_put_contents($lk, (string)($n + 1)); fail('That code did not work.', 403); }
   @unlink($lk);
   $e = time() + 14400; $x = $e.'.'.hash_hmac('sha256', $sk.'|'.$e, $SECRET);
