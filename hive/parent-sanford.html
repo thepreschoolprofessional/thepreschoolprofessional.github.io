@@ -9,40 +9,48 @@ h1{font-size:1.6rem;margin:8px 0 4px;color:#5b7a3a}.sub{color:#8a7350;margin-bot
 input{font-size:1.3rem;letter-spacing:.1em;padding:12px 16px;border:3px solid #c98a0b;border-radius:14px;width:100%;text-align:center;outline:none;margin-bottom:12px}
 button{font-size:1.1rem;font-weight:800;color:#fff;background:#c98a0b;border:none;border-radius:14px;padding:12px 28px;cursor:pointer;width:100%}
 .keep{display:block;margin:6px 0 14px;font-size:.9rem;color:#8a7350}.keep input{width:auto;margin-right:6px;display:inline;padding:0}
+.how{font-size:.92rem;color:#5a4630;margin:-8px 0 14px;line-height:1.4}.how i{color:#8a7350}.help{font-size:.85rem;color:#8a7350;margin-top:14px;line-height:1.4}
 .err{color:#b5483a;font-weight:700;margin-top:12px;min-height:1.2em}
 </style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap"></head><body>
 <form class="card" id="f" autocomplete="on">
 <img src="bp-logo.png" alt="" style="height:86px;margin-bottom:6px">
 <h1 style="font-family:Fredoka,'Trebuchet MS',sans-serif;color:#2b2117;line-height:1.1">Bear Line <span style="color:#c98a0b">Parent Portal</span></h1><div style="display:inline-block;margin:6px 0 4px;background:#c98a0b;color:#fff;font-weight:800;font-size:.85rem;border-radius:999px;padding:5px 16px">Sanford</div>
 <p class="sub">Kid City USA Sanford families</p>
+<p class="how">Type your own <b>4-digit PIN</b>, the same one you use on the sign-in tablet at the front door.<br><i>Escriba su PIN de 4 dígitos, el mismo de la tableta.</i></p>
 <input type="text" name="username" autocomplete="username" value="Sanford Parent Portal" readonly tabindex="-1" style="display:none">
-<input id="pin" name="password" type="password" autocomplete="current-password" placeholder="YOUR-PIN" required>
+<input id="pin" name="password" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password" placeholder="••••" required>
 <label class="keep"><input type="checkbox" id="keep" checked> Keep me signed in on this device</label>
 <button type="submit">Open the portal</button>
 <div class="err" id="err"></div>
+<p class="help">This PIN only opens the Parent Portal. My Child will ask for your PIN again to keep your child&rsquo;s information private. Forgot your PIN? Ask the front office.</p>
 </form>
 <script>
-var SCHOOL="Sanford", KEEP="hiveKeep_parent_sanford";
-async function enter(auto){
-  var pin=document.getElementById('pin').value.trim().toUpperCase(), err=document.getElementById('err'); err.textContent='';
-  if(!pin){err.textContent='Type your PIN first!';return;}
+/* 12/7/26 (Mrs. Bear, both schools): each parent signs in with their OWN 4-digit Bear Line family PIN (parent-login.php).
+   There is no shared Parent Portal PIN any more. My Child still asks for the PIN again. */
+var SCHOOL="Sanford", DOOR="sanford", KEEP="hiveKeep_parent_sanford";
+function bad(m){document.getElementById('err').textContent=m;}
+async function enter(saved){
+  var pin=document.getElementById('pin').value.replace(/\D/g,''); bad('');
+  if(!saved && pin.length!==4){bad('Type your 4-digit PIN first!');return;}
   try{
-    var r=await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:pin,action:'whoami'})});
+    var r=await fetch('parent-login.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(saved?{school:SCHOOL,pass:saved.pass}:{school:SCHOOL,pin:pin})});
     var d=await r.json();
-    if(d.role==='parent-'+'sanford' || (d.role==='parent' && d.school===SCHOOL)){
-      sessionStorage.setItem('hivePin',pin);sessionStorage.setItem('hiveRole',d.role);sessionStorage.setItem('hiveSchool',d.school||SCHOOL);
-      sessionStorage.setItem('hiveDoor','sanford');
-      try{ if(document.getElementById('keep').checked) localStorage.setItem(KEEP,JSON.stringify({pin:pin})); else localStorage.removeItem(KEEP);}catch(e){}
-      location.href='parent.html?v=20261117a';
-    } else if(d.role){
-      err.textContent='That PIN is not for Sanford. Please use the PIN for your own school.';
-    } else {
-      try{localStorage.removeItem(KEEP);}catch(e){}
-      document.getElementById('pin').value='';
-      err.textContent=(auto===true?'Your PIN was changed, please type the new one. ':'')+(d.error||'That PIN did not work.');
+    if(d.ok && d.key){
+      sessionStorage.setItem('hivePin',d.key);sessionStorage.setItem('hiveRole','parent');sessionStorage.setItem('hiveSchool',d.school||SCHOOL);
+      sessionStorage.setItem('hiveDoor',DOOR); if(d.who) sessionStorage.setItem('hiveParentWho',d.who);
+      try{ if(saved || document.getElementById('keep').checked) localStorage.setItem(KEEP,JSON.stringify({pass:d.pass})); else localStorage.removeItem(KEEP);}catch(e){}
+      location.href='parent.html?v=20261207a'; return;
     }
-  }catch(e){err.textContent='Connection hiccup, try again.';}
+    if(saved){ try{localStorage.removeItem(KEEP);}catch(e){} bad('Please type your 4-digit PIN to sign in again.'); return; }
+    document.getElementById('pin').value='';
+    bad(d.error||'That PIN did not work.');
+  }catch(e){bad('Connection hiccup, try again.');}
 }
 document.getElementById('f').addEventListener('submit',function(e){e.preventDefault();enter();});
-try{var s=JSON.parse(localStorage.getItem(KEEP)||'null');if(s&&s.pin){document.getElementById('pin').value=s.pin;enter(true);}}catch(e){}
+try{
+  if(/[?&]out=1/.test(location.search)){ localStorage.removeItem(KEEP); sessionStorage.removeItem('hivePin'); }
+  var s=JSON.parse(localStorage.getItem(KEEP)||'null');
+  if(s&&s.pass) enter(s);
+  else if(s&&s.pin){ localStorage.removeItem(KEEP); bad('New! Sign in with your own 4-digit PIN from the sign-in tablet.'); }
+}catch(e){}
 </script></body></html>

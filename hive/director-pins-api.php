@@ -23,6 +23,7 @@ $sc = ($mine === 'director-sanford') ? 'sanford' : 'deland'; $name = ($sc === 's
 $out = [];
 foreach (['director'=>'Director Portal (you and the other director)', 'teacher'=>'Teacher Portal (all teachers at '.$name.')', 'parent'=>'Parent Portal (all '.$name.' families)'] as $k=>$lbl){
   if ($k === 'teacher'){ $out[] = ['label'=>$lbl, 'pin'=>'Own Bear Line clock-in PIN (no shared teacher PIN)']; continue; }   // 12/4/26
+  if ($k === 'parent'){ $out[] = ['label'=>$lbl, 'pin'=>'Own Bear Line family PIN, the one they use on the sign-in tablet (no shared parent PIN)']; continue; }   // 12/7/26
   $v = $rows[$k.'-'.$sc] ?? ''; if ($v !== '') $out[] = ['label'=>$lbl, 'pin'=>$v];
 }
 /* The director's own Bear Line PIN(s): only people with a Director role at THEIR school (never Owner PINs). */

@@ -253,7 +253,7 @@ async function init(){
   if(ss!=='Sanford' && ss!=='DeLand 2') ss='';
   /* Families never pick a school: hide the picker right away and lock to the door they signed in at. */
   if(!STAFF){ var row0=document.getElementById('schoolRow'); if(row0) row0.style.display='none'; if(ss){ mySchool=ss; curSchool=ss; } }
-  try{ const who = await api({action:'whoami'}); if(who && who.school){ mySchool = who.school; try{ sessionStorage.setItem('hiveSchool',who.school); }catch(e){} } else if(STAFF || !ss){ mySchool = null; } }
+  try{ const who = await api({action:'whoami'}); if(!STAFF && who && who.error){ location.href=DOORPAGE; return; } /* 12/7/26: the daily parent key changed: the door signs them back in from their saved pass */ if(who && who.school){ mySchool = who.school; try{ sessionStorage.setItem('hiveSchool',who.school); }catch(e){} } else if(STAFF || !ss){ mySchool = null; } }
   catch(e){ if(STAFF || !ss) mySchool = null; }
   if(!STAFF && !mySchool){ location.href='index.html'; return; }
   if(mySchool){

@@ -79,6 +79,8 @@ $want = $input['door'] ?? '';
 if (!in_array($want, ['director-sanford','director-deland','teacher-sanford','teacher-deland','teacher','parent-sanford','parent-deland'], true)) fail('Unknown door', 400);
 /* 12/4/26: teacher doors use today's rotating teacher key (there is no shared teacher password any more). */
 if ($want === 'teacher-sanford' || $want === 'teacher-deland'){ require_once __DIR__.'/staff-pin.inc.php'; $sch = $want === 'teacher-sanford' ? 'Sanford' : 'DeLand 2'; $k = sp_teacher_key($sch); if ($k === '') fail('That portal has no PIN set up yet.', 404); echo json_encode(['pin'=>$k, 'role'=>'teacher', 'school'=>$sch]); exit; }
+/* 12/7/26: parent doors use today's rotating parent key (parents sign in with their own Bear Line PIN; no shared parent PIN). */
+if ($want === 'parent-sanford' || $want === 'parent-deland'){ require_once __DIR__.'/staff-pin.inc.php'; $sch = $want === 'parent-sanford' ? 'Sanford' : 'DeLand 2'; $k = sp_parent_key($sch); if ($k === '') fail('That portal has no PIN set up yet.', 404); echo json_encode(['pin'=>$k, 'role'=>$want, 'school'=>$sch]); exit; }
 foreach ($pins as $p => $r){ if ($r === $want){ echo json_encode(['pin'=>(string)$p, 'role'=>(strpos($want,'director')===0?'director':(strpos($want,'parent')===0?$want:'teacher')), 'school'=>(substr($want,-8)==='sanford'?'Sanford':(substr($want,-6)==='deland'?'DeLand 2':null))]); exit; } }
 fail('That portal has no PIN set up yet.', 404);
 }
