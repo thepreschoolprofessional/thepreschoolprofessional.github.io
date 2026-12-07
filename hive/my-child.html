@@ -53,6 +53,7 @@ label.q{display:block;font-weight:800;margin:14px 0 5px}
 .billbox .owe{background:#fff0f0;border:2px solid #f3b4b4}.billbox .owe b{color:var(--red)}.billbox .paid{background:#eaf8ee}.billbox .paid b{color:var(--green)}
 .tx td.amt{text-align:right;font-weight:800;white-space:nowrap}.tx tr.pay td.amt{color:var(--green)}.tx tr.rev td{text-decoration:line-through;color:#aaa}
 </style>
+<script src="print-lock.js?v=20261207"></script>
 </head>
 <body>
 <header><img src="kc-logo.png" alt=""><h1 id="htitle">My Child<small id="hsub">Kid City USA · Bear Line</small></h1><a href="parent.html" id="back">← Portal</a></header>
@@ -186,7 +187,7 @@ function billHTML(B,pr){var f=B.families||[];
   if(!pr)h+='<p class="note">'+bi('To pay, use the ProCare app like always. Questions about your bill? Please see the front office.|Para pagar, use la aplicación ProCare como siempre. ¿Preguntas? Hable con la oficina.')+'</p>'
     +'<button class="go sec" onclick="printBill()">🖨️ '+bi('Print my billing|Imprimir')+'</button>';
   return h;}
-function printBill(){if(!BILL)return;var w=window.open('','_blank');if(!w){alert('Please allow pop-ups to print.');return;}
+function printBill(){if(!BILL)return;PL.gate(printBill0)}function printBill0(){var w=window.open('','_blank');if(!w){alert('Please allow pop-ups to print.');return;}
   var css=document.querySelector('style').outerHTML;
   w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Billing · Kid City USA '+esc(SCHOOL)+'</title>'+css+'<style>body{background:#fff}.card{box-shadow:none}</style></head><body><main><div class="card"><h2>Kid City USA '+esc(SCHOOL)+': Billing</h2><p class="note">Printed '+new Date().toLocaleDateString('en-US')+'</p>'+billHTML(BILL,true)+'</div></main><script>window.onload=function(){window.print();}<\/script></body></html>');
   w.document.close();}

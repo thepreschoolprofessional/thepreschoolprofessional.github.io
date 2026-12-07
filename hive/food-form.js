@@ -71,7 +71,7 @@ function mount(el,cfg){
     if(w)w.onchange=function(){ST.mon=this.value;load()};
     if(f)f.onchange=function(){if(this.value){ST.from=this.value;if(ST.to<ST.from)ST.to=ST.from;load()}};
     if(t)t.onchange=function(){if(this.value){ST.to=this.value;if(ST.from>ST.to)ST.from=ST.to;load()}};
-    p.onclick=function(){printForm()};
+    p.onclick=function(){PL.gate(printForm)};
   }
   function printForm(){ /* prints ONLY the form pages from a clean hidden frame: no portal or pack header, no other words */
     var old=document.getElementById('ffpf');if(old)old.remove();

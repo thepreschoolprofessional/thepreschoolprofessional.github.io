@@ -42,6 +42,7 @@ body{margin:0;background:linear-gradient(160deg,#fff7ef,#ffe7d4);color:var(--ink
 .modal .box{background:#fff;border-radius:16px;padding:16px;max-width:520px;width:100%}
 #sg{width:100%;height:170px;border:2px dashed #999;border-radius:10px;touch-action:none;background:#fff}
 </style><script src="bl-brand.js?v=20261113b" defer></script>
+<script src="print-lock.js?v=20261207"></script>
 </head>
 <body><div id="app"><div class="sub">Loading…</div></div>
 <div class="modal" id="mod"><div class="box" id="modbox"></div></div>
@@ -273,7 +274,7 @@ async function certSignSave(cid){
  const cv=$('sg'),o=document.createElement('canvas');o.width=500;o.height=Math.round(500*cv.height/cv.width);o.getContext('2d').drawImage(cv,0,0,o.width,o.height);
  try{await api('cert_sign',{id:CUR.id,cid,signer:nm,sig:o.toDataURL('image/png')});$('mod').style.display='none';await refresh();say('gm','Signed and locked. It is now in '+CUR.name+'\'s file.');}
  catch(e){say('sm',e.message,1);}}
-function printCert(cid){
+function printCert(cid){PL.gate(function(){printCert0(cid)})}function printCert0(cid){
  const t=CUR.certs.find(x=>x.cid===cid);if(!t)return;const w=window.open('about:blank','_blank');if(!w)return;
  w.document.write(certHtml(CUR.name,SCHOOL,t));w.document.close();}
 function certHtml(name,school,t){
@@ -294,7 +295,7 @@ async function faceUp(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)re
 async function faceShow(){try{const j=await api('face_get',{id:CUR.id});const bx=$('faceBox');if(bx)bx.innerHTML='<img alt="" style="width:100%;height:100%;object-fit:cover" src="data:image/jpeg;base64,'+j.b64+'">';}catch(e){}}
 async function faceDel(){if(!confirm('Remove the cubby photo for '+CUR.name+'?'))return;try{await api('face_remove',{id:CUR.id});await refresh();say('gm','Photo removed.');}catch(e){say('gm',e.message,1);}}
 function lblName(n){const t=String(n||'').replace(/\(.*?\)/g,'').trim().split(/\s+/);return t.length>1?t[0]+' '+t[t.length-1].charAt(0).toUpperCase()+'.':t[0];}
-async function printLabels(){const m=$('lbm');m.textContent=' Getting photos…';m.className='msg';
+function printLabels(){PL.gate(printLabels0)}async function printLabels0(){const m=$('lbm');m.textContent=' Getting photos…';m.className='msg';
  let j;try{j=await api('faces');}catch(e){m.textContent=' '+e.message;m.className='msg bad';return;}
  if(!j.kids.length){m.textContent=' No children are ready yet: '+j.noRelease+' need a photo release, '+j.noPhoto+' need a cubby photo.';m.className='msg bad';return;}
  const by={};j.kids.forEach(function(k){(by[k.room||'Room']=by[k.room||'Room']||[]).push(k);});

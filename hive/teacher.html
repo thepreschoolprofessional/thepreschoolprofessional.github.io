@@ -49,6 +49,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <script>/* stale-page guard: if this browser is showing an old saved copy, load the fresh one */
 (function(){var V='20261204bm';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+'?v='+m[1]);}});}catch(e){}})();</script>
 <script src="bl-brand.js?v=20261123c" defer></script>
+<script src="print-lock.js?v=20261207"></script>
 </head>
 <body>
 <a class="back" href="index.html">← exit</a>
@@ -234,12 +235,12 @@ document.getElementById('rBtns').innerHTML=''; return; }
 document.getElementById('rTitle').textContent = '🎉 ' + (p.Plan || (selMonth+' — '+selAge));
 document.getElementById('rNote').textContent = p.Notes || 'Your weekly plan is ready to print, and the month folder has instructions, resources, and take-home sheets.';
 let b = '';
-if(p['File Link']) b += `<a class="go g1" href="${esc(p['File Link'])}" target="_blank" rel="noopener">🖨️ Open & Print My Plan</a>`;
+if(p['File Link']) b += `<a class="go g1" data-plock href="${esc(p['File Link'])}" target="_blank" rel="noopener">🖨️ Open & Print My Plan (director PIN)</a>`;
 if(p['Student Workbook Link']) b += `<a class="go g3" href="${esc(p['Student Workbook Link'])}" target="_blank" rel="noopener">📗 Student Workbook${selAge==='School Age'?' (K-3)':''}</a>`;
 if(p['Teacher Workbook Link']) b += `<a class="go g4" href="${esc(p['Teacher Workbook Link'])}" target="_blank" rel="noopener">📘 Teacher Supplement${selAge==='School Age'?' (K-3)':''}</a>`;
 if(p['4-6 Student Workbook Link']) b += `<a class="go g3" href="${esc(p['4-6 Student Workbook Link'])}" target="_blank" rel="noopener">📗 Student Workbook (4-6)</a>`;
 if(p['4-6 Teacher Workbook Link']) b += `<a class="go g4" href="${esc(p['4-6 Teacher Workbook Link'])}" target="_blank" rel="noopener">📘 Teacher Supplement (4-6)</a>`;
-if(p['Quick Packet Print']) qppLinks(p['Quick Packet Print']).forEach(q=>{ b += `<a class="go g1" href="${esc(q.u)}" target="_blank" rel="noopener">${/claude\.ai\/artifact/i.test(q.u)?'📅 Daily Lesson Plans - Teacher Hub':'🖨️ Quick Packet Print · '+esc(q.n)}</a>`; });
+if(p['Quick Packet Print']) qppLinks(p['Quick Packet Print']).forEach(q=>{ b += `<a class="go g1"${/claude\.ai\/artifact/i.test(q.u)?'':' data-plock'} href="${esc(q.u)}" target="_blank" rel="noopener">${/claude\.ai\/artifact/i.test(q.u)?'📅 Daily Lesson Plans - Teacher Hub':'🖨️ Quick Packet Print · '+esc(q.n)}</a>`; });
 if(folderField && p[folderField]) b += `<a class="go g2" href="${esc(p[folderField])}" target="_blank" rel="noopener">📂 Instructions, Resources & Take-Homes</a>`;
 document.getElementById('rBtns').innerHTML = b || '<div class="note">Links coming soon for this one — ask Mrs. Bear!</div>';
 box.scrollIntoView({behavior:'smooth', block:'nearest'});
