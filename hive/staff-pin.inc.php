@@ -7,7 +7,7 @@
      It is handed to the browser only after a good Bear Line PIN, and it changes by itself every day (sp_teacher_key),
      so a copied key stops working by the next morning.
    - Anyone on $SP_BLOCKED can never sign in, even with a correct Bear Line PIN.
-   Included by staff-login.php, go-api.php and room-api.php. */
+   Included by staff-login.php, parent-login.php, owner-api.php, go-api.php and room-api.php. */
 
 /* People who must NOT get into the Teacher Portal / Rooms board / Classroom Pack. Match is on the start of the name
    (lower case, nicknames in brackets ignored), per school. To give access back, remove the line and merge. */
@@ -61,7 +61,7 @@ function sp_pass_read($t, $school = null){
   return $d;
 }
 
-/* The school's teacher key in Airtable Portal Access. A key that a person could have typed (the old shared password)
+/* The school's teacher (or parent) key in Airtable Portal Access. A key that a person could have typed (the old shared password)
    or one made before today (Eastern) is replaced with a fresh random one, and the PIN caches are cleared so the old one stops at once. */
 function sp_at($method, $path, $body = null){
   $o = ['http'=>['method'=>$method, 'header'=>"Authorization: Bearer ".sp_token()."\r\nContent-Type: application/json\r\n", 'ignore_errors'=>true, 'timeout'=>20]];
@@ -69,19 +69,25 @@ function sp_at($method, $path, $body = null){
   return json_decode((string)@file_get_contents('https://api.airtable.com/v0/app2HNkUSJqx9IkYZ/'.$path, false, stream_context_create($o)), true);
 }
 function sp_clear_pin_caches(){ foreach (glob(sys_get_temp_dir().'/hive_*pins_cache.json') ?: [] as $f) @unlink($f); }
-function sp_teacher_key($school){
-  $role = sp_role($school); if ($role === '' || sp_token() === '') return '';
+function sp_teacher_key($school){ return sp_door_key(sp_role($school), 'TK'); }
+/* 12/7/26 (Mrs. Bear, both schools): the Parent Portal works the same way. Each parent signs in with their OWN 4-digit
+   Bear Line family PIN (parent-login.php) and the "parent-sanford" / "parent-deland" rows hold a daily random key. */
+function sp_parent_role($school){ return $school === 'Sanford' ? 'parent-sanford' : ($school === 'DeLand 2' ? 'parent-deland' : ''); }
+function sp_parent_key($school){ return sp_door_key(sp_parent_role($school), 'PK'); }
+function sp_door_key($role, $pre){
+  if ($role === '' || sp_token() === '') return '';
   $d = sp_at('GET', rawurlencode('Portal Access').'?maxRecords=50');
   $rec = null; foreach (($d['records'] ?? []) as $r){ if (strtolower(trim($r['fields']['Role'] ?? '')) === $role){ $rec = $r; break; } }
   if (!$rec) return '';
   $cur = strtoupper(trim($rec['fields']['PIN'] ?? ''));
   $today = (new DateTime('now', new DateTimeZone('America/New_York')))->format('Ymd');
-  if (preg_match('/^TK'.$today.'X[0-9A-F]{32}$/', $cur)) return $cur;
-  /* one rotation at a time per school */
+  $re = '/^'.$pre.$today.'X[0-9A-F]{32}$/';
+  if (preg_match($re, $cur)) return $cur;
+  /* one rotation at a time per door */
   $lk = fopen(sys_get_temp_dir().'/hive_teacherkey_'.md5($role).'.lock', 'c'); if ($lk) flock($lk, LOCK_EX);
   $again = sp_at('GET', rawurlencode('Portal Access').'/'.$rec['id']); $cur2 = strtoupper(trim($again['fields']['PIN'] ?? ''));
-  if (preg_match('/^TK'.$today.'X[0-9A-F]{32}$/', $cur2)){ if ($lk){ flock($lk, LOCK_UN); fclose($lk); } return $cur2; }
-  $new = 'TK'.$today.'X'.strtoupper(bin2hex(random_bytes(16)));
+  if (preg_match($re, $cur2)){ if ($lk){ flock($lk, LOCK_UN); fclose($lk); } return $cur2; }
+  $new = $pre.$today.'X'.strtoupper(bin2hex(random_bytes(16)));
   $w = sp_at('PATCH', rawurlencode('Portal Access').'/'.$rec['id'], ['fields'=>['PIN'=>$new]]);
   sp_clear_pin_caches();
   if ($lk){ flock($lk, LOCK_UN); fclose($lk); }
