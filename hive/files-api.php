@@ -381,6 +381,7 @@ if (!in_array($ws, $SCHOOLS, true)) fail('Pick a school.');
 if ($wa === 'wl_bios'){
 $r = roster($ws, 'staff'); if ($r === null) fail('Could not read the staff list right now.', 502);
 $out = []; foreach ($r as $p){ if (strpos($p['id'], 'recTEST') === 0) continue; $row = bio_public_row($ws, $p); if ($row) $out[] = $row; }
+$out = array_merge($out, bio_volunteers($ws, $out));
 echo json_encode(['school'=>$ws, 'staff'=>$out]); exit;
 }
 /* simple abuse guard: 12 public writes per hour per address */
@@ -1302,6 +1303,15 @@ echo json_encode(['ok'=>true, 'cert'=>array_merge($c, ['name'=>$p['name'], 'scho
 /* ---- Staff bio cards: teachers submit their own answers; directors approve; families see approved ones ---- */
 function bio_clean($v, $n = 700){ $v = trim(preg_replace('/\s+/u', ' ', strip_tags((string)$v))); return mb_substr($v, 0, $n); }
 $BIO_KEYS = ['why', 'edu', 'edufield', 'h45', 'years', 'hobbies', 'fav', 'fun'];
+/* volunteers (not on the active staff list, e.g. Miss Lori): hive/volunteer-bios.json lists them by staff id + school; their approved bio shows under Meet Our Teachers */
+function bio_volunteers($school, $have){
+$v = @json_decode((string)@file_get_contents(__DIR__.'/volunteer-bios.json'), true); if (!is_array($v)) return [];
+$ids = []; foreach ($have as $h) $ids[$h['id'] ?? ''] = true; $out = [];
+foreach ($v as $e){ if (($e['school'] ?? '') !== $school || empty($e['id']) || isset($ids[$e['id']])) continue;
+ $row = bio_public_row($school, ['id'=>$e['id'], 'name'=>$e['name'] ?? '', 'sub'=>$e['role'] ?? 'Volunteer']);
+ if ($row){ $row['kicker'] = $e['kicker'] ?? 'Meet our volunteer'; $out[] = $row; } }
+return $out;
+}
 function bio_public_row($school, $p){
 $d = pdir($school, 'staff', $p['id']); $b = jread($d.'/bio.json', []);
 if (empty($b['approved']) || empty($b['bio'])) return null;
@@ -1312,6 +1322,7 @@ return $row;
 if ($action === 'bios_public'){
 $r = roster($school, 'staff'); if ($r === null) fail('Could not read the staff list right now.', 502);
 $out = []; foreach ($r as $p){ if (strpos($p['id'], 'recTEST') === 0) continue; $row = bio_public_row($school, $p); if ($row) $out[] = $row; }
+$out = array_merge($out, bio_volunteers($school, $out));
 /* featured bios (owner / founder): public site information kept in hive/featured-bios.json, shown first at every school */
 $fb = @json_decode((string)@file_get_contents(__DIR__.'/featured-bios.json'), true); if (is_array($fb)) $out = array_merge($fb, $out);
 echo json_encode(['school'=>$school, 'staff'=>$out]); exit;
