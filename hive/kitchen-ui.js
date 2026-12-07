@@ -7,6 +7,15 @@ function now12(){var d=new Date(),h=d.getHours(),m=d.getMinutes();return(h%12||1
 function nice(d){var p=d.split('-');return +p[1]+'/'+(+p[2])+'/'+p[0]}
 var RANGES={'Quat (quaternary ammonium)':[200,400],'Chlorine (bleach)':[50,100]};
 window.KitchenUI={
+ mountYear:function(el,o){var INFO=(window.MENU_DATA||{})[o.school]||null,PDF='files/food-program/menus/';
+  function e(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function mn(m){var p=m.split('-');return['January','February','March','April','May','June','July','August','September','October','November','December'][+p[1]-1]+' '+p[0]}
+  if(!INFO||!INFO.pdfs){el.innerHTML='<div class="sec"><h2>📅 Yearly Menus</h2><div class="sub">No menus are loaded for this school yet.</div></div>';return}
+  var now=new Date(),cm=now.getFullYear()+'-'+('0'+(now.getMonth()+1)).slice(-2),b='display:block;text-decoration:none;color:#3b2a1a;background:#fff;border:1.5px solid #e6dcc6;border-radius:12px;padding:14px 10px;text-align:center;font-weight:800;font-size:17px';
+  var h='<div class="sec"><h2>📅 Yearly Menus: '+e(INFO.name||o.school)+'</h2><div class="sub">This school\'s own planned menu for every month, with the infant menu and an empty substitution box under every day. Tap a month to open or print it.</div>';
+  if(INFO.pdfAll)h+='<a target="_blank" rel="noopener" href="'+PDF+INFO.pdfAll+'.pdf" style="'+b+';background:#2e7d32;color:#fff;border-color:#2e7d32;margin:10px 0">📚 The whole year (every month in one file)</a>';
+  h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px">'+INFO.pdfs.map(function(x){var on=x[0]===cm;return'<a target="_blank" rel="noopener" href="'+PDF+x[1]+'.pdf" style="'+b+(on?';border-color:#e65100;background:#fff3e0':'')+'">'+e(mn(x[0]))+(on?'<small style="display:block;font-weight:600;color:#e65100;font-size:12px">This month</small>':'')+'</a>'}).join('')+'</div>';
+  h+='<div class="sub" style="margin-top:10px">To change a meal or type a substitution, use the 🍽️ Monthly Menu Chart tile.</div></div>';el.innerHTML=h},
 mountSan:function(el,o){css();
  var st={type:'Quat (quaternary ammonium)',list:null,msg:'',err:'',inr:true};
  function ld(){o.post({act:'san_list'}).then(function(r){st.list=r.list||[];draw()}).catch(function(){st.list=[];draw()})}
