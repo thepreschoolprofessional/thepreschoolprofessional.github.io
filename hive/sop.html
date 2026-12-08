@@ -20,7 +20,7 @@ input,select,textarea{font:inherit;padding:5px 7px;border:2px solid #e0cfb8;bord
 <script src="print-lock.js?v=20261207"></script>
 </head><body><div class="w" id="app"><div class="sub">Loading…</div></div>
 <div id="mod"><div id="modb"></div></div>
-<script src="sop-data.js?v=9"></script>
+<script src="sop-data.js?v=10"></script>
 <script src="training-who.js?v=2"></script>
 <script src="train-data.js?v=3"></script>
 <script>
@@ -31,7 +31,7 @@ var SCHOOL='',ROLE='',D=null,DIRPIN='',DIRUNTIL=0,TAB='plan0',ROOM='',DATE=new D
 async function api(action,x){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:action},x||{}))});var j=await r.json().catch(function(){return {error:'Server error. Try again in a minute.'};});if(j.error)throw new Error(j.error);return j;}
 function canEdit(){return ROLE==='director';}
 function say(t,bad){var m=$('msg');if(m){m.textContent=t||'';m.className='msg '+(bad?'bad':'ok');}}
-async function save(what){try{await api('sop_save',{data:{rooms:D.rooms,staff:D.staff,timeline:D.timeline,days:D.days},dirpin:DIRPIN,what:what||''});say('Saved.');}catch(e){say(e.message,1);if(/PIN/.test(e.message)){DIRPIN='';DIRUNTIL=0;EDIT=false;draw();}}}
+async function save(what){try{await api('sop_save',{data:{rooms:D.rooms,staff:D.staff,timeline:D.timeline,days:D.days,opening:D.opening,closing:D.closing},dirpin:DIRPIN,what:what||''});say('Saved.');}catch(e){say(e.message,1);if(/PIN/.test(e.message)){DIRPIN='';DIRUNTIL=0;EDIT=false;draw();}}}
 function askPin(then){$('modb').innerHTML='<h2 style="margin-top:0">A director needs to do this</h2><p class="sub">Only directors can change times. Call your director over. They type their own PIN here, then make the change.</p><input id="dp" type="password" inputmode="numeric" placeholder="Director PIN" style="width:100%;font-size:1.2rem"><div class="msg bad" id="dpm"></div><button class="btn" id="dpgo">Unlock</button> <button class="btn sec" id="dpx">Cancel</button>';$('mod').style.display='flex';$('dp').focus();
  $('dpx').onclick=function(){$('mod').style.display='none';};
  $('dpgo').onclick=async function(){var v=$('dp').value;try{var j=await api('sop_auth',{dirpin:v});if(j.ok){DIRPIN=v;DIRUNTIL=Date.now()+10*60000;EDIT=true;$('mod').style.display='none';draw();if(then)then();}else $('dpm').textContent='That is not a director PIN for '+SCHOOL+'.';}catch(e){$('dpm').textContent=e.message;}};}
@@ -43,7 +43,7 @@ async function boot(){
  try{var w=await api('whoami');SCHOOL=w.school;ROLE=w.role;if(!SCHOOL)throw new Error('Please log in with your school\'s PIN.');var j=await api('sop_get');D=SOP.merge(SCHOOL,j.data);ROOM=Object.keys(D.rooms)[0]||'';if(location.hash==='#off')TAB='off';}
  catch(e){$('app').innerHTML='<div class="card"><b>'+esc(e.message)+'</b><p><a class="btn" href="index.html">Back to sign in</a></p></div>';return;}
  draw();}
-var ALLTABS=[['plan0','📖 Letter & Rules'],['time','⏱ Day Timeline'],['rooms','🧸 Classroom Schedules'],['week','📅 Week at a Glance'],['staff','👩‍🏫 Staff Schedule'],['off','🌴 Time Off'],['plan','🧮 Day Planner'],['print','🖨 Print Forms']];
+var ALLTABS=[['plan0','📖 Letter & Rules'],['open','🌅 Opening'],['close','🌙 Closing'],['time','⏱ Day Timeline'],['rooms','🧸 Classroom Schedules'],['week','📅 Week at a Glance'],['staff','👩‍🏫 Staff Schedule'],['off','🌴 Time Off'],['plan','🧮 Day Planner'],['print','🖨 Print Forms']];
 function tabsFor(){return ROLE==='director'?ALLTABS:ALLTABS.filter(function(t){return t[0]!=='plan'&&t[0]!=='print';});}
 function draw(){
  var TABS=tabsFor();if(!TABS.some(function(t){return t[0]===TAB;}))TAB='plan0';
@@ -51,14 +51,28 @@ function draw(){
  var h='<div class="top"><div><h1>📖 Schedules &amp; Requests</h1><div class="sub">Kid City USA '+esc(SCHOOL)+' &middot; <input type="date" id="dt" value="'+DATE+'" onchange="DATE=this.value;draw()"></div></div><div class="noprint"><a class="btn sec" href="'+back+'">‹ Back to portal</a> '+(ROLE==='director'?'<button class="btn '+(EDIT?'g':'')+'" onclick="toggleEdit()">'+(EDIT?'✓ Done changing':'✏️ Change times / names')+'</button>':'')+'</div></div>';
  h+='<div class="tabs noprint">'+TABS.map(function(t){return '<button class="'+(TAB===t[0]?'on':'')+'" onclick="TAB=\''+t[0]+'\';draw()">'+t[1]+'</button>';}).join('')+'</div><div class="msg" id="msg"></div>';
  if(EDIT)h+='<div class="card" style="background:#fff8e1;border-color:#e0a100"><b>Changing mode is on.</b> <span class="sub">'+(ROLE==='director'?'':'A director PIN was entered. It turns off after 10 minutes. ')+'Changes save when you tap Save.</span></div>';
- h+=({plan0:letterTab,time:timeTab,rooms:roomsTab,week:weekTab,staff:staffTab,off:offTab,plan:plannerTab,print:printTab})[TAB]();
+ h+=({open:function(){return procTab('opening');},close:function(){return procTab('closing');},plan0:letterTab,time:timeTab,rooms:roomsTab,week:weekTab,staff:staffTab,off:offTab,plan:plannerTab,print:printTab})[TAB]();
  var TR={off:['timeoff','attend'],week:['attend'],staff:['attend'],time:['attend']}[TAB];if(TR&&window.HBT)h+='<div class="card noprint"><h2 style="margin-top:0">🎓 Training for this page</h2><div id="trn"></div><div class="sub"><a href="handbook-training.html">All Employee Handbook training</a></div></div>';
  $('app').innerHTML=h;if(TR&&window.HBT)HBT.render($('trn'),TR,TAB==='off');if(typeof initPads==='function')initPads();}
 /* ---------- letter & rules ---------- */
 function letterTab(){var h='<div class="card lt"><h2 style="margin-top:0">A note from Mrs. Bear</h2>'+SOP.LETTER.map(function(p){return '<p>'+esc(p)+'</p>';}).join('')+'<p><b>— Mrs. Bear</b></p><div class="sub">Questions? Reach out to '+esc(D.signedBy||'your director')+' or Mrs. Bear.</div></div>';
  h+='<div class="card"><h2 style="margin-top:0">Standing rules</h2>'+(D.rules||SOP.RULES).map(function(r){return '<p style="margin:0 0 9px"><b>'+esc(r[0])+'.</b> '+esc(r[1])+'</p>';}).join('')+'</div>';
  h+='<div class="card"><h2 style="margin-top:0">Ratios</h2><table><tr><th>Age group</th><th>Max ratio</th><th>Note</th></tr>'+(D.ratios||SOP.RATIOS).map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>';}).join('')+'</table><p class="sub">If children are asleep and a second teacher is within sight and reach, only one teacher must be in the nap room, but the ratio math still has to check out on paper.</p></div>';
- h+='<div class="card"><h2 style="margin-top:0">Closing checklist</h2>'+SOP.CLOSING.map(function(c){return '<div>☐ '+esc(c)+'</div>';}).join('')+'</div>';return h;}
+ h+='<div class="card"><h2 style="margin-top:0">Opening and closing</h2><p style="margin:0">The step-by-step <a href="#" onclick="TAB=\'open\';draw();return false">🌅 Opening Procedure</a> and <a href="#" onclick="TAB=\'close\';draw();return false">🌙 Closing Procedure</a> each have their own tab.</p></div>';return h;}
+/* ---------- opening / closing procedures ---------- */
+var PROCNAME={opening:'Opening Procedure',closing:'Closing Procedure'};
+function ptime(t){return /^\d{1,2}:\d{2}$/.test(t||'')?SOP.fmt(t):(t||'');}
+function procTab(k){var L=D[k]||[];
+ var intro=k==='opening'?'How we open the school every morning, in order. The opener does the first steps; each staff member does their own arrival step when they come in.':'How we close the school every evening, in order. Closers finish their own room first, then the last two staff do the sweep and lock up.';
+ var h='<div class="card"><h2 style="margin-top:0">'+(k==='opening'?'🌅 ':'🌙 ')+PROCNAME[k]+' &middot; '+esc(SCHOOL)+'</h2><div class="sub" style="margin-bottom:8px">'+intro+(EDIT?' Time can be a clock time (like 06:30) or words (like Before 1st outside).':'')+'</div><table><tr><th style="width:110px">When</th><th style="width:170px">Who</th><th>Step</th>'+(EDIT?'<th style="width:110px"></th>':'')+'</tr>';
+ L.forEach(function(r,i){if(EDIT)h+='<tr><td><input style="width:100%" value="'+esc(r.s)+'" onchange="D.'+k+'['+i+'].s=this.value"></td><td><input style="width:100%" value="'+esc(r.who)+'" onchange="D.'+k+'['+i+'].who=this.value"></td><td><textarea onchange="D.'+k+'['+i+'].what=this.value">'+esc(r.what)+'</textarea></td><td><button class="btn sm sec" onclick="procMove(\''+k+'\','+i+',-1)">↑</button> <button class="btn sm sec" onclick="procMove(\''+k+'\','+i+',1)">↓</button> <button class="btn sm r" onclick="procDel(\''+k+'\','+i+')">Delete</button></td></tr>';
+  else h+='<tr><td class="fixed">☐ '+esc(ptime(r.s))+'</td><td>'+esc(r.who)+'</td><td>'+esc(r.what)+'</td></tr>';});
+ h+='</table>'+(EDIT?'<p><button class="btn sm sec" onclick="procAdd(\''+k+'\')">+ Add a step</button> <button class="btn g" onclick="save(\''+k+'\')">Save</button></p>':'')+(ROLE==='director'&&!EDIT?'<p class="noprint"><button class="btn sec" onclick="printProc(\''+k+'\')">🖨 Print this checklist</button></p>':'')+'</div>';return h;}
+function procMove(k,i,d){var L=D[k],j=i+d;if(j<0||j>=L.length)return;var t=L[i];L[i]=L[j];L[j]=t;draw();}
+function procDel(k,i){if(!confirm('Delete this step?'))return;D[k].splice(i,1);draw();}
+function procAdd(k){D[k].push({id:k[0]+Date.now(),s:'',who:'',what:''});draw();}
+function procHtml(k){return '<h1>Kid City USA '+esc(SCHOOL)+'</h1><h2>'+PROCNAME[k]+'</h2><table><tr><th style="width:30px">✓</th><th style="width:110px">When</th><th style="width:150px">Who</th><th>Step</th></tr>'+(D[k]||[]).map(function(r){return '<tr><td>☐</td><td>'+esc(ptime(r.s))+'</td><td>'+esc(r.who)+'</td><td>'+esc(r.what)+'</td></tr>';}).join('')+'</table><div class="f">Date: ______________ Staff initials: ______________</div>';}
+function printProc(k){openPrint(procHtml(k));}
 function clBanner(dt){var c=SOP.closure(dt,SCHOOL);if(!c)return '';if(c.type==='all')return '<div style="background:#c62828;color:#fff;font-weight:800;border-radius:10px;padding:8px 12px;margin:8px 0">SCHOOL CLOSED: '+esc(c.name)+'. No one is scheduled.</div>';return '<div style="background:#ffd23f;border:2px dashed #3b2a1d;font-weight:800;border-radius:10px;padding:8px 12px;margin:8px 0">'+esc(c.name)+': VPK and school-age classes are closed. Preschool, toddlers and infants are OPEN.'+(c.early?' We close at '+SOP.fmt(c.early)+'.':'')+'</div>';}
 /* ---------- helpers: who is on ---------- */
 function eff(){return SOP.effective(D,DATE);}
@@ -291,7 +305,7 @@ async function sendOff(){var n=tName(),f=$('tf').value,l=$('tl').value;if(!n||!f
  try{var j=await api('to_submit',{name:n,type:$('tt').value,from:f,to:l,hours:$('th').value,reason:$('tr').value,covered:$('tc').value,esig:esig});say('Sent to the directors.'+(j.short?' It is under two weeks, so it might not be approved.':''));if(j.short)redPop(j.notice);clearPad('emp');['tn','tnx','tf','tl','th','tr','tc'].forEach(function(i){$(i).value='';});$('tnote').innerHTML='';$('tcov').innerHTML='';LASTCOV='';}catch(e){say(e.message,1);}}
 function printOffForm(){openPrint(offForm({}));}
 /* ---------- print forms ---------- */
-function printTab(){var rooms=Object.keys(D.rooms);return '<div class="card"><h2 style="margin-top:0">Official forms to print</h2><div class="sub">DCF requires staff schedules to be posted and available, and a schedule for every classroom. These print from what is saved here. Directors can also open them under DCF Binder > Official Forms.</div><p><button class="btn" onclick="printStaff()">🖨 Posted staff schedule</button></p><p>'+rooms.map(function(r){return '<button class="btn sec" style="margin:3px" onclick="printRoom(\''+esc(r).replace(/'/g,"\\'")+'\')">🖨 '+esc(r)+'</button>';}).join('')+'</p><p><button class="btn sec" onclick="printAll()">🖨 All classroom schedules</button></p></div>';}
+function printTab(){var rooms=Object.keys(D.rooms);return '<div class="card"><h2 style="margin-top:0">Official forms to print</h2><div class="sub">DCF requires staff schedules to be posted and available, and a schedule for every classroom. These print from what is saved here. Directors can also open them under DCF Binder > Official Forms.</div><p><button class="btn" onclick="printStaff()">🖨 Posted staff schedule</button></p><p><button class="btn sec" onclick="printProc(\'opening\')">🖨 Opening Procedure</button> <button class="btn sec" onclick="printProc(\'closing\')">🖨 Closing Procedure</button></p><p>'+rooms.map(function(r){return '<button class="btn sec" style="margin:3px" onclick="printRoom(\''+esc(r).replace(/'/g,"\\'")+'\')">🖨 '+esc(r)+'</button>';}).join('')+'</p><p><button class="btn sec" onclick="printAll()">🖨 All classroom schedules</button></p></div>';}
 var PCSS='<style>body{font-family:Arial,sans-serif;margin:20px;color:#000}h1{font-size:20px;margin:0}h2{font-size:15px;margin:2px 0 10px;font-weight:normal}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #000;padding:5px 6px;text-align:left}th{background:#eee}.pb{page-break-after:always}.f{margin-top:16px;font-size:12px}</style>';
 function openPrint(html){var w=window.open('','_blank');if(!w){say('Allow pop-ups to print.',1);return;}w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Print</title>'+PCSS+'</head><body>'+html+'<script>setTimeout(function(){window.print()},300)<\/script></body></html>');w.document.close();}
 function monday(){var p=DATE.split('-'),d=new Date(+p[0],+p[1]-1,+p[2],12);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toLocaleDateString('en-US');}

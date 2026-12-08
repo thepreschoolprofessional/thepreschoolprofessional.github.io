@@ -115,7 +115,66 @@ var DEF={
   ]
  }
 };
-window.SOP={DAYS:DAYS,AGE:AGE,LETTER:LETTER,RULES:RULES,CLOSING:CLOSING,RATIOS:RATIOS,DEF:DEF};
+
+/* Opening and Closing Procedures (12/8/26). Each step: [time, who, what]. Directors can change them on the page; saved copies replace these. */
+var PROC={
+ 'DeLand 2':{
+  opening:[
+   ['06:30','Opener (Mrs. Bear)','Unlock the front door and turn on the lights. Soft music on. If it is hot, set the thermostat to 72 F.'],
+   ['06:30','Opener','Clock in on the front tablet with your own Bear Line PIN. Open the Attendance Board (Rooms board). Take a walkie-talkie from the front office.'],
+   ['06:30','Opener','Walk the building: doors and gates secured, no hazards in the rooms or halls, staff bathroom and common bathrooms stocked.'],
+   ['06:30','Opener','Check the fridge, freezer and sink water temperatures and log them (Front Office Pack).'],
+   ['06:30','Opener','Greet every parent and child by name ("Good morning"). Sign each child in on the Attendance Board. If no children yet, start breakfast prep (menu on the fridge).'],
+   ['07:00','Miss Demari','Clock in with your own PIN, take a walkie, open the Infant/Toddler room (up to 4 infants, or up to 6 toddlers if no infants). Early arrivals can have a simple in-room bite.'],
+   ['07:30','Opener / Miss Demari','Check the Attendance Board: every child who arrived is in the right room and the ratio checks out.'],
+   ['08:00','Miss Gul','Clock in, take a walkie, open the Toddler classroom (Honey Bees). Breakfast service starts.'],
+   ['08:30','Miss Honey','Clock in, take a walkie. Lunch prep or front office. Check every teacher cart is stocked outside its door.'],
+   ['09:00','Miss Angelina','Clock in, take a walkie, take the combined Three\'s and Four\'s classroom.'],
+   ['Before 1st outside','Director or opener','Playground Inspection in the Front Office Pack before any child goes outside. Surface clear of glass, trash and animal waste; no broken or loose equipment.'],
+   ['By 10:00','Director','Security & Sign-in check in the Front Office Pack: doors locked and secured, every child here is signed in.']
+  ],
+  closing:[
+   ['16:30','Before Miss Honey leaves','Confirm Miss Demari, Miss Gul and Miss Angelina are on the floor and the ratio checks out. Combine rooms as headcounts drop.'],
+   ['16:30','Each closer in their room','Start closing down your room: tidy, leave 2-3 centers out, the rest put away.'],
+   ['16:30','Each closer','Restock your teacher cart (spoons, bowls, plates, paper towels, trash bags, gloves) and stage it outside your door.'],
+   ['16:30','Each closer','Finish the end-of-day inspection / cleaning chart on the teacher portal. Walk the room first; do not just hit submit.'],
+   ['17:00','Closers','Staff bathroom wiped down (if not done at quiet time). Mop bucket emptied, not left sitting. Trash out.'],
+   ['17:15','2 closing staff','End of Day Sweep: walk the whole building and all playgrounds together, then both sign it in the Front Office Pack.'],
+   ['17:30','Last closer','Every child signed out on the Attendance Board. Check rooms, bathrooms, nap areas and playground: no child left behind.'],
+   ['17:30','Last closer','Security & Sign-in: all doors and gates locked, sign-out verified.'],
+   ['17:30','Last closer','All lights off except the front. AC off, thermostat to 79 F overnight.'],
+   ['17:30','Every staff member','Walkie-talkie back in the front office. Clock out on the front tablet with your own PIN.']
+  ]
+ },
+ 'Sanford':{
+  opening:[
+   ['06:30','Opener (Miss Sheena)','Unlock the front door and turn on the lights. Soft music on. If it is hot, set the thermostat to 72 F.'],
+   ['06:30','Opener','Clock in on the front tablet with your own Bear Line PIN. Open the Attendance Board (Rooms board). Take a walkie-talkie from the front office.'],
+   ['06:30','Opener','Walk the building: doors and gates secured, no hazards in the rooms or halls, staff bathroom and common bathrooms stocked.'],
+   ['06:30','Opener','Check the fridge, freezer and sink water temperatures and log them (Front Office Pack).'],
+   ['06:30','Opener','Greet every parent and child by name ("Good morning"). Sign each child in on the Attendance Board. Early VPK and Before-School children stay with you in the VPK room until the 7:45 bus.'],
+   ['07:45','Miss Bri','Clock in with your own PIN, take a walkie. Run the Before-School bus, then open the Toddler room and take any toddlers from the opener.'],
+   ['08:30','Miss Madiha','Clock in, take a walkie, join VPK. Covers VPK while Miss Sheena takes her 8:30 break.'],
+   ['08:30','Opener','Check the Attendance Board: every child is in the right room and the ratio checks out. Teacher carts stocked outside each door.'],
+   ['Before 1st outside','Miss Sheena','Playground Inspection in the Front Office Pack before any child goes outside (Toddlers go out at 9:30). Surface clear of glass, trash and animal waste; no broken or loose equipment.'],
+   ['10:00','Miss Sheena','Headcount of every age group in every room, checked against the ratio chart, before any break starts. Security & Sign-in check in the Front Office Pack.']
+  ],
+  closing:[
+   ['16:30','Every room','Start closing down: tidy, leave 2-3 centers out, the rest put away. Sign children out on the Attendance Board as they leave.'],
+   ['16:30','Each teacher','Restock your teacher cart (spoons, bowls, plates, paper towels, trash bags, gloves) and stage it outside your door.'],
+   ['17:00','Miss Bri','Toddler room tidy and cleaning chart done before your 5:15 clock-out. Toddlers still here combine into VPK if the ratio allows.'],
+   ['17:15','All classrooms','Everyone together on the carpet (book, video or phonics) until pickup.'],
+   ['17:15','Miss Madiha + Miss Juliana','End of Day Sweep: walk the whole building and all playgrounds together, then both sign it in the Front Office Pack.'],
+   ['17:30','Miss Madiha','Verify the end-of-day inspection is done on the teacher portal. Staff bathroom wiped, mop bucket emptied, trash out.'],
+   ['17:30','Last closer','Every child signed out on the Attendance Board. Check rooms, bathrooms, nap areas and playground: no child left behind.'],
+   ['17:30','Last closer','Security & Sign-in: all doors and gates locked, sign-out verified.'],
+   ['17:30','Last closer','All lights off except the front. AC off, thermostat to 79 F overnight.'],
+   ['17:30','Every staff member','Walkie-talkie back in the front office. Clock out on the front tablet with your own PIN.'],
+   ['Wednesday','Note','Wednesday runs about an hour earlier after 1:30, but closing is still 5:30 with the same steps.']
+  ]
+ }
+};
+window.SOP={DAYS:DAYS,AGE:AGE,LETTER:LETTER,RULES:RULES,CLOSING:CLOSING,RATIOS:RATIOS,DEF:DEF,PROC:PROC};
 SOP.COLORS=[['#ffd9d0','#c0392b'],['#d6ecff','#1565c0'],['#dff3d8','#2e7d32'],['#fff0b8','#b8860b'],['#ead9ff','#6a1b9a'],['#ffe0f0','#ad1457'],['#d3f4f1','#00796b'],['#ffe5c2','#e65100']];
 SOP.color=function(D,name){var i=0,L=D.staff||[];for(var k=0;k<L.length;k++){if(L[k].name===name){i=k;break;}if(k===L.length-1)i=L.length+(name||'').length;}return SOP.COLORS[i%SOP.COLORS.length];};
 SOP.toMin=function(t){if(!t)return null;var p=String(t).split(':');return (+p[0])*60+(+p[1]||0);};
@@ -125,6 +184,7 @@ SOP.norm=function(s){return String(s||'').toLowerCase().replace(/\b(miss|mrs|ms|
 SOP.merge=function(school,saved){
  var d=JSON.parse(JSON.stringify(SOP.DEF[school]||{rooms:{},staff:[],timeline:[]}));saved=saved||{};
  var out={school:school,rooms:d.rooms,staff:d.staff,timeline:d.timeline.map(function(r,i){return {id:'t'+i,s:r[0],e:r[1],who:r[2],what:r[3]};}),days:{},signedBy:d.signedBy,standing:d.standing||[]};
+ var pr=PROC[school]||{opening:[],closing:[]};['opening','closing'].forEach(function(k){out[k]=(Array.isArray(saved[k])&&saved[k].length)?saved[k]:(pr[k]||[]).map(function(r,i){return {id:k[0]+i,s:r[0],who:r[1],what:r[2]};});});
  ['rooms','staff','timeline','days'].forEach(function(k){if(saved[k]!==undefined&&saved[k]!==null&&!(Array.isArray(saved[k])&&k==='rooms'))out[k]=saved[k];});
  if(Array.isArray(out.days))out.days={};
  Object.keys(out.rooms).forEach(function(r){var o=out.rooms[r];if(!o.blocks){o.blocks=JSON.parse(JSON.stringify((AGE[o.tpl]||{blocks:[]}).blocks));}var dr=d.rooms[r];if(!o.wed&&dr&&dr.wed)o.wed=JSON.parse(JSON.stringify(dr.wed));if(o.lunch===undefined&&dr&&dr.lunch)o.lunch=dr.lunch;});
