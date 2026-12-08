@@ -46,8 +46,15 @@ button:focus-visible,input:focus{outline:3px solid var(--honey);outline-offset:2
 <li>Tap <b>Record</b>, wait a moment, say the line cheerfully, then tap <b>Stop</b>. Tap <b>Play</b> to hear it. Not happy? Just record it again.</li>
 <li>Names: say only the name, the way you'd say it at the door (for example "Liam"). The tablet puts the greeting in front of it.</li>
 <li>Lines like "Good morning," are said with a little lift at the end, because a name comes right after.</li>
+<li>Greetings 2 to 10 are extras so the morning greeting can be changed later. Record greeting 1 first.</li>
 <li>The everyday lines are shared: record them once and both schools get them. Each school's names are on that school's page.</li>
 </ul>
+</section>
+<section class="card hide" id="gcard">
+<b>Morning greeting the tablet uses (both schools)</b>
+<p class="muted" style="margin:4px 0 10px">Pick one, or Mix to use a different one each time. Directors and owners only. Tap a greeting to hear it.</p>
+<div id="glist"></div>
+<p id="gmsg" style="font-weight:700"></p>
 </section>
 <div class="bar"><span id="count"></span><div class="prog"><i id="pbar"></i></div><button class="ghost" id="nextBtn">Next not recorded</button></div>
 <p id="msg" aria-live="polite"></p>
@@ -59,22 +66,27 @@ button:focus-visible,input:focus{outline:3px solid var(--honey);outline-offset:2
 <script>
 {
 const API="bearline-voice.php";
-let PIN="",ITEMS=[],HAVE={},recState=null;
+let PIN="",ITEMS=[],HAVE={},recState=null,GREET="g1",CANSET=false;
+const GREETS=[["g1","Good morning, welcome to school, Liam! You are amazing!"],["g2","Good morning, Liam!"],["g3","Good morning, Liam! We're so happy you're here!"],["g4","Hello, Liam! Welcome to school! Let's have a great day!"],["g5","Good morning, Liam! Today is going to be a great day!"],["g6","Welcome back, Liam! We missed you!"],["g7","Good morning, Liam! You are a superstar! Let's learn and have fun!"],["g8","Rise and shine, Liam! Welcome to school!"],["g9","Good morning, Liam! You are kind, you are smart, and you are loved!"],["g10","Hi, Liam! Are you ready to learn and play today?"],["mix","Mix: a different greeting each morning sign-in"]];
+function drawG(){if(!CANSET)return;$("#gcard").classList.remove("hide");
+  $("#glist").innerHTML=GREETS.map(([k,t])=>`<label class="row" style="cursor:pointer"><input type="radio" name="gr" value="${k}" ${k===GREET?"checked":""} style="width:24px;height:24px"><span class="lbl" style="font-size:17px">${esc(t)}</span>${k!=="mix"?`<button type="button" class="ghost" data-say="${esc(t)}">Hear</button>`:""}</label>`).join("");
+  document.querySelectorAll('input[name=gr]').forEach(r=>r.onchange=async()=>{const fd=new FormData();fd.append("action","set");fd.append("greet",r.value);try{const j=await post(fd);if(!j.ok)throw new Error(ERR[j.error]||j.error);GREET=j.greet;$("#gmsg").textContent="Saved ✓ Tablets switch within 10 minutes."}catch(e){$("#gmsg").textContent="Not saved: "+e.message}});
+  document.querySelectorAll('[data-say]').forEach(b=>b.onclick=e=>{e.preventDefault();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(b.dataset.say);u.lang="en-US";u.rate=0.95;speechSynthesis.speak(u)}catch(_){}})}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const post=async fd=>{fd.append("pin",PIN);const r=await fetch(API,{method:"POST",body:fd,cache:"no-store"});let j=null;try{j=await r.json()}catch(e){}if(!j)throw new Error("Network problem. Try again.");return j};
-const ERR={wrong_pin:"That PIN didn't work.",slow_down:"Too many tries. Wait 10 minutes.",write_failed:"Couldn't save on the server.",not_wav:"Recording format problem.",bad_size:"That recording was too short or too long."};
+const ERR={directors_only:"Only directors and owners can change the greeting.",wrong_pin:"That PIN didn't work.",slow_down:"Too many tries. Wait 10 minutes.",write_failed:"Couldn't save on the server.",not_wav:"Recording format problem.",bad_size:"That recording was too short or too long."};
 async function start(){PIN=$("#pin").value.replace(/\D/g,"");$("#lmsg").textContent="";
   const fd=new FormData();fd.append("action","list");
   try{const j=await post(fd);if(!j.ok){$("#lmsg").textContent=ERR[j.error]||j.error;return}
-    ITEMS=j.items;HAVE=j.have||{};$("#sch").textContent=(j.school?j.school+": ":"")+"signed in as "+j.who+". Everything saves on its own as soon as you tap Stop.";
+    ITEMS=j.items;HAVE=j.have||{};GREET=j.greet||"g1";CANSET=!!j.canSet;drawG();$("#sch").textContent=(j.school?j.school+": ":"")+"signed in as "+j.who+". Everything saves on its own as soon as you tap Stop.";
     $("#login").classList.add("hide");$("#app").classList.remove("hide");draw()}catch(e){$("#lmsg").textContent=e.message}}
 $("#go").onclick=start;$("#pin").addEventListener("keydown",e=>{if(e.key==="Enter")start()});
 function draw(){["phrase","staff","child"].forEach(k=>{$("#g_"+k).innerHTML=ITEMS.filter(x=>x.kind===k).map(x=>`<div class="row" id="r_${x.key}"><div class="lbl">${esc(x.label)}${x.kind==="phrase"?`<small>${hint(x.key)}</small>`:""}</div><span class="st ${HAVE[x.key]?"yes":"no"}">${HAVE[x.key]?"✓ Recorded":"Not yet"}</span><button data-r="${x.key}">Record</button><button class="ghost" data-p="${x.key}" ${HAVE[x.key]?"":"disabled"}>Play</button></div>`).join("")||'<p class="muted">None.</p>'});
   document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>toggle(b.dataset.r,b));
   document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const a=new Audio("voice/"+b.dataset.p+".wav?v="+HAVE[b.dataset.p]);a.play().catch(()=>{})});
   const n=ITEMS.filter(x=>HAVE[x.key]).length;$("#count").textContent=n+" of "+ITEMS.length+" recorded";$("#pbar").style.width=(ITEMS.length?100*n/ITEMS.length:0)+"%"}
-function hint(k){return({p_gm:"A name follows (Good morning, Liam!)",p_ga:"A name follows",p_hagd:"A name follows (Have a great day, Liam!)",p_and:"Between two names (Liam and Luna)",p_hbd:"A name follows",p_gm0:"Used when the child's name isn't recorded yet",p_ga0:"Used when the child's name isn't recorded yet",p_hagd0:"Used when the child's name isn't recorded yet",p_hbd0:"Used when the child's name isn't recorded yet",p_portal:"Said to a family about once a week at pick-up",p_gms:"Staff, when their name isn't recorded",p_gas:"Staff, when their name isn't recorded",p_walkie:"Staff clock-in, after their name",p_lunch:"A name follows",p_lunch0:"When the name isn't recorded",p_wb:"A name follows",p_wb0:"When the name isn't recorded",p_charts:"Staff back from lunch, after their name",p_ty:"A name follows (clock-out)",p_ty0:"When the name isn't recorded",p_seeyou:"Staff clock-out, after their name"})[k]||""}
+function hint(k){return({p_gm:"Greeting 1. A name follows (Good morning, welcome to school, Liam!)",p_amazing:"Greeting 1 and afternoons, right after the name",p_gmo:"Greetings 2, 3, 5, 7, 9 and staff. A name follows (Good morning, Liam!)",p_hello:"Greeting 4. A name follows",p_rise:"Greeting 8. A name follows",p_hi:"Greeting 10. A name follows",p_c3:"Greeting 3, after the name",p_c4:"Greeting 4, after the name",p_c5:"Greeting 5, after the name",p_c6:"Greeting 6, after the name",p_c7:"Greeting 7, after the name",p_c8:"Greeting 8, after the name",p_c9:"Greeting 9, after the name",p_c10:"Greeting 10, after the name",p_ga:"Children signed in after 12 noon. A name follows",p_gao:"Staff after 12 noon. A name follows",p_hagd:"Pick-up. A name follows (Have a great night, Liam!)",p_and:"Between two names (Liam and Luna)",p_hbd:"A name follows",p_gm0:"Used when the child's name isn't recorded yet",p_ga0:"Used when the child's name isn't recorded yet",p_hagd0:"Used when the child's name isn't recorded yet",p_hbd0:"Used when the child's name isn't recorded yet",p_portal:"Said to a family about once a week at pick-up",p_gms:"Staff, when their name isn't recorded",p_gas:"Staff, when their name isn't recorded",p_walkie:"Staff clock-in, after their name",p_lunch:"A name follows",p_lunch0:"When the name isn't recorded",p_wb:"Greeting 6 and staff back from lunch. A name follows",p_wb0:"When the name isn't recorded",p_charts:"Staff back from lunch, after their name",p_ty:"A name follows (clock-out)",p_ty0:"When the name isn't recorded",p_seeyou:"Staff clock-out, after their name"})[k]||""}
 $("#nextBtn").onclick=()=>{const x=ITEMS.find(x=>!HAVE[x.key]);if(!x){$("#msg").textContent="Everything is recorded. Thank you!";return}const r=document.getElementById("r_"+x.key);r.scrollIntoView({behavior:"smooth",block:"center"});r.style.background="#fff6dd";setTimeout(()=>r.style.background="",1500)};
 async function toggle(key,btn){
   if(recState&&recState.key!==key){$("#msg").textContent="Stop the other recording first.";return}

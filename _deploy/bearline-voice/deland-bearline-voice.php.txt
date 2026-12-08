@@ -10,14 +10,21 @@ $SVDIR=dirname(__DIR__)."/".$SIB_ELC."/voice";
 function out($a,$c=200){http_response_code($c);echo json_encode($a,JSON_UNESCAPED_UNICODE);exit;}
 function jload($f){if(!file_exists($f))return [];$j=json_decode(file_get_contents($f),true);return is_array($j)?$j:[];}
 $PHRASES=[
- "p_gm"=>"Good morning,","p_ga"=>"Good afternoon,","p_hagd"=>"Have a great day,","p_and"=>"and","p_hbd"=>"Happy birthday,",
- "p_gm0"=>"Good morning! Welcome to school!","p_ga0"=>"Good afternoon! Welcome to school!","p_hagd0"=>"Have a great day! See you tomorrow!","p_hbd0"=>"Happy birthday!",
+ "p_gm"=>"Good morning, welcome to school,","p_amazing"=>"You are amazing!",
+ "p_gmo"=>"Good morning,","p_hello"=>"Hello,","p_rise"=>"Rise and shine,","p_hi"=>"Hi,",
+ "p_c3"=>"We're so happy you're here!","p_c4"=>"Welcome to school! Let's have a great day!","p_c5"=>"Today is going to be a great day!",
+ "p_c6"=>"We missed you!","p_c7"=>"You are a superstar! Let's learn and have fun!","p_c8"=>"Welcome to school!",
+ "p_c9"=>"You are kind, you are smart, and you are loved!","p_c10"=>"Are you ready to learn and play today?",
+ "p_ga"=>"Good afternoon, welcome to school,","p_gao"=>"Good afternoon,",
+ "p_hagd"=>"Have a great night,","p_and"=>"and","p_hbd"=>"Happy birthday,",
+ "p_gm0"=>"Good morning, welcome to school! You are amazing!","p_ga0"=>"Good afternoon, welcome to school! You are amazing!","p_hagd0"=>"Have a great night!","p_hbd0"=>"Happy birthday!",
  "p_portal"=>"Please check the Parent Portal for updates.",
  "p_gms"=>"Good morning!","p_gas"=>"Good afternoon!",
  "p_walkie"=>"Please pick up your walkie-talkie. Have a great day!",
  "p_lunch"=>"Enjoy your lunch,","p_lunch0"=>"Enjoy your lunch!","p_wb"=>"Welcome back,","p_wb0"=>"Welcome back!",
  "p_charts"=>"Keep up with your cleaning charts today.",
  "p_ty"=>"Thank you,","p_ty0"=>"Thank you!","p_seeyou"=>"See you next time."];
+$GREETS=["g1","g2","g3","g4","g5","g6","g7","g8","g9","g10","mix"];
 function nkey($name){return "n_".substr(hash("sha256","bl:".mb_strtolower(trim(preg_replace('/\s+/u',' ',$name)),"UTF-8")),0,16);}
 function staff_label($name,$role){return ($role==="Staff"||$role==="Director")?"Ms. ".$name:$name;}
 function names_for($roster){$o=[];
@@ -41,7 +48,8 @@ $rl=array_values(array_filter($rl,function($t)use($cut){return $t>$cut;}));
 if(count($rl)>=25)out(["ok"=>false,"error"=>"slow_down"],429);
 $pin=preg_replace('/\D/','',(string)($_POST["pin"]??""));
 $who=null;
-if(strlen($pin)===4){ if(isset($roster["staff"][$pin]))$who=$roster["staff"][$pin][0]; elseif(isset($sroster["staff"][$pin]))$who=$sroster["staff"][$pin][0]; }
+$role="";
+if(strlen($pin)===4){ if(isset($roster["staff"][$pin])){$who=$roster["staff"][$pin][0];$role=$roster["staff"][$pin][1];} elseif(isset($sroster["staff"][$pin])){$who=$sroster["staff"][$pin][0];$role=$sroster["staff"][$pin][1];} }
 if(!$who){$rl[]=time();file_put_contents($rf,json_encode($rl));out(["ok"=>false,"error"=>"wrong_pin"],401);}
 function idx_load($d){return jload($d."/index.json");}
 function idx_save($d,$i){file_put_contents($d."/index.json",json_encode((object)$i),LOCK_EX);}
@@ -50,7 +58,15 @@ if($act==="list"){
   $have=idx_load($VDIR);
   $ph=[];foreach($PHRASES as $k=>$t)$ph[]=["key"=>$k,"label"=>$t,"kind"=>"phrase"];
   $nm=array_values($names); usort($nm,function($a,$b){return [$a["kind"]==="child",strtolower($a["label"])]<=>[$b["kind"]==="child",strtolower($b["label"])];});
-  out(["ok"=>true,"who"=>$who,"school"=>$roster["school"]??"","items"=>array_merge($ph,$nm),"have"=>(object)$have]);
+  $st=jload($VDIR."/settings.json");
+  out(["ok"=>true,"who"=>$who,"canSet"=>in_array($role,["Director","Owner"],true),"school"=>$roster["school"]??"","items"=>array_merge($ph,$nm),"have"=>(object)$have,"greet"=>$st["greet"]??"g1"]);
+}
+if($act==="set"){
+  if(!in_array($role,["Director","Owner"],true))out(["ok"=>false,"error"=>"directors_only"],403);
+  $g=(string)($_POST["greet"]??""); if(!in_array($g,$GREETS,true))out(["ok"=>false,"error"=>"bad_greet"],400);
+  foreach([$VDIR,$SVDIR] as $d){ if(!is_dir($d)&&is_dir(dirname($d)))@mkdir($d,0755,true); if(!is_dir($d))continue; $st=jload($d."/settings.json"); $st["greet"]=$g; file_put_contents($d."/settings.json",json_encode($st),LOCK_EX); }
+  @file_put_contents($ROOT."/voice-log.txt",date("c")." greet ".$g." by ".$who." (both schools)\n",FILE_APPEND);
+  out(["ok"=>true,"greet"=>$g]);
 }
 if($act==="save"||$act==="del"){
   $key=(string)($_POST["key"]??"");
