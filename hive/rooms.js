@@ -847,3 +847,8 @@ document.addEventListener('visibilitychange', function(){ if(document.visibility
 window.__rooms = {S:S, ACT:ACT, refresh:refresh, st:schoolTeachers, tf:teachersFor}; // for tests
 boot();
 })();
+/* 12/8/26 Mrs. Bear: opened from the Opening / Closing checklist (?back=open|close) -> a button that always goes straight back to that list */
+(function(){ try{ var b=new URLSearchParams(location.search).get('back'); if(b!=='open'&&b!=='close') return;
+  var a=document.createElement('a'); a.href='sop.html#'+b; a.textContent='‹ Back to the '+(b==='close'?'Closing':'Opening')+' checklist';
+  a.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;background:#c65a1e;color:#fff;font-weight:800;font-family:inherit;text-decoration:none;border-radius:99px;padding:13px 22px;box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:nowrap';
+  (document.body||document.documentElement).appendChild(a); }catch(e){} })();

@@ -56,7 +56,7 @@ window.runView=function(k){
   var h='<div class="card" style="margin:8px 0;'+(isDone?'background:#eef8ef;border-color:#b9dfbf':late?'border-color:#e6a1a1':'')+'"><div style="display:flex;gap:10px;align-items:flex-start">'
    +'<label style="flex:none;cursor:pointer"><input type="checkbox" style="width:26px;height:26px" '+(c?'checked ':'')+'onchange="runCheck(\''+k+'\',\''+key+'\',this.checked)"></label><div style="flex:1">'
    +'<div><b>'+esc(ptime(r.s))+'</b> &middot; '+esc(r.who)+(late?' <span class="flag">Late</span>':'')+'</div><div style="margin:3px 0">'+esc(r.what)+'</div>';
-  if(dk==='board')h+='<a class="btn sm" href="rooms.html">✅ Open the Attendance Board</a>';
+  if(dk==='board')h+='<a class="btn sm" href="rooms.html?back='+(k==='closing'?'close':'open')+'">✅ Open the Attendance Board</a>';
   else if(dk==='cls'){h+='<div style="margin-top:4px">'+cls.map(function(x,j){var tw=teachersFor(x.cr);return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0;border-top:1px solid #efe0cc">'+(x.d?'✅':'⏳')+' <b>'+esc(x.cr.l)+'</b> '+(x.d?'<span class="sub">done by '+esc(x.d.by)+' at '+esc(hhmmET(x.d.at))+(x.d.flag?' (needs attention noted)':'')+'</span>':'<span class="flag">Not done yet</span>'+(tw.length?' <span class="sub">Tell '+esc(tw.join(' or '))+'</span>':'')+' <button class="btn sm" onclick="runOpen(\'cls\',\''+k+'\',\''+key+'\','+j+')">Do it now →</button>')+'</div>';}).join('')+'</div>';}
   else if(dk&&F[dk]){h+=fd?'<div class="ok" style="font-weight:700">✅ '+esc(F[dk].label)+' done by '+esc(fd.by)+' at '+esc(hhmmET(fd.at))+(fd.flag?' <span class="flag">needs attention noted</span>':'')+'</div>':'<button class="btn sm" onclick="runOpen(\''+dk+'\',\''+k+'\',\''+key+'\')">'+esc(F[dk].label)+' →</button>';}
   if(c)h+='<div class="sub">Checked by '+esc(c.by)+' at '+esc(hhmmET(c.at))+'</div>';
@@ -65,10 +65,12 @@ window.runView=function(k){
  return hd+rows.join('');};
 window.runCheck=function(list,key,on){var by=me();if(on&&!by){by=(prompt('Your name?')||'').trim();if(by)keepMe(by);}
  api('sop_chk_set',{list:list,key:key,on:on?1:0,by:by}).then(function(j){R.chk=j.checks||{};draw();}).catch(function(e){say(e.message,1);draw();});};
-window.runOpen=function(fk,list,key,ri){R.form={k:fk,list:list,key:key,ri:ri};draw();window.scrollTo(0,0);};
-window.runBack=function(){R.form=null;draw();};
+window.runOpen=function(fk,list,key,ri){R.form={k:fk,list:list,key:key,ri:ri};try{history.pushState({runForm:1},'',location.pathname+location.search+(list==='closing'?'#close':'#open'));}catch(e){}draw();window.scrollTo(0,0);};
+/* the phone's back button closes the form and shows the checklist again, instead of leaving for the portal */
+window.addEventListener('popstate',function(){if(R.form){R.form=null;draw();window.scrollTo(0,0);}});
+window.runBack=function(){if(R.form&&history.state&&history.state.runForm){history.back();return;}R.form=null;draw();window.scrollTo(0,0);};
 function formView(){var fm=R.form,f=F[fm.k],dw=new Date(ymd()+'T12:00:00').getDay(),its=f.items(dw),cr=fm.k==='cls'?(CROOMS[SCHOOL]||[])[fm.ri]:null;
- var h='<div class="card"><p style="margin:0 0 8px"><button class="btn sm sec" onclick="runBack()">‹ Back to the checklist</button></p><h2 style="margin-top:0">'+esc(f.type)+(cr?' &middot; '+esc(cr.l):'')+'</h2><div class="sub">Saves to today\'s '+esc(f.label)+' for '+esc(SCHOOL)+', the same chart the packs and official forms use.</div>'
+ var h='<div class="noprint" style="position:sticky;top:0;z-index:20;background:#fff7ef;padding:6px 0"><button class="btn" onclick="runBack()">‹ Back to the '+(fm.list==='closing'?'Closing':'Opening')+' checklist</button></div><div class="card"><h2 style="margin-top:0">'+esc(f.type)+(cr?' &middot; '+esc(cr.l):'')+'</h2><div class="sub">Saves to today\'s '+esc(f.label)+' for '+esc(SCHOOL)+', the same chart the packs and official forms use.</div>'
   +'<p><label><b>Your name</b><br><input id="rfn" style="width:100%;max-width:340px" value="'+esc(me())+'"></label></p>'+(f.two?'<p><label><b>Second closing staff member</b><br><input id="rfn2" style="width:100%;max-width:340px" placeholder="Both closers walk it together"></label></p>':'');
  its.forEach(function(it,i){h+='<div class="rfrow" data-i="'+i+'" data-ok="1" style="border-top:1px solid #efe0cc;padding:8px 0"><div style="font-weight:700">'+esc(it)+'</div>';
   if(f.temps)h+='<input class="rfv" inputmode="decimal" placeholder="°F" style="width:110px"> <input class="rfnote" placeholder="Note (optional)" style="width:60%">';
@@ -90,7 +92,7 @@ window.runSave=function(){var fm=R.form,f=F[fm.k],dw=new Date(ymd()+'T12:00:00')
  if(flags.length)fields['Details']='Needs attention:\n- '+flags.join('\n- ');
  var b=$('rfsave');b.disabled=true;b.textContent='Saving…';
  at({action:'create',table:'Facility Submissions',fields:fields}).then(function(res){var ok=res&&(res.id||(res.records&&res.records[0]&&res.records[0].id));if(!ok)throw new Error((res&&res.error)||'Did not save. Try again.');
-  R.subs=(R.subs||[]).concat([{t:f.type,r:room,by:who,at:now.toISOString(),flag:!!flags.length}]);R.form=null;
+  R.subs=(R.subs||[]).concat([{t:f.type,r:room,by:who,at:now.toISOString(),flag:!!flags.length}]);if(history.state&&history.state.runForm){try{history.replaceState(null,'',location.pathname+location.search+(fm.list==='closing'?'#close':'#open'));}catch(e){}}R.form=null;
   var allRooms=fm.k!=='cls'||(CROOMS[SCHOOL]||[]).every(function(c){return roomDone(c);});
   return (allRooms?api('sop_chk_set',{list:fm.list,key:fm.key,on:1,by:who.split(' & ')[0]}).then(function(j){R.chk=j.checks||R.chk;}):Promise.resolve()).then(function(){say('Saved. '+(flags.length?'The director will see what needs attention.':'All OK.'));draw();window.scrollTo(0,0);});
  }).catch(function(e){b.disabled=false;b.textContent='Save ✅';m.textContent=e.message;m.className='msg bad';});};

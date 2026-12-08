@@ -20,6 +20,8 @@ var sch=(ss('hiveSchool')+' '+ss('hiveRole')+' '+path).toLowerCase();
 var school=/deland/.test(sch)?'deland':(/sanford/.test(sch)?'sanford':'');
 var DIRP=/^(director-pins|dcf|reporting|rooms|fte|payroll|contacts|staff-contacts|staff-items|staff-files|student-files|uploads|inbox|closures|sop|training-status|handbook-training|newhires|parent-manage|system|files)\.html$/,TEACHP=/^(teacher-training|my-bio|lessons)\.html$/,OWNP=/^(owner|owner-pins)\.html$/;
 var barTitle=/[?&]embed=1\b/.test(location.search)?'Classroom Pack':DIRP.test(path)?'Director Portal':TEACHP.test(path)?'Teacher Portal':'';
+/* 12/8/26 Mrs. Bear: someone signed in with a staff PIN never sees "Director Portal" on a shared page (Schedules & Requests, Attendance Board...) */
+if(barTitle==='Director Portal'&&ss('hiveRole')==='teacher')barTitle='Teacher Portal';
 var kind=/^parent/.test(path)?'parent':path==='director.html'?'director':path==='teacher.html'?'teacher':path==='index.html'||path===''?'front':'';
 var col=barTitle==='Classroom Pack'?TEACHER:barTitle==='Director Portal'?DIRECTOR:barTitle==='Teacher Portal'?TEACHER:barTitle==='Owner Hub'?'#f26a0f':kind==='director'?DIRECTOR:kind==='teacher'?TEACHER:(school?SCHOOL_COLORS[school]:'#c98a0b');
 if(path==='welcome.html')col=WELCOME;
