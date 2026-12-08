@@ -103,7 +103,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 .meet-save{display:flex;align-items:center;gap:10px;margin-top:8px;} .meet-save small{color:var(--soft);font-weight:700;}
 </style>
 <script>/* stale-page guard: if this browser is showing an old saved copy, load the fresh one */
-(function(){var V='20261204bm';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+'?v='+m[1]);}});}catch(e){}})();</script>
+(function(){var V='20261208hl';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+'?v='+m[1]);}});}catch(e){}})();</script>
 <script src="bl-brand.js?v=20261208a" defer></script>
 <script src="print-lock.js?v=20261207"></script>
 </head>
@@ -213,7 +213,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
   </div>
 
   <div class="panel" id="p-hours">
-    <div class="banner">⏱ Who's on the clock right now, punch flags to fix, hours today & this week — refreshed by Charles's checks through the day (9:30 AM · midday · 3 PM).</div>
+    <div class="banner">⏱ Who's on the clock right now, punch flags to fix, hours today & this week — live from the Bear Line time clock, refreshed every 5 minutes.</div>
     <div class="sect">🕐 Today's Sign-In Board <span id="signAsOf" style="font-weight:600;color:var(--soft);font-size:.8rem"></span></div>
     <div id="signList" class="empty">Loading…</div>
     <div class="sect">📈 Weekly Pace & Payroll</div>
@@ -490,8 +490,109 @@ function loadAuto(){}
 /* 12/3/26: Contact History (CRM) + Log a call, opened with window.open so the director sign-in carries over */
 function crmOpen(view){ const s = SCHOOL==='Sanford' ? 'sanford' : 'deland'; window.open('email-automations.html?s='+s+'&v=5&crm='+view,'_blank'); }
 
-// ---- STAFF HOURS ----
+
+// ---- STAFF HOURS, LIVE FROM THE BEAR LINE TIME CLOCK (12/8/26) ----
+// Staff clock in on the Bear Line tablet. This reads that time clock directly (timesheet-api pay_live, same source as
+// the Payroll card), so Today's Sign-In Board and the week's hours are always current. If the Bear Line can't be
+// reached, it falls back to the Airtable copies (Sign-In Log / Staff Hours Snapshot).
+let HL = null, HLat = 0, HLp = null;
+function hlMonday(d){ const x=new Date(d); x.setHours(12,0,0,0); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+function hlMin(s){ const m=/^(\d{1,2}):(\d{2})/.exec(s||''); return m? (+m[1])*60+(+m[2]) : null; }
+function hlAmpm(s){ const m=hlMin(s); if(m==null) return ''; const h=Math.floor(m/60), i=m%60; return ((h%12)||12)+':'+String(i).padStart(2,'0')+(h<12?' AM':' PM'); }
+function hlFirst(n){ return String(n||'').toLowerCase().replace(/\([^)]*\)/g,'').replace(/\b(ms|mrs|mr|miss|dr)\b\.?/g,' ').trim().split(/[^a-z']+/).filter(Boolean)[0]||''; }
+async function hlFetch(force){
+  if(!force && HL && Date.now()-HLat < 60000) return HL;
+  if(HLp) return HLp;
+  const wk = hlMonday(new Date());
+  HLp = fetch('timesheet-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:PIN,action:'pay_live',weeks:[wk],roster:true})})
+    .then(r=>r.json()).then(j=>{ if(!j || j.error || !j.weeks || !j.weeks[wk]) throw new Error((j&&j.error)||'no data');
+      const nowM = new Date().getHours()*60+new Date().getMinutes(); const today = j.today;
+      const W = j.weeks[wk]; const rows = [];
+      Object.values(W.staff||{}).forEach(s=>{
+        let total = 0, worked = 0, live = 0; const t = (s.days||[]).find(d=>d.k===today) || null;
+        let done = 0, doneN = 0;
+        (s.days||[]).forEach(d=>{ if(d.h!=null){ total += d.h; if(d.h>0) worked++; if(d.k<today && d.h>0){ done += d.h; doneN++; } } });
+        // today still on the clock: count the time so far
+        let state = 'none';
+        if(t && t.in){
+          if(t.out) state='done';
+          else if(t.lo && !t.li) state='lunch';
+          else { state='on'; let m = nowM - hlMin(t.in); if(t.lo && t.li) m -= (hlMin(t.li)-hlMin(t.lo)); if(m>0 && m<16*60){ live = m/60; } }
+        }
+        rows.push({sid:s.sid, name:s.name, sched:s.sched, role:s.role, total:total, live:live, done:done, doneN:doneN, worked:worked + (live>0 && !(t&&t.h!=null)?1:0), today:t, state:state, probs:s.probs||[], status:s.status});
+      });
+      // roster staff with no punches at all this week
+      const have = new Set(rows.map(r=>hlFirst(r.name)));
+      (j.roster||[]).forEach(p=>{ if(!have.has(hlFirst(p.name)) && !/owner/i.test(p.role||'')) rows.push({name:p.name, sched:p.hrs, role:p.role, total:0, live:0, worked:0, today:null, state:'none', probs:[], none:true}); });
+      rows.sort((a,b)=>a.name.localeCompare(b.name));
+      HL = {today:today, week:wk, rows:rows, at:new Date()}; HLat = Date.now(); return HL; })
+    .finally(()=>{ HLp = null; });
+  return HLp;
+}
+async function loadSignin(){
+  let L; try { L = await hlFetch(); } catch(e){ return loadSigninAT(); }
+  const box = document.getElementById('signList'); box.classList.remove('empty');
+  document.getElementById('signAsOf').textContent = '· live from the Bear Line, '+L.at.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  const dow = new Date().getDay();
+  const list = L.rows.filter(r=>r.today && r.today.in || (!r.none && r.today && (r.today.lo||r.today.out)));
+  const missing = (dow>=1 && dow<=5) ? L.rows.filter(r=>!(r.today && (r.today.in||r.today.out||r.today.lo)) && r.sched>0 && !(r.today && r.today.off)) : [];
+  const off = L.rows.filter(r=>r.today && r.today.off);
+  const card = (r)=>{ const t=r.today||{}; let flag, bad=false;
+    if(!t.in){ flag='🚨 No clock-in'; bad=true; }
+    else if(r.state==='done') flag='🏁 Done for the day';
+    else if(r.state==='lunch') flag='🍽 At lunch';
+    else flag='✅ On the clock';
+    const todayH = r.state==='on' ? r.live : (t.h!=null ? t.h : null);
+    const wkH = r.total + (r.state==='on' ? r.live : 0);
+    const initials = (r.name||'?').split(' ').map(w=>w[0]).slice(0,2).join('');
+    return `<div class="signcard ${bad?'flagged':''}"><div class="avatar">${esc(initials)}</div>
+      <div style="flex:1"><b>${esc(r.name)}</b>
+        <div style="font-size:.82rem;color:var(--soft)">In: ${esc(hlAmpm(t.in)||'—')}${t.lo?' · Lunch: '+esc(hlAmpm(t.lo))+(t.li?'–'+esc(hlAmpm(t.li)):''):''}${t.out?' · Out: '+esc(hlAmpm(t.out)):''}${todayH!=null?' · Today: '+todayH.toFixed(2)+'h':''} · Week: ${wkH.toFixed(2)}h</div>
+      </div><span class="tstat ${bad?'s-miss':'s-done'}">${esc(flag)}</span></div>`; };
+  let html = list.map(card).join('');
+  if(missing.length) html += `<div class="card" style="border-left-color:var(--coral)"><b>Not clocked in yet today</b><div style="margin-top:4px;font-size:.88rem;color:var(--soft)">${missing.map(r=>esc(r.name)).join(', ')}</div><div style="margin-top:4px;font-size:.8rem;color:var(--soft)">Off today, or forgot to clock in? Fix it in Bear Line, Staff hours.</div></div>`;
+  if(off.length) html += `<div style="font-size:.85rem;color:var(--soft);margin:6px 2px">Off today: ${off.map(r=>esc(r.name)+' ('+esc(r.today.off)+')').join(', ')}</div>`;
+  box.innerHTML = html || '<div class="empty">Nobody has clocked in on the Bear Line yet today ⏰</div>';
+}
 async function loadHours(){
+  let L; try { L = await hlFetch(); } catch(e){ return loadHoursAT(); }
+  // Charles's notes from the snapshot table still show under each person when they are for this week
+  let notes = {}, sumNote = '';
+  try { const d = await api({action:'list', table:'Staff Hours Snapshot', maxRecords:30});
+    (d.records||[]).forEach(r=>{ const f=r.fields; if(!f.Date || hlMonday(new Date(f.Date+'T12:00:00'))!==L.week) return;
+      if((f.Staff||'').includes('SUMMARY')) sumNote = f.Notes||''; else if(f.Notes) notes[hlFirst(f.Staff)] = {n:f.Notes, d:f.Date}; }); } catch(e){}
+  const rows = L.rows.filter(r=>!r.none || r.sched>0);
+  let tot = 0, over = 0, flags = 0;
+  const html = rows.map(r=>{
+    const h = r.total + (r.state==='on' ? r.live : 0); tot += h;
+    const s = r.sched || 0;
+    // projection: average of the finished days this week, times the 5-day week (today's in-progress hours are not guessed)
+    const proj = r.doneN ? r.done / r.doneN * 5 : 0;
+    let pace, pcls;
+    if(r.none && s){ pace='🔻 No punches yet'; pcls='s-up'; }
+    else if(proj > 40.25 || (s && proj > s + 1)){ pace='🚨 OT risk'; pcls='s-miss'; over++; }
+    else if(s && proj < s - 4){ pace='🔻 Under schedule'; pcls='s-up'; }
+    else { pace='✅ On pace'; pcls='s-done'; }
+    if(r.probs.length) flags++;
+    const pct = s ? Math.min(Math.round(h/s*100),130) : 0;
+    const nt = notes[hlFirst(r.name)];
+    return `<div class="card" style="border-left-color:${s&&h>s?'var(--orange)':'var(--green)'}">
+      <div class="hourrow"><b>${esc(r.name)}</b><span class="tstat ${pcls}">${esc(pace)}</span></div>
+      <div class="hourrow" style="margin-top:4px"><span style="color:var(--soft);font-size:.85rem">Week of ${esc(L.week.slice(5).replace('-','/'))}${r.state==='on'?' · on the clock now':''}${proj?' · heading for ~'+proj.toFixed(1)+'h':''}</span>
+      <span class="pct">${h.toFixed(2)}${s?' / '+s+'h':''}</span></div>
+      ${s?`<div class="hbar"><div class="${h>s?'over':''}" style="width:${Math.min(pct,100)}%"></div></div>`:''}
+      ${r.probs.length?`<div style="margin-top:8px;font-size:.85rem;color:var(--coral)">⚠️ ${r.probs.map(esc).join(' · ')}</div>`:''}
+      ${nt?`<div style="margin-top:6px;font-size:.82rem;color:var(--soft)">Charles (${esc(nt.d.slice(5).replace('-','/'))}): ${esc(nt.n)}</div>`:''}
+    </div>`; }).join('');
+  document.getElementById('hoursSummary').innerHTML = `<div class="card" style="border-left-color:var(--coral)"><b>📊 ${esc(SCHOOL||'')} hours this week, live from the Bear Line</b> · <span style="color:var(--soft)">as of ${L.at.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</span>
+    <div style="margin-top:6px;font-size:.9rem;color:var(--soft)">${tot.toFixed(1)} staff hours so far · ${over} at overtime risk · ${flags} with punches to fix. For the pay period and signatures, open <a href="payroll.html">💵 Payroll</a>.${sumNote?'<br>Charles: '+esc(sumNote):''}</div></div>`;
+  const box = document.getElementById('hoursList'); box.classList.remove('empty');
+  box.innerHTML = html || '<div class="empty">No Bear Line punches yet this week ⏱</div>';
+}
+// keep it fresh while the portal is open
+setInterval(function(){ if(document.hidden) return; hlFetch(true).then(()=>{ loadSignin(); loadHours(); }).catch(()=>{}); }, 5*60*1000);
+// ---- STAFF HOURS ----
+async function loadHoursAT(){
   const d = await api({action:'list', table:'Staff Hours Snapshot', maxRecords:30});
   const recs = d.records||[];
   const summary = recs.find(r=>(r.fields.Staff||'').includes('SUMMARY'));
@@ -664,7 +765,7 @@ async function loadRatio(){
 }
 
 // ---- SIGN-IN BOARD ----
-async function loadSignin(){
+async function loadSigninAT(){
   const d = await api({action:'list', table:'Sign-In Log', filterByFormula:"IS_SAME({Date},"+hiveTodayF()+",'day')", sortField:'Staff'});
   const box = document.getElementById('signList'); const recs = d.records||[];
   box.classList.remove('empty');

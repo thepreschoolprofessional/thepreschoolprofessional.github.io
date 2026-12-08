@@ -39,6 +39,53 @@ function root(){
   return null;
 }
 function clean_name($n){ $n = preg_replace('/[^A-Za-z0-9 ._()&,\'-]/', '', $n); $n = trim(preg_replace('/\.{2,}/', '.', $n)); return substr($n, 0, 140); }
+/* 12/8/26 ADP Payroll card, live: both schools' staff hours straight from the Bear Line time clocks
+   (the same clock the director Payroll card reads), for the last pay period and the one in progress.
+   Pay periods are 2 weeks starting the Monday of an even ISO week. Hours only, owner PIN only. */
+if ($action === 'pay_live'){
+  date_default_timezone_set('America/New_York');
+  foreach ([dirname(__DIR__, 2), dirname(__DIR__), __DIR__] as $d0){ if (file_exists($d0.'/elc-sync-code.php')) include_once $d0.'/elc-sync-code.php'; }
+  if (!defined('ELC_SYNC_CODE')) fail('Bear Line is not connected from here yet.', 503);
+  $mon = strtotime('monday this week', strtotime(date('Y-m-d').' 12:00'));
+  if (((int)date('W', $mon)) % 2 === 1) $mon = strtotime('-7 days', $mon);   // start of the current pay period
+  $cur = [date('Y-m-d', $mon), date('Y-m-d', strtotime('+7 days', $mon))];
+  $prev = [date('Y-m-d', strtotime('-14 days', $mon)), date('Y-m-d', strtotime('-7 days', $mon))];
+  $weeks = array_merge($prev, $cur);
+  $hm = function($s){ return preg_match('/^(\d{1,2}):(\d{2})/', (string)$s, $m) ? ((int)$m[1] * 60 + (int)$m[2]) : null; };
+  $first = function($s){ $s = strtolower(preg_replace('/\([^)]*\)/', '', (string)$s)); $s = preg_replace('/\b(ms|mrs|mr|miss|dr)\b\.?/', ' ', $s); return preg_match("/[a-z']+/", $s, $m) ? str_replace("'", '', $m[0]) : ''; };
+  $BLS = ['Sanford' => 'https://bearphonicsacademy.com/elc-94f077be04/bearline-api.php', 'DeLand 2' => 'https://bearphonicsacademy.com/elc-1ce53ee46c/bearline-api.php'];
+  $today = date('Y-m-d'); $out = [];
+  foreach ($BLS as $school => $url){
+    $ctx = stream_context_create(['http'=>['method'=>'POST', 'header'=>"Content-Type: application/json\r\n", 'content'=>json_encode(['action'=>'hive_pay_weeks', 'code'=>ELC_SYNC_CODE, 'weeks'=>$weeks]), 'timeout'=>25, 'ignore_errors'=>true]]);
+    $j = json_decode((string)@file_get_contents($url, false, $ctx), true);
+    if (!is_array($j) || empty($j['ok'])){ $out[$school] = ['error'=>'Could not reach this school\'s Bear Line right now.']; continue; }
+    $names = []; foreach ((array)($j['staff'] ?? []) as $x){ if (is_array($x) && ($x[0] ?? '') !== '') $names[] = (string)$x[0]; }
+    $staff = [];
+    foreach ($weeks as $w){
+      $W = (array)($j['weeks'][$w] ?? []); $days = (array)($W['days'] ?? []); $log = (array)($W['log'] ?? []); $ts = (array)($W['ts'] ?? []);
+      foreach (array_unique(array_merge(array_keys($log), array_keys($ts))) as $sid){
+        $tot = 0; $probs = 0; $any = false; $snap = [];
+        foreach ($days as $k){
+          $d = $log[$sid][$k] ?? null; $m = [];
+          foreach ((array)($d['punches'] ?? []) as $p){ $m[$p['type'] ?? ''] = $p['at'] ?? ''; }
+          $in = $m['in'] ?? ''; $lo = $m['lunchOut'] ?? ''; $li = $m['lunchIn'] ?? ''; $ot = $m['out'] ?? '';
+          $offT = (string)($d['off']['type'] ?? ''); $oh = ($offT !== '' && $offT !== 'Day off' && (float)($d['off']['hrs'] ?? 0) > 0) ? (float)$d['off']['hrs'] : 0;
+          $snap[] = implode('~', [$k, $in, $lo, $li, $ot, $offT, (string)(0 + $oh)]);
+          if ($in !== '' && $ot !== '' && $hm($in) !== null && $hm($ot) !== null){ $t = $hm($ot) - $hm($in); if ($lo !== '' && $li !== '' && $hm($lo) !== null && $hm($li) !== null) $t -= ($hm($li) - $hm($lo)); $tot += max(0, $t) / 60; }
+          $tot += max(0, $oh);
+          if (count((array)($d['punches'] ?? [])) || $offT !== '') $any = true;
+          if (count((array)($d['punches'] ?? [])) && ($in === '' || ($ot === '' && $k < $today) || ($lo !== '' && $li === ''))) $probs++;
+        }
+        $r = $ts[$sid] ?? null; if (!$any && !$r) continue;
+        if (!isset($staff[$sid])){ $nm = ''; foreach ($names as $n){ if ($first($n) === $first($sid)){ $nm = $n; break; } } if ($nm === '') $nm = ($r['name'] ?? '') ?: ucfirst($sid); $staff[$sid] = ['name'=>$nm, 'w'=>[]]; }
+        $staff[$sid]['w'][$w] = ['h'=>round($tot, 2), 'probs'=>$probs, 'signed'=>$r ? ((($r['fp'] ?? '') === implode('^', $snap)) ? (!empty($r['waived']) ? 'waived' : 'signed') : 'changed') : '', 'dir'=>!empty($W['signoff'])];
+      }
+    }
+    uasort($staff, function($a, $b){ return strcmp($a['name'], $b['name']); });
+    $out[$school] = ['staff'=>array_values($staff), 'signoff'=>array_map(function($w) use ($j){ return !empty($j['weeks'][$w]['signoff']); }, array_combine($weeks, $weeks))];
+  }
+  ok(['today'=>$today, 'prev'=>$prev, 'cur'=>$cur, 'schools'=>$out]);
+}
 $R = root(); if (!$R) fail('Storage is not available on the server.', 500);
 $kind = $in['kind'] ?? 'other'; if (!isset($KINDS[$kind])) $kind = 'other';
 

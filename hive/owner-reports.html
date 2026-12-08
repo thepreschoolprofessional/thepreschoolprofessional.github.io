@@ -48,6 +48,43 @@ function load(){
   DATA=d.kinds;var ON=(location.search.match(/only=([\w-]+)/)||[])[1];if(ON){DATA=DATA.filter(function(k){return k.kind===ON});var h1=document.querySelector('h1'),I=window.BL_ICONS||{};if(h1)h1.innerHTML=(I.money?'<span class="bl-ic" style="display:inline-block;vertical-align:-8px;margin-right:6px"><svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">'+I.money+'</svg></span>':'💵 ')+'ADP Payroll <span class="sub">(owner only)</span>';document.title='ADP Payroll - Bear’s Den'}render();
  }).catch(function(){app.innerHTML='<div class="msg">Could not load. Please try again.</div>'});
 }
+
+/* 12/8/26: the ADP Payroll card shows each school's staff hours live from the Bear Line time clocks
+   (last pay period + the one in progress), so it never waits for a report to be filed. */
+var PAYLIVE=null;
+function md(k){var p=k.split('-');return (+p[1])+'/'+(+p[2])}
+function addD(k,n){var d=new Date(k+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function loadPayLive(){
+ var box=document.getElementById('payLive');if(!box)return;
+ if(PAYLIVE&&Date.now()-PAYLIVE.at<60000){drawPayLive();return}
+ post({action:'pay_live'}).then(function(r){return r.json()}).then(function(d){
+  if(d.error){box.innerHTML='<h2>Live hours from the Bear Line</h2><div class="none">'+esc(d.error)+'</div>';return}
+  PAYLIVE={d:d,at:Date.now()};drawPayLive();
+ }).catch(function(){box.innerHTML='<h2>Live hours from the Bear Line</h2><div class="none">Could not reach the Bear Line right now. Tap Refresh.</div>'});
+}
+function drawPayLive(){
+ var box=document.getElementById('payLive');if(!box||!PAYLIVE)return;var d=PAYLIVE.d;
+ function period(ws,label){
+  var h='<div style="margin:10px 0 4px;font-weight:800">'+label+': '+md(ws[0])+' to '+md(addD(ws[1],4))+'</div>';
+  Object.keys(d.schools).forEach(function(sc){var S=d.schools[sc];
+   h+='<div style="margin:8px 0 2px;font-weight:700;color:var(--acc)">'+esc(sc)+'</div>';
+   if(S.error){h+='<div class="none">'+esc(S.error)+'</div>';return}
+   var rows=S.staff.filter(function(p){return ws.some(function(w){return p.w[w]})});
+   if(!rows.length){h+='<div class="none">No punches yet.</div>';return}
+   var tot=0;
+   h+='<table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:left;color:var(--mut)"><th style="padding:4px">Staff</th><th>Wk '+md(ws[0])+'</th><th>Wk '+md(ws[1])+'</th><th>Total</th><th>Signed</th></tr>';
+   rows.forEach(function(p){var a=p.w[ws[0]]||{h:0},b=p.w[ws[1]]||{h:0},t=a.h+b.h;tot+=t;
+    function c(x){return '<td style="padding:4px;'+(x.h>40?'color:var(--bad);font-weight:800':'')+'">'+x.h.toFixed(2)+(x.h>40?' OT':'')+(x.probs?' ⚠️':'')+'</td>'}
+    var sg=[a,b].map(function(x){return x.signed==='signed'||x.signed==='waived'?'✅':x.signed==='changed'?'✏️':(x.h?'⏳':'')}).join(' ');
+    h+='<tr style="border-top:1px solid var(--line)"><td style="padding:4px">'+esc(p.name)+'</td>'+c(a)+c(b)+'<td style="padding:4px;font-weight:800">'+t.toFixed(2)+'</td><td>'+sg+'</td></tr>'});
+   h+='<tr style="border-top:2px solid var(--line);font-weight:800"><td style="padding:4px">All staff</td><td></td><td></td><td style="padding:4px">'+tot.toFixed(2)+'</td><td></td></tr></table>';
+  });
+  return h;
+ }
+ box.innerHTML='<h2>Live hours from the Bear Line <small>both schools, updated '+new Date(PAYLIVE.at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+'</small></h2>'
+  +'<div class="sub">Straight from the staff time clock. OT = over 40 in a week. ⚠️ = a missed punch to fix. Signed: ✅ staff signed, ✏️ changed after signing, ⏳ not signed yet. Fix hours or have staff sign from 💵 Payroll on the school\'s card.</div>'
+  +period(d.prev,'Last pay period')+period(d.cur,'This pay period so far');
+}
 function render(){
  var opts=DATA.map(function(k){return'<option value="'+k.kind+'">'+esc(k.label)+'</option>'}).join('');
  var h='<div class="sec"><h2>Add a report</h2><div class="up"><select id="kind">'+opts+'</select><input type="file" id="files" multiple accept=".pdf,.docx,.xlsx,.png,.jpg"><button id="upBtn" onclick="upload()">Upload</button></div><div id="say"></div><div class="sub" style="margin-top:6px">The scheduled tasks put the nightly, weekly and monthly owner reports here automatically. Directors and staff cannot see this page.</div></div>';
@@ -58,7 +95,10 @@ function render(){
   if(k.files.length>8)h+='<div style="margin-top:8px"><button class="ghost" onclick="OPEN[\''+k.kind+'\']=!OPEN[\''+k.kind+'\'];render()">'+(all?'Show fewer':'Show all '+k.files.length)+'</button></div>';
   h+='</div>';
  });
+ var ONLY=(location.search.match(/only=([\w-]+)/)||[])[1];
+ if(ONLY==='payroll')h='<div class="sec" id="payLive"><h2>Live hours from the Bear Line <small>both schools</small></h2><div class="sub">Loading the time clocks…</div></div>'+h;
  app.innerHTML=h;
+ if(ONLY==='payroll')loadPayLive();
 }
 function openF(el){
  touch();var k=el.getAttribute('data-k'),n=decodeURIComponent(el.getAttribute('data-n'));

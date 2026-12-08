@@ -134,6 +134,9 @@ if ($action === 'pay_live'){
   if (!is_array($j) || empty($j['ok'])) fail('Could not read the Bear Line time clock right now.', 502);
   $today = date('Y-m-d');
   $hm = function($s){ return preg_match('/^(\d{1,2}):(\d{2})$/', (string)$s, $m) ? ((int)$m[1] * 60 + (int)$m[2]) : null; };
+  /* 12/8/26: with roster:true each staff row also gets the weekly scheduled hours from the Staff Roster (Director Portal Staff Hours, live). */
+  $ros = null; $byF = [];
+  if (!empty($input['roster'])){ $ros = roster_staff($school); foreach ($ros as $p0){ $f0 = name_first($p0['name']); $byF[$f0] = isset($byF[$f0]) ? false : true; } }
   $names = []; foreach ((array)($j['staff'] ?? []) as $s){ if (is_array($s) && ($s[0] ?? '') !== '') $names[] = (string)$s[0]; }
   $out = [];
   foreach ((array)($j['weeks'] ?? []) as $w => $W){
@@ -164,11 +167,14 @@ if ($action === 'pay_live'){
       $status = 'none'; if ($r){ $status = ($r['fp'] ?? '') === implode('^', $snap) ? (!empty($r['waived']) ? 'waived' : 'signed') : 'changed'; }
       $nm = ''; foreach ($names as $n){ if (name_first($n) === name_first($sid)){ $nm = $n; break; } }
       if ($nm === '') $nm = ($r && ($r['name'] ?? '') !== '') ? $r['name'] : ucfirst($sid);
-      $staff[$sid] = ['name'=>$nm, 'total'=>round($total, 2), 'pto'=>round($pto, 2), 'offs'=>$offs, 'status'=>$status, 'signedAt'=>$r['at'] ?? '', 'probs'=>$probs, 'sid'=>$sid, 'days'=>$dd];
+      $sch = null; $rl = ''; if ($ros !== null){ $f1 = name_first($nm); foreach ($ros as $p0){ if (name_first($p0['name']) === $f1){ $sch = $p0['hrs']; $rl = $p0['role']; if (!empty($byF[$f1])) $nm = $p0['name']; break; } } }
+      $staff[$sid] = ['name'=>$nm, 'sched'=>$sch, 'role'=>$rl, 'total'=>round($total, 2), 'pto'=>round($pto, 2), 'offs'=>$offs, 'status'=>$status, 'signedAt'=>$r['at'] ?? '', 'probs'=>$probs, 'sid'=>$sid, 'days'=>$dd];
     }
     $out[$w] = ['signoff'=>$W['signoff'] ?? null, 'staff'=>(object)$staff];
   }
-  echo json_encode(['school'=>$school, 'today'=>$today, 'weeks'=>(object)$out]); exit;
+  $res = ['school'=>$school, 'today'=>$today, 'weeks'=>(object)$out];
+  if ($ros !== null) $res['roster'] = array_map(function($p0){ return ['name'=>$p0['name'], 'role'=>$p0['role'], 'hrs'=>$p0['hrs']]; }, $ros);
+  echo json_encode($res); exit;
 }
 if ($action !== 'pay_list') fail('Unknown action');
 $weeks = [];
