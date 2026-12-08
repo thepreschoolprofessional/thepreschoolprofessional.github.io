@@ -11,38 +11,63 @@ label.q{display:block;font-weight:700;margin:12px 0 4px}input,select,textarea{wi
 </style><script src="bl-brand.js?v=20261113b" defer></script>
 <script src="print-lock.js?v=20261207"></script>
 </head><body><div class="w" id="app"><div class="sub">Loading…</div></div>
-<script src="bios.js?v=3"></script>
+<script src="bios.js?v=4"></script>
 <script>
 var PIN=sessionStorage.getItem('hivePin');if(!PIN)location.href='index.html';
-var $=function(i){return document.getElementById(i);},SCHOOL='',STAFF=[],PHOTO='',ROLE='';
+var $=function(i){return document.getElementById(i);},SCHOOL='',STAFF=[],PHOTO='',ROLE='',LANG='en',LANG_SET=false,EN=null,ES_BIO='';
+/* Spanish (12/8/26): questions in Spanish for staff set to Spanish (or who tap Español); answers are translated to English for the bio */
+var TX={es:{back:'‹ Atrás',intro:'Conteste unas preguntas y nosotros escribimos su biografía. Su directora la revisa antes de que las familias la vean. Puede contestar en español: la traducimos al inglés para las familias.',who:'¿Quién es usted?',pick:'Elija su nombre…',notlist:'Mi nombre no está en la lista. Agrégueme.',type:'Escriba su nombre y apellido',dirAdd:'Su directora la agregará a la lista y luego aprobará su biografía.',choose:'Elija…',photo:'Su foto',selfie:'📷 Tomarse una selfie',choosePh:'📎 Elegir una foto',write:'✨ Escribir mi biografía',needWho:'Elija su nombre, o elija "Mi nombre no está en la lista" y escríbalo.',needQ1:'Por favor conteste la pregunta 1.',badPic:'No se pudo leer esa foto. Pruebe otra.',working:'Traduciendo sus respuestas al inglés… un momento.',here:'Aquí está su biografía.',hereSub:'Las familias la verán en inglés. Abajo está lo que dice en español.',meaning:'Lo que dice (en español)',send:'Enviar a mi directora',over:'Empezar de nuevo',thanks:'¡Gracias! 🎉',sent:'Su biografía fue enviada a su directora. Cuando ella la apruebe, las familias la verán en la página de padres.',backT:'Volver a la página de maestras',switchTo:'🇺🇸 English',edit:'Si quiere cambiar algo, cambie sus respuestas arriba y toque "Escribir mi biografía" otra vez.'},
+en:{back:'‹ Back',intro:'Answer a few questions and we will write a bio for you. Your director checks it before families see it.',who:'Who are you?',pick:'Pick your name…',notlist:'My name is not on this list. Add me.',type:'Type your first and last name',dirAdd:'Your director will add you to the staff list and then approve your bio.',choose:'Choose…',photo:'Your photo',selfie:'📷 Take a selfie',choosePh:'📎 Choose a photo',write:'✨ Write my bio',needWho:'Pick your name, or choose "My name is not on this list" and type it.',needQ1:'Please answer question 1.',badPic:'That picture could not be read. Try another.',working:'',here:'Here is your bio.',hereSub:'You can fix any words below.',meaning:'',send:'Send to my director',over:'Start the bio over',thanks:'Thank you! 🎉',sent:'Your bio was sent to your director. Once they approve it, families will see it on the parent page.',backT:'Back to the teacher page',switchTo:'🇪🇸 Español',edit:''}};
+function L(k){return TX[LANG][k];}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 async function api(action,x){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:action},x||{}))});var j=await r.json().catch(function(){return {error:'Server error. Try again in a minute.'};});if(j.error)throw new Error(j.error);return j;}
 function say(t,bad){var m=$('msg');if(m){m.textContent=t||'';m.className='msg '+(bad?'bad':'ok');}}
+function qt(q){var e=LANG==='es'&&BIOQ_ES[q.k];return {t:e?e.t:q.t,ph:e&&e.ph!=null?e.ph:(q.ph||''),t2:e&&e.t2?e.t2:q.t2,opts:e&&e.opts?e.opts:null};}
 async function boot(){bioStyle();
  try{var w=await api('whoami');SCHOOL=w.school;if(!SCHOOL)throw new Error('Please log in with your school\'s teacher PIN.');STAFF=(await api('staff_names')).staff.filter(function(p){return !/practice/i.test(p.name);});}
  catch(e){$('app').innerHTML='<div class="card"><b>'+esc(e.message)+'</b><p><a class="btn" href="index.html">Back to sign in</a></p></div>';return;}
- var h='<a href="teacher.html" class="sub">‹ Back</a><h1>🐝 My Bio</h1><div class="sub">Kid City USA '+esc(SCHOOL)+'. Answer a few questions and we will write a bio for you. Your director checks it before families see it.</div><div class="card"><label class="q">Who are you?</label><select id="who" onchange="newN(this)"><option value="">Pick your name…</option>'+STAFF.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join('')+'<option value="__new">My name is not on this list. Add me.</option></select><div id="newn" style="display:none;margin-top:8px"><input id="nn" placeholder="Type your first and last name"><div class="sub">Your director will add you to the staff list and then approve your bio.</div></div></div><div class="card" id="qs">';
- BIOQ.forEach(function(q,i){h+='<label class="q">'+(i+1)+'. '+esc(q.t)+'</label>';
-  if(q.type==='area')h+='<textarea id="q_'+q.k+'" placeholder="'+esc(q.ph||'')+'"></textarea>';
-  else if(q.type==='num')h+='<input id="q_'+q.k+'" type="number" min="0" max="60" placeholder="'+esc(q.ph||'')+'">';
-  else if(q.type==='select')h+='<select id="q_'+q.k+'"><option value="">Choose…</option>'+q.opts.map(function(o){return '<option>'+esc(o)+'</option>';}).join('')+'</select><input id="q_'+q.k2+'" style="margin-top:6px" placeholder="'+esc(q.t2)+'">';
-  else if(q.type==='h45')h+='<select id="q_'+q.k+'"><option value="">Choose…</option>'+q.opts.map(function(o){return '<option value="'+o[0]+'">'+esc(o[1])+'</option>';}).join('')+'</select>';});
- h+='</div><div class="card"><label class="q">Your photo</label><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="ph" id="phbox">🐝</div><div><label class="btn sec" style="margin:0">📷 Take a selfie<input type="file" accept="image/*" capture="user" style="display:none" onchange="pick(this)"></label> <label class="btn sec" style="margin:0">📎 Choose a photo<input type="file" accept="image/*" style="display:none" onchange="pick(this)"></label></div></div></div>'
- +'<div class="msg" id="msg"></div><button class="btn" onclick="preview()">✨ Write my bio</button><div id="pv"></div>';
- $('app').innerHTML=h;preWho();}
+ try{var sv=localStorage.getItem('hiveBioLang');if(sv==='es'||sv==='en'){LANG=sv;LANG_SET=true;}}catch(e){}
+ render();preWho();}
+function render(){var keep=null;if($('who')){keep={who:$('who').value,nn:($('nn')||{}).value||'',a:answers()};}
+ document.documentElement.lang=LANG;
+ var h='<div style="display:flex;justify-content:space-between;align-items:center"><a href="teacher.html" class="sub">'+L('back')+'</a><button class="btn sec" style="padding:6px 12px;font-size:.9rem" onclick="setLang(LANG===\'es\'?\'en\':\'es\',1)">'+L('switchTo')+'</button></div><h1>🐝 '+(LANG==='es'?'Mi biografía':'My Bio')+'</h1><div class="sub">Kid City USA '+esc(SCHOOL)+'. '+L('intro')+'</div><div class="card"><label class="q">'+L('who')+'</label><select id="who" onchange="newN(this);autoLang()"><option value="">'+L('pick')+'</option>'+STAFF.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join('')+'<option value="__new">'+L('notlist')+'</option></select><div id="newn" style="display:none;margin-top:8px"><input id="nn" placeholder="'+esc(L('type'))+'"><div class="sub">'+L('dirAdd')+'</div></div></div><div class="card" id="qs">';
+ BIOQ.forEach(function(q,i){var x=qt(q);h+='<label class="q">'+(i+1)+'. '+esc(x.t)+'</label>';
+  if(q.type==='area')h+='<textarea id="q_'+q.k+'" placeholder="'+esc(x.ph)+'"></textarea>';
+  else if(q.type==='num')h+='<input id="q_'+q.k+'" type="number" min="0" max="60" placeholder="'+esc(x.ph)+'">';
+  else if(q.type==='select')h+='<select id="q_'+q.k+'"><option value="">'+L('choose')+'</option>'+q.opts.map(function(o,n){return '<option value="'+esc(o)+'">'+esc(x.opts?x.opts[n]:o)+'</option>';}).join('')+'</select><input id="q_'+q.k2+'" style="margin-top:6px" placeholder="'+esc(x.t2)+'">';
+  else if(q.type==='h45')h+='<select id="q_'+q.k+'"><option value="">'+L('choose')+'</option>'+q.opts.map(function(o,n){return '<option value="'+o[0]+'">'+esc(x.opts?x.opts[n]:o[1])+'</option>';}).join('')+'</select>';});
+ h+='</div><div class="card"><label class="q">'+L('photo')+'</label><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="ph" id="phbox">🐝</div><div><label class="btn sec" style="margin:0">'+L('selfie')+'<input type="file" accept="image/*" capture="user" style="display:none" onchange="pick(this)"></label> <label class="btn sec" style="margin:0">'+L('choosePh')+'<input type="file" accept="image/*" style="display:none" onchange="pick(this)"></label></div></div></div>'
+ +'<div class="msg" id="msg"></div><button class="btn" id="wbtn" onclick="preview()">'+L('write')+'</button><div id="pv"></div>';
+ $('app').innerHTML=h;
+ if(PHOTO){$('phbox').textContent='';$('phbox').style.backgroundImage='url(data:image/jpeg;base64,'+PHOTO+')';}
+ if(keep){$('who').value=keep.who;$('nn').value=keep.nn;newN($('who'));BIOQ.forEach(function(q){$('q_'+q.k).value=keep.a[q.k]||'';if(q.k2)$('q_'+q.k2).value=keep.a[q.k2]||'';});}}
+function setLang(l,byHand){if(l===LANG)return;LANG=l;EN=null;if(byHand){LANG_SET=true;try{localStorage.setItem('hiveBioLang',l);}catch(e){}}render();}
+function autoLang(){if(LANG_SET)return;var s=$('who'),p=STAFF.filter(function(x){return x.id===s.value;})[0];if(p&&p.lang)setLang(p.lang==='es'?'es':'en');}
 function pick(inp){var f=inp.files&&inp.files[0];inp.value='';if(!f)return;var u=URL.createObjectURL(f),im=new Image();
  im.onload=function(){var S=420,m=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=S;c.height=S;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,S,S);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(u);
   PHOTO=c.toDataURL('image/jpeg',0.85).split(',')[1];$('phbox').textContent='';$('phbox').style.backgroundImage='url(data:image/jpeg;base64,'+PHOTO+')';};
- im.onerror=function(){say('That picture could not be read. Try another.',1);};im.src=u;}
+ im.onerror=function(){say(L('badPic'),1);};im.src=u;}
 function answers(){var a={};BIOQ.forEach(function(q){a[q.k]=($('q_'+q.k).value||'').trim();if(q.k2)a[q.k2]=($('q_'+q.k2).value||'').trim();});return a;}
-function preWho(){try{var me=(sessionStorage.getItem('hiveMe')||'').trim().toLowerCase().split(/\s+/)[0];var sel=document.getElementById('who');if(!me||!sel||sel.value)return;var hit=[].filter.call(sel.options,function(o){return o.value&&o.text.trim().toLowerCase().split(/\s+/)[0]===me;});if(hit.length===1)sel.value=hit[0].value;}catch(e){}}
+function preWho(){try{var W=function(t){return String(t||'').toLowerCase().split(/[^a-z\u00e0-\u00ff]+/).filter(Boolean);},me=W(sessionStorage.getItem('hiveMe'))[0];var sel=document.getElementById('who');if(!me||!sel||sel.value)return;var hit=[].filter.call(sel.options,function(o){return o.value&&o.value!=='__new'&&W(o.text).indexOf(me)>=0;});if(hit.length===1){sel.value=hit[0].value;autoLang();}}catch(e){}}
 function newN(e){$('newn').style.display=e.value==='__new'?'block':'none';}
 function who(){var s=$('who'),id=s.value;if(!id)return null;if(id==='__new'){var n=($('nn').value||'').trim();return n.length<3?null:{id:'__new',name:n};}return {id:id,name:s.options[s.selectedIndex].text};}
-function preview(){var w=who();if(!w){say('Pick your name, or choose "My name is not on this list" and type it.',1);return;}var a=answers();if(!a.why){say('Please answer question 1.',1);return;}say('');
- var bio=bioWrite(a,w.name,'',SCHOOL);
- $('pv').innerHTML='<div class="card"><b>Here is your bio.</b> <span class="sub">You can fix any words below.</span><textarea id="bt" style="min-height:220px;margin-top:8px">'+esc(bio)+'</textarea><div id="pcard"></div><button class="btn" onclick="send()">Send to my director</button> <button class="btn sec" onclick="preview()">Start the bio over</button></div>';
+var FREE=['why','edufield','hobbies','fav','fun'];
+async function preview(){var w=who();if(!w){say(L('needWho'),1);return;}var a=answers();if(!a.why){say(L('needQ1'),1);return;}say('');
+ var bio;
+ if(LANG==='es'){var b=$('wbtn');b.disabled=true;say(L('working'));
+  try{var t={};FREE.forEach(function(k){if(a[k])t[k]=a[k];});
+   var r=await api('bio_translate',{to:'en',texts:t});EN=Object.assign({},a);FREE.forEach(function(k){EN[k]=a[k]?(r.texts[k]||a[k]):'';});
+   bio=bioWrite(EN,w.name,'',SCHOOL);
+   var r2=await api('bio_translate',{to:'es',texts:{bio:bio}});ES_BIO=r2.texts.bio||'';}
+  catch(e){b.disabled=false;say(e.message,1);return;}
+  b.disabled=false;say('');}
+ else{EN=null;bio=bioWrite(a,w.name,'',SCHOOL);}
+ $('pv').innerHTML='<div class="card"><b>'+L('here')+'</b> <span class="sub">'+L('hereSub')+'</span><textarea id="bt" style="min-height:220px;margin-top:8px"'+(LANG==='es'?' lang="en"':'')+'>'+esc(bio)+'</textarea>'
+  +(LANG==='es'&&ES_BIO?'<div class="card" style="background:#fffdf5;margin:10px 0"><b>'+L('meaning')+'</b><div style="white-space:pre-wrap;margin-top:6px;line-height:1.5">'+esc(ES_BIO)+'</div><div class="sub" style="margin-top:6px">'+L('edit')+'</div></div>':'')
+  +'<div id="pcard"></div><button class="btn" onclick="send()">'+L('send')+'</button> <button class="btn sec" onclick="preview()">'+L('over')+'</button></div>';
  $('bt').addEventListener('input',draw);draw();$('pv').scrollIntoView({behavior:'smooth'});}
-function draw(){var w=who(),a=answers();$('pcard').innerHTML=bioCard({name:w.name,role:'',a:a,bio:$('bt').value,photo:PHOTO},SCHOOL);}
-async function send(){var w=who();if(!w)return;var a=answers();try{if(w.id==='__new'){var r0=await api('staff_add_pending',{name:w.name});w={id:r0.id,name:r0.name};}await api('bio_submit',{id:w.id,a:a,bio:$('bt').value,b64:PHOTO});$('app').innerHTML='<div class="card"><h1>Thank you! 🎉</h1><p>Your bio was sent to your director. Once they approve it, families will see it on the parent page.</p><a class="btn" href="teacher.html">Back to the teacher page</a></div>';}catch(e){say(e.message,1);}}
+function draw(){var w=who(),a=EN||answers();$('pcard').innerHTML=bioCard({name:w.name,role:'',a:a,bio:$('bt').value,photo:PHOTO},SCHOOL);}
+async function send(){var w=who();if(!w)return;var a=answers(),x={};if(LANG==='es'&&EN){x={a:EN,a_es:a,lang:'es'};}else x={a:a};
+ try{if(w.id==='__new'){var r0=await api('staff_add_pending',{name:w.name});w={id:r0.id,name:r0.name};}await api('bio_submit',Object.assign({id:w.id,bio:$('bt').value,b64:PHOTO},x));$('app').innerHTML='<div class="card"><h1>'+L('thanks')+'</h1><p>'+L('sent')+'</p><a class="btn" href="teacher.html">'+L('backT')+'</a></div>';}catch(e){say(e.message,1);}}
 boot();
 </script></body></html>

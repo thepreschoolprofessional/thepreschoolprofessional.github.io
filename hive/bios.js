@@ -11,6 +11,17 @@ window.BIOQ=[
  {k:'fav',t:'What is your favorite thing to do with the children?',type:'area',ph:'A favorite activity, song, story or moment'},
  {k:'fun',t:'Tell families something fun about you.',type:'area',ph:'Languages you speak, a favorite book, anything you like!'}
 ];
+/* Spanish (12/8/26): same questions for staff who answer in Spanish. Option values stay English so the bio card reads the same. */
+var EDU_ES=['Diploma de escuela secundaria / GED','Algunos estudios universitarios','Credencial CDA','Título de asociado (Associate)','Licenciatura (Bachelor)','Maestría o más'];
+window.BIOQ_ES={
+ why:{t:'¿Por qué eligió trabajar en la educación de la primera infancia?',ph:'¿Qué la hizo querer trabajar con los niños pequeños?'},
+ edu:{t:'¿Cuál es su nivel de estudios más alto?',opts:EDU_ES,t2:'¿Qué estudió y dónde? (opcional)'},
+ h45:{t:'¿Ya completó su entrenamiento de 45 horas de cuidado infantil?',opts:['Sí, completado','Lo estoy haciendo ahora','Todavía no']},
+ years:{t:'¿Cuántos años ha trabajado con niños?',ph:'por ejemplo 5'},
+ hobbies:{t:'¿Qué le gusta hacer fuera del trabajo?',ph:'Pasatiempos, familia, deportes, cocinar...'},
+ fav:{t:'¿Qué es lo que más le gusta hacer con los niños?',ph:'Una actividad, canción, cuento o momento favorito'},
+ fun:{t:'Cuéntele a las familias algo divertido sobre usted.',ph:'Idiomas que habla, un libro favorito, ¡lo que quiera!'}
+};
 function sent(t){t=String(t||'').trim();if(!t)return '';return /[.!?]$/.test(t)?t:t+'.';}
 function lc(t){t=String(t||'').trim().replace(/[.!?]+$/,'');return t?t.charAt(0).toLowerCase()+t.slice(1):'';}
 var EDUP={"High school diploma / GED":"","Some college":"college coursework","CDA credential":"a CDA credential","Associate degree":"an associate degree","Bachelor's degree":"a bachelor's degree","Master's degree or higher":"a master's degree or higher"};

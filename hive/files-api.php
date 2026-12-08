@@ -1286,7 +1286,8 @@ echo json_encode($j); exit;
 }
 if ($action === 'staff_names'){
 $r = roster($school, 'staff'); if ($r === null) fail('Could not read the staff list right now.', 502);
-echo json_encode(['staff'=>array_map(function($p){ return ['id'=>$p['id'], 'name'=>$p['name']]; }, $r)]); exit;
+$lm = bio_lang_map($school);
+echo json_encode(['staff'=>array_map(function($p) use ($school, $lm){ return ['id'=>$p['id'], 'name'=>$p['name'], 'lang'=>bio_lang_of($school, $p, $lm)]; }, $r)]); exit;
 }
 function pend_f($school){ $d = school_dir($school); return $d ? $d.'/_pending_staff.json' : null; }
 if ($action === 'staff_add_pending'){
@@ -1594,6 +1595,83 @@ try{
 }catch(Throwable $e){}
 echo json_encode(['ok'=>true]); exit;
 }
+/* ---- Spanish bios (12/8/26): a staff member can answer My Bio in Spanish. Her answers are translated to English for the bio card;
+   the Spanish she wrote is kept as answers_es. Language per staff member: vault _staff_lang.json (director sets it on the bio box),
+   else hive/staff-lang.json in the repo (matched by name). Translation: Claude (hive-claude-key.php), else Google Translate. ---- */
+function bio_es_part($input, $keys){
+ if (($input['lang'] ?? '') !== 'es' || !is_array($input['a_es'] ?? null)) return [];
+ $es = []; foreach ($keys as $k){ $es[$k] = bio_clean($input['a_es'][$k] ?? '', $k === 'years' ? 4 : 700); }
+ return ['lang'=>'es', 'answers_es'=>$es];
+}
+function bio_lang_file($school){ $d = school_dir($school); return $d ? $d.'/_staff_lang.json' : null; }
+function bio_lang_map($school){
+ $f = bio_lang_file($school); $m = $f ? jread($f, []) : []; return is_array($m) ? $m : [];
+}
+function bio_lang_of($school, $p, $m){
+ if (isset($m[$p['id']])) return $m[$p['id']] === 'es' ? 'es' : 'en';
+ $v = @json_decode((string)@file_get_contents(__DIR__.'/staff-lang.json'), true); if (!is_array($v)) return 'en';
+ foreach ($v as $e){ if (($e['school'] ?? '') !== $school || empty($e['match'])) continue;
+  foreach (explode('|', $e['match']) as $nm){ $nm = trim($nm); if ($nm !== '' && stripos($p['name'], $nm) !== false) return ($e['lang'] ?? 'en') === 'es' ? 'es' : 'en'; } }
+ return 'en';
+}
+function bio_claude_key(){
+ foreach ([dirname(__DIR__, 2), dirname(__DIR__), __DIR__] as $d0){ if (file_exists($d0.'/hive-claude-key.php')){ include_once $d0.'/hive-claude-key.php'; } }
+ return (defined('CLAUDE_KEY') && strpos(CLAUDE_KEY, 'sk-ant-') === 0) ? CLAUDE_KEY : '';
+}
+function bio_tr_claude($texts, $to){
+ $key = bio_claude_key(); if ($key === '') return null;
+ $props = []; foreach ($texts as $k => $v) $props[$k] = ['type' => 'string'];
+ $lang = $to === 'es' ? 'Spanish (simple, warm, everyday Latin American Spanish)' : 'English (natural, warm American English)';
+ $sys = 'You translate a preschool teacher\'s own words for her staff bio. Translate each value into '.$lang.'. Keep her meaning, voice and first person. Fix only obvious spelling. Do not add facts. Keep names of people and places as written. If a value is empty, return it empty. If a value is already in the target language, return it as is (light spelling fixes only).';
+ $req = ['model' => 'claude-sonnet-5-5', 'max_tokens' => 3000, 'system' => $sys,
+  'output_config' => ['format' => ['type' => 'json_schema', 'schema' => ['type' => 'object', 'additionalProperties' => false, 'properties' => $props, 'required' => array_keys($props)]]],
+  'messages' => [['role' => 'user', 'content' => json_encode($texts, JSON_UNESCAPED_UNICODE)]]];
+ foreach (['claude-sonnet-5-5', 'claude-haiku-5-5'] as $model){
+  $req['model'] = $model;
+  $ch = curl_init('https://api.anthropic.com/v1/messages');
+  curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 45,
+   CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-api-key: '.$key, 'anthropic-version: 2026-10-21'], CURLOPT_POSTFIELDS => json_encode($req)]);
+  $raw = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+  if ($code !== 200) continue;
+  $res = json_decode($raw ?: '{}', true); $txt = '';
+  foreach (($res['content'] ?? []) as $b) if (($b['type'] ?? '') === 'text') $txt .= $b['text'];
+  $o = json_decode($txt, true); if (!is_array($o)) continue;
+  $out = []; foreach ($texts as $k => $v) $out[$k] = is_string($o[$k] ?? null) ? $o[$k] : $v;
+  return $out;
+ }
+ return null;
+}
+function bio_tr_google($texts, $to){
+ $out = [];
+ foreach ($texts as $k => $v){
+  if (trim($v) === ''){ $out[$k] = ''; continue; }
+  $u = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='.$to.'&dt=t&q='.rawurlencode($v);
+  $ch = curl_init($u); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15]);
+  $raw = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+  $j = json_decode($raw ?: '', true); if ($code !== 200 || !is_array($j) || !is_array($j[0] ?? null)) return null;
+  $s = ''; foreach ($j[0] as $seg) if (is_array($seg) && is_string($seg[0] ?? null)) $s .= $seg[0];
+  $out[$k] = $s;
+ }
+ return $out;
+}
+if ($action === 'bio_translate'){
+ if (!$isDir && !$isTeacher) fail('Staff only.', 403);
+ $to = ($input['to'] ?? 'en') === 'es' ? 'es' : 'en';
+ $texts = []; foreach ((array)($input['texts'] ?? []) as $k => $v){ $k = preg_replace('/[^a-z0-9_]/', '', strtolower((string)$k)); if ($k === '' || count($texts) >= 10) continue; $texts[$k] = bio_clean($v, 1500); }
+ if (!$texts) fail('Nothing to translate.');
+ $via = 'claude'; $out = bio_tr_claude($texts, $to);
+ if ($out === null){ $via = 'google'; $out = bio_tr_google($texts, $to); }
+ if ($out === null) fail($to === 'en' ? 'No se pudo traducir ahora. Intente de nuevo en un minuto. (Translation is not working right now.)' : 'Translation is not working right now. Try again in a minute.', 502);
+ foreach ($out as $k => $v) $out[$k] = bio_clean($v, 1500);
+ echo json_encode(['texts' => $out, 'via' => $via], JSON_UNESCAPED_UNICODE); exit;
+}
+if ($action === 'staff_lang_set'){
+ if (!$isDir) fail('Directors only.', 403);
+ $id = (string)($input['id'] ?? ''); if (!preg_match('/^(rec[A-Za-z0-9]{10,20}|pend_[a-f0-9]{10})$/', $id)) fail('Bad person');
+ $f = bio_lang_file($school); if (!$f) fail('Could not save right now.', 500);
+ $m = bio_lang_map($school); $m[$id] = ($input['lang'] ?? 'en') === 'es' ? 'es' : 'en'; jwrite($f, $m);
+ echo json_encode(['ok' => true, 'lang' => $m[$id]]); exit;
+}
 if ($action === 'bio_submit'){
 $id = $input['id'] ?? '';
 if (strpos($id, 'pend_') === 0){
@@ -1604,7 +1682,7 @@ $b64 = ''; if (!empty($input['b64'])){ $raw = base64_decode($input['b64'], true)
 if ($raw === false || strlen($raw) < 200 || strlen($raw) > 2 * 1024 * 1024) fail('That picture is missing or too large.');
 if (substr($raw, 0, 3) !== "\xFF\xD8\xFF") fail('Please use a JPG photo.'); $b64 = $input['b64']; }
 $f = pend_f($school); $pd = $f ? jread($f, []) : []; $hit = false;
-foreach ($pd as &$q){ if (($q['pid'] ?? '') === $id){ $hit = true; $q['bio'] = ['answers'=>$ans, 'bio'=>$bio, 'photo'=>$b64, 'at'=>gmdate('c')]; $nmq = $q['name']; } } unset($q);
+foreach ($pd as &$q){ if (($q['pid'] ?? '') === $id){ $hit = true; $q['bio'] = ['answers'=>$ans, 'bio'=>$bio, 'photo'=>$b64, 'at'=>gmdate('c')] + bio_es_part($input, $BIO_KEYS); $nmq = $q['name']; } } unset($q);
 if (!$hit) fail('That name was not found. Add it again.'); jwrite($f, $pd);
 echo json_encode(['ok'=>true, 'name'=>$nmq, 'pending'=>true]); exit;
 }
@@ -1620,7 +1698,7 @@ if ($raw === false || strlen($raw) < 200 || strlen($raw) > 2 * 1024 * 1024) fail
 if (substr($raw, 0, 3) !== "\xFF\xD8\xFF") fail('Please use a JPG photo.');
 file_put_contents($d.'/face.jpg', $raw);
 }
-$new = ['answers'=>$ans, 'bio'=>$bio, 'approved'=>false, 'submittedAt'=>gmdate('c'), 'by'=>($isDir ? 'director' : 'staff')];
+$new = ['answers'=>$ans, 'bio'=>$bio, 'approved'=>false, 'submittedAt'=>gmdate('c'), 'by'=>($isDir ? 'director' : 'staff')] + bio_es_part($input, $BIO_KEYS);
 jwrite($bf, $new);
 echo json_encode(['ok'=>true, 'name'=>$p['name']]); exit;
 }
@@ -1944,7 +2022,7 @@ echo json_encode(['list'=>is_array($l) ? $l : []]); exit;
 }
 if ($action === 'bio_get'){
 $d = pdir($school, 'staff', $id); $b = jread($d.'/bio.json', []); $fp = $d.'/face.jpg';
-echo json_encode(['bio'=>$b, 'photo'=>(is_file($fp) ? base64_encode(file_get_contents($fp)) : '')]); exit;
+echo json_encode(['bio'=>$b, 'photo'=>(is_file($fp) ? base64_encode(file_get_contents($fp)) : ''), 'lang'=>bio_lang_of($school, ['id'=>$id, 'name'=>(string)($input['name'] ?? '')], bio_lang_map($school))]); exit;
 }
 if ($action === 'bio_save'){
 $d = pdir($school, 'staff', $id); $bf = $d.'/bio.json'; $b = jread($bf, []);
