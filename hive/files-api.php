@@ -498,26 +498,27 @@ $action = $input['action']; $school = trim((string)($input['school'] ?? '')); if
 $role = 'public'; $isOwner = false; $isDir = false; $isTeacher = false; $isParent = false; define('SP_PUBLIC', 1);
 require __DIR__.'/staffpkt.inc.php'; exit;
 }
-/* ---- DCF Files QR poster (12/8/26 Mrs. Bear, both schools): dcf-files.html?s=deland|sanford asks for the director code
+/* ---- Director Only QR poster, page 14 (12/8/26 Mrs. Bear, both schools; for DCF inspections, but nothing on the poster or page says so):
+   rec.html?s=deland|sanford&k=a|b asks for the director code
    (that school's director PIN, the owner PIN, or Mrs. Bear's own clock-in PIN) and gets a pass good for 4 hours, for that school only.
-   The pass then works like that school's director PIN here, so Staff Files and Student Files open for a DCF inspection. ---- */
-function dcf_secret(){ return hash('sha256', 'dcf-files|'.AIRTABLE_TOKEN); }
-function dcf_pass_ok($t){ $x = explode('.', strtolower(trim((string)$t))); if (count($x) !== 4 || $x[0] !== 'dcf1' || !in_array($x[1], ['deland', 'sanford'], true) || !ctype_digit($x[2]) || (int)$x[2] < time()) return null; return hash_equals(hash_hmac('sha256', $x[1].'|'.$x[2], dcf_secret()), $x[3]) ? $x[1] : null; }
-if (($input['action'] ?? '') === 'dcf_login'){
+   The pass then works like that school's director PIN here, so Staff Files and Student Files open. ---- */
+function dr_secret(){ return hash('sha256', 'dir-rec|'.AIRTABLE_TOKEN); }
+function dr_pass_ok($t){ $x = explode('.', strtolower(trim((string)$t))); if (count($x) !== 4 || $x[0] !== 'drp1' || !in_array($x[1], ['deland', 'sanford'], true) || !ctype_digit($x[2]) || (int)$x[2] < time()) return null; return hash_equals(hash_hmac('sha256', $x[1].'|'.$x[2], dr_secret()), $x[3]) ? $x[1] : null; }
+if (($input['action'] ?? '') === 'dr_login'){
 $sk = strtolower(trim((string)($input['s'] ?? ''))); if (!in_array($sk, ['deland', 'sanford'], true)) fail('This code is missing its school. Use the poster for your school.');
 $code = strtoupper(trim((string)($input['code'] ?? ''))); if ($code === '' || strlen($code) > 40) fail('Type the director code.');
-$lk = sys_get_temp_dir().'/dcflogin_'.md5($_SERVER['REMOTE_ADDR'] ?? 'x'); $n = (int)@file_get_contents($lk);
+$lk = sys_get_temp_dir().'/drlogin_'.md5($_SERVER['REMOTE_ADDR'] ?? 'x'); $n = (int)@file_get_contents($lk);
 if (@filemtime($lk) < time() - 900) $n = 0;
 if ($n >= 12) fail('Too many wrong tries on this Wi-Fi. Wait 15 minutes, then type the code again.', 429);
 $pins = get_pins(); $r0 = $pins[$code] ?? ''; $ok = ($r0 === 'owner' || $r0 === 'director-'.$sk);
 if (!$ok && preg_match('/^\d{4}$/', $code)){ require_once __DIR__.'/staff-pin.inc.php'; $ok = sp_owner_pin($code); }
 if (!$ok){ @file_put_contents($lk, (string)($n + 1)); fail('That code did not work. Use the director code.', 403); }
 @unlink($lk);
-$e = time() + 14400; echo json_encode(['ok'=>true, 'pass'=>'dcf1.'.$sk.'.'.$e.'.'.hash_hmac('sha256', $sk.'|'.$e, dcf_secret()), 'exp'=>$e, 'school'=>$sk === 'deland' ? 'DeLand 2' : 'Sanford']); exit;
+$e = time() + 14400; echo json_encode(['ok'=>true, 'pass'=>'drp1.'.$sk.'.'.$e.'.'.hash_hmac('sha256', $sk.'|'.$e, dr_secret()), 'exp'=>$e, 'school'=>$sk === 'deland' ? 'DeLand 2' : 'Sanford']); exit;
 }
 $pin = strtoupper(trim($input['pin'] ?? ''));
 $pins = get_pins();
-if (strpos($pin, 'DCF1.') === 0){ $dsk = dcf_pass_ok($pin); if (!$dsk) fail('The DCF Files sign-in ran out. Scan the DCF Files poster and type the director code again.', 401); $pins[$pin] = 'director-'.$dsk; }
+if (strpos($pin, 'DRP1.') === 0){ $dsk = dr_pass_ok($pin); if (!$dsk) fail('The sign-in ran out. Scan the poster and type the director code again.', 401); $pins[$pin] = 'director-'.$dsk; }
 if (!$pin || !isset($pins[$pin])) fail('That PIN isn\'t right. Double-check with Mrs. Bear.', 401);
 $role = $pins[$pin];
 $action = $input['action'] ?? '';
