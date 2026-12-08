@@ -28,9 +28,9 @@ $roster=jload($ROOT."/roster.json"); if(!$roster)out(["ok"=>false,"error"=>"no_r
 $sroster=jload($DATA."/".$SIB_DIR."/roster.json");
 $act=$_POST["action"]??($_GET["action"]??"");
 // Public: hashed keys of children whose birthday is today (no names or dates leave the server).
-// birthdays.json = {"First Last": "YYYY-MM-DD"}; matched to roster children by first name + last initial.
+// voice-birthdays.php (returns ["First L." => "MM-DD"]; runs as PHP so it is never shown) or bearline_data birthdays.json; matched to roster children by first name + last initial.
 function fl($s){$w=preg_split('/\s+/u',mb_strtolower(trim((string)$s),"UTF-8"));$f=preg_replace('/[^\p{L}]/u','',$w[0]??"");$l=count($w)>1?mb_substr(preg_replace('/[^\p{L}]/u','',end($w)),0,1,"UTF-8"):"";return $f."|".$l;}
-if($act==="today"){$bd=jload($ROOT."/birthdays.json");$md=date("m-d");$want=[];
+if($act==="today"){$bf=__DIR__."/voice-birthdays.php";$bd=file_exists($bf)?(include $bf):jload($ROOT."/birthdays.json");if(!is_array($bd))$bd=[];$md=date("m-d");$want=[];
   foreach($bd as $full=>$d){if(substr((string)$d,-5)===$md)$want[fl($full)]=1;}
   $o=[];if($want){$rs=jload($ROOT."/roster.json");foreach(($rs["children"]??[]) as $c){$n=(string)($c["name"]??"");if(isset($want[fl($n)]))$o[]=nkey($n);}}
   out(["ok"=>true,"bday"=>$o]);}
