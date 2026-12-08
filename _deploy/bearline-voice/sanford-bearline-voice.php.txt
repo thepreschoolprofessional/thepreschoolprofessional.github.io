@@ -1,0 +1,74 @@
+<?php
+// Bear Line recorded voice (Gayel's recordings). Clips live in ./voice/ as WAV, named by key; ./voice/index.json lists them.
+header("Content-Type: application/json"); header("Cache-Control: no-store"); header("X-Robots-Tag: noindex");
+date_default_timezone_set("America/New_York");
+$SCHOOL_DIR="sanford"; $SIB_ELC="elc-1ce53ee46c"; $SIB_DIR="deland";
+$DATA=dirname($_SERVER["DOCUMENT_ROOT"])."/bearline_data";
+$ROOT=$DATA."/".$SCHOOL_DIR;
+$VDIR=__DIR__."/voice"; if(!is_dir($VDIR))@mkdir($VDIR,0755,true);
+$SVDIR=dirname(__DIR__)."/".$SIB_ELC."/voice";
+function out($a,$c=200){http_response_code($c);echo json_encode($a,JSON_UNESCAPED_UNICODE);exit;}
+function jload($f){if(!file_exists($f))return [];$j=json_decode(file_get_contents($f),true);return is_array($j)?$j:[];}
+$PHRASES=[
+ "p_gm"=>"Good morning,","p_ga"=>"Good afternoon,","p_hagd"=>"Have a great day,","p_and"=>"and","p_hbd"=>"Happy birthday,",
+ "p_gm0"=>"Good morning! Welcome to school!","p_ga0"=>"Good afternoon! Welcome to school!","p_hagd0"=>"Have a great day! See you tomorrow!","p_hbd0"=>"Happy birthday!",
+ "p_portal"=>"Please check the Parent Portal for updates.",
+ "p_gms"=>"Good morning!","p_gas"=>"Good afternoon!",
+ "p_walkie"=>"Please pick up your walkie-talkie. Have a great day!",
+ "p_lunch"=>"Enjoy your lunch,","p_lunch0"=>"Enjoy your lunch!","p_wb"=>"Welcome back,","p_wb0"=>"Welcome back!",
+ "p_charts"=>"Keep up with your cleaning charts today.",
+ "p_ty"=>"Thank you,","p_ty0"=>"Thank you!","p_seeyou"=>"See you next time."];
+function nkey($name){return "n_".substr(hash("sha256","bl:".mb_strtolower(trim(preg_replace('/\s+/u',' ',$name)),"UTF-8")),0,16);}
+function staff_label($name,$role){return ($role==="Staff"||$role==="Director")?"Ms. ".$name:$name;}
+function names_for($roster){$o=[];
+  foreach(($roster["staff"]??[]) as $p=>$nr){$l=staff_label($nr[0],$nr[1]);$o[nkey($l)]=["key"=>nkey($l),"label"=>$l,"kind"=>"staff"];}
+  foreach(($roster["children"]??[]) as $id=>$c){$f=preg_split('/\s+/u',trim((string)($c["name"]??"")))[0]??"";if($f==="")continue;$k=nkey($f);if(!isset($o[$k]))$o[$k]=["key"=>$k,"label"=>$f,"kind"=>"child"];}
+  return $o;}
+$roster=jload($ROOT."/roster.json"); if(!$roster)out(["ok"=>false,"error"=>"no_roster"],500);
+$sroster=jload($DATA."/".$SIB_DIR."/roster.json");
+$act=$_POST["action"]??($_GET["action"]??"");
+// Public: hashed keys of children whose birthday is today (no names or dates leave the server).
+// birthdays.json = {"First Last": "YYYY-MM-DD"}; matched to roster children by first name + last initial.
+function fl($s){$w=preg_split('/\s+/u',mb_strtolower(trim((string)$s),"UTF-8"));$f=$w[0]??"";$l=count($w)>1?mb_substr(preg_replace('/[^\p{L}]/u','',end($w)),0,1,"UTF-8"):"";return $f."|".$l;}
+if($act==="today"){$bd=jload($ROOT."/birthdays.json");$md=date("m-d");$want=[];
+  foreach($bd as $full=>$d){if(substr((string)$d,-5)===$md)$want[fl($full)]=1;}
+  $o=[];if($want){$rs=jload($ROOT."/roster.json");foreach(($rs["children"]??[]) as $c){$n=(string)($c["name"]??"");if(isset($want[fl($n)]))$o[]=nkey($n);}}
+  out(["ok"=>true,"bday"=>$o]);}
+// PIN check: any staff, director or owner PIN at either school. Rate limited per IP.
+$ip=preg_replace('/[^0-9a-f:.]/i','_',$_SERVER["REMOTE_ADDR"]??"x");
+$rf=sys_get_temp_dir()."/bl_vrate_".md5($ip).".json";$rl=jload($rf);$cut=time()-600;
+$rl=array_values(array_filter($rl,function($t)use($cut){return $t>$cut;}));
+if(count($rl)>=25)out(["ok"=>false,"error"=>"slow_down"],429);
+$pin=preg_replace('/\D/','',(string)($_POST["pin"]??""));
+$who=null;
+if(strlen($pin)===4){ if(isset($roster["staff"][$pin]))$who=$roster["staff"][$pin][0]; elseif(isset($sroster["staff"][$pin]))$who=$sroster["staff"][$pin][0]; }
+if(!$who){$rl[]=time();file_put_contents($rf,json_encode($rl));out(["ok"=>false,"error"=>"wrong_pin"],401);}
+function idx_load($d){return jload($d."/index.json");}
+function idx_save($d,$i){file_put_contents($d."/index.json",json_encode((object)$i),LOCK_EX);}
+$names=names_for($roster);
+if($act==="list"){
+  $have=idx_load($VDIR);
+  $ph=[];foreach($PHRASES as $k=>$t)$ph[]=["key"=>$k,"label"=>$t,"kind"=>"phrase"];
+  $nm=array_values($names); usort($nm,function($a,$b){return [$a["kind"]==="child",strtolower($a["label"])]<=>[$b["kind"]==="child",strtolower($b["label"])];});
+  out(["ok"=>true,"who"=>$who,"school"=>$roster["school"]??"","items"=>array_merge($ph,$nm),"have"=>(object)$have]);
+}
+if($act==="save"||$act==="del"){
+  $key=(string)($_POST["key"]??"");
+  if(!isset($PHRASES[$key])&&!isset($names[$key]))out(["ok"=>false,"error"=>"bad_key"],400);
+  $dirs=[$VDIR]; if(isset($PHRASES[$key])&&is_dir(dirname($SVDIR)))$dirs[]=$SVDIR;
+  if($act==="save"){
+    if(empty($_FILES["audio"])||$_FILES["audio"]["error"]!==UPLOAD_ERR_OK)out(["ok"=>false,"error"=>"no_file"],400);
+    $tmp=$_FILES["audio"]["tmp_name"]; $sz=filesize($tmp);
+    if($sz<1000||$sz>3000000)out(["ok"=>false,"error"=>"bad_size"],400);
+    $h=file_get_contents($tmp,false,null,0,12); if(substr($h,0,4)!=="RIFF"||substr($h,8,4)!=="WAVE")out(["ok"=>false,"error"=>"not_wav"],400);
+  }
+  foreach($dirs as $d){ if(!is_dir($d))@mkdir($d,0755,true);
+    $i=idx_load($d);
+    if($act==="save"){ if(!@copy($tmp,$d."/".$key.".wav"))out(["ok"=>false,"error"=>"write_failed"],500); $i[$key]=time(); }
+    else { @unlink($d."/".$key.".wav"); unset($i[$key]); }
+    idx_save($d,$i);
+    @file_put_contents($ROOT."/voice-log.txt",date("c")." ".$act." ".$key." by ".$who.($d===$VDIR?"":" (copied to other school)")."\n",FILE_APPEND);
+  }
+  out(["ok"=>true,"have"=>(object)idx_load($VDIR)]);
+}
+out(["ok"=>false,"error"=>"bad_action"],400);

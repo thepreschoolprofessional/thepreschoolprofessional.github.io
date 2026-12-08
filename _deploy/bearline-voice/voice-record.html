@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bear Line voice recorder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;700&display=swap">
+<style>
+:root{--bg:#fbf8f1;--card:#fff;--ink:#2b2117;--muted:#7a6a55;--honey:#e8a317;--line:#eadfcb;--ok:#2f8a4f;--bad:#c2372f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 80px}
+h1{font:700 clamp(28px,5vw,40px)/1.1 Fredoka,system-ui,sans-serif;margin:0 0 6px}
+h2{font:600 22px/1.2 Fredoka,system-ui,sans-serif;margin:26px 0 10px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+input{font:22px "Nunito Sans",sans-serif;padding:12px 14px;border:2px solid var(--line);border-radius:12px;width:10ch;letter-spacing:.2em;text-align:center}
+button{font:600 17px/1.1 Fredoka,system-ui,sans-serif;min-height:46px;padding:10px 16px;border:0;border-radius:12px;background:var(--honey);color:#2b2117;cursor:pointer}
+button.ghost{background:#f3ead8}button.rec{background:var(--bad);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus{outline:3px solid var(--honey);outline-offset:2px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.lbl{flex:1 1 220px;font-weight:700;font-size:19px}
+.lbl small{display:block;font-weight:400;font-size:14px;color:var(--muted)}
+.st{font-size:14px;font-weight:700;min-width:90px}
+.st.yes{color:var(--ok)}.st.no{color:var(--muted)}
+.bar{position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.prog{flex:1;height:12px;background:#f3ead8;border-radius:8px;overflow:hidden;min-width:120px}.prog i{display:block;height:100%;background:var(--ok);width:0}
+#msg{font-weight:700}
+.tips li{margin-bottom:4px}
+.hide{display:none}
+</style></head><body><main>
+<h1>Bear Line voice recorder</h1>
+<p class="muted" id="sch">Record the words the front tablet says when children sign in and out and when staff clock in and out.</p>
+
+<section class="card" id="login">
+<p><b>Enter your clock-in PIN to start.</b></p>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN"><button id="go">Start</button></div>
+<p id="lmsg" style="color:var(--bad);font-weight:700"></p>
+</section>
+
+<div id="app" class="hide">
+<section class="card">
+<b>Tips</b>
+<ul class="tips">
+<li>Use a quiet room and hold the phone about a hand's width from your mouth.</li>
+<li>Tap <b>Record</b>, wait a moment, say the line cheerfully, then tap <b>Stop</b>. Tap <b>Play</b> to hear it. Not happy? Just record it again.</li>
+<li>Names: say only the name, the way you'd say it at the door (for example "Liam"). The tablet puts the greeting in front of it.</li>
+<li>Lines like "Good morning," are said with a little lift at the end, because a name comes right after.</li>
+<li>The everyday lines are shared: record them once and both schools get them. Each school's names are on that school's page.</li>
+</ul>
+</section>
+<div class="bar"><span id="count"></span><div class="prog"><i id="pbar"></i></div><button class="ghost" id="nextBtn">Next not recorded</button></div>
+<p id="msg" aria-live="polite"></p>
+<h2>Everyday lines</h2><section class="card" id="g_phrase"></section>
+<h2>Staff names</h2><section class="card" id="g_staff"></section>
+<h2>Children's first names</h2><section class="card" id="g_child"></section>
+</div>
+</main>
+<script>
+{
+const API="bearline-voice.php";
+let PIN="",ITEMS=[],HAVE={},recState=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const post=async fd=>{fd.append("pin",PIN);const r=await fetch(API,{method:"POST",body:fd,cache:"no-store"});let j=null;try{j=await r.json()}catch(e){}if(!j)throw new Error("Network problem. Try again.");return j};
+const ERR={wrong_pin:"That PIN didn't work.",slow_down:"Too many tries. Wait 10 minutes.",write_failed:"Couldn't save on the server.",not_wav:"Recording format problem.",bad_size:"That recording was too short or too long."};
+async function start(){PIN=$("#pin").value.replace(/\D/g,"");$("#lmsg").textContent="";
+  const fd=new FormData();fd.append("action","list");
+  try{const j=await post(fd);if(!j.ok){$("#lmsg").textContent=ERR[j.error]||j.error;return}
+    ITEMS=j.items;HAVE=j.have||{};$("#sch").textContent=(j.school?j.school+": ":"")+"signed in as "+j.who+". Everything saves on its own as soon as you tap Stop.";
+    $("#login").classList.add("hide");$("#app").classList.remove("hide");draw()}catch(e){$("#lmsg").textContent=e.message}}
+$("#go").onclick=start;$("#pin").addEventListener("keydown",e=>{if(e.key==="Enter")start()});
+function draw(){["phrase","staff","child"].forEach(k=>{$("#g_"+k).innerHTML=ITEMS.filter(x=>x.kind===k).map(x=>`<div class="row" id="r_${x.key}"><div class="lbl">${esc(x.label)}${x.kind==="phrase"?`<small>${hint(x.key)}</small>`:""}</div><span class="st ${HAVE[x.key]?"yes":"no"}">${HAVE[x.key]?"✓ Recorded":"Not yet"}</span><button data-r="${x.key}">Record</button><button class="ghost" data-p="${x.key}" ${HAVE[x.key]?"":"disabled"}>Play</button></div>`).join("")||'<p class="muted">None.</p>'});
+  document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>toggle(b.dataset.r,b));
+  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const a=new Audio("voice/"+b.dataset.p+".wav?v="+HAVE[b.dataset.p]);a.play().catch(()=>{})});
+  const n=ITEMS.filter(x=>HAVE[x.key]).length;$("#count").textContent=n+" of "+ITEMS.length+" recorded";$("#pbar").style.width=(ITEMS.length?100*n/ITEMS.length:0)+"%"}
+function hint(k){return({p_gm:"A name follows (Good morning, Liam!)",p_ga:"A name follows",p_hagd:"A name follows (Have a great day, Liam!)",p_and:"Between two names (Liam and Luna)",p_hbd:"A name follows",p_gm0:"Used when the child's name isn't recorded yet",p_ga0:"Used when the child's name isn't recorded yet",p_hagd0:"Used when the child's name isn't recorded yet",p_hbd0:"Used when the child's name isn't recorded yet",p_portal:"Said to a family about once a week at pick-up",p_gms:"Staff, when their name isn't recorded",p_gas:"Staff, when their name isn't recorded",p_walkie:"Staff clock-in, after their name",p_lunch:"A name follows",p_lunch0:"When the name isn't recorded",p_wb:"A name follows",p_wb0:"When the name isn't recorded",p_charts:"Staff back from lunch, after their name",p_ty:"A name follows (clock-out)",p_ty0:"When the name isn't recorded",p_seeyou:"Staff clock-out, after their name"})[k]||""}
+$("#nextBtn").onclick=()=>{const x=ITEMS.find(x=>!HAVE[x.key]);if(!x){$("#msg").textContent="Everything is recorded. Thank you!";return}const r=document.getElementById("r_"+x.key);r.scrollIntoView({behavior:"smooth",block:"center"});r.style.background="#fff6dd";setTimeout(()=>r.style.background="",1500)};
+async function toggle(key,btn){
+  if(recState&&recState.key!==key){$("#msg").textContent="Stop the other recording first.";return}
+  if(recState){recState.rec.stop();btn.disabled=true;btn.textContent="Saving…";return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){$("#msg").textContent="Please allow the microphone for this page, then try again.";return}
+  const rec=new MediaRecorder(stream),chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const k=recState.key;recState=null;
+    try{const blob=new Blob(chunks,{type:rec.mimeType||"audio/webm"});const wav=await toWav(blob);
+      const fd=new FormData();fd.append("action","save");fd.append("key",k);fd.append("audio",wav,k+".wav");
+      const j=await post(fd);if(!j.ok)throw new Error(ERR[j.error]||j.error);HAVE=j.have||HAVE;$("#msg").textContent="Saved ✓";draw();
+      const a=new Audio("voice/"+k+".wav?v="+HAVE[k]);a.play().catch(()=>{})}
+    catch(e){$("#msg").textContent="Not saved: "+e.message;draw()}};
+  recState={key,rec};rec.start();btn.textContent="Stop";btn.classList.add("rec");$("#msg").textContent="Recording… say it, then tap Stop."}
+/* decode, trim silence, mono 24 kHz 16-bit WAV (plays on every tablet) */
+async function toWav(blob){const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+  const buf=await new Promise((res,rej)=>blob.arrayBuffer().then(ab=>ac.decodeAudioData(ab,res,rej)));
+  const ch=buf.numberOfChannels,len=buf.length,mono=new Float32Array(len);
+  for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)mono[i]+=d[i]/ch}
+  let peak=0;for(let i=0;i<len;i++)peak=Math.max(peak,Math.abs(mono[i]));
+  const thr=Math.max(0.02,peak*0.08),sr=buf.sampleRate,pad=Math.round(sr*0.08);
+  let s=0,e=len-1;while(s<len&&Math.abs(mono[s])<thr)s++;while(e>s&&Math.abs(mono[e])<thr)e--;
+  s=Math.max(0,s-pad);e=Math.min(len-1,e+pad*2);if(e-s<sr*0.15)throw new Error("I didn't hear anything. Try again a little louder.");
+  const gain=peak>0?Math.min(4,0.9/peak):1,out=24000,ratio=sr/out,n=Math.floor((e-s)/ratio),pcm=new Int16Array(n);
+  for(let i=0;i<n;i++){const x=s+i*ratio,i0=Math.floor(x),f=x-i0,v=(mono[i0]*(1-f)+(mono[Math.min(i0+1,len-1)]||0)*f)*gain;pcm[i]=Math.max(-1,Math.min(1,v))*32767}
+  try{ac.close()}catch(_){}
+  const hd=new DataView(new ArrayBuffer(44)),w=(o,str)=>{for(let i=0;i<str.length;i++)hd.setUint8(o+i,str.charCodeAt(i))};
+  w(0,"RIFF");hd.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");hd.setUint32(16,16,true);hd.setUint16(20,1,true);hd.setUint16(22,1,true);hd.setUint32(24,out,true);hd.setUint32(28,out*2,true);hd.setUint16(32,2,true);hd.setUint16(34,16,true);w(36,"data");hd.setUint32(40,n*2,true);
+  return new Blob([hd,pcm],{type:"audio/wav"})}
+}
+</script>
+</body></html>
