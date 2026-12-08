@@ -366,12 +366,13 @@ function foodView(){
 
 /* ---------- cell modal: view / edit / fill in ---------- */
 function parseItems(txt){ return String(txt||'').split('\n').filter(function(l){return l.trim();}).map(function(l){ var ok=l.indexOf('⚠')===0?false:true; return {ok:ok, text:l.replace(/^(✅|⚠️?|⚠)\s*/,'')}; }); }
+var TMPR=['33–41°F','0°F or below','100–110°F']; /* fridge / freezer / hand-sink water; same ranges as the pack + SOP forms */
 function openCell(k,date,room,recId){
   if(k==='drl') return drillForm(date,recId);
   var f=FORMS[k], c=cellState(k,date,room), rec=c.list[0], rm=f.per==='room'?room:f.room;
   var items, who='', when='', link='', details='', ro=!rec;
   if(rec){ items=parseItems(rec.fields.Items); who=rec.fields['Staff Name']||''; when=rec.fields['Submitted At']?new Date(rec.fields['Submitted At']).toLocaleString('en-US',{timeZone:NY}):''; link=rec.fields['Drive Link']||''; details=rec.fields.Details||''; }
-  else items=f.items(dow(date)).map(function(t){return {ok:true,text:t};});
+  else items=f.items(dow(date)).map(function(t,i){return {ok:true,text:(k==='tmp'&&TMPR[i])?t+': in range (acceptable '+TMPR[i]+')':t};});
   var h='<div class="mback" data-a="mclose"><div class="mbox" data-stop="1"><h3>'+esc(f.label)+'</h3><div class="sub">'+(f.per==='room'?esc(room)+' &middot; ':'')+nice(date)+'</div>';
   if(rec){ h+='<div class="sub">Signed / done by <b>'+esc(who||'?')+'</b>'+(when?' &middot; '+esc(when):'')+(link?' &middot; <a href="'+esc(link)+'" target="_blank" rel="noopener">PDF</a>':'')+'</div>';
     c.list.slice(1).forEach(function(o){ h+='<div class="sub">Also signed by <b>'+esc(o.fields['Staff Name']||'?')+'</b>'+(o.fields['Submitted At']?' &middot; '+esc(new Date(o.fields['Submitted At']).toLocaleString('en-US',{timeZone:NY})):'')+'</div>'; }); }
@@ -388,6 +389,7 @@ function saveCell(k,date,room,rec,items,rm){
   var cks=document.querySelectorAll('.ck'), lines=[], bad=0;
   items.forEach(function(it,i){ var on=cks[i].checked; if(!on) bad++; lines.push((on?'✅ ':'⚠️ ')+it.text); });
   var note=($('mnote').value||'').trim(); var over=bad?'⚠️ Issues Flagged':'✅ All OK';
+  if(k==='tmp'){ lines=lines.map(function(l){ return l.indexOf('⚠')===0?l.replace(': in range (',': out of range ('):l.replace(': out of range (',': in range ('); }); if(bad&&!note){ $('merr').textContent='A temperature is out of range. Add a note with the reading and what was done about it.'; return; } }
   var btn=$('msave'); btn.disabled=true; btn.textContent='Saving...';
   var p;
   if(rec){
