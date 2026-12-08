@@ -127,7 +127,7 @@ if ($act === 'info'){
 
 /* ---- rooms, roster, allergies, food program form data ---- */
 $ROOMMAP = ['sanford'=>['honeybees'=>['Honeybees - Tod./Inf.'],'vpk'=>['VPK/Pre-School (Pollen-Jocks)'],'schoolagers'=>['Schoolagers (Worker Bees)']],
-            'deland'=>['honeybees'=>['Honey Bees - Tod. Front'],'honeycombs'=>["Three's - Honey Combs","Four's - Honey Combs"],'infant'=>['Infant/Toddler']]];
+            'deland'=>['honeybees'=>['Honey Bees - Tod. Front'],'honeycombs'=>["Three's - Honey Combs"],'fours'=>["Four's - Honey Combs"],'infant'=>['Infant/Toddler']]];
 function room_names($slug){ global $ROOMMAP, $sk; $m = $ROOMMAP[$sk]; if ($slug !== '' && isset($m[$slug])) return $m[$slug]; $o = []; foreach ($m as $v) foreach ($v as $n) $o[] = $n; return $o; }
 function room_filter($names){ return 'OR('.implode(',', array_map(function($n){ return "{Room}='".esc_q($n)."'"; }, $names)).')'; }
 function roster($names){ global $school;
