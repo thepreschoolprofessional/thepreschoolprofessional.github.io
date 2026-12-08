@@ -534,6 +534,20 @@ $school = $isDir ? ($isOwner ? trim($input['school'] ?? '') : $ROLE_SCHOOL[$role
 if (!in_array($school, $SCHOOLS, true)) fail('Pick your school first.');
 
 if ($action === 'whoami'){ echo json_encode(['role'=>$isDir ? 'director' : 'teacher', 'school'=>$school]); exit; }
+/* ---- My saved signature (12/8/26, Mrs. Bear): a director saves her signature once and reuses it on any director signature box (my-sig.js).
+   Owner door + DeLand 2 director door = Mrs. Bear. Sanford director door = the Sanford director. Kept in the vault, never in GitHub. ---- */
+if ($action === 'mysig_get' || $action === 'mysig_save'){
+  if (!$isDir) fail('Only directors have a saved signature.', 403);
+  $sigSan = ($role === 'director-sanford');
+  $who = $sigSan ? 'Sanford director' : 'Mrs. Bear';
+  $sd = school_dir($sigSan ? 'Sanford' : 'DeLand 2'); if (!$sd) fail('Storage is not ready.', 500);
+  $sf = $sd.'/director-signature.json';
+  if ($action === 'mysig_get'){ $v = jread($sf, []); echo json_encode(['who'=>$who, 'png'=>(string)($v['png'] ?? ''), 'at'=>(string)($v['at'] ?? '')]); exit; }
+  $png = (string)($input['png'] ?? '');
+  if (strlen($png) > 400000 || !preg_match('#^data:image/png;base64,[A-Za-z0-9+/=]+$#', $png)) fail('That signature could not be saved. Clear the box and sign again.');
+  jwrite($sf, ['png'=>$png, 'at'=>date('c'), 'by'=>$role]);
+  echo json_encode(['ok'=>true, 'who'=>$who]); exit;
+}
 /* ---- Parent document uploads (built 11/11/26). Parents send a document from the Parent Portal; it waits in a private holding area
    (hive-vault/<school>/uploads/) until a director checks it and files it in the child's Student File (or keeps it under Pending Enrollment). Never public. ---- */
 $UP_TYPES = ['imm'=>'Immunization record (DH 680 / 681)', 'phys'=>'Physical exam (DH 3040)', 'pid'=>'Parent ID copy', 'allg'=>'Allergy / special needs care plan', 'face'=>'Child photo (face picture for the file)', 'dmed'=>'Medical statement / dietary request', 'medauth'=>'Medication authorization', 'elcpay'=>'ELC / School Readiness payment certificate', 'elc'=>'Other ELC / 4C paperwork', 'fr'=>'Free & reduced meal application', 'cust'=>'Custody / court papers', 'vpkcoe'=>'VPK Certificate of Eligibility', 'vpkapp'=>'VPK application', 'other'=>'Something else'];

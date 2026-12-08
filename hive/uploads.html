@@ -101,4 +101,5 @@ async function doFile(id){
 }
 async function doReject(id){if(!confirm('Remove this upload? It will be set aside and not filed.'))return;try{await api('up_reject',{id,note:$('note').value});say('Removed.');await load();}catch(e){say(e.message,1);}}
 load();
-</script></body></html>
+</script><script src="my-sig.js?v=1"></script>
+</body></html>

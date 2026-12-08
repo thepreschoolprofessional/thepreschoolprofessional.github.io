@@ -149,4 +149,5 @@ function dirSign(id){var er=document.getElementById('e_err');er.textContent='';v
 if(location.hash==='#staff'){teacherHome()}
 else if(!PIN){app.textContent='Please open this from your Bear’s Den portal.'}
 else call({action:'whoami'}).then(function(w){ROLE=w.role;SCHOOL=w.school;if(w.role==='owner')ownerHome();else dirHome()}).catch(function(e){app.textContent=e.message});
-</script></body></html>
+</script><script src="my-sig.js?v=1"></script>
+</body></html>

@@ -422,4 +422,5 @@ async function sgSave(){if(!SG.marks.some(m=>m.t==='sig')){say('Tap a signature 
   await api('upload',{month:MON,cat:SGCAT,name,b64});sgClose();say('Saved ✔ '+name+'. It now replaces the unsigned copy in the list (the unsigned original is kept on file, hidden).');await load();}
  catch(e){say('Could not save: '+e.message,true);}}
 </script><script>try{if(sessionStorage.getItem('hiveOwner')){document.querySelectorAll('a.back').forEach(function(a){a.href='owner.html';a.textContent='← Owner Portal';});}}catch(e){}</script>
+<script src="my-sig.js?v=1"></script>
 </body></html>
