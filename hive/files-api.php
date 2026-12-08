@@ -1493,9 +1493,10 @@ echo json_encode(['ok'=>sop_dir_ok($school, $isDir, $pins, $input['dirpin'] ?? '
 if ($action === 'sop_save'){
 if (!sop_dir_ok($school, $isDir, $pins, $input['dirpin'] ?? '')) fail('A director has to enter their PIN to change the schedule.', 403);
 $data = $input['data'] ?? null; if (!is_array($data)) fail('Nothing to save.');
-$keep = []; foreach (['rooms', 'staff', 'timeline', 'days'] as $k){ if (array_key_exists($k, $data)) $keep[$k] = $data[$k]; }
+$keep = []; foreach (['rooms', 'staff', 'timeline', 'days', 'opening', 'closing'] as $k){ if (array_key_exists($k, $data)) $keep[$k] = $data[$k]; }
 $json = json_encode($keep); if ($json === false || strlen($json) > 400000) fail('That is too much to save.');
 $f = sop_file($school); if (!$f) fail('Could not save right now.', 500);
+$old = is_file($f) ? jread($f, []) : []; foreach (['opening', 'closing'] as $k){ if (!array_key_exists($k, $keep) && isset($old[$k])) $keep[$k] = $old[$k]; }
 jwrite($f, $keep);
 $lf = dirname($f).'/sop_log.json'; $lg = jread($lf, []); $lg[] = ['at'=>gmdate('c'), 'by'=>($isDir ? 'director' : 'director PIN entered on a teacher login'), 'what'=>mb_substr((string)($input['what'] ?? ''), 0, 120)];
 if (count($lg) > 300) $lg = array_slice($lg, -300); jwrite($lf, $lg);
