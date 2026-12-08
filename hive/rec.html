@@ -35,14 +35,15 @@ if(SK==='sanford')document.documentElement.style.setProperty('--c','#c98a0b');
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function head(){return '<div class="brand"><img src="bp-logo.png" alt=""><div><b>Bear Line</b><small>Director only</small></div><span class="pill" style="margin-left:auto">Kid City USA '+esc(SCH)+'</span></div><div class="stripe"></div>';}
-function saved(){try{const x=JSON.parse(localStorage.getItem('drPass_'+SK)||'null');if(x&&x.pass&&x.exp*1000>Date.now()+60000)return x;}catch(e){}return null;}
+let MEM=null;
+function saved(){let x=MEM;try{x=x||JSON.parse(localStorage.getItem('drPass_'+SK)||'null');}catch(e){}if(x&&x.pass&&x.exp*1000>Date.now()+60000)return x;return null;}
 function go(kind){const x=saved();if(!x){pad();return;}
- sessionStorage.setItem('hivePin',x.pass);sessionStorage.setItem('hiveRole','director');sessionStorage.setItem('hiveSchool',SCH);sessionStorage.setItem('hiveRec',SK);sessionStorage.removeItem('hiveOwner');
+ try{sessionStorage.setItem('hivePin',x.pass);sessionStorage.setItem('hiveRole','director');sessionStorage.setItem('hiveSchool',SCH);sessionStorage.setItem('hiveRec',SK);sessionStorage.removeItem('hiveOwner');}catch(e){$('app').innerHTML=head()+'<div class="card"><b>This browser is blocking sign-in.</b><div class="sub">Turn off Private Browsing (or open the code in Safari or Chrome) and scan again.</div></div>';return;}
  location.href='files.html?kind='+(kind==='student'?'student':'staff');}
 function pad(){
  $('app').innerHTML=head()+'<h1>🔐 Director sign-in</h1><div class="sub">Directors and owner only.</div>'
  +'<div class="card"><b>Type the director code</b><div class="sub" style="margin:4px 0 10px">Your director PIN or owner code.</div>'
- +'<input class="fi" id="code" type="password" autocomplete="off" inputmode="numeric" onkeydown="if(event.key===\'Enter\')login()"><button class="btn" id="gob" onclick="login()">Sign in</button><div class="err" id="err"></div></div>';
+ +'<input class="fi" id="code" type="password" autocomplete="off" onkeydown="if(event.key===\'Enter\')login()"><button class="btn" id="gob" onclick="login()">Sign in</button><div class="err" id="err"></div></div>';
  setTimeout(()=>{try{$('code').focus();}catch(e){}},100);}
 async function login(){
  const code=$('code').value.trim();if(!code){$('err').textContent='Type the director code first.';return;}
@@ -50,7 +51,7 @@ async function login(){
  try{const r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'dr_login',s:SK,code})});
   const j=await r.json().catch(()=>({error:'Server error. Try again in a minute.'}));
   if(!j.ok)throw new Error(j.error||'That code did not work.');
-  localStorage.setItem('drPass_'+SK,JSON.stringify({pass:j.pass,exp:j.exp}));
+  MEM={pass:j.pass,exp:j.exp};try{localStorage.setItem('drPass_'+SK,JSON.stringify(MEM));}catch(e){}
   if(K==='staff'||K==='student'){go(K);return;}menu();}
  catch(e){$('err').textContent=e.message;$('gob').disabled=false;$('code').value='';}}
 function menu(){
@@ -59,7 +60,7 @@ function menu(){
  +'<button class="btn big" onclick="go(\'student\')"><span>🧒</span><div>Children\'s Files<small>Every child: enrollment, immunizations, physicals, emergency contacts</small></div></button>'
  +'<div class="note" style="margin-top:16px"><b>Tip:</b> tap <b>Needs attention</b> on either list to see anything missing or expired first. Tap a name, then <b>Page 1</b> to show a document.</div>'
  +'<button class="out" onclick="signOut()">Sign out on this phone</button>';}
-function signOut(){localStorage.removeItem('drPass_'+SK);if(sessionStorage.getItem('hiveRec')){['hivePin','hiveRole','hiveSchool','hiveRec'].forEach(k=>sessionStorage.removeItem(k));}pad();}
+function signOut(){MEM=null;try{localStorage.removeItem('drPass_'+SK);}catch(e){}if(sessionStorage.getItem('hiveRec')){['hivePin','hiveRole','hiveSchool','hiveRec'].forEach(k=>sessionStorage.removeItem(k));}pad();}
 if(!SCH){$('app').innerHTML='<div class="card"><b>This code is missing its school.</b><div class="sub">Scan the poster from your school\'s QR pack.</div></div>';}
 else if(saved()){if(K==='staff'||K==='student')go(K);else menu();}
 else pad();
