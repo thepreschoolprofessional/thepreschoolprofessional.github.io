@@ -31,7 +31,7 @@ var pass=(location.hash.match(/p=([^&]+)/)||[])[1]||'';
 try{if(pass){sessionStorage.setItem('cleanPass',pass);history.replaceState(null,'',location.pathname);}else pass=sessionStorage.getItem('cleanPass')||'';}catch(e){}
 var DIR=null;try{var hm=location.hash.match(/r=([^&]+)&s=([a-z]+)&k=([a-z]+)&t=([a-z]+)(?:&d=(\d{4}-\d{2}-\d{2}))?/);if(hm){DIR={r:hm[1],s:hm[2],k:hm[3],t:hm[4],d:hm[5]||''};sessionStorage.setItem('cleanDirect',JSON.stringify(DIR));history.replaceState(null,'',location.pathname);}else{DIR=JSON.parse(sessionStorage.getItem('cleanDirect')||'null');}}catch(e){}
 if(DIR&&hm){pass='';try{sessionStorage.removeItem('cleanPass')}catch(e){}}
-var CLASSMAP={deland:{honeybees:['Ones','Twos'],honeycombs:['Threes','Fours / VPK'],infant:['Infant Room']},sanford:{honeybees:['Ones'],vpk:['Fours / VPK'],schoolagers:['School Age']}};
+var CLASSMAP={deland:{honeybees:['Ones','Twos'],honeycombs:['Threes'],fours:['Fours / VPK'],infant:['Infant Room']},sanford:{honeybees:['Ones'],vpk:['Fours / VPK'],schoolagers:['School Age']}};
 var FORMMAP={classroom:'\uD83E\uDDF9 Classroom Cleaning',bathroom:'\uD83D\uDEBD Bathroom Cleaning',indoor:'\uD83C\uDFE0 Indoor Inspection'};
 var BACK=DIR?('room.html?s='+DIR.s+'&r='+DIR.k+'&t='+DIR.t):'';
 var S={name:'',room:'',form:'',rooms:[],forms:[]},app=document.getElementById('app');

@@ -13,7 +13,9 @@ $SCHOOLS = ['deland'=>'DeLand 2', 'sanford'=>'Sanford'];
 $ROOMS = [
  'deland'=>[
   'honeybees'=>['Honey Bees (Toddlers, Front)', ['Ones','Twos','Honey Bees - Tod. Front']],
-  'honeycombs'=>['Honey Combs', ['Threes','Fours / VPK','School Age',"Four's - Honey Combs",'Honey Combs']],
+  /* 12/8/26 Mrs. Bear: Honey Combs split into two classes. 'honeycombs' (the old poster code) is now Honey Comb Three's (Angelina); 'fours' is Honey Comb Four's (Rilah). */
+  'honeycombs'=>["Honey Comb Three's", ['Threes',"Three's - Honey Combs",'Honey Combs']],
+  'fours'=>["Honey Comb Four's", ['Fours / VPK','School Age',"Four's - Honey Combs"]],
   'infant'=>['Infant / Toddler Room', ['Infant Room','Infant/Toddler']],
  ],
  'sanford'=>[
@@ -56,7 +58,7 @@ if (!okpass($sk, $in['pass'] ?? '')) fail('need_location', 403);
 if (($in['act'] ?? '') === 'lessonplan'){
   date_default_timezone_set('America/New_York');
   $AGES = [
-   'deland'=>['honeybees'=>['Ones','Twos'], 'honeycombs'=>['Threes','Fours','School Age'], 'infant'=>['Infant','Ones']],
+   'deland'=>['honeybees'=>['Ones','Twos'], 'honeycombs'=>['Threes'], 'fours'=>['Fours','School Age'], 'infant'=>['Infant','Ones']],
    'sanford'=>['honeybees'=>['Infant','Ones','Twos'], 'vpk'=>['Threes','Fours'], 'schoolagers'=>['School Age']],
   ];
   $HUB = ['Ones'=>'ones', 'Twos'=>'twos', 'Threes'=>'threes', 'Fours'=>'fours'];
@@ -110,7 +112,7 @@ if (($in['act'] ?? '') === 'lessonplan'){
 if (in_array(($in['act'] ?? ''), ['kids','sign'], true)){
   date_default_timezone_set('America/New_York');
   $BOARD = [
-   'deland'=>['honeybees'=>['Honey Bees - Tod. Front'], 'honeycombs'=>["Three's - Honey Combs","Four's - Honey Combs"], 'infant'=>['Infant/Toddler']],
+   'deland'=>['honeybees'=>['Honey Bees - Tod. Front'], 'honeycombs'=>["Three's - Honey Combs"], 'fours'=>["Four's - Honey Combs"], 'infant'=>['Infant/Toddler']],
    'sanford'=>['honeybees'=>['Honeybees - Tod./Inf.'], 'vpk'=>['VPK/Pre-School (Pollen-Jocks)'], 'schoolagers'=>['Schoolagers (Worker Bees)']],
   ];
   $brooms = $BOARD[$sk][$rk] ?? [];
