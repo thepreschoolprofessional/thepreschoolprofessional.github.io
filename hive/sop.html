@@ -16,11 +16,11 @@ input,select,textarea{font:inherit;padding:5px 7px;border:2px solid #e0cfb8;bord
 #mod{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);align-items:center;justify-content:center;z-index:50}#mod>div{background:#fff;border-radius:16px;padding:18px;max-width:380px;width:92%}
 .lt p{line-height:1.55;margin:0 0 10px}
 @media print{.noprint{display:none!important}}
-</style><script src="bl-brand.js?v=20261113b" defer></script>
+</style><script src="bl-brand.js?v=20261208a" defer></script>
 <script src="print-lock.js?v=20261207"></script>
 </head><body><div class="w" id="app"><div class="sub">Loading…</div></div>
 <div id="mod"><div id="modb"></div></div>
-<script src="sop-data.js?v=13"></script><script src="sop-run.js?v=2"></script>
+<script src="sop-data.js?v=13"></script><script src="sop-run.js?v=3"></script>
 <script src="training-who.js?v=2"></script>
 <script src="train-data.js?v=3"></script>
 <script>
@@ -51,7 +51,7 @@ function draw(){
  var TABS=tabsFor();if(!TABS.some(function(t){return t[0]===TAB;}))TAB='plan0';
  var back=ROLE==='director'?'director.html':'teacher.html';
  var h='<div class="top"><div><h1>📖 Schedules &amp; Requests</h1><div class="sub">Kid City USA '+esc(SCHOOL)+' &middot; <input type="date" id="dt" value="'+DATE+'" onchange="DATE=this.value;draw()"></div></div><div class="noprint"><a class="btn sec" href="'+back+'">‹ Back to portal</a> '+(ROLE==='director'?'<button class="btn '+(EDIT?'g':'')+'" onclick="toggleEdit()">'+(EDIT?'✓ Done changing':'✏️ Change times / names')+'</button>':'')+'</div></div>';
- h+='<div class="tabs noprint">'+TABS.map(function(t){return '<button class="'+(TAB===t[0]?'on':'')+'" onclick="TAB=\''+t[0]+'\';draw()">'+t[1]+'</button>';}).join('')+'</div><div class="msg" id="msg"></div>';
+ h+='<div class="tabs noprint">'+TABS.map(function(t){return '<button class="'+(TAB===t[0]?'on':'')+'" onclick="TAB=\''+t[0]+'\';if(window.RUN)RUN.form=null;try{history.replaceState(null,\'\',location.pathname+location.search+\''+(t[0]==='open'?'#open':t[0]==='close'?'#close':'')+'\')}catch(e){};draw()">'+t[1]+'</button>';}).join('')+'</div><div class="msg" id="msg"></div>';
  if(EDIT)h+='<div class="card" style="background:#fff8e1;border-color:#e0a100"><b>Changing mode is on.</b> <span class="sub">'+(ROLE==='director'?'':'A director PIN was entered. It turns off after 10 minutes. ')+'Changes save when you tap Save.</span></div>';
  h+=({open:function(){return procTab('opening');},close:function(){return procTab('closing');},plan0:letterTab,time:timeTab,rooms:roomsTab,week:weekTab,staff:staffTab,off:offTab,plan:plannerTab,print:printTab})[TAB]();
  var TR={off:['timeoff','attend'],week:['attend'],staff:['attend'],time:['attend']}[TAB];if(TR&&window.HBT)h+='<div class="card noprint"><h2 style="margin-top:0">🎓 Training for this page</h2><div id="trn"></div><div class="sub"><a href="handbook-training.html">All Employee Handbook training</a></div></div>';
