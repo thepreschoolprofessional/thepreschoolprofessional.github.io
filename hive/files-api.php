@@ -1598,20 +1598,22 @@ echo json_encode(['ok'=>true]); exit;
 /* ---- Spanish bios (12/8/26): a staff member can answer My Bio in Spanish. Her answers are translated to English for the bio card;
    the Spanish she wrote is kept as answers_es. Language per staff member: vault _staff_lang.json (director sets it on the bio box),
    else hive/staff-lang.json in the repo (matched by name). Translation: Claude (hive-claude-key.php), else Google Translate. ---- */
+/* languages My Bio can ask in (12/8/26: Spanish for Damary, Farsi for Gul). Original answers kept as answers_orig (Spanish also as answers_es). */
+function bio_lang_ok($l){ $l = (string)$l; return in_array($l, ['es', 'fa'], true) ? $l : 'en'; }
 function bio_es_part($input, $keys){
- if (($input['lang'] ?? '') !== 'es' || !is_array($input['a_es'] ?? null)) return [];
+ $l = bio_lang_ok($input['lang'] ?? ''); if ($l === 'en' || !is_array($input['a_es'] ?? null)) return [];
  $es = []; foreach ($keys as $k){ $es[$k] = bio_clean($input['a_es'][$k] ?? '', $k === 'years' ? 4 : 700); }
- return ['lang'=>'es', 'answers_es'=>$es];
+ return $l === 'es' ? ['lang'=>'es', 'answers_es'=>$es, 'answers_orig'=>$es] : ['lang'=>$l, 'answers_orig'=>$es];
 }
 function bio_lang_file($school){ $d = school_dir($school); return $d ? $d.'/_staff_lang.json' : null; }
 function bio_lang_map($school){
  $f = bio_lang_file($school); $m = $f ? jread($f, []) : []; return is_array($m) ? $m : [];
 }
 function bio_lang_of($school, $p, $m){
- if (isset($m[$p['id']])) return $m[$p['id']] === 'es' ? 'es' : 'en';
+ if (isset($m[$p['id']])) return bio_lang_ok($m[$p['id']]);
  $v = @json_decode((string)@file_get_contents(__DIR__.'/staff-lang.json'), true); if (!is_array($v)) return 'en';
  foreach ($v as $e){ if (($e['school'] ?? '') !== $school || empty($e['match'])) continue;
-  foreach (explode('|', $e['match']) as $nm){ $nm = trim($nm); if ($nm !== '' && stripos($p['name'], $nm) !== false) return ($e['lang'] ?? 'en') === 'es' ? 'es' : 'en'; } }
+  foreach (explode('|', $e['match']) as $nm){ $nm = trim($nm); if ($nm !== '' && stripos($p['name'], $nm) !== false) return bio_lang_ok($e['lang'] ?? 'en'); } }
  return 'en';
 }
 function bio_claude_key(){
@@ -1621,8 +1623,8 @@ function bio_claude_key(){
 function bio_tr_claude($texts, $to){
  $key = bio_claude_key(); if ($key === '') return null;
  $props = []; foreach ($texts as $k => $v) $props[$k] = ['type' => 'string'];
- $lang = $to === 'es' ? 'Spanish (simple, warm, everyday Latin American Spanish)' : 'English (natural, warm American English)';
- $sys = 'You translate a preschool teacher\'s own words for her staff bio. Translate each value into '.$lang.'. Keep her meaning, voice and first person. Fix only obvious spelling. Do not add facts. Keep names of people and places as written. If a value is empty, return it empty. Values may mix Spanish and English or have misspellings: translate every Spanish word, so the result reads fully in the target language. If a value is already fully in the target language, return it as is (light spelling fixes only).';
+ $lang = $to === 'es' ? 'Spanish (simple, warm, everyday Latin American Spanish)' : ($to === 'fa' ? 'Farsi / Persian (simple, warm, everyday Persian in Persian script)' : 'English (natural, warm American English)');
+ $sys = 'You translate a preschool teacher\'s own words for her staff bio. Translate each value into '.$lang.'. Keep her meaning, voice and first person. Fix only obvious spelling. Do not add facts. Keep names of people and places as written. If a value is empty, return it empty. Values may mix another language (such as Spanish or Farsi/Persian/Dari) and English or have misspellings: translate every non-target-language word, so the result reads fully in the target language. If a value is already fully in the target language, return it as is (light spelling fixes only).';
  $req = ['model' => 'claude-sonnet-5-5', 'max_tokens' => 3000, 'system' => $sys,
   'output_config' => ['format' => ['type' => 'json_schema', 'schema' => ['type' => 'object', 'additionalProperties' => false, 'properties' => $props, 'required' => array_keys($props)]]],
   'messages' => [['role' => 'user', 'content' => json_encode($texts, JSON_UNESCAPED_UNICODE)]]];
@@ -1641,11 +1643,11 @@ function bio_tr_claude($texts, $to){
  }
  return null;
 }
-function bio_tr_google($texts, $to){
+function bio_tr_google($texts, $to, $from = 'auto'){
  $out = [];
  foreach ($texts as $k => $v){
   if (trim($v) === ''){ $out[$k] = ''; continue; }
-  $u = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl='.($to === 'en' ? 'es' : 'en').'&tl='.$to.'&dt=t&q='.rawurlencode($v);
+  $u = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl='.($to === 'en' ? $from : 'en').'&tl='.$to.'&dt=t&q='.rawurlencode($v);
   $ch = curl_init($u); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15]);
   $raw = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
   $j = json_decode($raw ?: '', true); if ($code !== 200 || !is_array($j) || !is_array($j[0] ?? null)) return null;
@@ -1656,12 +1658,12 @@ function bio_tr_google($texts, $to){
 }
 if ($action === 'bio_translate'){
  if (!$isDir && !$isTeacher) fail('Staff only.', 403);
- $to = ($input['to'] ?? 'en') === 'es' ? 'es' : 'en';
+ $to = bio_lang_ok($input['to'] ?? 'en'); $from = bio_lang_ok($input['from'] ?? 'es'); if ($from === 'en') $from = 'auto';
  $texts = []; foreach ((array)($input['texts'] ?? []) as $k => $v){ $k = preg_replace('/[^a-z0-9_]/', '', strtolower((string)$k)); if ($k === '' || count($texts) >= 10) continue; $texts[$k] = bio_clean($v, 1500); }
  if (!$texts) fail('Nothing to translate.');
  $via = 'claude'; $out = bio_tr_claude($texts, $to);
- if ($out === null){ $via = 'google'; $out = bio_tr_google($texts, $to); }
- if ($out === null) fail($to === 'en' ? 'No se pudo traducir ahora. Intente de nuevo en un minuto. (Translation is not working right now.)' : 'Translation is not working right now. Try again in a minute.', 502);
+ if ($out === null){ $via = 'google'; $out = bio_tr_google($texts, $to, $from); }
+ if ($out === null) fail($to === 'en' ? ($from === 'fa' ? 'ترجمه الان کار نمی‌کند. یک دقیقه دیگر دوباره امتحان کنید. (Translation is not working right now.)' : 'No se pudo traducir ahora. Intente de nuevo en un minuto. (Translation is not working right now.)') : 'Translation is not working right now. Try again in a minute.', 502);
  foreach ($out as $k => $v) $out[$k] = bio_clean($v, 1500);
  echo json_encode(['texts' => $out, 'via' => $via], JSON_UNESCAPED_UNICODE); exit;
 }
@@ -1669,7 +1671,7 @@ if ($action === 'staff_lang_set'){
  if (!$isDir) fail('Directors only.', 403);
  $id = (string)($input['id'] ?? ''); if (!preg_match('/^(rec[A-Za-z0-9]{10,20}|pend_[a-f0-9]{10})$/', $id)) fail('Bad person');
  $f = bio_lang_file($school); if (!$f) fail('Could not save right now.', 500);
- $m = bio_lang_map($school); $m[$id] = ($input['lang'] ?? 'en') === 'es' ? 'es' : 'en'; jwrite($f, $m);
+ $m = bio_lang_map($school); $m[$id] = bio_lang_ok($input['lang'] ?? 'en'); jwrite($f, $m);
  echo json_encode(['ok' => true, 'lang' => $m[$id]]); exit;
 }
 if ($action === 'bio_submit'){
