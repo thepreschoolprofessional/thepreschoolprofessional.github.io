@@ -1622,7 +1622,7 @@ function bio_tr_claude($texts, $to){
  $key = bio_claude_key(); if ($key === '') return null;
  $props = []; foreach ($texts as $k => $v) $props[$k] = ['type' => 'string'];
  $lang = $to === 'es' ? 'Spanish (simple, warm, everyday Latin American Spanish)' : 'English (natural, warm American English)';
- $sys = 'You translate a preschool teacher\'s own words for her staff bio. Translate each value into '.$lang.'. Keep her meaning, voice and first person. Fix only obvious spelling. Do not add facts. Keep names of people and places as written. If a value is empty, return it empty. If a value is already in the target language, return it as is (light spelling fixes only).';
+ $sys = 'You translate a preschool teacher\'s own words for her staff bio. Translate each value into '.$lang.'. Keep her meaning, voice and first person. Fix only obvious spelling. Do not add facts. Keep names of people and places as written. If a value is empty, return it empty. Values may mix Spanish and English or have misspellings: translate every Spanish word, so the result reads fully in the target language. If a value is already fully in the target language, return it as is (light spelling fixes only).';
  $req = ['model' => 'claude-sonnet-5-5', 'max_tokens' => 3000, 'system' => $sys,
   'output_config' => ['format' => ['type' => 'json_schema', 'schema' => ['type' => 'object', 'additionalProperties' => false, 'properties' => $props, 'required' => array_keys($props)]]],
   'messages' => [['role' => 'user', 'content' => json_encode($texts, JSON_UNESCAPED_UNICODE)]]];
@@ -1645,7 +1645,7 @@ function bio_tr_google($texts, $to){
  $out = [];
  foreach ($texts as $k => $v){
   if (trim($v) === ''){ $out[$k] = ''; continue; }
-  $u = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='.$to.'&dt=t&q='.rawurlencode($v);
+  $u = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl='.($to === 'en' ? 'es' : 'en').'&tl='.$to.'&dt=t&q='.rawurlencode($v);
   $ch = curl_init($u); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15]);
   $raw = curl_exec($ch); $code = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
   $j = json_decode($raw ?: '', true); if ($code !== 200 || !is_array($j) || !is_array($j[0] ?? null)) return null;
