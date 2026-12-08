@@ -24,7 +24,9 @@ input,select,textarea{font:inherit;padding:5px 7px;border:2px solid #e0cfb8;bord
 <script src="training-who.js?v=2"></script>
 <script src="train-data.js?v=3"></script>
 <script>
-var PIN=sessionStorage.getItem('hivePin');if(!PIN)location.href='index.html';
+var QS_KEY=new URLSearchParams(location.search).get('s'),QS_SCHOOL=({deland:'DeLand 2',sanford:'Sanford'})[QS_KEY]||'';
+try{if(QS_SCHOOL&&sessionStorage.getItem('hiveSchool')&&sessionStorage.getItem('hiveSchool')!==QS_SCHOOL){['hivePin','hiveRole','hiveSchool','hiveStaffName','hiveStaffPass'].forEach(function(k){sessionStorage.removeItem(k);});}}catch(e){}
+var PIN=sessionStorage.getItem('hivePin');if(!PIN){/* QR poster page 15: sign in with your own PIN, then come back to this tab */try{localStorage.setItem('hiveNext',JSON.stringify({to:'sop.html'+(location.hash==='#close'?'#close':'#open'),at:Date.now()}));}catch(e){}location.href='index.html'+(QS_SCHOOL?'?s='+QS_KEY:'')+'#teacher';}
 var $=function(i){return document.getElementById(i);};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 var SCHOOL='',ROLE='',D=null,DIRPIN='',DIRUNTIL=0,TAB='plan0',ROOM='',DATE=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}),EDIT=false,COUNTS={};
@@ -40,7 +42,7 @@ function mm(t){return SOP.toMin(t);}
 function hm(n){var h=Math.floor(n/60),m=n%60;return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;}
 function rng(s,e){return SOP.fmt(s)+(e?' - '+SOP.fmt(e):'');}
 async function boot(){
- try{var w=await api('whoami');SCHOOL=w.school;ROLE=w.role;if(!SCHOOL)throw new Error('Please log in with your school\'s PIN.');var j=await api('sop_get');D=SOP.merge(SCHOOL,j.data);ROOM=Object.keys(D.rooms)[0]||'';if(location.hash==='#off')TAB='off';}
+ try{var w=await api('whoami');SCHOOL=w.school;ROLE=w.role;if(!SCHOOL)throw new Error('Please log in with your school\'s PIN.');var j=await api('sop_get');D=SOP.merge(SCHOOL,j.data);ROOM=Object.keys(D.rooms)[0]||'';if(location.hash==='#off')TAB='off';if(location.hash==='#open')TAB='open';if(location.hash==='#close')TAB='close';}
  catch(e){$('app').innerHTML='<div class="card"><b>'+esc(e.message)+'</b><p><a class="btn" href="index.html">Back to sign in</a></p></div>';return;}
  draw();}
 var ALLTABS=[['plan0','📖 Letter & Rules'],['open','🌅 Opening'],['close','🌙 Closing'],['time','⏱ Day Timeline'],['rooms','🧸 Classroom Schedules'],['week','📅 Week at a Glance'],['staff','👩‍🏫 Staff Schedule'],['off','🌴 Time Off'],['plan','🧮 Day Planner'],['print','🖨 Print Forms']];

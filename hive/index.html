@@ -163,6 +163,8 @@ function key(k){
 }
 document.addEventListener('keydown',e=>{ if((role==='director'||role==='teacher') && !e.ctrlKey && !e.metaKey){ if(/^[0-9]$/.test(e.key)) key(e.key); else if(e.key==='Backspace') key('del'); } });
 /* Teacher Portal (12/4/26): each staff member signs in with their OWN 4-digit Bear Line clock-in PIN. No shared teacher password. */
+/* A page that sent you here to sign in (QR page 15: Opening/Closing) gets you back after the PIN. 15 minutes, sop.html only. */
+function nextDest(){ try{ const n=JSON.parse(localStorage.getItem('hiveNext')||'null'); localStorage.removeItem('hiveNext'); if(n && Date.now()-n.at < 15*60000 && /^sop\.html(#(open|close))?$/.test(n.to)) return n.to; }catch(e){} return ''; }
 async function teacherEnter(saved){
   const err = document.getElementById('err'); err.textContent = '';
   const school = saved ? saved.school : tSchool;
@@ -177,7 +179,7 @@ async function teacherEnter(saved){
       sessionStorage.setItem('hivePin', d.key); sessionStorage.setItem('hiveRole', 'teacher'); sessionStorage.setItem('hiveSchool', d.school||school);
       sessionStorage.setItem('hiveStaffName', d.name||''); sessionStorage.setItem('hiveStaffPass', d.pass||'');
       try{ if(document.getElementById('keep').checked) localStorage.setItem('hiveKeep_teacher', JSON.stringify({school:d.school||school, pass:d.pass})); else localStorage.removeItem('hiveKeep_teacher'); }catch(e){}
-      location.href = DEST.teacher; return;
+      location.href = nextDest() || DEST.teacher; return;
     }
     if(saved){ try{ localStorage.removeItem('hiveKeep_teacher'); }catch(e){} }
     p.value=''; paint(); const dd=document.getElementById('dots'); dd.classList.remove('shake'); void dd.offsetWidth; dd.classList.add('shake');
@@ -196,7 +198,7 @@ async function enter(auto){
       if(d.role !== role){ err.textContent = 'That PIN opens the ' + d.role + ' door — try that one! 😉'; return; }
       sessionStorage.setItem('hivePin', pin); sessionStorage.setItem('hiveRole', d.role); sessionStorage.setItem('hiveSchool', d.school||'');
       try{ if(role!=='director' && document.getElementById('keep').checked) localStorage.setItem('hiveKeep_'+role, JSON.stringify({pin})); else localStorage.removeItem('hiveKeep_'+role); }catch(e){}
-      location.href = DEST[d.role] || 'index.html';
+      location.href = nextDest() || DEST[d.role] || 'index.html';
     } else {
       try{ localStorage.removeItem('hiveKeep_'+role); }catch(e){}
       document.getElementById('pin').value=''; paint(); const dd=document.getElementById('dots'); dd.classList.remove('shake'); void dd.offsetWidth; dd.classList.add('shake');
