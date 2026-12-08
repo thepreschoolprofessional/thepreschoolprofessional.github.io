@@ -87,7 +87,10 @@ $FORMS = [
  'play' => ['type'=>'🛝 Outdoor / Playground Inspection','room'=>'Playground','items'=>$OUTDOOR],
  'bath' => ['type'=>'🚽 Bathroom Cleaning','room'=>$BLDG,'items'=>['8:00 AM cleaning','10:00 AM cleaning','12:00 PM cleaning','2:00 PM cleaning','4:00 PM cleaning','6:00 PM cleaning'],'slots'=>true],
  'ksan' => ['type'=>'🧼 Sanitation & Safety','room'=>'Kitchen','items'=>$san,'monx'=>$SANX],
- 'tmp'  => ['type'=>'🌡️ Temp & Safety Logs','room'=>'Kitchen','items'=>['Refrigerator temp','Freezer temp','Water temperature at sinks'],'temps'=>true],
+ 'tmp'  => ['type'=>'🌡️ Temp & Safety Logs','room'=>'Kitchen','items'=>['Refrigerator temp','Freezer temp','Water temperature at sinks'],'temps'=>true,
+   /* Acceptable ranges (both schools). Fridge/freezer: FL DCF Child Care Facility Handbook 3.9 F (41°F or below / 0°F or below); 33°F floor keeps food from freezing.
+      Sink water: Handbook 3.9 A.7 (hot water at least 100°F) + FL child hand-sink limit 110°F max (FBC 468.3.5.7.1 / SREF 5(13)(f)2). */
+   'ranges'=>[['lo'=>33,'hi'=>41,'txt'=>'33–41°F'],['lo'=>null,'hi'=>0,'txt'=>'0°F or below'],['lo'=>100,'hi'=>110,'txt'=>'100–110°F']]],
 ];
 $DTYPES = ['Fire','Alternate route','Nap-time','Lockdown','Inclement weather','Other emergency'];
 function nm($s, $n = 80){ return mb_substr(trim(preg_replace('/\s+/', ' ', (string)$s)), 0, $n); }
@@ -103,7 +106,7 @@ if (in_array($act, ['info','visitor_in','visitor_out'], true)){
 if ($act === 'info'){
   $pack = (string)($in['p'] ?? '');
   $out = ['school'=>$school, 'today'=>$today, 'forms'=>[], 'done'=>[], 'drills'=>[], 'dtypes'=>$DTYPES];
-  foreach ($FORMS as $k => $F) $out['forms'][$k] = ['type'=>$F['type'],'room'=>$F['room'],'monx'=>$F['monx'] ?? [],'items'=>$F['items'], 'slots'=>!empty($F['slots']), 'temps'=>!empty($F['temps']), 'two'=>!empty($F['two'])];
+  foreach ($FORMS as $k => $F) $out['forms'][$k] = ['type'=>$F['type'],'room'=>$F['room'],'monx'=>$F['monx'] ?? [],'items'=>$F['items'], 'slots'=>!empty($F['slots']), 'temps'=>!empty($F['temps']), 'ranges'=>$F['ranges'] ?? [], 'two'=>!empty($F['two'])];
   $d = at('GET', 'Facility Submissions', ['maxRecords'=>200, 'filterByFormula'=>"AND(IS_SAME({Date},'$today','day'),{School}='".$school."',{Form Type}!='🚨 Incident Report')", 'fields'=>['Form Type','Room / Classroom','Staff Name','Submitted At']]);
   $out['days'] = []; $d62 = date('Y-m-d', strtotime('-62 days'));
   $dd = at('GET', 'Facility Submissions', ['maxRecords'=>1000, 'filterByFormula'=>"AND({School}='".$school."',IS_AFTER({Date},'$d62'),{Form Type}!='🚨 Incident Report')", 'fields'=>['Form Type','Room / Classroom','Date','Overall Status']]);
@@ -187,9 +190,16 @@ if ($act === 'submit'){
   foreach ($rows as $r){
     $i = (int)($r['i'] ?? -1); if ($i < 0 || $i >= count($F['items'])) continue; $it = $F['items'][$i];
     $note = nm($r['note'] ?? '', 300); $ok = !empty($r['ok']);
-    if (!empty($F['temps'])){ $v = nm($r['val'] ?? '', 12); if ($v === '') continue; $okt = true; $n = (float)$v;
-      if ($i === 0 && ($n > 41)) $okt = false; if ($i === 1 && ($n > 0)) $okt = false;
-      $lines[] = ($okt ? '✅ ' : '⚠️ ').$it.': '.$v.'°F'.($note !== '' ? ' — '.$note : ''); if (!$okt) $flags[] = $it.' '.$v.'°F'.($note !== '' ? ' ('.$note.')' : ''); continue; }
+    if (!empty($F['temps'])){ $v = nm($r['val'] ?? '', 12); $rg = $F['ranges'][$i] ?? null;
+      /* Old clients send only val; new ones send ok (In range / Out of range) and an optional reading. */
+      if (!array_key_exists('ok', $r) && $v === '') continue;
+      $okt = array_key_exists('ok', $r) ? !empty($r['ok']) : true;
+      if ($v !== '' && !is_numeric($v)) fail($it.': type the temperature as a number.');
+      if ($v !== '' && $rg){ $n = (float)$v; if (($rg['lo'] !== null && $n < $rg['lo']) || ($rg['hi'] !== null && $n > $rg['hi'])) $okt = false; }
+      if (!$okt && $note === '') fail($it.' is out of range'.($rg ? ' ('.$rg['txt'].')' : '').'. Add a note saying what you did about it.');
+      $rt = $rg ? ' (acceptable '.$rg['txt'].')' : '';
+      $val = $v !== '' ? $v.'°F'.$rt : ($okt ? 'in range'.$rt : 'out of range'.$rt);
+      $lines[] = ($okt ? '✅ ' : '⚠️ ').$it.': '.$val.($note !== '' ? ' — '.$note : ''); if (!$okt) $flags[] = $it.' '.$val.($note !== '' ? ' ('.$note.')' : ''); continue; }
     if (!empty($F['slots'])){ if (!$ok) continue; $lines[] = '✅ '.$it; continue; }
     $lines[] = ($ok ? '✅ ' : '⚠️ ').$it.($note !== '' ? ' — '.$note : ''); if (!$ok) $flags[] = $it.($note !== '' ? ' ('.$note.')' : '');
   }

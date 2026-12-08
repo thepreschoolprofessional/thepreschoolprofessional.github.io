@@ -100,16 +100,21 @@ function formHtml(){var f=D.forms[F.k],its=formItems(),dp=F.date.split('-');
  +'<label class="lbl">Your name</label><input class="inp" id="nm" value="'+esc(who())+'" placeholder="Type your name" autocomplete="off">';
  if(f.two)h+='<label class="lbl">Second closing staff name</label><input class="inp" id="nm2" placeholder="Second name" autocomplete="off">';
  its.forEach(function(it,i){
-  if(f.temps)h+='<div class="row"><b>'+esc(it)+'</b><input class="inp tv" data-i="'+i+'" type="number" inputmode="decimal" step="0.1" placeholder="Temperature in °F" style="max-width:200px"><input class="inp tn" data-i="'+i+'" placeholder="Note (optional)"></div>';
+  if(f.temps){var rg=tRange(f,i);h+='<div class="row" data-i="'+i+'" data-ok="1" data-t="1"><b>'+esc(it)+'</b>'+(rg?'<div class="sub" style="margin:-2px 0 6px">Acceptable: <b style="display:inline">'+esc(rg.txt)+'</b></div>':'')+'<div class="tg"><button type="button" class="ok on">✅ In range'+(rg?' ('+esc(rg.txt)+')':'')+'</button><button type="button" class="bad">⚠️ Out of range</button></div><input class="inp tv" data-i="'+i+'" type="number" inputmode="decimal" step="0.1" placeholder="Reading in °F (optional)" style="max-width:220px;margin-top:6px"><input class="inp note tn" data-i="'+i+'" placeholder="Note: what was the reading and what did you do about it?"></div>';}
   else if(f.slots)h+='<label class="ck" style="display:block;padding:6px 0"><input type="checkbox" class="sl" data-i="'+i+'"> '+esc(it)+'</label>';
   else h+='<div class="row" data-i="'+i+'" data-ok="1"><b>'+esc(it)+'</b><div class="tg"><button type="button" class="ok on">✅ OK</button><button type="button" class="bad">⚠️ Needs attention</button></div><input class="inp note" placeholder="What needs attention?"></div>'});
  h+='<div id="er" style="color:#b3261e;font-weight:700;min-height:22px"></div><button class="big" id="sv">Save ✅</button><button class="big sec2" id="bk">Back</button></div>';return h}
+var TRANGE=[{lo:33,hi:41,txt:'33–41°F'},{lo:null,hi:0,txt:'0°F or below'},{lo:100,hi:110,txt:'100–110°F'}];
+function tRange(f,i){return (f.ranges&&f.ranges[i])||TRANGE[i]||null}
+function tOut(rg,v){if(!rg||v===''||isNaN(+v))return false;v=+v;return (rg.lo!==null&&rg.lo!==undefined&&v<rg.lo)||(rg.hi!==null&&rg.hi!==undefined&&v>rg.hi)}
 function formInit(){var f=D.forms[F.k];
  document.querySelectorAll('.row[data-ok]').forEach(function(r){var o=r.querySelector('.ok'),b=r.querySelector('.bad');o.onclick=function(){r.setAttribute('data-ok','1');r.classList.remove('isbad');o.classList.add('on');b.classList.remove('on')};b.onclick=function(){r.setAttribute('data-ok','0');r.classList.add('isbad');b.classList.add('on');o.classList.remove('on')}});
+ if(f.temps)document.querySelectorAll('.row[data-t]').forEach(function(r){var tv=r.querySelector('.tv'),rg=tRange(f,+r.getAttribute('data-i'));tv.oninput=function(){var v=tv.value.trim();if(v==='')return;(tOut(rg,v)?r.querySelector('.bad'):r.querySelector('.ok')).onclick()}});
  document.getElementById('bk').onclick=function(){F=null;draw()};
  document.getElementById('sv').onclick=function(){var er=document.getElementById('er'),b=this,n=document.getElementById('nm').value.trim();if(!n){er.textContent='Please type your name.';return}
   var o={act:'submit',form:F.k,name:n,date:F.date===D.today?'':F.date,rows:[]};if(f.two){o.name2=document.getElementById('nm2').value.trim()}
-  if(f.temps){document.querySelectorAll('.tv').forEach(function(e){var i=+e.getAttribute('data-i');o.rows.push({i:i,val:e.value,note:document.querySelectorAll('.tn')[i].value})})}
+  if(f.temps){var tb='';document.querySelectorAll('.row[data-t]').forEach(function(r){var i=+r.getAttribute('data-i'),v=r.querySelector('.tv').value.trim(),nt=r.querySelector('.tn').value.trim(),ok=r.getAttribute('data-ok')==='1'&&!tOut(tRange(f,i),v);if(!ok&&!nt&&!tb)tb=f.items[i];o.rows.push({i:i,ok:ok,val:v,note:nt})});
+   if(tb){er.textContent=tb+' is out of range. Add a note saying the reading and what you did about it.';return}}
   else if(f.slots){document.querySelectorAll('.sl').forEach(function(e){o.rows.push({i:+e.getAttribute('data-i'),ok:e.checked})})}
   else document.querySelectorAll('.row[data-ok]').forEach(function(r){o.rows.push({i:+r.getAttribute('data-i'),ok:r.getAttribute('data-ok')==='1',note:r.querySelector('.note').value})});
   keepWho(n);b.disabled=true;b.textContent='Saving...';
