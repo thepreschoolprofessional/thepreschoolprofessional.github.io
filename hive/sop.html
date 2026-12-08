@@ -20,7 +20,7 @@ input,select,textarea{font:inherit;padding:5px 7px;border:2px solid #e0cfb8;bord
 <script src="print-lock.js?v=20261207"></script>
 </head><body><div class="w" id="app"><div class="sub">Loading…</div></div>
 <div id="mod"><div id="modb"></div></div>
-<script src="sop-data.js?v=12"></script>
+<script src="sop-data.js?v=13"></script><script src="sop-run.js?v=1"></script>
 <script src="training-who.js?v=2"></script>
 <script src="train-data.js?v=3"></script>
 <script>
@@ -64,10 +64,10 @@ function letterTab(){var h='<div class="card lt"><h2 style="margin-top:0">A note
 /* ---------- opening / closing procedures ---------- */
 var PROCNAME={opening:'Opening Procedure',closing:'Closing Procedure'};
 function ptime(t){return /^\d{1,2}:\d{2}$/.test(t||'')?SOP.fmt(t):(t||'');}
-function procTab(k){var L=D[k]||[];
+function procTab(k){if(!EDIT&&window.runView)return runView(k);var L=D[k]||[];
  var intro=k==='opening'?'How we open the school every morning, in order. The opener does the first steps; each staff member does their own arrival step when they come in.':'How we close the school every evening, in order. Closers finish their own room first, then the last two staff do the sweep and lock up.';
- var h='<div class="card"><h2 style="margin-top:0">'+(k==='opening'?'🌅 ':'🌙 ')+PROCNAME[k]+' &middot; '+esc(SCHOOL)+'</h2><div class="sub" style="margin-bottom:8px">'+intro+(EDIT?' Time can be a clock time (like 06:30) or words (like Before 1st outside).':'')+'</div><table><tr><th style="width:110px">When</th><th style="width:170px">Who</th><th>Step</th>'+(EDIT?'<th style="width:110px"></th>':'')+'</tr>';
- L.forEach(function(r,i){if(EDIT)h+='<tr><td><input style="width:100%" value="'+esc(r.s)+'" onchange="D.'+k+'['+i+'].s=this.value"></td><td><input style="width:100%" value="'+esc(r.who)+'" onchange="D.'+k+'['+i+'].who=this.value"></td><td><textarea onchange="D.'+k+'['+i+'].what=this.value">'+esc(r.what)+'</textarea></td><td><button class="btn sm sec" onclick="procMove(\''+k+'\','+i+',-1)">↑</button> <button class="btn sm sec" onclick="procMove(\''+k+'\','+i+',1)">↓</button> <button class="btn sm r" onclick="procDel(\''+k+'\','+i+')">Delete</button></td></tr>';
+ var h='<div class="card"><h2 style="margin-top:0">'+(k==='opening'?'🌅 ':'🌙 ')+PROCNAME[k]+' &middot; '+esc(SCHOOL)+'</h2><div class="sub" style="margin-bottom:8px">'+intro+(EDIT?' Time can be a clock time (like 06:30) or words (like Before 1st outside).':'')+'</div><table><tr><th style="width:110px">When</th><th style="width:170px">Who</th><th>Step</th>'+(EDIT?'<th style="width:150px">Opens</th><th style="width:110px"></th>':'')+'</tr>';
+ L.forEach(function(r,i){if(EDIT)h+='<tr><td><input style="width:100%" value="'+esc(r.s)+'" onchange="D.'+k+'['+i+'].s=this.value"></td><td><input style="width:100%" value="'+esc(r.who)+'" onchange="D.'+k+'['+i+'].who=this.value"></td><td><textarea onchange="D.'+k+'['+i+'].what=this.value">'+esc(r.what)+'</textarea></td><td><select onchange="D.'+k+'['+i+'].do=this.value">'+RUNDO.map(function(o){return '<option value="'+o[0]+'"'+(runDoOf(r)===o[0]?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select></td><td><button class="btn sm sec" onclick="procMove(\''+k+'\','+i+',-1)">↑</button> <button class="btn sm sec" onclick="procMove(\''+k+'\','+i+',1)">↓</button> <button class="btn sm r" onclick="procDel(\''+k+'\','+i+')">Delete</button></td></tr>';
   else h+='<tr><td class="fixed">☐ '+esc(ptime(r.s))+'</td><td>'+esc(r.who)+'</td><td>'+esc(r.what)+'</td></tr>';});
  h+='</table>'+(EDIT?'<p><button class="btn sm sec" onclick="procAdd(\''+k+'\')">+ Add a step</button> <button class="btn g" onclick="save(\''+k+'\')">Save</button></p>':'')+(ROLE==='director'&&!EDIT?'<p class="noprint"><button class="btn sec" onclick="printProc(\''+k+'\')">🖨 Print this checklist</button></p>':'')+'</div>';return h;}
 function procMove(k,i,d){var L=D[k],j=i+d;if(j<0||j>=L.length)return;var t=L[i];L[i]=L[j];L[j]=t;draw();}

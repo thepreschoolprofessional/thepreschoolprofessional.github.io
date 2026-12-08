@@ -128,7 +128,7 @@ var PROC={
    ['06:30','Opener (Mrs. Bear)','Unlock the front door and turn on the lights. Soft music on. If it is hot, set the thermostat to 72 F.'],
    ['06:30','Opener','Clock in on the front tablet with your own Bear Line PIN. Open the Attendance Board (Rooms board). Take a walkie-talkie from the front office.'],
    ['06:30','Opener','Walk the building: doors and gates secured, no hazards in the rooms or halls, staff bathroom and common bathrooms stocked.'],
-   ['06:30','Opener','Check the fridge, freezer and sink water temperatures and log them (Front Office Pack).'],
+   ['06:30','Opener','Check the fridge, freezer and sink water temperatures and log them (button below).'],
    ['06:30','Opener','Greet every parent and child by name ("Good morning"). Sign each child in on the Attendance Board. If no children yet, start breakfast prep (menu on the fridge).'],
    ['07:00','Miss Demari','Clock in with your own PIN, take a walkie, open the Infant/Toddler room (up to 4 infants, or up to 6 toddlers if no infants). Early arrivals can have a simple in-room bite.'],
    ['07:30','Opener / Miss Demari','Check the Attendance Board: every child who arrived is in the right room and the ratio checks out.'],
@@ -136,8 +136,8 @@ var PROC={
    ['08:30','Miss Honey','Clock in, take a walkie. Lunch prep or front office. Check every teacher cart is stocked outside its door.'],
    ['08:30','Miss Rilah','Clock in with your own PIN, take a walkie. Go where the director needs you for ratio.'],
    ['09:00','Miss Angelina','Clock in, take a walkie, take the combined Three\'s and Four\'s classroom.'],
-   ['Before 1st outside','Director or opener','Playground Inspection in the Front Office Pack before any child goes outside. Surface clear of glass, trash and animal waste; no broken or loose equipment.'],
-   ['By 10:00','Director','Security & Sign-in check in the Front Office Pack: doors locked and secured, every child here is signed in.']
+   ['Before 1st outside','Director or opener','Playground Inspection (button below) before any child goes outside. Surface clear of glass, trash and animal waste; no broken or loose equipment.'],
+   ['By 10:00','Director','Security & Sign-in check (button below): doors locked and secured, every child here is signed in.']
   ],
   closing:[
    ['16:30','Before Miss Honey leaves','Confirm Miss Demari, Miss Gul, Miss Rilah and Miss Angelina are on the floor and the ratio checks out. Combine rooms as headcounts drop.'],
@@ -145,7 +145,7 @@ var PROC={
    ['16:30','Each closer','Restock your teacher cart (spoons, bowls, plates, paper towels, trash bags, gloves) and stage it outside your door.'],
    ['16:30','Each closer','Cleaning chart finished on the teacher portal (cleaning can be done any time; if it was not done earlier it should have been done at quiet time). Walk the room first; do not just hit submit.'],
    ['17:00','Closers','Staff bathroom wiped down (if not done at quiet time). Mop bucket emptied, not left sitting. Trash out.'],
-   ['17:15','2 closing staff','End of Day Sweep: walk the whole building and all playgrounds together, then both sign it in the Front Office Pack.'],
+   ['17:15','2 closing staff','End of Day Sweep: walk the whole building and all playgrounds together, then both sign it (button below).'],
    ['17:30','Last closer','Every child signed out on the Attendance Board. Check rooms, bathrooms, nap areas and playground: no child left behind.'],
    ['17:30','Last closer','Security & Sign-in: all doors and gates locked, sign-out verified.'],
    ['17:30','Last closer','All lights off except the front. AC off, thermostat to 79 F overnight.'],
@@ -157,20 +157,20 @@ var PROC={
    ['06:30','Opener (Miss Sheena)','Unlock the front door and turn on the lights. Soft music on. If it is hot, set the thermostat to 72 F.'],
    ['06:30','Opener','Clock in on the front tablet with your own Bear Line PIN. Open the Attendance Board (Rooms board). Take a walkie-talkie from the front office.'],
    ['06:30','Opener','Walk the building: doors and gates secured, no hazards in the rooms or halls, staff bathroom and common bathrooms stocked.'],
-   ['06:30','Opener','Check the fridge, freezer and sink water temperatures and log them (Front Office Pack).'],
+   ['06:30','Opener','Check the fridge, freezer and sink water temperatures and log them (button below).'],
    ['06:30','Opener','Greet every parent and child by name ("Good morning"). Sign each child in on the Attendance Board. Early VPK and Before-School children stay with you in the VPK room until the 7:45 bus.'],
    ['07:45','Miss Bri','Clock in with your own PIN, take a walkie. Run the Before-School bus, then open the Toddler room and take any toddlers from the opener.'],
    ['08:30','Miss Madiha','Clock in, take a walkie, join VPK. Covers VPK while Miss Sheena takes her 8:30 break.'],
    ['08:30','Opener','Check the Attendance Board: every child is in the right room and the ratio checks out. Teacher carts stocked outside each door.'],
-   ['Before 1st outside','Miss Sheena','Playground Inspection in the Front Office Pack before any child goes outside (Toddlers go out at 9:30). Surface clear of glass, trash and animal waste; no broken or loose equipment.'],
-   ['10:00','Miss Sheena','Headcount of every age group in every room, checked against the ratio chart, before any break starts. Security & Sign-in check in the Front Office Pack.']
+   ['Before 1st outside','Miss Sheena','Playground Inspection (button below) before any child goes outside (Toddlers go out at 9:30). Surface clear of glass, trash and animal waste; no broken or loose equipment.'],
+   ['10:00','Miss Sheena','Headcount of every age group in every room, checked against the ratio chart, before any break starts. Security & Sign-in check (button below).']
   ],
   closing:[
    ['16:30','Every room','Start closing down: tidy, leave 2-3 centers out, the rest put away. Sign children out on the Attendance Board as they leave.'],
    ['16:30','Each teacher','Restock your teacher cart (spoons, bowls, plates, paper towels, trash bags, gloves) and stage it outside your door.'],
    ['17:00','Miss Bri','Toddler room tidy and cleaning chart done before your 5:15 clock-out. Toddlers still here combine into VPK if the ratio allows.'],
    ['17:15','All classrooms','Everyone together on the carpet (book, video or phonics) until pickup.'],
-   ['17:15','Miss Madiha + Miss Juliana','End of Day Sweep: walk the whole building and all playgrounds together, then both sign it in the Front Office Pack.'],
+   ['17:15','Miss Madiha + Miss Juliana','End of Day Sweep: walk the whole building and all playgrounds together, then both sign it (button below).'],
    ['17:30','Miss Madiha','Verify the end-of-day inspection is done on the teacher portal. Staff bathroom wiped, mop bucket emptied, trash out.'],
    ['17:30','Last closer','Every child signed out on the Attendance Board. Check rooms, bathrooms, nap areas and playground: no child left behind.'],
    ['17:30','Last closer','Security & Sign-in: all doors and gates locked, sign-out verified.'],

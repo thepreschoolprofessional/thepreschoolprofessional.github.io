@@ -1,0 +1,97 @@
+/* Opening / Closing checklists that do the work (12/8/26, Mrs. Bear, both schools).
+   Every step can point at the tool that does it (playground inspection, temps, security, bathrooms, classroom cleaning charts,
+   End of Day Sweep, Attendance Board). Forms open right here, save to the same Facility Submissions the packs and official
+   forms read, then come back to the checklist. Each step gets a check-off with who and when (files-api sop_chk_*). */
+(function(){
+var BLDG='Whole Building / Common Areas';
+var OUTDOOR=['Surfacing is free from broken glass, nails, trash, and animal excrement, and check for compressed/packed areas, prior to allowing children to enter the play area.','There are no visible cracks, bending or warping, rusting or breakage of any equipment.','Toys are clean and in good repair.','There are no worn swing hangers or chains.','There are no missing, damaged, or loose swing seats.','There are no broken supports or anchors.','There are no cement support footings that are exposed, cracked, or loose in the ground.','There are no accessible sharp edges or points.','There are no protruding bolt ends that have lost caps or covers.','There are no loose bolts, nuts, and so forth that require tightening.','There are no nails that have become loose.','There are no splintered, cracked or otherwise deteriorating wood.','There is no chipped or peeling paint.','Trees/shade covering maintained and in good repair.','Play areas free of foreign objects that may injure children.','Unsafe equipment.','Ground cover adequate in play areas.','Ground free from debris/litter/rusted equipment.','Area free of any insect nest or infestation.','Equipment age appropriate and accessible.'];
+var SAN=['Diapering/restroom sanitation','Nap-mat/cot sanitized','Outdoor trash/dumpster removed','Sensory/water table sanitized'],SANX=['First-aid kit + go-bag checked','Pest/sanitation walkthrough','Vehicle safety check (if transporting)'];
+var CLS=['Wipe door knobs','Clean cubbies','Sanitize cots / cribs / tables / high chairs','Sanitize bottles / cups','Sanitize toys','Clean sinks','Clean refrigerator','Clean bathroom / changing table / diaper can','Mop','Take garbage out / sanitize trash can'];
+var DEEP={1:['Language Center','Writing Center'],2:['Math Center','Music Center'],3:['Dramatic Play','Art Center'],4:['Cars/Blocks Center','Lego Table'],5:['Discovery Center','Wash trash cans']};
+var F={
+ play:{type:'🛝 Outdoor / Playground Inspection',room:'Playground',label:'Playground Inspection',items:function(){return OUTDOOR;}},
+ tmp:{type:'🌡️ Temp & Safety Logs',room:'Kitchen',label:'Fridge, freezer and water temps',temps:1,items:function(){return ['Refrigerator temp','Freezer temp','Water temperature at sinks'];}},
+ san:{type:'🧼 Sanitation & Safety',room:BLDG,label:'Sanitation & Safety walk-through',items:function(dw){return dw===1?SAN.concat(SANX):SAN;}},
+ sec:{type:'🔒 Security & Attendance',room:BLDG,label:'Security & Sign-in check',items:function(){return ['Doors locked & secured','Sign-in/out verified'];}},
+ bath:{type:'🚽 Bathroom Cleaning',room:BLDG,label:'Staff / common bathrooms',slots:1,items:function(){return ['8:00 AM cleaning','10:00 AM cleaning','12:00 PM cleaning','2:00 PM cleaning','4:00 PM cleaning','6:00 PM cleaning'];}},
+ eod:{type:'🌙 End of Day Building Sweep',room:BLDG,label:'End of Day Sweep',two:1,items:function(){return ['End-of-day visual sweep of entire building & all playgrounds completed by 2 closing staff.'];}},
+ cls:{type:'🧹 Classroom Cleaning',room:'',label:'Classroom cleaning charts',items:function(dw){return CLS.concat((DEEP[dw]||[]).map(function(x){return 'Deep clean: '+x;}));}}
+};
+/* classrooms: w = the room name we save; a = every name the Classroom Pack counts for that room; st = SOP rooms whose teachers to tell */
+var CROOMS={
+ 'DeLand 2':[{l:'Honey Bees (Toddlers, Front)',w:'Honey Bees - Tod. Front',a:['Ones','Twos','Honey Bees - Tod. Front'],st:['Honey Bees - Tod. Front']},{l:'Honey Combs (Threes + Fours)',w:"Four's - Honey Combs",a:['Threes','Fours / VPK','School Age',"Four's - Honey Combs","Three's - Honey Combs",'Honey Combs'],st:["Three's - Honey Combs","Four's - Honey Combs"]},{l:'Infant / Toddler Room',w:'Infant/Toddler',a:['Infant Room','Infant/Toddler'],st:['Infant/Toddler']}],
+ 'Sanford':[{l:'Honeybees (Toddler / Infant)',w:'Honeybees - Tod./Inf.',a:['Honeybees - Tod./Inf.','Ones'],st:['Honeybees - Tod./Inf.']},{l:'VPK / Pre-School (Pollen-Jocks)',w:'VPK/Pre-School (Pollen-Jocks)',a:['VPK/Pre-School (Pollen-Jocks)','Fours / VPK'],st:['VPK/Pre-School (Pollen-Jocks)']},{l:'Schoolagers (Worker Bees)',w:'Schoolagers (Worker Bees)',a:['Schoolagers (Worker Bees)','School Age'],st:['Schoolagers (Worker Bees)']}]
+};
+var DO=[['','No link (just check it off)'],['board','Attendance Board'],['tmp','Temps (fridge, freezer, water)'],['play','Playground Inspection'],['san','Sanitation & Safety'],['sec','Security & Sign-in'],['bath','Staff / common bathrooms'],['cls','Classroom cleaning charts'],['eod','End of Day Sweep']];
+function infer(t){t=String(t||'');var R=[[/end of day sweep/i,'eod'],[/playground inspection/i,'play'],[/temperature/i,'tmp'],[/security/i,'sec'],[/cleaning chart|end-of-day inspection/i,'cls'],[/bathroom wiped|bathrooms? (clean|check)/i,'bath'],[/walk the building/i,'san'],[/attendance board/i,'board']];for(var i=0;i<R.length;i++)if(R[i][0].test(t))return R[i][1];return '';}
+function doOf(r){return (r.do!==undefined&&r.do!==null)?r.do:infer(r.what);}
+var R={subs:null,chk:null,busy:false,err:'',form:null,list:''};
+window.RUN=R;window.RUNDO=DO;window.runDoOf=doOf;
+function ymd(d){d=d||new Date();return d.toLocaleDateString('en-CA',{timeZone:'America/New_York'});}
+function nowMin(){var p=new Date().toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour12:false}).split(':');return (+p[0])*60+(+p[1]);}
+function hhmmET(iso){if(!iso)return '';var d=new Date(iso);return d.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});}
+function hourET(iso){if(!iso)return -1;return +new Date(iso).toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour12:false}).split(':')[0];}
+function me(){var n='';try{n=sessionStorage.getItem('hiveStaffName')||localStorage.getItem('bearRoomBy')||'';}catch(e){}return n;}
+function keepMe(n){try{localStorage.setItem('bearRoomBy',n);}catch(e){}}
+function at(payload){return fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN},payload))}).then(function(r){return r.json();});}
+function load(){if(R.busy)return;R.busy=true;R.err='';var t=ymd();
+ Promise.all([
+  at({action:'list',table:'Facility Submissions',maxRecords:300,filterByFormula:"AND(IS_SAME({Date},'"+t+"','day'),{School}='"+SCHOOL+"')"}).then(function(j){if(j.error)throw new Error(j.error);return (j.records||[]).map(function(x){var f=x.fields;return {t:f['Form Type']||'',r:f['Room / Classroom']||'',by:f['Staff Name']||'',at:f['Submitted At']||'',flag:String(f['Overall Status']||'').indexOf('⚠')>=0,items:f.Items||''};});}),
+  api('sop_chk_get',{date:t}).then(function(j){return j.checks||{};})
+ ]).then(function(a){R.subs=a[0];R.chk=a[1];R.busy=false;draw();}).catch(function(e){R.busy=false;R.err=e.message||'Could not load today\'s checks.';R.subs=R.subs||[];R.chk=R.chk||{};draw();});}
+window.runReload=function(){R.subs=null;R.chk=null;load();draw();};
+/* is the linked form done today? closing counts security/bathroom only from 3 PM; opening counts them only before noon */
+function formDone(k,list){var f=F[k];if(!f||!R.subs)return null;var m=R.subs.filter(function(s){if(s.t!==f.type)return false;if(f.room&&s.r!==f.room)return false;var h=hourET(s.at);if((k==='sec'||k==='bath')&&list==='closing'&&h>=0&&h<15)return false;if((k==='sec'||k==='bath')&&list==='opening'&&h>=12)return false;return true;});return m.length?m[m.length-1]:null;}
+function roomDone(cr){return (R.subs||[]).filter(function(s){return s.t===F.cls.type&&cr.a.indexOf(s.r)>=0;}).pop()||null;}
+function teachersFor(cr){var st=SOP.effective(D,ymd());return st.filter(function(s){return !s.off&&cr.st.indexOf(s.room)>=0;}).map(function(s){return s.name;});}
+function stepTime(s){return /^\d{1,2}:\d{2}$/.test(s||'')?SOP.toMin(s):null;}
+window.runView=function(k){
+ if(R.form)return formView();
+ if(R.subs===null){load();return '<div class="card">Loading today\'s checklist… 🐝</div>';}
+ var L=D[k]||[],ck=(R.chk&&R.chk[k])||{},nm=nowMin(),done=0;
+ var rows=L.map(function(r,i){var key=r.id||(k[0]+i),dk=doOf(r),fd=dk&&dk!=='board'&&dk!=='cls'?formDone(dk,k):null,c=ck[key];
+  var cls=null;if(dk==='cls'){cls=(CROOMS[SCHOOL]||[]).map(function(cr){return {cr:cr,d:roomDone(cr)};});}
+  var auto=fd||(cls&&cls.every(function(x){return x.d;}));var isDone=!!(c||auto);if(isDone)done++;
+  var t=stepTime(r.s),late=!isDone&&t!==null&&nm>t+30;
+  var h='<div class="card" style="margin:8px 0;'+(isDone?'background:#eef8ef;border-color:#b9dfbf':late?'border-color:#e6a1a1':'')+'"><div style="display:flex;gap:10px;align-items:flex-start">'
+   +'<label style="flex:none;cursor:pointer"><input type="checkbox" style="width:26px;height:26px" '+(c?'checked ':'')+'onchange="runCheck(\''+k+'\',\''+key+'\',this.checked)"></label><div style="flex:1">'
+   +'<div><b>'+esc(ptime(r.s))+'</b> &middot; '+esc(r.who)+(late?' <span class="flag">Late</span>':'')+'</div><div style="margin:3px 0">'+esc(r.what)+'</div>';
+  if(dk==='board')h+='<a class="btn sm" href="rooms.html">✅ Open the Attendance Board</a>';
+  else if(dk==='cls'){h+='<div style="margin-top:4px">'+cls.map(function(x,j){var tw=teachersFor(x.cr);return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0;border-top:1px solid #efe0cc">'+(x.d?'✅':'⏳')+' <b>'+esc(x.cr.l)+'</b> '+(x.d?'<span class="sub">done by '+esc(x.d.by)+' at '+esc(hhmmET(x.d.at))+(x.d.flag?' (needs attention noted)':'')+'</span>':'<span class="flag">Not done yet</span>'+(tw.length?' <span class="sub">Tell '+esc(tw.join(' or '))+'</span>':'')+' <button class="btn sm" onclick="runOpen(\'cls\',\''+k+'\',\''+key+'\','+j+')">Do it now →</button>')+'</div>';}).join('')+'</div>';}
+  else if(dk&&F[dk]){h+=fd?'<div class="ok" style="font-weight:700">✅ '+esc(F[dk].label)+' done by '+esc(fd.by)+' at '+esc(hhmmET(fd.at))+(fd.flag?' <span class="flag">needs attention noted</span>':'')+'</div>':'<button class="btn sm" onclick="runOpen(\''+dk+'\',\''+k+'\',\''+key+'\')">'+esc(F[dk].label)+' →</button>';}
+  if(c)h+='<div class="sub">Checked by '+esc(c.by)+' at '+esc(hhmmET(c.at))+'</div>';
+  return h+'</div></div></div>';});
+ var hd='<div class="card"><h2 style="margin-top:0">'+(k==='opening'?'🌅 ':'🌙 ')+PROCNAME[k]+' &middot; '+esc(SCHOOL)+'</h2><div style="font-weight:800;font-size:1.05rem">'+done+' of '+L.length+' done today</div><div style="background:#f3e6d6;border-radius:8px;height:10px;margin:6px 0"><div style="background:#2e7d32;height:10px;border-radius:8px;width:'+(L.length?Math.round(done*100/L.length):0)+'%"></div></div><div class="sub">Tap the box when a step is done. Steps with a button open the form right here; when you save it, the step turns green and you come back to this list. Everything saves to the same charts as the packs and the official forms.</div>'+(R.err?'<div class="bad" style="font-weight:700">'+esc(R.err)+'</div>':'')+'<p class="noprint" style="margin:8px 0 0"><button class="btn sm sec" onclick="runReload()">↻ Refresh</button>'+(ROLE==='director'?' <button class="btn sm sec" onclick="printProc(\''+k+'\')">🖨 Print blank checklist</button>':'')+'</p></div>';
+ return hd+rows.join('');};
+window.runCheck=function(list,key,on){var by=me();if(on&&!by){by=(prompt('Your name?')||'').trim();if(by)keepMe(by);}
+ api('sop_chk_set',{list:list,key:key,on:on?1:0,by:by}).then(function(j){R.chk=j.checks||{};draw();}).catch(function(e){say(e.message,1);draw();});};
+window.runOpen=function(fk,list,key,ri){R.form={k:fk,list:list,key:key,ri:ri};draw();window.scrollTo(0,0);};
+window.runBack=function(){R.form=null;draw();};
+function formView(){var fm=R.form,f=F[fm.k],dw=new Date(ymd()+'T12:00:00').getDay(),its=f.items(dw),cr=fm.k==='cls'?(CROOMS[SCHOOL]||[])[fm.ri]:null;
+ var h='<div class="card"><p style="margin:0 0 8px"><button class="btn sm sec" onclick="runBack()">‹ Back to the checklist</button></p><h2 style="margin-top:0">'+esc(f.type)+(cr?' &middot; '+esc(cr.l):'')+'</h2><div class="sub">Saves to today\'s '+esc(f.label)+' for '+esc(SCHOOL)+', the same chart the packs and official forms use.</div>'
+  +'<p><label><b>Your name</b><br><input id="rfn" style="width:100%;max-width:340px" value="'+esc(me())+'"></label></p>'+(f.two?'<p><label><b>Second closing staff member</b><br><input id="rfn2" style="width:100%;max-width:340px" placeholder="Both closers walk it together"></label></p>':'');
+ its.forEach(function(it,i){h+='<div class="rfrow" data-i="'+i+'" data-ok="1" style="border-top:1px solid #efe0cc;padding:8px 0"><div style="font-weight:700">'+esc(it)+'</div>';
+  if(f.temps)h+='<input class="rfv" inputmode="decimal" placeholder="°F" style="width:110px"> <input class="rfnote" placeholder="Note (optional)" style="width:60%">';
+  else if(f.slots)h+='<label><input type="checkbox" class="rfs" style="width:22px;height:22px;vertical-align:middle"> Done</label>';
+  else h+='<button type="button" class="btn sm g rfok" onclick="runPick(this,1)">✅ OK</button> <button type="button" class="btn sm sec rfbad" onclick="runPick(this,0)">⚠️ Needs attention</button><input class="rfnote" placeholder="Note (optional)" style="width:100%;margin-top:4px">';
+  h+='</div>';});
+ h+='<p><button class="btn g" id="rfsave" onclick="runSave()">Save ✅</button> <button class="btn sec" onclick="runBack()">Cancel</button></p><div id="rfmsg" class="msg"></div></div>';return h;}
+window.runPick=function(b,ok){var r=b.closest('.rfrow');r.setAttribute('data-ok',ok?'1':'0');r.querySelector('.rfok').className='btn sm '+(ok?'g':'sec')+' rfok';r.querySelector('.rfbad').className='btn sm '+(ok?'sec':'r')+' rfbad';};
+window.runSave=function(){var fm=R.form,f=F[fm.k],dw=new Date(ymd()+'T12:00:00').getDay(),its=f.items(dw),cr=fm.k==='cls'?(CROOMS[SCHOOL]||[])[fm.ri]:null,m=$('rfmsg');
+ var who=($('rfn').value||'').trim();if(!who){m.textContent='Type your name first.';m.className='msg bad';return;}keepMe(who);
+ if(f.two){var w2=($('rfn2').value||'').trim();if(!w2){m.textContent='This sweep needs two closing staff. Type both names.';m.className='msg bad';return;}who+=' & '+w2;}
+ var lines=[],flags=[];[].forEach.call(document.querySelectorAll('.rfrow'),function(r){var i=+r.getAttribute('data-i'),it=its[i],note=((r.querySelector('.rfnote')||{}).value||'').trim();
+  if(f.temps){var v=(r.querySelector('.rfv').value||'').trim();if(!v)return;var n=parseFloat(v),ok=!(i===0&&n>41)&&!(i===1&&n>0);lines.push((ok?'✅ ':'⚠️ ')+it+': '+v+'°F'+(note?' — '+note:''));if(!ok)flags.push(it+' '+v+'°F'+(note?' ('+note+')':''));return;}
+  if(f.slots){if(r.querySelector('.rfs').checked)lines.push('✅ '+it);return;}
+  var ok2=r.getAttribute('data-ok')!=='0';lines.push((ok2?'✅ ':'⚠️ ')+it+(note?' — '+note:''));if(!ok2)flags.push(it+(note?' ('+note+')':''));});
+ if(!lines.length){m.textContent=f.temps?'Type at least one temperature.':'Check at least one cleaning time.';m.className='msg bad';return;}
+ var room=cr?cr.w:f.room,dt=ymd(),now=new Date(),tm=now.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'});
+ var fields={'School':SCHOOL,'Room / Classroom':room,'Form Type':f.type,'Staff Name':who,'Date':dt,'Submitted At':now.toISOString(),'Items':lines.join('\n'),'Overall Status':flags.length?'⚠️ Issues Flagged':'✅ All OK','Status':'🟡 Pending','Submission':SCHOOL+' · '+room+' · '+f.type.replace(/^\S+ /,'')+' · '+dt.slice(5,7)+'/'+dt.slice(8,10)+' '+tm};
+ if(flags.length)fields['Details']='Needs attention:\n- '+flags.join('\n- ');
+ var b=$('rfsave');b.disabled=true;b.textContent='Saving…';
+ at({action:'create',table:'Facility Submissions',fields:fields}).then(function(res){var ok=res&&(res.id||(res.records&&res.records[0]&&res.records[0].id));if(!ok)throw new Error((res&&res.error)||'Did not save. Try again.');
+  R.subs=(R.subs||[]).concat([{t:f.type,r:room,by:who,at:now.toISOString(),flag:!!flags.length}]);R.form=null;
+  var allRooms=fm.k!=='cls'||(CROOMS[SCHOOL]||[]).every(function(c){return roomDone(c);});
+  return (allRooms?api('sop_chk_set',{list:fm.list,key:fm.key,on:1,by:who.split(' & ')[0]}).then(function(j){R.chk=j.checks||R.chk;}):Promise.resolve()).then(function(){say('Saved. '+(flags.length?'The director will see what needs attention.':'All OK.'));draw();window.scrollTo(0,0);});
+ }).catch(function(e){b.disabled=false;b.textContent='Save ✅';m.textContent=e.message;m.className='msg bad';});};
+})();

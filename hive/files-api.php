@@ -1504,6 +1504,26 @@ if (count($lg) > 300) $lg = array_slice($lg, -300); jwrite($lf, $lg);
 echo json_encode(['ok'=>true]); exit;
 }
 
+/* Opening / Closing check-offs (12/8/26, Mrs. Bear): every step on the Opening and Closing checklists gets a check with who and when, per day, per school. Any staff or director of that school. */
+function sopck_file($school){ $d = school_dir($school); return $d ? $d.'/sop_checks.json' : null; }
+if ($action === 'sop_chk_get' || $action === 'sop_chk_set'){
+if ($isParent) fail('Not available.', 403);
+$f = sopck_file($school); if (!$f) fail('Could not open the checklist right now.', 500);
+$all = is_file($f) ? jread($f, []) : []; if (!is_array($all)) $all = [];
+$tz = new DateTimeZone('America/New_York'); $today = (new DateTime('now', $tz))->format('Y-m-d');
+$day = (string)($input['date'] ?? $today); if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) $day = $today;
+if ($action === 'sop_chk_set'){
+  if ($day !== $today) fail('Only today\'s checklist can be checked off.');
+  $list = (string)($input['list'] ?? ''); if (!in_array($list, ['opening', 'closing'], true)) fail('Pick opening or closing.');
+  $key = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($input['key'] ?? '')); if ($key === '' || strlen($key) > 40) fail('Bad step.');
+  $by = mb_substr(trim(preg_replace('/\s+/', ' ', (string)($input['by'] ?? ''))), 0, 40); if ($by === '') $by = $isDir ? 'Director' : 'Staff';
+  if (!empty($input['on'])) $all[$day][$list][$key] = ['by'=>$by, 'at'=>gmdate('c')]; else unset($all[$day][$list][$key]);
+  $cut = (new DateTime('now', $tz))->modify('-70 days')->format('Y-m-d'); foreach (array_keys($all) as $d0){ if ($d0 < $cut) unset($all[$d0]); }
+  jwrite($f, $all);
+}
+echo json_encode(['ok'=>true, 'date'=>$day, 'checks'=>(isset($all[$day]) && $all[$day]) ? $all[$day] : new stdClass]); exit;
+}
+
 function to_file($school){ $d = school_dir($school); return $d ? $d.'/timeoff.json' : null; }
 function to_ymd($v){ $v=(string)$v; return preg_match('/^\d{4}-\d{2}-\d{2}$/',$v) ? $v : ''; }
 if ($action === 'to_submit'){
