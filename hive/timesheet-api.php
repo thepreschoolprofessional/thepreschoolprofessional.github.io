@@ -119,6 +119,11 @@ $school = $ROLE_SCHOOL[$role];
 if ($action === 'whoami'){ echo json_encode(['school'=>$school]); exit; }
 $sd = school_dir($school); $pd = $sd.'/payroll'; if (!is_dir($pd)) @mkdir($pd, 0750, true);
 $setf = $pd.'/_settings.json'; $set = jread($setf, ['anchor'=>'2026-11-02']);
+/* 12/8/26 Mrs. Bear: people who punch the Bear Line clock but are NOT paid through ADP payroll.
+   Lori is a tutor paid by contract through another agency; "Director" is the shared director test login.
+   They stay on the clock and the Director Portal Staff Hours tab, but never on the Payroll card or the ADP CSV. */
+$NOT_PAYROLL = ['DeLand 2' => ['lori', 'director'], 'Sanford' => ['director']];
+$notPay = function($sid) use ($NOT_PAYROLL, $school){ return in_array(strtolower(trim((string)$sid)), $NOT_PAYROLL[$school] ?? [], true); };
 if ($action === 'pay_anchor'){
   $a = (string)($input['anchor'] ?? ''); if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $a) || date('N', strtotime($a)) != 1) fail('Pick a Monday.');
   $set['anchor'] = $a; jwrite($setf, $set); echo json_encode(['ok'=>true]); exit;
@@ -164,6 +169,7 @@ if ($action === 'pay_live'){
       }
       $r = $ts[$sid] ?? null;
       if (!$has && !$r) continue;
+      if (empty($input['roster']) && $notPay($sid)) continue;
       $status = 'none'; if ($r){ $status = ($r['fp'] ?? '') === implode('^', $snap) ? (!empty($r['waived']) ? 'waived' : 'signed') : 'changed'; }
       $nm = ''; foreach ($names as $n){ if (name_first($n) === name_first($sid)){ $nm = $n; break; } }
       if ($nm === '') $nm = ($r && ($r['name'] ?? '') !== '') ? $r['name'] : ucfirst($sid);
@@ -178,7 +184,7 @@ if ($action === 'pay_live'){
 }
 if ($action !== 'pay_list') fail('Unknown action');
 $weeks = [];
-foreach (glob($pd.'/20??-??-??.json') ?: [] as $f){ $x = json_decode(file_get_contents($f), true); if (is_array($x) && !empty($x['week'])) $weeks[$x['week']] = $x['staff']; }
+foreach (glob($pd.'/20??-??-??.json') ?: [] as $f){ $x = json_decode(file_get_contents($f), true); if (is_array($x) && !empty($x['week'])) $weeks[$x['week']] = array_filter((array)$x['staff'], function($sid) use ($notPay){ return !$notPay($sid); }, ARRAY_FILTER_USE_KEY); }
 krsort($weeks); $weeks = array_slice($weeks, 0, 30, true);
 $rs = roster_staff($school); $ros = []; $byFirst = [];
 foreach ($rs as $p){ $ros[] = ['name'=>$p['name'], 'role'=>$p['role'], 'hrs'=>$p['hrs']]; $f = name_first($p['name']); $byFirst[$f] = isset($byFirst[$f]) ? false : $p['name']; }

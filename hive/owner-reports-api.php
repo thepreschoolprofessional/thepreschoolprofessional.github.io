@@ -53,6 +53,8 @@ if ($action === 'pay_live'){
   $weeks = array_merge($prev, $cur);
   $hm = function($s){ return preg_match('/^(\d{1,2}):(\d{2})/', (string)$s, $m) ? ((int)$m[1] * 60 + (int)$m[2]) : null; };
   $first = function($s){ $s = strtolower(preg_replace('/\([^)]*\)/', '', (string)$s)); $s = preg_replace('/\b(ms|mrs|mr|miss|dr)\b\.?/', ' ', $s); return preg_match("/[a-z']+/", $s, $m) ? str_replace("'", '', $m[0]) : ''; };
+  /* 12/8/26 Mrs. Bear: not paid through ADP (Lori = tutor paid by contract through another agency; "Director" = test login). Same list as timesheet-api.php. */
+  $NOT_PAYROLL = ['DeLand 2' => ['lori', 'director'], 'Sanford' => ['director']];
   $BLS = ['Sanford' => 'https://bearphonicsacademy.com/elc-94f077be04/bearline-api.php', 'DeLand 2' => 'https://bearphonicsacademy.com/elc-1ce53ee46c/bearline-api.php'];
   $today = date('Y-m-d'); $out = [];
   foreach ($BLS as $school => $url){
@@ -77,6 +79,7 @@ if ($action === 'pay_live'){
           if (count((array)($d['punches'] ?? [])) && ($in === '' || ($ot === '' && $k < $today) || ($lo !== '' && $li === ''))) $probs++;
         }
         $r = $ts[$sid] ?? null; if (!$any && !$r) continue;
+        if (in_array(strtolower(trim((string)$sid)), $NOT_PAYROLL[$school] ?? [], true)) continue;
         if (!isset($staff[$sid])){ $nm = ''; foreach ($names as $n){ if ($first($n) === $first($sid)){ $nm = $n; break; } } if ($nm === '') $nm = ($r['name'] ?? '') ?: ucfirst($sid); $staff[$sid] = ['name'=>$nm, 'w'=>[]]; }
         $staff[$sid]['w'][$w] = ['h'=>round($tot, 2), 'probs'=>$probs, 'signed'=>$r ? ((($r['fp'] ?? '') === implode('^', $snap)) ? (!empty($r['waived']) ? 'waived' : 'signed') : 'changed') : '', 'dir'=>!empty($W['signoff'])];
       }
