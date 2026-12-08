@@ -41,8 +41,8 @@ var DEF={
   standing:[{rooms:["Three's - Honey Combs","Four's - Honey Combs"],s:'08:30',e:'17:30'}],
   staff:[
    {name:'Mrs. Bear',role:'Owner / opener (no set schedule)',room:'',week:W('06:30','12:30'),brk:null,note:'Opens at 6:30 AM'},
-   {name:'Miss Demari',role:'Infant/Toddler',room:'Infant/Toddler',week:W('07:00','17:30'),brk:{s:'11:30',e:'14:00'},note:'Mon-Fri. Lunch 11:30-2:00. Closer'},
-   {name:'Miss Gul',role:'Toddler classroom',room:'Honey Bees - Tod. Front',week:W('08:00','17:30'),brk:{s:'12:30',e:'14:00'},note:'Mon-Fri. Lunch 12:30-2:00. Closer'},
+   {name:'Miss Demari',role:'Infant/Toddler',room:'Infant/Toddler',week:W('07:00','17:30'),brk:{s:'11:30',e:'14:00'},brkDay:{3:{s:'11:30',e:'13:30'}},note:'Mon-Fri. Lunch 11:30-2:00 (Wed 11:30-1:30). Miss Angelina covers. Closer'},
+   {name:'Miss Gul',role:'Toddler classroom',room:'Honey Bees - Tod. Front',week:W('08:00','17:30'),brk:{s:'12:30',e:'14:00'},brkDay:{3:{s:'12:00',e:'13:30'}},note:'Mon-Fri. Lunch 12:30-2:00 (Wed 12:00-1:30). Closer'},
    {name:'Miss Rilah',role:'Assistant teacher (new 12/7)',room:'',week:W('08:30','17:30'),brk:{s:'14:00',e:'15:00'},brkDay:{3:{s:'13:00',e:'14:00'}},note:'Mon-Fri. Lunch 2:00-3:00 (Wed 1:00-2:00). Closer'},
    {name:'Miss Honey',role:'Director: lunch/snack lead, office',room:"Four's - Honey Combs",week:W('08:30','16:30'),brk:null,note:'Mon-Fri. Straight shift; covers Miss Angelina\'s break'},
    {name:'Miss Angelina',role:'Combined Threes + Fours',room:"Three's - Honey Combs",week:W('09:00','17:30'),brk:{s:'14:30',e:'15:00'},brkDay:{3:{s:'13:30',e:'14:00'}},note:'Mon-Fri. Lunch 2:30-3:00 (Wed 1:30-2:00). Closer'}
@@ -62,8 +62,8 @@ var DEF={
    ['11:15','11:30','Miss Honey','Serves lunch to the combined classroom (Three\'s + Four\'s), who eat family style with Miss Angelina.'],
    ['11:45','12:00','Miss Honey / Miss Angelina','Combined children move to the quiet room: blackout curtains down, music on, tiptoe expectation. Team-clean the lunch room.'],
    ['12:00','14:30','Quiet time (entire school)','Quiet time is 12:00 to 2:30 for the whole school. Miss Honey goes into the quiet room with the combined class and helps them fall asleep. Keep ratio at all times. Cleaning can be done any time; anything not done yet gets done now, and cleaning charts go on the teacher portal. Honey verifies every teacher\'s cleaning chart was actually completed and does the outdoor playground inspection (director portal).'],
-   ['11:30','14:00','Miss Demari (lunch)','Lunch 11:30 to 2:00. Miss Rilah covers the Infant/Toddler room.'],
-   ['12:30','14:00','Miss Gul (lunch)','Lunch 12:30 to 2:00. Miss Angelina covers the Toddler room while the combined class sleeps with Miss Honey.'],
+   ['11:30','14:00','Miss Demari (lunch)','Lunch 11:30 to 2:00 (Wednesday 11:30 to 1:30). Miss Angelina covers the Infant/Toddler room.'],
+   ['12:30','14:00','Miss Gul (lunch)','Lunch 12:30 to 2:00. Miss Rilah covers the Toddler room. Wednesday: lunch 12:00 to 1:30, covered by Mrs. Bear or Miss Rilah.'],
    ['14:00','15:00','Miss Rilah (lunch)','Lunch 2:00 to 3:00 (Wednesday 1:00 to 2:00).'],
    ['12:30','14:30','Miss Honey','Once the class is asleep: clean the kitchen and catch up on tasks, staying within sight/reach of the quiet room. Pre-set the snack room.'],
    ['14:30','15:00','Whole school','Diaper changes and potty after quiet time. Honey and Angelina break down quiet-room beds and blankets; the combined class snacks together in the pre-set room at 3:00.'],
