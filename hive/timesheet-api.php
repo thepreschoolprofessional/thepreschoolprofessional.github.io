@@ -140,7 +140,7 @@ if ($action === 'pay_live'){
     $days = (array)($W['days'] ?? []); $log = (array)($W['log'] ?? []); $ts = (array)($W['ts'] ?? []);
     $sids = array_unique(array_merge(array_keys($log), array_keys($ts))); $staff = [];
     foreach ($sids as $sid){
-      $snap = []; $total = 0; $pto = 0; $offs = []; $probs = []; $has = false;
+      $snap = []; $total = 0; $pto = 0; $offs = []; $probs = []; $has = false; $dd = [];
       foreach ($days as $k){
         $d = $log[$sid][$k] ?? null; $m = [];
         foreach ((array)($d['punches'] ?? []) as $p){ $m[$p['type'] ?? ''] = $p['at'] ?? ''; }
@@ -157,13 +157,14 @@ if ($action === 'pay_live'){
           if ($li !== '' && $lo === '') $probs[] = $dl.': no lunch clock-out';
           if ($ot === '') $probs[] = $dl.($k < $today ? ': no clock-out' : ': still clocked in'); }
         $snap[] = implode('~', [$k, $in, $lo, $li, $ot, $offT, (string)(0 + $oh)]);
+        $dd[] = ['k'=>$k, 'in'=>$in, 'lo'=>$lo, 'li'=>$li, 'out'=>$ot, 'off'=>$offT, 'h'=>$h === null ? null : round($h, 2)];
       }
       $r = $ts[$sid] ?? null;
       if (!$has && !$r) continue;
       $status = 'none'; if ($r){ $status = ($r['fp'] ?? '') === implode('^', $snap) ? (!empty($r['waived']) ? 'waived' : 'signed') : 'changed'; }
       $nm = ''; foreach ($names as $n){ if (name_first($n) === name_first($sid)){ $nm = $n; break; } }
       if ($nm === '') $nm = ($r && ($r['name'] ?? '') !== '') ? $r['name'] : ucfirst($sid);
-      $staff[$sid] = ['name'=>$nm, 'total'=>round($total, 2), 'pto'=>round($pto, 2), 'offs'=>$offs, 'status'=>$status, 'signedAt'=>$r['at'] ?? '', 'probs'=>$probs];
+      $staff[$sid] = ['name'=>$nm, 'total'=>round($total, 2), 'pto'=>round($pto, 2), 'offs'=>$offs, 'status'=>$status, 'signedAt'=>$r['at'] ?? '', 'probs'=>$probs, 'sid'=>$sid, 'days'=>$dd];
     }
     $out[$w] = ['signoff'=>$W['signoff'] ?? null, 'staff'=>(object)$staff];
   }
