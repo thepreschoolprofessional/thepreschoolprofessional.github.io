@@ -22,6 +22,17 @@ window.BIOQ_ES={
  fav:{t:'¿Qué es lo que más le gusta hacer con los niños?',ph:'Una actividad, canción, cuento o momento favorito'},
  fun:{t:'Cuéntele a las familias algo divertido sobre usted.',ph:'Idiomas que habla, un libro favorito, ¡lo que quiera!'}
 };
+/* Farsi (12/8/26, for Gul). Option values stay English so the bio card reads the same. */
+window.BIOQ_FA={
+ why:{t:'چرا آموزش و مراقبت از کودکان خردسال را انتخاب کردید؟',ph:'چه چیزی باعث شد بخواهید با کودکان کوچک کار کنید؟'},
+ edu:{t:'بالاترین سطح تحصیلات شما چیست؟',opts:['دیپلم دبیرستان / GED','مقداری تحصیلات دانشگاهی','مدرک CDA','مدرک کاردانی (Associate)','مدرک کارشناسی (Bachelor)','کارشناسی ارشد یا بالاتر'],t2:'چه رشته‌ای خواندید و کجا؟ (اختیاری)'},
+ h45:{t:'آیا آموزش ۴۵ ساعته مراقبت از کودک را تمام کرده‌اید؟',opts:['بله، تمام شده','الان در حال انجام آن هستم','هنوز نه']},
+ years:{t:'چند سال با کودکان کار کرده‌اید؟',ph:'مثلاً 5'},
+ hobbies:{t:'بیرون از کار دوست دارید چه کارهایی انجام دهید؟',ph:'سرگرمی‌ها، خانواده، ورزش، آشپزی...'},
+ fav:{t:'کار مورد علاقه شما با کودکان چیست؟',ph:'یک فعالیت، آهنگ، داستان یا لحظه مورد علاقه'},
+ fun:{t:'یک چیز جالب درباره خودتان به خانواده‌ها بگویید.',ph:'زبان‌هایی که صحبت می‌کنید، کتاب مورد علاقه، هر چیزی که دوست دارید!'}
+};
+window.BIOQ_L={es:window.BIOQ_ES,fa:window.BIOQ_FA};
 function sent(t){t=String(t||'').trim();if(!t)return '';return /[.!?]$/.test(t)?t:t+'.';}
 function lc(t){t=String(t||'').trim().replace(/[.!?]+$/,'');return t?t.charAt(0).toLowerCase()+t.slice(1):'';}
 var EDUP={"High school diploma / GED":"","Some college":"college coursework","CDA credential":"a CDA credential","Associate degree":"an associate degree","Bachelor's degree":"a bachelor's degree","Master's degree or higher":"a master's degree or higher"};
