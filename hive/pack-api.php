@@ -568,4 +568,24 @@ if ($act === 'roster_get'){
   echo json_encode(['ok'=>true, 'school'=>$school, 'date'=>$d, 'rooms'=>$out]); exit;
 }
 
+/* 12/9/26 Mrs. Bear: food program sponsor site reviews and inspections are filed "behind" the Kitchen Pack.
+   They live in the Reporting vault (Food Program section, outside public_html, same folders reporting-api.php uses); this only LISTS and OPENS
+   the ones whose name says Site Review / Inspection / Monitoring. Director code needed (Kitchen, Office, Director packs). Read-only. */
+if ($act === 'rev_list' || $act === 'rev_get'){
+  if (!in_array($pk, ['kitchen','office','director'], true) || !okdtok($sk, $in['dtok'] ?? '')) fail('need_director', 403);
+  $vb = null; foreach ([dirname(__DIR__, 2).'/hive-vault', dirname(__DIR__).'/hive-vault'] as $c){ if (is_dir($c)){ $vb = $c; break; } }
+  $sd = $vb ? $vb.'/'.preg_replace('/[^a-z0-9]+/', '-', strtolower($school)) : null;
+  $RX = '/site review|inspection|monitor/i';
+  if ($act === 'rev_list'){
+    $o = [];
+    if ($sd && is_dir($sd)) foreach (glob($sd.'/????-??/food/*') as $f){ $b = basename($f); if (is_file($f) && preg_match($RX, $b)) $o[] = ['m'=>basename(dirname(dirname($f))), 'name'=>$b, 'size'=>filesize($f)]; }
+    usort($o, function($a, $b){ return strcmp($b['m'].$b['name'], $a['m'].$a['name']); });
+    echo json_encode(['ok'=>true, 'files'=>$o]); exit;
+  }
+  $m = (string)($in['m'] ?? ''); $nm0 = basename((string)($in['name'] ?? ''));
+  if (!$sd || !preg_match('/^\d{4}-\d{2}$/', $m) || $nm0 === '' || !preg_match($RX, $nm0)) fail('Bad file');
+  $fp = $sd.'/'.$m.'/food/'.$nm0; if (!is_file($fp)) fail('File not found', 404);
+  echo json_encode(['ok'=>true, 'name'=>$nm0, 'b64'=>base64_encode(file_get_contents($fp))]); exit;
+}
+
 fail('Unknown action');
