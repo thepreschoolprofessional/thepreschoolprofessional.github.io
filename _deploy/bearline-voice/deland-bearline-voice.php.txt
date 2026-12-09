@@ -49,7 +49,10 @@ if(count($rl)>=25)out(["ok"=>false,"error"=>"slow_down"],429);
 $pin=preg_replace('/\D/','',(string)($_POST["pin"]??""));
 $who=null;
 $role="";
-if(strlen($pin)===4){ if(isset($roster["staff"][$pin])){$who=$roster["staff"][$pin][0];$role=$roster["staff"][$pin][1];} elseif(isset($sroster["staff"][$pin])){$who=$sroster["staff"][$pin][0];$role=$sroster["staff"][$pin][1];} }
+// Drive import (Gayle records into Google Drive; Claude uploads her files): secret token kept in voice-token.php (runs as PHP, never shown).
+$TOKF=__DIR__."/voice-token.php"; $TOK=file_exists($TOKF)?(include $TOKF):""; $tk=(string)($_POST["token"]??"");
+if(is_string($TOK)&&strlen($TOK)>=32&&$tk!==""&&hash_equals($TOK,$tk)){$who="Gayle (Drive import)";$role="Import";}
+if(!$who&&strlen($pin)===4){ if(isset($roster["staff"][$pin])){$who=$roster["staff"][$pin][0];$role=$roster["staff"][$pin][1];} elseif(isset($sroster["staff"][$pin])){$who=$sroster["staff"][$pin][0];$role=$sroster["staff"][$pin][1];} }
 if(!$who){$rl[]=time();file_put_contents($rf,json_encode($rl));out(["ok"=>false,"error"=>"wrong_pin"],401);}
 function idx_load($d){return jload($d."/index.json");}
 function idx_save($d,$i){file_put_contents($d."/index.json",json_encode((object)$i),LOCK_EX);}
