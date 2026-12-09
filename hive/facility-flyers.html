@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Facility Flyers</title>
+<!-- 12/9/26 Mrs. Bear: Facility Flyers tab in both director portals. Ready-to-print signs for the front foyer (food inspection grade, etc.).
+     Undated signs are for both schools; dated ones show only for their school. Signed review pages stay in the Reporting vault (never in GitHub):
+     any vault file with "Flyer" in its name also shows here. -->
+<style>
+:root{--navy:#1b2a4e;--green:#1f6f43;--cream:#fdf6e9;--ink:#3b2a1a}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:18px 16px 14px;text-align:center;position:relative}
+header h1{margin:0;font-size:24px}
+header .sub{font-size:14px;color:#ffd23f;margin-top:4px}
+a.back{position:absolute;left:14px;top:16px;color:#fff;text-decoration:none;font-weight:800}
+main{max-width:960px;margin:0 auto;padding:14px 12px 40px}
+.pick{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
+.pick button{border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:99px;padding:8px 16px;font-weight:800;font-size:15px;cursor:pointer}
+.pick button.on{background:var(--navy);color:#fff}
+h2{color:var(--navy);font-size:19px;margin:18px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{background:#fff;border-radius:14px;padding:10px;box-shadow:0 2px 10px rgba(0,0,0,.12);text-align:center}
+.card img{width:100%;height:auto;border-radius:8px;display:block;border:1px solid #ddd}
+.card .t{font-weight:800;color:var(--navy);margin:8px 0 2px}
+.card .d{font-size:13px;color:#666;margin-bottom:8px}
+.card a,.card button{display:inline-block;margin:3px;background:var(--green);color:#fff;text-decoration:none;font-weight:800;padding:9px 14px;border-radius:10px;border:0;font-size:14px;cursor:pointer}
+.card a.sec{background:#fff;color:var(--green);border:2px solid var(--green)}
+.none{font-size:14px;color:#666}
+</style>
+</head>
+<body>
+<header><a class="back" href="director.html">← Director Portal</a><h1>🪧 Facility Flyers</h1><div class="sub">Signs ready to print for the front foyer</div></header>
+<main>
+<div class="pick" id="pick"><button data-s="DeLand 2">DeLand 2</button><button data-s="Sanford">Sanford</button></div>
+<h2>Ready to print</h2>
+<div class="grid" id="grid"></div>
+<h2>From the vault</h2>
+<div id="vault" class="none">Files in Reporting &amp; Vault with "Flyer" in the name show here (for example a sign with the signed review pages behind it).</div>
+</main>
+<script>
+var FLYERS=[
+ {f:'food-grade-a-plus',t:'Food Inspection Grade A+',d:'No date. Use any time as a top sheet over your latest food program review.',s:null},
+ {f:'food-grade-a-plus-deland2-2026-12-09',t:'Food Inspection Grade A+ (DeLand 2)',d:'CCSWFL site review, December 9, 2026. No findings.',s:'DeLand 2'}
+];
+var PIN='',SCHOOL='';try{PIN=sessionStorage.getItem('hivePin')||''}catch(e){}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function draw(){
+ document.querySelectorAll('#pick button').forEach(function(b){b.className=b.dataset.s===SCHOOL?'on':''});
+ document.getElementById('grid').innerHTML=FLYERS.filter(function(x){return !x.s||x.s===SCHOOL}).map(function(x){var u='flyers/'+x.f+'.pdf';
+  return '<div class="card"><a href="'+u+'" target="_blank" style="display:block;background:none;padding:0;margin:0"><img src="flyers/'+x.f+'.jpg" alt=""></a><div class="t">'+esc(x.t)+'</div><div class="d">'+esc(x.d)+'</div><a href="'+u+'" target="_blank">🖨️ Open &amp; print</a><a class="sec" href="'+u+'" download>⬇ Download</a></div>'}).join('');
+}
+document.querySelectorAll('#pick button').forEach(function(b){b.onclick=function(){SCHOOL=b.dataset.s;draw()}});
+function vault(){if(!PIN)return;fetch('reporting-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:PIN,action:'list'})}).then(function(r){return r.json()}).then(function(j){if(!j||j.error||!j.months)return;var L=[];Object.keys(j.months).forEach(function(m){(j.months[m].files||[]).forEach(function(f){if(/flyer/i.test(f.name))L.push({m:m,cat:f.cat,name:f.name})})});L.sort(function(a,b){return (b.m+b.name).localeCompare(a.m+a.name)});window.VF=L;var el=document.getElementById('vault');if(!L.length)return;el.className='grid';el.innerHTML=L.map(function(f,i){return '<div class="card"><div class="t">📄 '+esc(f.name)+'</div><div class="d">'+esc(f.m)+'</div><button onclick="vOpen('+i+')">🖨️ Open &amp; print</button></div>'}).join('')}).catch(function(){})}
+function vOpen(i){var f=VF[i],w=window.open('','_blank');fetch('reporting-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:PIN,action:'getfile',month:f.m,cat:f.cat,name:f.name})}).then(function(r){return r.json()}).then(function(x){if(x.error){if(w)w.close();alert(x.error);return}var b=atob(x.b64),u=new Uint8Array(b.length);for(var k=0;k<b.length;k++)u[k]=b.charCodeAt(k);var url=URL.createObjectURL(new Blob([u],{type:/\.pdf$/i.test(f.name)?'application/pdf':'image/jpeg'}));if(w)w.location=url;else location.href=url})}
+function start(){draw();vault()}
+if(PIN){fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:PIN,action:'whoami'})}).then(function(r){return r.json()}).then(function(j){if(j&&j.school){SCHOOL=j.school;document.getElementById('pick').style.display='none'}else SCHOOL='DeLand 2';start()}).catch(function(){SCHOOL='DeLand 2';start()})}else{SCHOOL='DeLand 2';start()}
+try{if(sessionStorage.getItem('hiveOwner')){document.querySelectorAll('a.back').forEach(function(a){a.href='owner.html';a.textContent='← Owner Portal'})}}catch(e){}
+</script>
+</body>
+</html>
