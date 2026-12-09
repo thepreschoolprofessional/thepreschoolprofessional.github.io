@@ -66,6 +66,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="tab" style="background:#8d5524" onclick="show('fees',this);PPA.show('fees')">💵 Tuition &amp; Fees</div>
 <div class="tab" style="background:#1b7a43" onclick="show('pay',this)">💳 Pay on ProCare</div>
 <div class="tab" style="background:#c62828" onclick="show('sick',this);PPA.show('sick')">🤒 When Your Child Is Sick</div>
+<div class="tab" style="background:#6a1b9a" onclick="show('medauth',this)">💊 Medication Authorization</div>
 <div class="tab" style="background:#1565c0" onclick="show('pick',this);PPA.show('pick')">🚪 Drop-Off &amp; Pick-Up</div>
 <div class="tab" style="background:#2e8b57" onclick="show('mychild',this)">👧 My Child</div>
 <div class="tab" style="background:#4a3a30" onclick="show('sheet',this)">📝 Sign-In/Out Sheet</div>
@@ -104,6 +105,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="panel" id="p-bring"><div id="g_bring"></div></div>
 <div class="panel" id="p-fees"><div id="g_fees"></div></div>
 <div class="panel" id="p-sick"><div id="g_sick"></div></div>
+<div class="panel" id="p-medauth"><div id="medAuthBox"></div></div>
 <div class="panel" id="p-pick"><div id="g_pick"></div></div>
 <div class="panel" id="p-learn"><div id="learnBox"></div></div>
 <div class="panel" id="p-tutor"><div id="tutorBox" class="empty">Loading…</div></div>
@@ -218,6 +220,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <script src="library-events.js?v=20261205"></script>
 <script src="parent-pp.js?v=19"></script>
 <script src="parent-upload.js?v=3"></script>
+<script src="med-auth.js?v=1"></script>
 <script src="install-prompt.js?v=1"></script>
 <script>
 const PIN = sessionStorage.getItem('hivePin');
@@ -393,6 +396,7 @@ window.HIVE_CARDS={prompt:'What do you want to see?',order:[
  {k:'What to Bring',s:'Wipes, tissues, clothes and more',c:'#ef6c00'},
  {k:'Tuition',s:'Tuition, fees and holidays',c:'#8d5524'},
  {k:'When Your Child Is Sick',s:'When to stay home, medicine',c:'#c62828'},
+ {k:'Medication Authorization',s:'Fill out and sign the medicine form',c:'#6a1b9a',l:['One form for each medicine','Sign with your finger','Goes straight to the director','Bring the medicine in its original labeled container']},
  {k:'Drop-Off',s:'Drop-off, pick-up and safety',c:'#1565c0'},
  {k:'Sign-In/Out Sheet',s:'Your child\'s official sheet (view only)',c:'#4a3a30'},
  {k:'End of Month Reconciliation',s:'Inside My Child: see every day and fix missed days (last month through the 3rd)',c:'#b26a00'},
