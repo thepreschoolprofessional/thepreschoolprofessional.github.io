@@ -58,8 +58,7 @@ window.blVoice=function(t,g){
       if(OUT.length){var fo=OUT.map(first),ok=await Promise.all(fo.map(nkey));
         if(ok.every(has)){keys.push("p_hagd");keys=keys.concat(joinKeys(ok))}else keys.push("p_hagd0");
         txt.push("Have a great night, "+joinTxt(fo)+"!");
-        try{var lk="blv_portal_"+(g.pin||""),last=+localStorage.getItem(lk)||0;
-          if(Date.now()-last>6*864e5){keys.push("p_portal");txt.push("Please check the Parent Portal for updates.");localStorage.setItem(lk,String(Date.now()))}}catch(e){}}
+        }
     }else if(g.kind==="staff"){
       var nm=g.name||"",k=await nkey(nm),hn=has(k);
       if(g.ev==="in"){keys=hn?[am?"p_gmo":"p_gao",k,"p_walkie"]:[am?"p_gms":"p_gas","p_walkie"];txt.push((am?"Good morning, ":"Good afternoon, ")+nm+"! Please pick up your walkie-talkie. Have a great day!")}
