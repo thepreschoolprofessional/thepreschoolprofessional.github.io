@@ -40,24 +40,25 @@ function playSeq(keys){try{if(window.speechSynthesis)speechSynthesis.cancel()}ca
 /* list joiner: [a] / [a,and,b] / [a,b,and,c] */
 function joinKeys(ks){if(ks.length<2)return ks.slice();return ks.slice(0,-1).concat(["p_and",ks[ks.length-1]])}
 function joinTxt(a){return a.length>1?a.slice(0,-1).join(", ")+" and "+a[a.length-1]:(a[0]||"")}
-/* g: {kind:"kids",pin,inFull:[full names],outFull:[...]} or {kind:"staff",ev,name} */
+/* g: {kind:"hello"} short "Good morning!" (family screen opens) | {kind:"kids",inFull,outFull,full} (sign-in says only birthdays unless full; pick-up "Have a great night, X!") | {kind:"staff",ev,name} */
 window.blVoice=function(t,g){
   (async function(){
     var am=new Date().getHours()<12, keys=[], txt=[];
-    if(g.kind==="kids"){
+    if(g.kind==="hello"){keys.push(am?"p_gms":"p_gas");txt.push(am?"Good morning!":"Good afternoon!")}
+    else if(g.kind==="kids"){
       var IN=(g.inFull||[]).filter(Boolean), OUT=(g.outFull||[]).filter(Boolean);
       if(IN.length){var fn=IN.map(first),nk=await Promise.all(fn.map(nkey)),all=nk.every(has),G;
+      if(g.full){
         if(am){var gid=SET.greet||"g1";if(gid==="mix"){var ks=Object.keys(GREETS).filter(function(k){var g=GREETS[k];return has(g[0])&&(!g[2]||has(g[2]))});gid=ks.length?ks[Math.floor(Math.random()*ks.length)]:"g1"}G=GREETS[gid]||GREETS.g1}
         else G=["p_ga","Good afternoon, welcome to school,","p_amazing","You are amazing!"];
         if(all){keys.push(G[0]);keys=keys.concat(joinKeys(nk));if(G[2])keys.push(G[2])}else keys.push(am?"p_gm0":"p_ga0");
         txt.push(G[1]+" "+joinTxt(fn)+"!"+(G[3]?" "+G[3]:""));
+      }
         var fk=await Promise.all(IN.map(nkey));
         for(var i=0;i<IN.length;i++){if(BD.indexOf(fk[i])<0)continue;
           if(has(nk[i]))keys.push("p_hbd",nk[i]);else keys.push("p_hbd0");
           txt.push("Happy birthday, "+fn[i]+"!")}}
-      if(OUT.length){var fo=OUT.map(first),ok=await Promise.all(fo.map(nkey));
-        if(ok.every(has)){keys.push("p_hagd");keys=keys.concat(joinKeys(ok))}else keys.push("p_hagd0");
-        txt.push("Have a great night, "+joinTxt(fo)+"!");
+      if(OUT.length){keys.push("p_hagd0");txt.push("Have a great night!");
         }
     }else if(g.kind==="staff"){
       var nm=g.name||"",k=await nkey(nm),hn=has(k);
@@ -67,6 +68,7 @@ window.blVoice=function(t,g){
       else if(g.ev==="lunchIn"){keys=hn?["p_wb",k,"p_charts"]:["p_wb0","p_charts"];txt.push("Welcome back, "+nm+"! Keep up with your cleaning charts today.")}
       else {txt.push(t)}
     }
+    if(!keys.length&&!txt.length)return;
     if(keys.length&&keys.every(has))playSeq(keys);else tts(txt.join(" ")||t);
   })().catch(function(){tts(t)});
   return true;
