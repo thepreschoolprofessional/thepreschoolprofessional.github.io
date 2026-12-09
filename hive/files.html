@@ -337,4 +337,5 @@ async function bioFace(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f)r
  try{await api('face_set',{id:CUR.id,b64:b});window._bioPhoto=b;const bx=$('faceBox');if(bx)bx.innerHTML='<img alt="" style="width:100%;height:100%;object-fit:cover" src="data:image/jpeg;base64,'+b+'">';if($('bprev')&&$('bbio'))bioPrev();say('gm','Photo saved.');}catch(e){say('gm',e.message,1);}}
 async function bioLang(l){try{await api('staff_lang_set',{id:CUR.id,lang:l});say('gm',l==='es'?'Saved. My Bio will ask '+CUR.name+' the questions in Spanish and translate the answers to English.':'Saved. My Bio will ask '+CUR.name+' in English.');}catch(e){say('gm',e.message,1);}}
 async function bioSave(){try{const r=await api('bio_save',{id:CUR.id,a:bioAns(),bio:$('bbio').value,approved:$('bapp').checked});say('gm',r.approved?'Saved. Families can now see this bio.':'Saved.');await bioOpen();}catch(e){say('gm',e.message,1);}}
-</script></body></html>
+</script><script src="my-sig.js?v=1"></script>
+</body></html>

@@ -90,4 +90,5 @@ async function blRetry(id){try{const j=await api('en_bl',{id});say(j.bearline&&j
 async function decline(id){const n=prompt('Short note (optional):','');if(n===null)return;try{await api('en_decline',{id,note:n});list();}catch(e){say(e.message,1);}}
 async function stepDone(id,step,on){try{await api('en_done',{id,step,on});}catch(e){say(e.message,1);}}
 list().then(function(){var h=decodeURIComponent((location.hash||'').slice(1));if(h)open_(h);});
-</script></body></html>
+</script><script src="my-sig.js?v=1"></script>
+</body></html>

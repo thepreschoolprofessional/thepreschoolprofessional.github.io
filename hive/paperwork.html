@@ -147,4 +147,5 @@ async function askAll(pi){var p=C().people[pi],L=p.cells.filter(function(x){retu
  var n=0,bad='';for(var i=0;i<L.length;i++){var a=askDoc(L[i].k);try{await api('up_req_create',{childId:p.id,doc:a.doc,other:a.other,note:''});n++;}catch(e){bad=e.message;}}
  toast(n+' request'+(n===1?'':'s')+' sent to My Child.'+(bad?' '+bad:''));await load(1);}
 setKind(KIND);
-</script></body></html>
+</script><script src="my-sig.js?v=1"></script>
+</body></html>
