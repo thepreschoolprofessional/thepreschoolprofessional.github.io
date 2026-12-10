@@ -34,14 +34,27 @@ if ($op==='sweep'){ out(['ok'=>true,'signed_out'=>sweep()]); }
 if (in_array($op,['list','in','out'],true)) sweep();
 if ($op==='list'){ /* who is still here (business visitors only), first name + last initial */
   $r=at('GET','Visitor Log',['maxRecords'=>200,'filterByFormula'=>"AND({School}='$school',IS_SAME({Date},'$today','day'),{Status}='In')"]); $o=[];
-  foreach(($r['records'] ?? []) as $x){ $f=$x['fields']; $p=preg_split('/\s+/',trim($f['Visitor'] ?? '')); $n=($p[0] ?? '').(count($p)>1?' '.mb_strtoupper(mb_substr(end($p),0,1)).'.':''); $o[]=['id'=>$x['id'],'name'=>$n,'from'=>$f['From (Company / Reason)'] ?? '','in'=>$f['Time In'] ?? '']; }
+  foreach(($r['records'] ?? []) as $x){ $f=$x['fields']; $p=preg_split('/\s+/',trim($f['Visitor'] ?? '')); $n=($p[0] ?? '').(count($p)>1?' '.mb_strtoupper(mb_substr(end($p),0,1)).'.':''); $o[]=['id'=>$x['id'],'name'=>$n,'from'=>$f['From (Company / Reason)'] ?? '','in'=>$f['Time In'] ?? '','type'=>$f['Type'] ?? '','purpose'=>$f['Purpose'] ?? '']; }
   out(['ok'=>true,'visitors'=>$o]);
 }
 if ($op==='in'){
   $kind=(string)($in['kind'] ?? ''); $name=nm($in['name'] ?? ''); $sig=(string)($in['sig'] ?? '');
-  if(!in_array($kind,['business','pickup','dropoff'],true)) out(['ok'=>false,'error'=>'bad_kind'],400);
+  if(!in_array($kind,['business','pickup','dropoff','transport'],true)) out(['ok'=>false,'error'=>'bad_kind'],400);
   if($name==='') out(['ok'=>false,'error'=>'need_name'],400);
   if(!sigok($sig)) out(['ok'=>false,'error'=>'need_sig'],400);
+  /* 12/10/26 Transportation Visitor (Mrs. Bear): the Kid City USA Visitor's Registry on screen. Bear Line only forwards kind/name/from/visiting/child/sig/id,
+     so the tablet packs "purpose|phone|tag|address" into visiting. Time In is stamped here; Time Out when they sign out (op out). */
+  if($kind==='transport'){
+    $from=nm($in['from'] ?? '',120); if($from==='') out(['ok'=>false,'error'=>'need_from'],400);
+    $pk=explode('|',(string)($in['visiting'] ?? '')); $pu=strtolower(trim($pk[0] ?? ''));
+    $purpose=($pu==='pickup')?'Pick-up':(($pu==='dropoff')?'Drop-off':''); if($purpose==='') out(['ok'=>false,'error'=>'need_purpose'],400);
+    $phone=nm(preg_replace('/[^0-9()+\- .x]/i','',(string)($pk[1] ?? '')),25); if(strlen(preg_replace('/\D/','',$phone))<7) out(['ok'=>false,'error'=>'need_phone'],400);
+    $f=['Visitor'=>$name,'School'=>$school,'Date'=>$today,'From (Company / Reason)'=>$from,'Company Address'=>nm($pk[3] ?? '',120),'Phone'=>$phone,'Tag Number'=>nm($pk[2] ?? '',12),'Purpose'=>$purpose,
+        'Visiting'=>'Transportation '.$purpose,'Time In'=>$nowt,'Signature In'=>$sig,'Status'=>'In','Source'=>'Front tablet (Transportation Visitor)','Type'=>'Transportation'];
+    $r=at('POST','Visitor Log',null,['records'=>[['fields'=>$f]],'typecast'=>true]);
+    if(empty($r['records'][0]['id'])) out(['ok'=>false,'error'=>'save_failed'],502);
+    out(['ok'=>true,'id'=>$r['records'][0]['id'],'time'=>$nowt]);
+  }
   if($kind==='business'){
     $from=nm($in['from'] ?? '',120); if($from==='') out(['ok'=>false,'error'=>'need_from'],400);
     $f=['Visitor'=>$name,'School'=>$school,'Date'=>$today,'From (Company / Reason)'=>$from,'Visiting'=>nm($in['visiting'] ?? ''),'Time In'=>$nowt,'Signature In'=>$sig,'Status'=>'In','Source'=>'Front tablet (0000)','Type'=>'Business / Visitor'];
