@@ -141,11 +141,17 @@ function age_str($dob, $asof){ if (!$dob) return ''; $a = explode('-', $dob); $b
 if ($act === 'rooms'){ $o = []; foreach ($ROOMMAP[$sk] as $slug => $ns) foreach ($ns as $n) $o[] = ['slug'=>$slug, 'name'=>$n]; echo json_encode(['ok'=>true,'rooms'=>$o]); exit; }
 if ($act === 'kids'){ $ns = room_names((string)($in['r'] ?? '')); $o = []; foreach (roster($ns) as $k) $o[] = ['n'=>child_fl($k['n']), 'room'=>$k['room']]; echo json_encode(['ok'=>true,'kids'=>$o]); exit; }
 if ($act === 'allergies'){
+  /* 12/10/26: every list item carries the child's room, and a classroom also gets 'all' = the whole school's list
+     (kids visit other rooms, so every teacher sees every allergy). */
   $slug = (string)($in['r'] ?? ''); $keep = null; if ($slug !== ''){ $keep = []; foreach (roster(room_names($slug)) as $k) $keep[strtolower(child_fl($k['n']))] = 1; }
-  $al = at('GET', 'Child Allergies', ['maxRecords'=>300, 'filterByFormula'=>"AND({School}='".$school."',OR({Status}='Approved',{Status}='Pending'))"]); $o = [];
-  foreach (($al['records'] ?? []) as $r){ $f = $r['fields']; $c = $f['Child'] ?? ''; if ($keep !== null && !isset($keep[strtolower(child_fl($c))])) continue;
-    $st = is_array($f['Status'] ?? null) ? ($f['Status']['name'] ?? '') : ($f['Status'] ?? ''); $o[] = ['id'=>$r['id'], 'child'=>$c, 'allergy'=>$f['Allergy'] ?? '', 'plan'=>$f['Reaction / Plan'] ?? '', 'status'=>$st, 'by'=>$f['Entered By'] ?? '']; }
-  usort($o, function($a, $b){ return strcasecmp($a['child'], $b['child']); }); echo json_encode(['ok'=>true,'list'=>$o]); exit;
+  $rm = []; foreach (roster(room_names('')) as $k){ $kk = strtolower(child_fl($k['n'])); $rm[$kk] = isset($rm[$kk]) && $rm[$kk] !== $k['room'] ? $rm[$kk].' / '.$k['room'] : $k['room']; }
+  $al = at('GET', 'Child Allergies', ['maxRecords'=>300, 'filterByFormula'=>"AND({School}='".$school."',OR({Status}='Approved',{Status}='Pending'))"]); $o = []; $all = [];
+  foreach (($al['records'] ?? []) as $r){ $f = $r['fields']; $c = $f['Child'] ?? ''; $kk = strtolower(child_fl($c));
+    $st = is_array($f['Status'] ?? null) ? ($f['Status']['name'] ?? '') : ($f['Status'] ?? '');
+    $it = ['id'=>$r['id'], 'child'=>$c, 'allergy'=>$f['Allergy'] ?? '', 'plan'=>$f['Reaction / Plan'] ?? '', 'status'=>$st, 'by'=>$f['Entered By'] ?? '', 'room'=>$rm[$kk] ?? ''];
+    $all[] = $it; if ($keep === null || isset($keep[$kk])) $o[] = $it; }
+  $cmp = function($a, $b){ return strcasecmp($a['child'], $b['child']); }; usort($o, $cmp); usort($all, $cmp);
+  echo json_encode(['ok'=>true,'list'=>$o,'all'=>($keep === null ? null : $all)]); exit;
 }
 if ($act === 'allergy_decide'){
   if (!okdtok($sk, $in['dtok'] ?? '')) fail('Directors only. Sign in with your director code.', 403);
