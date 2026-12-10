@@ -69,6 +69,11 @@ label{display:block;font-weight:800;margin:12px 0 4px;font-size:.95rem}
 <div class="tab" id="tabHoliday" style="background:#c62828" onclick="show('holiday',this);renderHoliday()">🎁 Holiday Shop</div>
 <div class="tab" style="background:#d81b60" onclick="show('fair',this)">📚 Year-Round Book Fair</div>
 <div class="tab" style="background:#ffb13d" onclick="show('fund',this)">💛 Fundraiser</div>
+<div class="tab" style="background:#43a047" onclick="show('menu',this);renderMenu()">🥦 Menu</div>
+<div class="tab" style="background:#b22234" onclick="show('closed',this);renderClosed()">📅 Holidays We Are Closed</div>
+<div class="tab" style="background:#c62828" onclick="show('sick',this);PPA.show('sick')">🤒 When Your Child Is Sick</div>
+<div class="tab" style="background:#e0457b" onclick="show('tbt',this);PPA.show('tbt')">🧸 Teddy Bear Talk</div>
+<div class="tab" style="background:#9b6bff" onclick="show('bp',this)">🎓 Bear Phonics Academy Online</div>
 <div class="tab" style="background:#8d5524" onclick="show('fees',this);PPA.show('fees')">💵 Tuition &amp; Fees</div>
 <div class="tab" style="background:#1565c0" onclick="show('pick',this);PPA.show('pick')">🚪 Drop-Off &amp; Pick-Up</div>
 <div class="tab" style="background:#6a1b9a" onclick="show('learn',this);PPA.show('learn')">🎓 New Family Orientation</div>
@@ -95,6 +100,19 @@ label{display:block;font-weight:800;margin:12px 0 4px;font-size:.95rem}
 <div class="note">Every purchase from <b>The Preschool Professional</b> shop helps power early childhood education. <b>10% of profit from every order</b> goes right back into programs that support early childhood education, all year long.</div>
 <div class="note">This is a year-round fundraiser, not a one-time drive. Share it with grandparents, friends, and anyone who wants to help. Every purchase counts, from anywhere. 💛</div>
 <a class="go" href="https://fundraiser.thepreschoolprofessional.net/" target="_blank" rel="noopener">🛍️ Shop Now &amp; Support →</a>
+</div></div>
+<div class="panel" id="p-menu"><div id="menuBox"></div></div>
+<div class="panel" id="p-closed"><div id="closedBox"></div></div>
+<div class="panel" id="p-sick"><div id="g_sick"></div></div>
+<div class="panel" id="p-tbt"><div id="tbtBox" class="empty">Pick your school above first.</div></div>
+<div class="panel" id="p-bp"><div class="result" style="border-top-color:#9b6bff">
+<h2>🎓 Bear Phonics Academy Online</h2>
+<div class="note">Mrs. Bear's story-based reading program, the same one we use in our classrooms, is online. Your child hears each sound in a fun story, learns how their mouth makes it, and starts blending sounds into words. It is in beta, so some voices may still sound robotic.</div>
+<div class="note"><b>How it works:</b> tap the button and watch the first lesson together with your child. Short and often is best, about 10 minutes a day.</div>
+<a class="go" href="https://bearphonicsacademy.com/" target="_blank" rel="noopener" style="background:#9b6bff">🎓 Open Bear Phonics Academy Online</a>
+<div class="section">▶️ Mrs. Bear's YouTube Channel</div>
+<div class="note">Free story-based reading lessons and sing-along videos from Mrs. Bear and Claudia. Watch the lessons in order, a few minutes at a time.</div>
+<a class="go" href="https://www.youtube.com/@bearseceden" target="_blank" rel="noopener" style="background:#e53935">▶️ Open Mrs. Bear's YouTube Channel</a>
 </div></div>
 <div class="panel" id="p-fees"><div id="g_fees"></div></div>
 <div class="panel" id="p-pick"><div id="g_pick"></div></div>
@@ -135,7 +153,7 @@ async function wl(action,extra){var r=await fetch('files-api.php',{method:'POST'
 function pick(s){SC=s;try{sessionStorage.setItem('wlSchool',s);}catch(e){}
  document.querySelectorAll('.spick').forEach(function(b){b.classList.toggle('sel',b.getAttribute('data-s')===s)});
  $('subline').textContent=INFO[s].full+' · '+INFO[s].addr; teachDone=''; renderAbout(); if(window.PPA&&PPA.reset)PPA.reset();
- if($('p-todo').classList.contains('show'))PPA.show('todo'); if($('p-holiday').classList.contains('show'))renderHoliday(); if($('p-teach').classList.contains('show'))loadTeachers();}
+ if($('p-todo').classList.contains('show'))PPA.show('todo'); if($('p-holiday').classList.contains('show'))renderHoliday(); if($('p-teach').classList.contains('show'))loadTeachers(); if($('p-tbt').classList.contains('show'))PPA.show('tbt'); if($('p-menu').classList.contains('show'))renderMenu(); if($('p-closed').classList.contains('show'))renderClosed();}
 function needSchool(){return !SC;}
 function renderAbout(){
  var i=INFO[SC]; if(!i){$('aboutBox').innerHTML='<p>Pick your school above to see more about us. 💛</p>';return;}
@@ -173,6 +191,23 @@ function renderHoliday(){
  +'<p class="note" style="margin-top:12px"><b>New to our school?</b> Enroll now and your child can join the fun. Tap <b>'+(KC?'Enrollment Packet':'Register Online')+'</b> above, or call us at '+esc(INFO[SC].phone)+'.</p></div>';
 }
 if(holidayOver()){var _th=document.getElementById('tabHoliday');if(_th)_th.parentNode.removeChild(_th);}
+/* This week's planned menu (public: same menus posted in the classroom). Data: menu-data.js. */
+function ymdOf(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function renderMenu(){
+ var box=$('menuBox'); if(!SC){box.innerHTML='<div class="result" style="border-top-color:#43a047"><h2>🥦 Menu</h2><p>Pick your school above first. 💛</p></div>';return;}
+ var M=(window.MENU_DATA||{})[SC]; var d=new Date(); var wd=d.getDay(); if(wd===6)d.setDate(d.getDate()+2); else if(wd===0)d.setDate(d.getDate()+1); else d.setDate(d.getDate()-(wd-1));
+ var h='<div class="result" style="border-top-color:#43a047"><h2>🥦 This Week\'s Menu</h2><div class="note">Healthy meals cooked for our students every day: breakfast, lunch and an afternoon snack. We follow the USDA Food Program'+(M&&M.sponsor?' ('+esc(M.sponsor)+')':'')+'.</div>',n=0;
+ for(var i=0;i<5;i++){var x=new Date(d);x.setDate(d.getDate()+i);var k=ymdOf(x),m=M&&M.days&&M.days[k];
+  h+='<div class="rescard" style="display:block"><h3>'+esc(x.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'}))+'</h3>'+(m?'<p style="color:var(--ink);line-height:1.5">🍳 <b>Breakfast:</b> '+esc(m.b||'')+'<br>🍽️ <b>Lunch:</b> '+esc(m.l||'')+'<br>🍎 <b>Snack:</b> '+esc(m.s||'')+'</p>':'<p>No menu posted (we may be closed this day).</p>')+'</div>'; if(m)n++;}
+ box.innerHTML=h+'<div class="note" style="margin-top:10px">Menus can change. We note any substitution on the menu posted at school.</div></div>';
+}
+function renderClosed(){
+ var box=$('closedBox'); if(!SC){box.innerHTML='<div class="result" style="border-top-color:#b22234"><h2>📅 Holidays We Are Closed</h2><p>Pick your school above first. 💛</p></div>';return;}
+ var f='files/closure-'+(SC==='Sanford'?'sanford':'deland')+'-2026-27';
+ box.innerHTML='<div class="result" style="border-top-color:#b22234"><h2>📅 Holidays We Are Closed (2026-27)</h2><div class="note">Plan ahead! These are the days '+esc(INFO[SC].full)+' is closed this school year.</div>'
+ +'<a href="'+f+'.png" target="_blank" rel="noopener"><img src="'+f+'.png" alt="2026-27 closure calendar for '+esc(INFO[SC].full)+'" style="width:100%;border-radius:14px;box-shadow:0 2px 8px rgba(74,58,48,.15)"></a>'
+ +'<a class="go" href="'+f+'.pdf" target="_blank" rel="noopener" style="background:#b22234">📄 Open the closure calendar</a></div>';
+}
 function renderFollow(){
  var h=SOCIAL.filter(function(s){return s.u;}).map(function(s){return '<a href="'+esc(s.u)+'" target="_blank" rel="noopener" style="background:'+s.c+'">'+s.em+' '+esc(s.n)+'</a>';}).join('');
  $('socialBox').innerHTML=h||'<div class="empty">Our social pages are coming soon.</div>';
@@ -335,10 +370,16 @@ window.HIVE_CARDS={prompt:'Welcome! What would you like to see?',order:[
  {k:'Holiday Shop',s:'Gift shop + book fair, Dec 14-23',c:'#c62828'},
  {k:'Year-Round Book Fair',s:'Shop Mrs. Bear\'s books any time',c:'#d81b60'},
  {k:'Fundraiser',s:'Shop and help our hive grow',c:'#ffb13d'},
+ {k:'Menu',s:'This week\'s meals and snacks',c:'#43a047'},
+ {k:'Holidays We Are Closed',s:'Our 2026-27 closure calendar',c:'#b22234'},
+ {k:'When Your Child Is Sick',s:'When to keep your child home',c:'#c62828'},
+ {k:'Teddy Bear Talk',s:'Something to talk about with your child',c:'#e0457b'},
+ {k:'Bear Phonics Academy',s:'Free reading lessons online',c:'#9b6bff'},
  {k:'Follow Us',s:'TikTok, Facebook, Instagram',c:'#5aa9ff'},
  {k:'Contact Us',s:'Call or email the office',c:'#c62828'}
 ]};
 </script>
+<script src="menu-data.js?v=4"></script>
 <script src="library-events.js?v=20261205"></script>
 <script src="parent-pp.js?v=20"></script>
 <script src="bookit.js?v=2"></script>
