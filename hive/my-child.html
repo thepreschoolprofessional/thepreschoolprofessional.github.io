@@ -148,6 +148,7 @@ async function home(){
   });
   if(!NEWM&&new Date()<new Date('2026-12-24T00:00:00'))h+='<div class="card" id="giftCard" style="border:3px solid #c62828"><h2>'+bi('🎁 Holiday Gift Shop + 📚 Book Fair|🎁 Tienda de regalos + 📚 Feria del libro')+'</h2><div id="gift"><p class="note">'+bi('Loading…|Cargando…')+'</p></div></div>';
   if(!NEWM)h+='<div class="card" id="billCard"><h2>'+bi('💳 Billing|💳 Facturación')+'</h2><div id="bill">'+(BLPIN?'<p class="note">'+bi('Loading your billing…|Cargando su facturación…')+'</p>':'<p class="note">'+bi('Sign out of My Child and type your PIN again to see your billing.|Salga y escriba su PIN otra vez para ver su facturación.')+'</p>')+'</div></div>';
+  if(!NEWM)h+='<div class="card" id="cxCard"><h2>'+bi('📇 Contacts & Pick-Ups|📇 Contactos y personas para recoger')+'</h2><div id="cx">'+(BLPIN?'<p class="note">'+bi('Loading your contacts…|Cargando sus contactos…')+'</p>':'<p class="note">'+bi('Sign out of My Child and type your PIN again to see your contacts.|Salga y escriba su PIN otra vez para ver sus contactos.')+'</p>')+'</div></div>';
   if(!NEWM&&BLPIN)h+='<div class="card"><h2>'+bi('✅ End of Month Reconciliation|✅ Conciliación de fin de mes')+'</h2>'
     +'<p class="note">'+bi('See every school day for this month and the 2 months before: signed in and out, absent, or closed.|Vea cada día de clases de este mes y de los 2 meses anteriores.')+'</p>'
     +'<p class="note">'+bi('If a day needs you, tap it to sign, tell us why your child was out, add the drop-off and pick-up times, or leave a note. You can fix last month only through the 3rd. After that, please see the front office.|Si un día lo necesita, tóquelo para firmar, decir por qué no vino, agregar horas o dejar una nota. Puede corregir el mes anterior solo hasta el día 3. Después, hable con la oficina.')+'</p>'
@@ -156,8 +157,68 @@ async function home(){
   h+=(NEWM?'<div class="card"><h2>'+bi('Enrolling a brother or sister?|¿Inscribe a un hermano?')+'</h2><p class="note">'+bi('Each child gets their own packet, under the same code. Your family answers (parents, contacts, insurance, food program) copy over, so you only fill in what is different for each child.|Cada niño tiene su paquete con el mismo código. Las respuestas de la familia se copian.')+'</p><button class="go" onclick="addKid()">➕ '+bi('Add another child|Agregar otro niño')+'</button></div>':'')+'<button class="go sec" onclick="logout()">'+bi((NEWM?'Sign out':'Sign out of My Child')+'|Salir')+'</button>';
   app(h);
   if(!NEWM&&BLPIN)loadBill();
+  if(!NEWM&&BLPIN)loadCx();
   if(!NEWM)loadGift();
 }
+/* 12/10/26 Contacts & Pick-Ups (Mrs. Bear, both schools). Shows the contacts on file in the Bear Line for the parent's own children (asked with their own PIN each time).
+   A parent can ask to add a pick-up person: it stays "Waiting for the director" until the director approves it. Then the office gives that person their own
+   pick-up PIN in person, after checking their photo ID. A parent can also ask the office to change something. Nothing is emailed to parents. */
+var CX=null;
+async function loadCx(){var el=$('cx');if(!el)return;
+  try{CX=await api('mc_contacts',{blpin:BLPIN});el.innerHTML=cxHTML();}catch(e){el.innerHTML='<p class="note">'+esc(e.message)+'</p>';}}
+function cxPerson(x){var ph=[x.phone,x.phone2].filter(function(p){return String(p||'').replace(/\D/g,'').length>=7;});
+  return '<div class="todo" style="background:#f6f2ee;margin:6px 0"><div class="t">'+esc(x.name||'')+(x.rel?' <small style="font-weight:600;color:var(--soft)">· '+esc(x.rel)+'</small>':'')
+   +'<span class="es" style="font-style:normal">'+(ph.length?ph.map(esc).join(' · '):'No phone on file · Sin teléfono')+(x.email?' · '+esc(x.email):'')+'</span></div></div>';}
+function cxHTML(){var K0=(CX&&CX.kids)||[];
+  if(!K0.length)return '<p class="note">'+bi('We do not have contacts for your child in the Bear Line yet. Please ask the front office.|Aún no tenemos contactos de su hijo. Pregunte en la oficina.')+'</p>';
+  var h='';
+  K0.forEach(function(k){var can=(k.pins||[]).filter(function(p){return p.role==='parent';}),pu=(k.pins||[]).filter(function(p){return p.role==='pickup';});
+    var puNames={};(k.pickup||[]).forEach(function(x){puNames[String(x.name).toLowerCase()]=x;});
+    h+=(K0.length>1?'<h3 style="font-size:1.1rem;border-top:2px solid #eee;padding-top:10px">'+esc(k.name)+'</h3>':'');
+    h+='<h3>'+bi('Parents and guardians|Padres y tutores')+'</h3>'+((k.people||[]).length?k.people.map(cxPerson).join(''):'<p class="note">'+bi('None on file.|Ninguno registrado.')+'</p>');
+    h+='<h3>'+bi('Emergency contacts|Contactos de emergencia')+'</h3>'+((k.emergency||[]).length?k.emergency.map(cxPerson).join(''):'<p class="note">'+bi('No separate emergency contact is on file, so the parents above are the emergency contacts.|No hay otro contacto de emergencia; los padres de arriba son los contactos.')+'</p>');
+    h+='<h3>'+bi('Who can pick up '+k.name.split(' ')[0]+'|Quién puede recoger a '+k.name.split(' ')[0])+'</h3>';
+    var rows=can.map(function(p){return '<div class="todo ok" style="margin:6px 0"><div class="t">✅ '+esc(p.who)+'<span class="es" style="font-style:normal">'+bi('Signs in and out with their own PIN|Registra entrada y salida con su PIN')+'</span></div></div>';})
+      .concat(pu.map(function(p){var x=puNames[String(p.who).toLowerCase()];return '<div class="todo ok" style="margin:6px 0"><div class="t">✅ '+esc(p.who)+(x&&x.rel?' <small style="font-weight:600;color:var(--soft)">· '+esc(x.rel)+'</small>':'')+'<span class="es" style="font-style:normal">'+bi('Pick-up only, with their own PIN|Solo recoger, con su propio PIN')+'</span></div></div>';}));
+    h+=rows.length?rows.join(''):'<p class="note">'+bi('No one is on file yet.|Nadie registrado todavía.')+'</p>';
+    (k.requests||[]).forEach(function(r){
+      if(r.type==='fix'){h+='<div class="todo '+(r.status==='pending'?'':'ok')+'" style="margin:6px 0"><div class="t">✏️ '+bi('You asked the office to change: |Pidió cambiar: ')+'<span class="es" style="font-style:normal">“'+esc(r.note)+'”</span><span class="es">'+(r.status==='pending'?'Waiting for the office · Esperando a la oficina':'Done by the office · Hecho por la oficina')+'</span></div></div>';return;}
+      var st=r.status==='pending'?['#fff8e6','⏳','Waiting for the director to approve|Esperando la aprobación de la directora']:(r.status==='approved'?['#eaf8ee','✅','Approved! The office will give '+r.name.split(' ')[0]+' their own pick-up PIN when they bring a photo ID.|¡Aprobado! La oficina le dará su PIN cuando traiga una identificación con foto.']:['#fff0f0','❌','Not approved'+(r.why?': '+r.why:'')+'. Please call the office.|No aprobado. Llame a la oficina.']);
+      if(r.status==='approved'&&pu.some(function(p){return String(p.who).toLowerCase()===String(r.name).toLowerCase();})&&r.decidedAt&&(Date.now()-new Date(r.decidedAt))>7*864e5)return;
+      h+='<div class="todo" style="background:'+st[0]+';margin:6px 0"><div class="t">'+st[1]+' '+esc(r.name)+' <small style="font-weight:600;color:var(--soft)">· '+esc(r.rel)+' · '+esc(r.phone)+'</small><span class="es" style="font-style:normal">'+bi(st[2])+'</span></div>'
+        +(r.status==='pending'?'<div class="acts"><button class="mini g" onclick="pkCancel(\''+r.id+'\')">'+bi('Cancel|Cancelar')+'</button></div>':'')+'</div>';
+    });
+    h+='<div class="row2"><button class="go" onclick="pkForm(\''+k.key+'\')">➕ '+bi('Add a pick-up person|Agregar persona para recoger')+'</button></div>'
+      +'<button class="go sec" style="margin-top:8px" onclick="cxFix(\''+k.key+'\')">✏️ '+bi('Something is wrong or changed? Tell the office|¿Algo cambió? Avise a la oficina')+'</button>';
+  });
+  return h+'<p class="note" style="margin-top:12px">'+bi('For your child’s safety, a new pick-up person is added only after the director approves. They must show a photo ID the first time they pick up.|Por seguridad, una persona nueva se agrega solo después de la aprobación de la directora. Debe mostrar una identificación con foto la primera vez.')+'</p>';}
+var PKID=null;
+function pkForm(key){var k=(CX.kids||[]).find(function(x){return x.key===key;});if(!k)return;PKID=null;var f=k.name.split(' ')[0];
+  $('mbox').innerHTML='<h2>'+bi('Add a pick-up person for '+f+'|Agregar persona para recoger a '+f)+'</h2>'
+   +'<label class="q">'+bi('First and last name (as on their photo ID)|Nombre y apellido (como en su identificación)')+'</label><input class="inp" id="pkN" maxlength="60" autocomplete="off">'
+   +'<label class="q">'+bi('Who are they to '+f+'?|¿Quién es para '+f+'?')+'</label><input class="inp" id="pkR" maxlength="30" placeholder="Grandmother, aunt, family friend…" list="pkRl"><datalist id="pkRl"><option>Grandmother</option><option>Grandfather</option><option>Aunt</option><option>Uncle</option><option>Older brother</option><option>Older sister</option><option>Stepparent</option><option>Family friend</option><option>Neighbor</option><option>Babysitter</option></datalist>'
+   +'<label class="q">'+bi('Their phone number|Su número de teléfono')+'</label><input class="inp" id="pkP" type="tel" inputmode="tel" maxlength="20" placeholder="(386) 555-1234">'
+   +'<label class="q">'+bi('Picture of their photo ID (optional)|Foto de su identificación (opcional)')+'</label><button class="go sec" style="margin-top:0" onclick="pkPick()" id="pkIb">📷 '+bi('Take or choose a picture|Tomar o elegir una foto')+'</button>'
+   +'<div class="opts" style="margin-top:14px"><label style="align-items:flex-start"><input type="checkbox" id="pkA"><span>'+bi('I am '+f+'’s parent or guardian and I give this person permission to pick up '+f+'. I understand they must show a photo ID.|Soy el padre/madre o tutor y doy permiso a esta persona para recoger a '+f+'. Debe mostrar una identificación con foto.')+'</span></label></div>'
+   +'<div class="err" id="pkE"></div><div class="row2"><button class="go sec" onclick="cxClose()">'+bi('Cancel|Cancelar')+'</button><button class="go" id="pkS" onclick="pkSend(\''+key+'\')">'+bi('Send to the director|Enviar a la directora')+'</button></div>';
+  $('mod').style.display='block';}
+function cxClose(){$('mod').style.display='none';$('mbox').innerHTML='';}
+function pkPick(){var f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=function(){var file=f.files[0];if(!file)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);PKID=c.toDataURL('image/jpeg',.82).split(',')[1];$('pkIb').innerHTML='✅ '+bi('ID picture added (tap to change)|Foto agregada');};im.onerror=function(){$('pkE').textContent='That picture could not be opened. Please try another.';};im.src=rd.result;};rd.readAsDataURL(file);};f.click();}
+async function pkSend(key){var n=$('pkN').value.trim(),r=$('pkR').value.trim(),p=$('pkP').value.trim();
+  if(n.split(/\s+/).length<2){$('pkE').textContent='Please type their first and last name.';return;}
+  if(!r){$('pkE').textContent='Please tell us who this person is to your child.';return;}
+  if(p.replace(/\D/g,'').length<10){$('pkE').textContent='Please type their 10-digit phone number.';return;}
+  if(!$('pkA').checked){$('pkE').textContent='Please check the permission box.';return;}
+  $('pkS').disabled=true;$('pkE').textContent='Sending…';
+  try{await api('mc_pickup_add',{blpin:BLPIN,kid:key,name:n,rel:r,phone:p,agree:1,idb64:PKID||''});cxClose();PKID=null;await loadCx();var el=$('cxCard');if(el)el.scrollIntoView({behavior:'smooth'});}
+  catch(e){$('pkE').textContent=e.message;$('pkS').disabled=false;}}
+async function pkCancel(id){if(!confirm('Cancel this request?'))return;try{await api('mc_pickup_cancel',{id:id});loadCx();}catch(e){alert(e.message);}}
+function cxFix(key){var k=(CX.kids||[]).find(function(x){return x.key===key;});if(!k)return;
+  $('mbox').innerHTML='<h2>'+bi('Tell the office what changed|Avise a la oficina qué cambió')+'</h2><p class="note">'+bi('For example: a new phone number, a new email, or someone who should no longer pick up '+k.name.split(' ')[0]+'.|Por ejemplo: un teléfono nuevo, un correo nuevo, o alguien que ya no debe recoger a su hijo.')+'</p>'
+   +'<textarea class="inp" id="fxN" maxlength="400"></textarea><div class="err" id="fxE"></div><div class="row2"><button class="go sec" onclick="cxClose()">'+bi('Cancel|Cancelar')+'</button><button class="go" id="fxS" onclick="cxFixSend(\''+key+'\')">'+bi('Send|Enviar')+'</button></div>';
+  $('mod').style.display='block';}
+async function cxFixSend(key){var n=$('fxN').value.trim();if(n.length<5){$('fxE').textContent='Please tell us what needs to change.';return;}$('fxS').disabled=true;
+  try{await api('mc_contact_fix',{blpin:BLPIN,kid:key,note:n});cxClose();loadCx();}catch(e){$('fxE').textContent=e.message;$('fxS').disabled=false;}}
 async function addKid(){try{var j=await api('mc_new_add');TOK=j.token;sessionStorage.setItem(TK,TOK);await home();var i=KIDS.findIndex(function(k){return k.key===j.key;});if(i>-1)openPacket(i);}catch(e){alert(e.message);}}
 function logout(){TOK='';BLPIN='';sessionStorage.removeItem(TK);sessionStorage.removeItem('neCode');loginView('');}
 /* Billing (12/4/26). Balance, payments and charges from the Bear Line (numbers brought over from ProCare). Read only. Parents still pay in the ProCare app.
