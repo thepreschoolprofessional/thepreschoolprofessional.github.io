@@ -68,7 +68,8 @@ label{display:block;font-weight:800;margin:12px 0 4px;font-size:.95rem}
 <div class="tab" style="background:#2e8b57" onclick="show('todo',this);PPA.show('todo')">🌳 Things to Do</div>
 <div class="tab" id="tabHoliday" style="background:#c62828" onclick="show('holiday',this);renderHoliday()">🎁 Holiday Shop</div>
 <div class="tab" style="background:#d81b60" onclick="show('fair',this)">📚 Year-Round Book Fair</div>
-<div class="tab" style="background:#ffb13d" onclick="show('fund',this)">💛 Fundraiser</div>
+<div class="tab" style="background:#ffb13d" onclick="show('fund',this);renderFund()">💛 Fundraiser</div>
+<div class="tab" id="tabScholastic" style="background:#e4002b" onclick="show('schol',this)">📖 Scholastic Book Party</div>
 <div class="tab" style="background:#b22234" onclick="show('closed',this);renderClosed()">📅 Holidays We Are Closed</div>
 <div class="tab" style="background:#c62828" onclick="show('sick',this);PPA.show('sick')">🤒 When Your Child Is Sick</div>
 <div class="tab" style="background:#e0457b" onclick="show('tbt',this);PPA.show('tbt')">🧸 Teddy Bear Talk</div>
@@ -90,6 +91,7 @@ label{display:block;font-weight:800;margin:12px 0 4px;font-size:.95rem}
 <h2>📚 Year-Round Book Fair</h2>
 <div class="note">Our book fair never closes. Shop Mrs. Bear's Little Besties books any time of year for ages 2 to 8, with sing-along QR codes in the books. Books ship from Amazon.</div>
 <div class="note"><b>How it works:</b> tap the button, pick a section (Holiday, Little Besties, Your Feelings Matter, Story Time), and tap a book to buy it. Every purchase supports Mrs. Bear's early education work.</div>
+<div class="note" style="font-weight:700;color:var(--ink)">🎁 Buy any Mrs. Bear book and your child picks a FREE book from our New Free Book Library. Show your order confirmation at the front desk.</div>
 <a class="go" href="https://bearphonicsacademy.com/bookfair/" target="_blank" rel="noopener" style="background:#d81b60">📚 Open the Year-Round Book Fair</a>
 </div></div>
 <div class="panel" id="p-fund">
@@ -98,7 +100,15 @@ label{display:block;font-weight:800;margin:12px 0 4px;font-size:.95rem}
 <h2>💛 Shop &amp; Help Us Grow</h2>
 <div class="note">Every purchase from <b>The Preschool Professional</b> shop helps power early childhood education. <b>10% of profit from every order</b> goes right back into programs that support early childhood education, all year long.</div>
 <div class="note">This is a year-round fundraiser, not a one-time drive. Share it with grandparents, friends, and anyone who wants to help. Every purchase counts, from anywhere. 💛</div>
+<div class="note" id="fundCode" style="font-weight:700;color:var(--ink)"></div>
 <a class="go" href="https://fundraiser.thepreschoolprofessional.net/" target="_blank" rel="noopener">🛍️ Shop Now &amp; Support →</a>
+</div></div>
+<div class="panel" id="p-schol"><div class="result" style="border-top-color:#e4002b">
+<h2>📖 Scholastic Book Party</h2>
+<div class="note" style="background:#fff3e0;border-left:5px solid #e4002b;padding:10px 12px;border-radius:12px;color:var(--ink);font-weight:700">Open now · ends Thursday, December 17</div>
+<p>A mini book fair from Scholastic, full of books picked for little readers, for <b>Kid City USA Sanford and DeLand 2</b>.</p>
+<p>✅ Order online. Books are delivered to our school, so you pick them up at the front desk.<br>✅ Spend <b>$15 or more</b> and get a free Scholastic tote bag.<br>✅ Every order earns free books for our classrooms. If our families reach <b>$300</b>, our school keeps the display books, and at <b>$500</b> we also earn a Scholastic eGift Card for more books!</p>
+<a class="go" href="https://scholasticbookparties.square.site/" target="_blank" rel="noopener" style="background:#e4002b;display:block">📖 Shop the Book Party</a>
 </div></div>
 <div class="panel" id="p-closed"><div id="closedBox"></div></div>
 <div class="panel" id="p-sick"><div id="g_sick"></div></div>
@@ -151,7 +161,7 @@ async function wl(action,extra){var r=await fetch('files-api.php',{method:'POST'
 function pick(s){SC=s;try{sessionStorage.setItem('wlSchool',s);}catch(e){}
  document.querySelectorAll('.spick').forEach(function(b){b.classList.toggle('sel',b.getAttribute('data-s')===s)});
  $('subline').textContent=INFO[s].full+' · '+INFO[s].addr; teachDone=''; renderAbout(); if(window.PPA&&PPA.reset)PPA.reset();
- if($('p-todo').classList.contains('show'))PPA.show('todo'); if($('p-holiday').classList.contains('show'))renderHoliday(); if($('p-teach').classList.contains('show'))loadTeachers(); if($('p-tbt').classList.contains('show'))PPA.show('tbt'); if($('p-closed').classList.contains('show'))renderClosed();}
+ if($('p-todo').classList.contains('show'))PPA.show('todo'); if($('p-holiday').classList.contains('show'))renderHoliday(); if($('p-teach').classList.contains('show'))loadTeachers(); if($('p-tbt').classList.contains('show'))PPA.show('tbt'); if($('p-closed').classList.contains('show'))renderClosed(); renderFund();}
 function needSchool(){return !SC;}
 function renderAbout(){
  var i=INFO[SC]; if(!i){$('aboutBox').innerHTML='<p>Pick your school above to see more about us. 💛</p>';return;}
@@ -181,13 +191,20 @@ function renderHoliday(){
  var san=SC==='Sanford',last=san?'2026-12-23':'2026-12-22';
  if(hdToday()>last){box.innerHTML='<div class="result" style="border-top-color:#c62828"><h2>🎁 Holiday Shop</h2><p>Our Holiday Gift Shop is closed for this year. Thank you, and happy holidays! 🎄</p></div>';return;}
  var img='events/holiday-cheer-'+(san?'sanford':'deland2')+'.jpg?v=2';
- box.innerHTML='<div class="result" style="border-top-color:#c62828"><h2>🎁 Holiday Gift Shop &amp; Virtual Book Fair</h2>'
+ box.innerHTML='<div class="result" style="border-top-color:#c62828"><h2>🎄 Mrs. Bear\'s Holiday Shop</h2><div class="note" style="font-weight:700;color:var(--ink)">Open now · ends Wednesday, December 23</div>'
+ +'<p>Gifts hand-picked by Mrs. Bear for little learners ages 3 to 5, teachers and grown-ups: books, pretend play, cozy picks and stocking stuffers.</p>'
+ +'<p>At checkout, enter our school code <b>'+esc(SCODE[SC])+'</b> so your order helps our school. 🎁 Every Holiday Shop order gets your child a <b>FREE book</b> from our New Free Book Library (show your order confirmation at the front desk).</p>'
+ +'<a class="go" href="https://fundraiser.thepreschoolprofessional.net/christmas-picks.html" target="_blank" rel="noopener" style="background:#c62828">🎄 Open the Holiday Shop</a></div>'
+ +'<div class="result" style="border-top-color:#c62828;margin-top:16px"><h2>🎁 Holiday Gift Shop &amp; Virtual Book Fair (for our students)</h2>'
  +'<p>During <b>Holiday Cheer Week (Dec 14 – '+(san?'23':'22')+')</b> our students shop for their families! Each child picks gifts for the people they love, and can pick books from our virtual book fair that are mailed home.</p>'
  +'<p>✅ Families send <b>$10 to $30 per child</b>, depending on the holiday list. The same money covers gifts and books.<br>✅ The shop is open all week, through <b>'+(san?'Wednesday, December 23':'Tuesday, December 22')+'</b>.<br>✅ A fun theme every day: Merry &amp; Bright, Holiday Socks, Wear Red, Cute Sweater, Pajama Day with hot cocoa, and more.</p>'
  +'<a href="'+img+'" target="_blank" rel="noopener"><img src="'+img+'" alt="Holiday Cheer Week flyer for Kid City USA '+esc(SC)+'" style="width:100%;border-radius:14px;margin:8px 0;box-shadow:0 2px 8px rgba(74,58,48,.15)"></a>'
  +'<p><b>Already enrolled?</b> Sign up in <b>My Child</b> with your family PIN.</p><a class="go" href="my-child.html" style="background:#2e8b57">🎁 Sign up in My Child</a>'
  +'<p class="note" style="margin-top:12px"><b>New to our school?</b> Enroll now and your child can join the fun. Tap <b>'+(KC?'Enrollment Packet':'Register Online')+'</b> above, or call us at '+esc(INFO[SC].phone)+'.</p></div>';
 }
+var SCODE={'Sanford':'EYM-SANFORD-EK','DeLand 2':'EYM-DELAND-KC'};
+function renderFund(){var b=$('fundCode');if(!b)return;b.innerHTML=SC?'🏫 At checkout, enter our school code <b>'+esc(SCODE[SC])+'</b> so your order supports '+esc(INFO[SC].full)+'.':'Pick your school above to see our school code for checkout.';}
+if(hdToday()>'2026-12-17'){var _ts=document.getElementById('tabScholastic');if(_ts)_ts.parentNode.removeChild(_ts);}
 if(holidayOver()){var _th=document.getElementById('tabHoliday');if(_th)_th.parentNode.removeChild(_th);}
 function renderClosed(){
  var box=$('closedBox'); if(!SC){box.innerHTML='<div class="result" style="border-top-color:#b22234"><h2>📅 Holidays We Are Closed</h2><p>Pick your school above first. 💛</p></div>';return;}
@@ -355,9 +372,10 @@ window.HIVE_CARDS={prompt:'Welcome! What would you like to see?',order:[
  KC?{k:'Enrollment Packet',s:'Get the Kid City USA packet',c:'#2e8b57'}:{k:'Register Online',s:'Fill out and sign on the screen',c:'#2e8b57'},
  {k:'BOOK IT!',s:'Our in-class reading project',c:'#c8102e',l:['We read every day in class','Teachers track each child\'s reading','Children earn Pizza Hut rewards','Nothing for families to send in']},
  {k:'Things to Do',s:'Weekend fun and free library events',c:'#2e8b57'},
- {k:'Holiday Shop',s:'Gift shop + book fair, Dec 14-23',c:'#c62828'},
+ {k:'Holiday Shop',s:'Mrs. Bear\'s gift picks, through Dec 23',c:'#c62828'},
  {k:'Year-Round Book Fair',s:'Shop Mrs. Bear\'s books any time',c:'#d81b60'},
  {k:'Fundraiser',s:'Shop and help our hive grow',c:'#ffb13d'},
+ {k:'Scholastic Book Party',s:'Book shop open through Dec 17',c:'#e4002b'},
  {k:'Holidays We Are Closed',s:'Our 2026-27 closure calendar',c:'#b22234'},
  {k:'When Your Child Is Sick',s:'When to keep your child home',c:'#c62828'},
  {k:'Teddy Bear Talk',s:'Something to talk about with your child',c:'#e0457b'},

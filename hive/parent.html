@@ -76,6 +76,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="tab" style="background:#2e7d6b" onclick="show('forms',this);PPA.show('forms')">🥗 Food Program Forms</div>
 <div class="tab t-bp" data-icon="bp-logo.png" onclick="show('bp',this)">🎓 Bear Phonics Academy Online</div>
 <div class="tab" style="background:#d81b60" onclick="show('fair',this)">📚 Year-Round Book Fair</div>
+<div class="tab" id="tabScholastic" style="background:#e4002b" onclick="show('schol',this)">📖 Scholastic Book Party</div>
 <div class="tab" style="background:#E0A100" onclick="show('teach',this);loadTeachers()">🐝 Meet Our Teachers</div>
 <div class="tab" style="background:#00897b" onclick="show('tutor',this);PPA.show('tutor')">📖 Reading &amp; Math Tutor</div>
 <div class="tab" style="background:#00838f" onclick="show('docs',this)">📤 Send Us a Document</div>
@@ -128,6 +129,15 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="note">Our book fair never closes. Shop Mrs. Bear's Little Besties books any time of year for ages 2 to 8, with sing-along QR codes in the books. Books ship from Amazon.</div>
 <div class="note"><b>How this card works:</b> tap the button, pick a section (Holiday, Little Besties, Your Feelings Matter, Story Time), and tap a book to buy it. Every purchase supports Mrs. Bear's early education work.</div>
 <a class="go g1" href="https://bearphonicsacademy.com/bookfair/" target="_blank" rel="noopener" style="display:block;background:#d81b60">📚 Open the Year-Round Book Fair</a>
+</div>
+</div>
+<div class="panel" id="p-schol">
+<div class="result" style="border-top-color:#e4002b">
+<h2>📖 Scholastic Book Party</h2>
+<div class="note" style="background:#fff3e0;border-left:5px solid #e4002b;padding:10px 12px;border-radius:12px;color:var(--ink);font-weight:700">Open now · ends Thursday, December 17</div>
+<p>A mini book fair from Scholastic, full of books picked for little readers, for <b>Kid City USA Sanford and DeLand 2</b>.</p>
+<p>✅ Order online. Books are delivered to our school, so you pick them up at the front desk.<br>✅ Spend <b>$15 or more</b> and get a free Scholastic tote bag.<br>✅ Every order earns free books for our classrooms. If our families reach <b>$300</b>, our school keeps the display books, and at <b>$500</b> we also earn a Scholastic eGift Card for more books!</p>
+<a class="go g1" href="https://scholasticbookparties.square.site/" target="_blank" rel="noopener" style="background:#e4002b;display:block">📖 Shop the Book Party</a>
 </div>
 </div>
 <div class="panel" id="p-msg">
@@ -405,6 +415,7 @@ window.HIVE_CARDS={prompt:'What do you want to see?',order:[
  {k:'Documents',s:'Handbook, registration, forms',c:'#5aa9ff'},
  {k:'Bear Phonics Academy Online',s:'Free reading lessons. In beta, feedback welcome',c:'#9b6bff',l:['Opens Mrs. Bear\'s online reading program','Also has a link to Mrs. Bear\'s free YouTube lessons','Some voices may sound robotic while we finish building','Tell us what you think on the Send Us card']},
  {k:'BOOK IT!',s:'Our in-class reading project',c:'#c8102e',l:['We read every day in class','Teachers track each child\'s reading','Children earn Pizza Hut rewards','Nothing for families to send in']},
+ {k:'Scholastic Book Party',s:'Book shop open through Dec 17',c:'#e4002b'},
  {k:'Year-Round Book Fair',s:'Shop Mrs. Bear\'s books any time',c:'#d81b60',l:['Opens the book fair in a new tab','Pick a section and tap a book to buy it']},
  {k:'Meet Our Teachers',s:'Your teachers',c:'#E0A100'},
  {k:'Reading & Math Tutor',s:'Updates and flyers from our tutor',c:'#00897b'},
@@ -412,6 +423,7 @@ window.HIVE_CARDS={prompt:'What do you want to see?',order:[
  {k:'Fundraiser',s:'Shop and support early education',c:'#f0a020'}
 ]};
 </script>
+<script>(function(){var d=new Date(),t=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);if(t>'2026-12-17'){var e=document.getElementById('tabScholastic');if(e)e.parentNode.removeChild(e);}})();</script>
 <script src="bookit.js?v=2"></script>
 <script src="hive-cards.js?v=7"></script>
 
