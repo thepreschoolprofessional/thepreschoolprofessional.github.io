@@ -225,7 +225,7 @@ if ($action === 'mc_contacts' || $action === 'mc_pickup_add' || $action === 'mc_
   $bp = preg_replace('/\D/', '', (string)($input['blpin'] ?? '')); if (strlen($bp) !== 4) fail('Please sign out of My Child and type your PIN again to see your contacts.', 401);
   list($rf, $ra, $over) = re_rate('mcc', 30); if ($over) fail('Too many tries. Please wait 10 minutes.', 429);
   $j = re_bl($school, ['action'=>'fam_contacts', 'pin'=>$bp]);
-  if (empty($j['ok'])){ if (($j['error'] ?? '') === 'wrong_pin'){ $ra[] = time(); file_put_contents($rf, json_encode($ra)); fail('Please sign out of My Child and type your PIN again.', 401); } fail('Contacts are not available right now. Please try again later or ask the front office.', 502); }
+  if (empty($j['ok'])){ if (($j['error'] ?? '') === 'wrong_pin'){ $ra[] = time(); file_put_contents($rf, json_encode($ra)); fail('Please sign out of My Child and type your PIN again.', 401); } if (($j['error'] ?? '') === 'bad_action') fail('Contacts & Pick-Ups is being set up. Please check back later today.', 503); fail('Contacts are not available right now. Please try again later or ask the front office.', 502); }
   $bk = []; foreach ((array)($j['kids'] ?? []) as $c){ $k = re_key($c['name'] ?? ''); if ($k !== '' && isset($names[$k])) $bk[$k] = $c; }
   if ($action === 'mc_contacts'){
     $reqs = []; $cut = gmdate('c', time() - 45 * 86400);
