@@ -580,6 +580,8 @@ function rq_label($x, $T){ return ($x['doc'] === 'other') ? (($x['other'] ?? '')
 if (strpos($action, 're_') === 0 || strpos($action, 'mc_') === 0){ require __DIR__.'/reenroll.inc.php'; exit; }
 /* 2026-27 staff re-employment + new-hire packet (Kid City USA employee packet signed on screen). Built 12/2/26. */
 if (strpos($action, 'sp_') === 0 || strpos($action, 'spd_') === 0){ require __DIR__.'/staffpkt.inc.php'; exit; }
+/* Staff Sign-In Codes + add a sub or new staff to Bear Line (directors only). Built 12/10/26. */
+if (strpos($action, 'stc_') === 0){ require __DIR__.'/staffcodes.inc.php'; exit; }
 if ($action === 'pp_req_list'){
 if (!$isParent) fail('Families only.', 403);
 /* PRIVACY FIX 12/1/26 (Mrs. Bear): the Parent Portal PIN is shared by every family, so it must NEVER list any child's needs.
