@@ -3501,6 +3501,7 @@ window.MENU_DATA={
 "sanford-2027-12"
 ]
 ],
-"pdfAll": "sanford-2027-all"
+"pdfAll": "sanford-2027-all",
+"pdfKidKare": "sanford-kidkare-2026-12-to-2027-12"
 }
 };
