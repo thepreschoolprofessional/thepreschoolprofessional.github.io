@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Visitor's Registry - Bear’s Den</title>
+<!-- THE HIVE - Visitor's Registry (director-only), built 12/10/26 for Mrs. Bear, both schools.
+     The Kid City USA paper Visitor's Registry, filled in from the Bear Line front tablet (Visitor -> Transportation Visitor,
+     business visitors, and pick-up / drop-off for a parent). Reads Airtable "Visitor Log" through dcf-api.php (director PIN, own school only).
+     Print is behind the director PIN (print-lock.js). -->
+<style>
+:root{--ink:#222;--mut:#666;--bg:#faf6ec;--line:#333;--gold:#f2d54a}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+.bar{max-width:1100px;margin:0 auto;padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar a,.bar button,.bar select,.bar input{font:inherit;font-size:15px;padding:9px 14px;border-radius:10px;border:1px solid #d9cfae;background:#fff;color:var(--ink);text-decoration:none;cursor:pointer}
+.bar .pr{background:#c62828;color:#fff;border:0;font-weight:700}
+.bar .on{background:#222;color:#fff;border-color:#222}
+.note{max-width:1100px;margin:0 auto;padding:0 14px 8px;color:var(--mut);font-size:13px}
+.sheet{max-width:1100px;margin:0 auto 30px;background:#fff;padding:22px 22px 30px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.loc{font-weight:700;font-size:15px}.loc u{display:inline-block;min-width:200px;text-decoration:none;border-bottom:1.5px solid #000;padding:0 6px}
+.logo{text-align:center;margin:2px 0}.logo img{height:74px}
+h1{text-align:center;font-size:21px;margin:6px 0 2px;line-height:1.25}
+.mo{text-align:center;color:var(--mut);font-size:13px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{background:var(--gold);border:1.5px solid var(--line);font-size:13px;padding:6px 4px;line-height:1.15}
+td{border:1.5px solid var(--line);font-size:13px;padding:5px 5px;vertical-align:middle;height:46px;word-wrap:break-word}
+td small{color:#444;display:block;font-size:11.5px}
+td.c{text-align:center}
+td.sg img{max-height:36px;max-width:100%;display:block;margin:0 auto}
+td.sg .o{border-top:1px dotted #999;margin-top:2px;padding-top:2px}
+.lbl{font-size:9.5px;color:#666;display:block;text-align:left}
+.empty{text-align:center;color:var(--mut);padding:30px}
+col.d{width:8%}col.n{width:17%}col.co{width:17%}col.p{width:14%}col.t{width:8%}col.ti{width:8%}col.to{width:8%}col.s{width:20%}
+@media print{
+  @page{size:landscape;margin:10mm}
+  body{background:#fff}.bar,.note{display:none}
+  .sheet{box-shadow:none;max-width:none;padding:0;margin:0}
+  thead{display:table-header-group} tr{break-inside:avoid}
+  th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<script src="print-lock.js?v=20261207"></script>
+</head><body>
+<div class="bar">
+  <a href="director.html">← Director Portal</a>
+  <input type="month" id="mon">
+  <button id="fAll" class="on">All visitors</button>
+  <button id="fTr">🚐 Transportation only</button>
+  <button class="pr" id="prt">🖨 Print</button>
+  <span id="st" style="color:#666;font-size:13px"></span>
+</div>
+<div class="note">Filled in automatically from the Bear Line front tablet (Visitor button). Time In and Time Out are stamped by the tablet; visitors sign on screen. Anyone still signed in at 5:30 PM is signed out automatically and shows "5:30 PM (auto)".</div>
+<div class="sheet">
+  <div class="loc">Location: <u id="loc">&nbsp;</u></div>
+  <div class="logo"><img src="kc-logo.png" alt="Kid City USA"></div>
+  <h1>Welcome to Kid City USA.<br>Please complete our Visitor’s Registry.</h1>
+  <div class="mo" id="mo"></div>
+  <table>
+    <colgroup><col class="d"><col class="n"><col class="co"><col class="p"><col class="t"><col class="ti"><col class="to"><col class="s"></colgroup>
+    <thead><tr><th>Date</th><th>Visitor<br>Name &amp; Phone Number</th><th>Company Name &amp;<br>Address</th><th>Purpose of Visit</th><th>Visitor’s Tag Number</th><th>Time In</th><th>Time Out</th><th>Signature</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody>
+  </table>
+</div>
+<script>
+(function(){
+'use strict';
+var PIN=sessionStorage.getItem('hivePin');
+if(!PIN||sessionStorage.getItem('hiveRole')!=='director'){ location.href='index.html'; return; }
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function api(b){ b.pin=PIN; return fetch('dcf-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}); }
+function sel(v){ return (v&&typeof v==='object')?(v.name||''):(v||''); }
+var qp=new URLSearchParams(location.search);
+var now=new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'}));
+var ym=qp.get('m')||(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0'));
+var onlyTr=qp.get('only')==='transport', ALL=[];
+$('mon').value=ym;
+function setF(t){ onlyTr=t; $('fTr').className=t?'on':''; $('fAll').className=t?'':'on'; draw(); }
+$('fAll').onclick=function(){setF(false)}; $('fTr').onclick=function(){setF(true)};
+$('mon').onchange=function(){ if($('mon').value){ ym=$('mon').value; load(); } };
+$('prt').onclick=function(){ window.print(); };
+function purposeOf(f){
+  var t=f['Type']||'';
+  if(t==='Transportation') return 'Transportation: '+esc(f['Purpose']||'');
+  if(t==='Pick-up'||t==='Drop-off') return esc(t+(f['Child']?' for '+f['Child']:''))+'<small>Authorized by parent</small>';
+  return esc(f['Purpose']||'Visit')+(f['Visiting']?'<small>To see: '+esc(f['Visiting'])+'</small>':'');
+}
+function sigImg(s){ return (typeof s==='string'&&s.indexOf('data:image/png;base64,')===0)?'<img src="'+s+'" alt="signature">':''; }
+function draw(){
+  var rs=ALL.filter(function(r){ return !onlyTr||(r.fields['Type']==='Transportation'); });
+  $('mo').textContent=new Date(ym+'-15T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})+(onlyTr?' · Transportation visitors':'');
+  if(!rs.length){ $('rows').innerHTML='<tr><td colspan="8" class="empty">No visitors signed in this month'+(onlyTr?' from transportation':'')+'.</td></tr>'; return; }
+  $('rows').innerHTML=rs.map(function(r){ var f=r.fields, d=(f['Date']||'').split('-');
+    var p=purposeOf(f);
+    var so=sigImg(f['Signature Out']);
+    return '<tr><td class="c">'+(d.length===3?(+d[1])+'/'+(+d[2]):'')+'</td>'
+      +'<td>'+esc(f['Visitor'])+(f['Phone']?'<small>'+esc(f['Phone'])+'</small>':'')+'</td>'
+      +'<td>'+esc(f['Type']==='Pick-up'||f['Type']==='Drop-off'?'':f['From (Company / Reason)'])+(f['Company Address']?'<small>'+esc(f['Company Address'])+'</small>':'')+'</td>'
+      +'<td>'+p+'</td>'
+      +'<td class="c">'+esc(f['Tag Number']||'')+'</td>'
+      +'<td class="c">'+esc(f['Time In']||'')+'</td>'
+      +'<td class="c">'+esc(f['Time Out']||'')+'</td>'
+      +'<td class="sg">'+(so?'<span class="lbl">In</span>':'')+sigImg(f['Signature In'])+(so?'<div class="o"><span class="lbl">Out</span>'+so+'</div>':'')+'</td></tr>';
+  }).join('');
+}
+function tm(s){ var m=String(s||'').match(/(\d+):(\d+)\s*([AP])M/i); if(!m) return 9999; var h=+m[1]%12+(m[3].toUpperCase()==='P'?12:0); return h*60+(+m[2]); }
+function load(){
+  $('st').textContent='Loading…';
+  var y=+ym.slice(0,4), m=+ym.slice(5,7), last=new Date(y,m,0).getDate();
+  api({action:'list',table:'Visitor Log',from:ym+'-01',to:ym+'-'+String(last).padStart(2,'0')}).then(function(j){
+    if(j.error){ $('st').textContent=j.error; $('rows').innerHTML='<tr><td colspan="8" class="empty">'+esc(j.error)+'</td></tr>'; return; }
+    ALL=(j.records||[]).map(function(r){ r.fields.School=sel(r.fields.School); r.fields.Status=sel(r.fields.Status); return r; });
+    ALL.sort(function(a,b){ var x=(a.fields['Date']||'').localeCompare(b.fields['Date']||''); return x||tm(a.fields['Time In'])-tm(b.fields['Time In']); });
+    var sch=(ALL[0]&&ALL[0].fields.School)||'';
+    if(!sch){ api({action:'whoami'}).then(function(w){ if(w&&w.school) $('loc').textContent='Kid City USA '+w.school; }); } else $('loc').textContent='Kid City USA '+sch;
+    $('st').textContent=ALL.length+' visit'+(ALL.length===1?'':'s')+' this month';
+    draw();
+  }).catch(function(){ $('st').textContent='Could not load. Check the Wi-Fi.'; });
+}
+if(onlyTr) setF(true);
+load();
+})();
+</script>
+</body></html>
