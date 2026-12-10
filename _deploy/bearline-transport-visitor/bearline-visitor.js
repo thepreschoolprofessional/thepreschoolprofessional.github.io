@@ -1,6 +1,8 @@
 /* Bear Line front-tablet visitor screen (Visitor button or PIN 0000): business visitors sign in/out; people picking up or dropping off a child for a parent sign once.
    12/10/26 (Mrs. Bear): Transportation Visitor = the Kid City USA Visitor's Registry, one question at a time: name, phone, company (Bright Start or Other),
-   pick-up / drop-off, tag number, signature. Time In / Time Out are stamped by the server. Drivers who came before on this tablet can tap their name. */
+   pick-up / drop-off, tag number, signature. Time In / Time Out are stamped by the server. Drivers who came before on this tablet can tap their name.
+   12/10/26 v2 (Mrs. Bear): every entry stands alone and resets. Transportation pick-up or drop-off is one finished entry (no in/out, nothing remembered).
+   Visitor sign-out is a fresh form (type name + sign); no names are ever listed on screen. */
 (function(){
   var API="bearline-api.php", box, st={};
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -15,15 +17,15 @@
   function title(t,s){ return "<h2 style='font-family:Fredoka,system-ui,sans-serif;margin:6px 0 2px'>"+t+"</h2>"+(s?"<p style='margin:0 0 10px;color:#6b5420'>"+s+"</p>":""); }
   function menu(){
     shell(title("Visitor sign-in / Registro de visitantes","Tap the one that fits you. / Toque el que le corresponde.")
-     +"<button style='"+BTN+";background:#1565c0;color:#fff' id='vt'>&#128656; Transportation Visitor (bus / van driver)<br><small>Visitante de transporte</small></button>"
-     +"<button style='"+BTN+"' id='v1'>I'm a visitor (company, services, tutor, inspector)<br><small>Soy visitante</small></button>"
+     +"<button style='"+BTN+";background:#1565c0;color:#fff' id='vt'>&#128656; Transportation Visitor (bus / van driver pick-up or drop-off)<br><small>Visitante de transporte</small></button>"
+     +"<button style='"+BTN+"' id='v1'>I'm a visitor signing IN (company, services, tutor, inspector)<br><small>Entrada de visitante</small></button>"
      +"<button style='"+BTN+"' id='v2'>I'm picking up or dropping off a child for a parent<br><small>Recojo o dejo a un niño por un padre</small></button>"
      +"<button style='"+BTN2+"' id='v3'>I'm a visitor signing OUT<br><small>Salida de visitante</small></button>"
      +"<button style='"+BTN2+"' id='vx'>Back to PIN screen / Volver</button>");
     box.querySelector("#vt").onclick=function(){trStart()};
     box.querySelector("#v1").onclick=function(){visitorForm()};
     box.querySelector("#v2").onclick=function(){childForm()};
-    box.querySelector("#v3").onclick=function(){outList()};
+    box.querySelector("#v3").onclick=function(){outForm()};
     box.querySelector("#vx").onclick=close;
   }
   /* signature pad */
@@ -69,44 +71,24 @@
       b.disabled=true;b.textContent="Saving...";
       call("visit_in",{kind:k,name:n,from:box.querySelector("#f").value.trim(),child:c,sig:s}).then(function(r){ if(r&&r.ok) done(["Saved at "+esc(r.time),(k==="pickup"?"Pick-up":"Drop-off")+" recorded. A staff member will check it. / Registrado. El personal lo verificará."]); else {b.disabled=false;b.textContent="Save / Guardar";e.textContent=err(r&&r.error)} }); };
   }
-  function outList(){
-    shell(title("Visitor sign-out","Tap your name.")+"<p>Loading...</p>");
-    call("visit_list").then(function(r){
-      if(!r||!r.ok){shell(title("Visitor sign-out")+"<p>"+esc(err(r&&r.error))+"</p><button style='"+BTN2+"' id='bk'>Back</button>");box.querySelector("#bk").onclick=menu;return}
-      var v=r.visitors||[];
-      shell(title("Visitor sign-out","Tap your name, then sign.")+(v.length?v.map(function(x,i){return "<button style='"+BTN2+"' data-i='"+i+"'>"+esc(x.name)+" <small>("+esc(x.from)+", in "+esc(x.in)+")</small></button>"}).join(""):"<p>No visitors are signed in right now.</p>")+"<button style='"+BTN2+"' id='bk'>Back / Atrás</button>");
-      box.querySelector("#bk").onclick=menu;
-      box.querySelectorAll("button[data-i]").forEach(function(bt){bt.onclick=function(){ outSign(v[+bt.getAttribute("data-i")]) }});
-    });
+  function outForm(){
+    shell(title("Visitor sign-out / Salida de visitante","Type your name and sign. / Escriba su nombre y firme.")
+     +"<label>Your full name (same as when you signed in) / Su nombre</label><input id='n' style='"+INP+"' autocomplete='off'>"
+     +"<label>Company or where you are from (optional) / Empresa (opcional)</label><input id='f' style='"+INP+"' autocomplete='off'>"
+     +sigHtml("sg")+"<div id='e' style='color:#b3261e;min-height:24px;font-weight:700'></div>"
+     +"<button style='"+BTN+"' id='go'>Sign out / Salir</button><button style='"+BTN2+"' id='bk'>Back / Atrás</button>");
+    var P=pad("sg"); box.querySelector("#sgc").onclick=P.clear; box.querySelector("#bk").onclick=menu;
+    box.querySelector("#go").onclick=function(){ var b=this,e=box.querySelector("#e"),n=box.querySelector("#n").value.trim(),s=P.get();
+      if(!n){e.textContent=err("need_name");return} if(!s){e.textContent=err("need_sig");return}
+      b.disabled=true;b.textContent="Saving...";
+      call("visit_in",{kind:"business_out",name:n,from:box.querySelector("#f").value.trim(),sig:s}).then(function(r){ if(r&&r.ok) done(["Signed out at "+esc(r.time),"Thank you! / ¡Gracias!"]); else {b.disabled=false;b.textContent="Sign out / Salir";e.textContent=err(r&&r.error)} }); };
   }
-  function outSign(x){
-    shell(title("Sign out: "+esc(x.name))+sigHtml("sg")+"<div id='e' style='color:#b3261e;min-height:24px;font-weight:700'></div><button style='"+BTN+"' id='go'>Sign out / Salir</button><button style='"+BTN2+"' id='bk'>Back</button>");
-    var P=pad("sg"); box.querySelector("#sgc").onclick=P.clear; box.querySelector("#bk").onclick=outList;
-    box.querySelector("#go").onclick=function(){ var b=this,e=box.querySelector("#e"),s=P.get(); if(!s){e.textContent=err("need_sig");return} b.disabled=true;b.textContent="Saving...";
-      call("visit_out",{id:x.id,sig:s}).then(function(r){ if(r&&r.ok) done(["Signed out at "+esc(r.time),"Thank you! / ¡Gracias!"]); else {b.disabled=false;b.textContent="Sign out / Salir";e.textContent=err(r&&r.error)} }); };
-  }
-    /* ---------- Transportation Visitor (12/10/26) ---------- */
-  var TRCO=["Bright Start"], TRK="bl_tr_drivers";
-  function trSaved(){ try{return JSON.parse(localStorage.getItem(TRK)||"[]")||[]}catch(e){return[]} }
-  function trRemember(d){ try{var a=trSaved().filter(function(x){return x.n.toLowerCase()!==d.n.toLowerCase()}); a.unshift({n:d.n,p:d.p,c:d.c,a:d.a||""}); localStorage.setItem(TRK,JSON.stringify(a.slice(0,12)))}catch(e){} }
+  /* ---------- Transportation Visitor (12/10/26) ---------- */
+  var TRCO=["Bright Start"];
+  try{localStorage.removeItem("bl_tr_drivers")}catch(e){} /* v2: nothing is remembered on the tablet */
   function step(n,of){ return "<p style='margin:0 0 4px;color:#8a5a00;font-weight:700'>Question "+n+" of "+of+" / Pregunta "+n+" de "+of+"</p>"; }
   function errBox(){ return "<div id='e' style='color:#b3261e;min-height:24px;font-weight:700'></div>"; }
-  function trStart(){
-    shell(title("&#128656; Transportation Visitor","Are you signing IN or signing OUT? / ¿Entrada o salida?")
-     +"<button style='"+BTN+"' id='ti'>Sign IN / Entrada<br><small>I just got here / Acabo de llegar</small></button>"
-     +"<button style='"+BTN+"' id='to'>Sign OUT / Salida<br><small>I'm leaving now / Me voy ahora</small></button>"
-     +"<button style='"+BTN2+"' id='bk'>Back / Atrás</button>");
-    box.querySelector("#ti").onclick=function(){ st={tr:{}}; var sv=trSaved(); sv.length?trWho(sv):trName(); };
-    box.querySelector("#to").onclick=trOutList;
-    box.querySelector("#bk").onclick=menu;
-  }
-  function trWho(sv){
-    shell(title("Been here before? / ¿Ya vino antes?","Tap your name, or tap I'm new. / Toque su nombre.")
-     +sv.map(function(d,i){return "<button style='"+BTN2+"' data-i='"+i+"'>"+esc(d.n)+" <small>("+esc(d.c)+")</small></button>"}).join("")
-     +"<button style='"+BTN+"' id='nw'>I'm new / Soy nuevo</button><button style='"+BTN2+"' id='bk'>Back / Atrás</button>");
-    box.querySelectorAll("button[data-i]").forEach(function(b){b.onclick=function(){ var d=sv[+b.getAttribute("data-i")]; st.tr={n:d.n,p:d.p,c:d.c,a:d.a||"",known:1}; trPurpose(); }});
-    box.querySelector("#nw").onclick=trName; box.querySelector("#bk").onclick=trStart;
-  }
+  function trStart(){ st={tr:{}}; trName(); }
   function trText(n,q,sub,key,type,next,back,optional,check){
     shell(step(n,6)+title(q,sub)+"<input id='q' style='"+INP+";font-size:22px' autocomplete='off' "+(type?"inputmode='"+type+"' type='"+(type==="tel"?"tel":"text")+"'":"")+" value='"+esc(st.tr[key]||"")+"'>"+errBox()
      +"<button style='"+BTN+"' id='nx'>Next / Siguiente</button>"+(optional?"<button style='"+BTN2+"' id='sk'>I don't have one / No tengo</button>":"")+"<button style='"+BTN2+"' id='bk'>Back / Atrás</button>");
@@ -116,7 +98,7 @@
     box.querySelector("#nx").onclick=function(){ var v=q.value.replace(/\|/g," ").trim(); var er=check&&check(v); if(er){box.querySelector("#e").textContent=er;return} if(!v&&!optional){box.querySelector("#e").textContent="Please answer to go on. / Por favor conteste.";return} st.tr[key]=v; next(); };
     q.onkeydown=function(e){ if(e.key==="Enter") box.querySelector("#nx").click(); };
   }
-  function trName(){ trText(1,"What is your full name?","¿Cuál es su nombre completo?","n","",trPhone,function(){var sv=trSaved(); sv.length?trWho(sv):trStart()}); }
+  function trName(){ trText(1,"&#128656; Transportation Visitor: what is your full name?","¿Cuál es su nombre completo?","n","",trPhone,menu); }
   function trPhone(){ trText(2,"What is your phone number?","¿Cuál es su número de teléfono?","p","tel",trCompany,trName,false,function(v){ return v.replace(/\D/g,"").length<7?"Please type your whole phone number. / Escriba su número completo.":""; }); }
   function trCompany(){
     var c=st.tr.c||"", other=c&&TRCO.indexOf(c)<0;
@@ -135,44 +117,28 @@
       trPurpose(); };
   }
   function trPurpose(){
-    shell(step(4,6)+title("Why are you here today?","¿Por qué vino hoy?")+(st.tr.known?"<p style='margin:0 0 8px'>Hi "+esc(st.tr.n)+"! / ¡Hola!</p>":"")
+    shell(step(4,6)+title("Why are you here right now?","¿Por qué vino ahora?")
      +"<button style='"+BTN+";padding:26px' id='pu'>&#128656; Pick-up<br><small>I'm picking up children / Recojo niños</small></button>"
      +"<button style='"+BTN+";padding:26px' id='dr'>&#127979; Drop-off<br><small>I'm dropping off children / Dejo niños</small></button>"
      +"<button style='"+BTN2+"' id='bk'>Back / Atrás</button>");
     box.querySelector("#pu").onclick=function(){st.tr.u="pickup";trTag()};
     box.querySelector("#dr").onclick=function(){st.tr.u="dropoff";trTag()};
-    box.querySelector("#bk").onclick=st.tr.known?function(){trWho(trSaved())}:trCompany;
+    box.querySelector("#bk").onclick=trCompany;
   }
   function trTag(){ trText(5,"What is your visitor tag number?","¿Cuál es el número de su gafete de visitante? (If the front desk gave you one)","t","numeric",trSign,trPurpose,true); }
   function trSign(){
     var u=st.tr.u==="pickup"?"Pick-up":"Drop-off";
     shell(step(6,6)+title("Check and sign / Revise y firme")
      +"<div style='background:#fff;border:2px solid #d9c9a3;border-radius:12px;padding:10px 14px;margin:4px 0 10px;line-height:1.7'>"
-     +"<b>Name:</b> "+esc(st.tr.n)+"<br><b>Phone:</b> "+esc(st.tr.p)+"<br><b>Company:</b> "+esc(st.tr.c)+(st.tr.a?" · "+esc(st.tr.a):"")+"<br><b>Purpose:</b> "+u+"<br><b>Tag number:</b> "+(st.tr.t?esc(st.tr.t):"none")+"<br><b>Time in:</b> stamped when you tap Sign in</div>"
+     +"<b>Name:</b> "+esc(st.tr.n)+"<br><b>Phone:</b> "+esc(st.tr.p)+"<br><b>Company:</b> "+esc(st.tr.c)+(st.tr.a?" · "+esc(st.tr.a):"")+"<br><b>Purpose:</b> "+u+"<br><b>Tag number:</b> "+(st.tr.t?esc(st.tr.t):"none")+"<br><b>Time:</b> stamped when you tap Save</div>"
      +sigHtml("sg")+errBox()
-     +"<button style='"+BTN+"' id='go'>Sign in / Registrarse</button><button style='"+BTN2+"' id='bk'>Back / Atrás</button>");
+     +"<button style='"+BTN+"' id='go'>Save / Guardar</button><button style='"+BTN2+"' id='bk'>Back / Atrás</button>");
     var P=pad("sg"); box.querySelector("#sgc").onclick=P.clear; box.querySelector("#bk").onclick=trTag;
     box.querySelector("#go").onclick=function(){ var b=this,e=box.querySelector("#e"),s=P.get(); if(!s){e.textContent=err("need_sig");return}
       b.disabled=true;b.textContent="Saving...";
       call("visit_in",{kind:"transport",name:st.tr.n,from:st.tr.c,visiting:[st.tr.u,st.tr.p,st.tr.t||"",st.tr.a||""].join("|"),sig:s}).then(function(r){
-        if(r&&r.ok){ trRemember(st.tr); done(["Signed in at "+esc(r.time),u+" recorded. Please sign OUT at this tablet when you leave. / Por favor registre su salida al irse."]); }
-        else {b.disabled=false;b.textContent="Sign in / Registrarse";e.textContent=err(r&&r.error)} }); };
-  }
-  function trOutList(){
-    shell(title("Transportation sign-out","Tap your name. / Toque su nombre.")+"<p>Loading...</p>");
-    call("visit_list").then(function(r){
-      if(!r||!r.ok){shell(title("Transportation sign-out")+"<p>"+esc(err(r&&r.error))+"</p><button style='"+BTN2+"' id='bk'>Back</button>");box.querySelector("#bk").onclick=trStart;return}
-      var all=r.visitors||[], hasT=all.some(function(x){return "type" in x}), v=hasT?all.filter(function(x){return x.type==="Transportation"}):all;
-      shell(title("Transportation sign-out","Tap your name, then sign. / Toque su nombre y firme.")+(v.length?v.map(function(x,i){return "<button style='"+BTN2+"' data-i='"+i+"'>"+esc(x.name)+" <small>("+esc(x.from)+(x.purpose?", "+esc(x.purpose):"")+", in "+esc(x.in)+")</small></button>"}).join(""):"<p>No transportation visitors are signed in right now. / No hay visitantes de transporte registrados.</p>")+"<button style='"+BTN2+"' id='bk'>Back / Atrás</button>");
-      box.querySelector("#bk").onclick=trStart;
-      box.querySelectorAll("button[data-i]").forEach(function(bt){bt.onclick=function(){ trOutSign(v[+bt.getAttribute("data-i")]) }});
-    });
-  }
-  function trOutSign(x){
-    shell(title("Sign out: "+esc(x.name),"Time out is stamped when you tap Sign out. / La hora de salida se registra sola.")+sigHtml("sg")+errBox()+"<button style='"+BTN+"' id='go'>Sign out / Salir</button><button style='"+BTN2+"' id='bk'>Back</button>");
-    var P=pad("sg"); box.querySelector("#sgc").onclick=P.clear; box.querySelector("#bk").onclick=trOutList;
-    box.querySelector("#go").onclick=function(){ var b=this,e=box.querySelector("#e"),s=P.get(); if(!s){e.textContent=err("need_sig");return} b.disabled=true;b.textContent="Saving...";
-      call("visit_out",{id:x.id,sig:s}).then(function(r){ if(r&&r.ok) done(["Signed out at "+esc(r.time),"Thank you! Drive safe. / ¡Gracias! Maneje con cuidado."]); else {b.disabled=false;b.textContent="Sign out / Salir";e.textContent=err(r&&r.error)} }); };
+        if(r&&r.ok){ st={}; done([u+" saved at "+esc(r.time),"All done. Next pick-up or drop-off is a new entry. / Listo. La próxima vez es un registro nuevo."]); }
+        else {b.disabled=false;b.textContent="Save / Guardar";e.textContent=err(r&&r.error)} }); };
   }
   window.__visitor={open:menu,transport:function(){menu();trStart()}};
 })();
