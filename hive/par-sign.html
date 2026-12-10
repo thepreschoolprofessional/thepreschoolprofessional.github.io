@@ -54,12 +54,13 @@ var T={
 };
 var MON={en:['January','February','March','April','May','June','July','August','September','October','November','December'],es:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']};
 var SITE={'DeLand 2':'Kid City USA DeLand 2 Inc.','Sanford':'Kid City USA Sanford'};
-var qs=new URLSearchParams(location.search);
-var S={lang:qs.get('lang')==='es'?'es':'en',school:/sanford/i.test(qs.get('s')||'')?'Sanford':(/deland/i.test(qs.get('s')||'')?'DeLand 2':''),pin:'',name:'',pars:null,err:'',busy:false,done:{}};
+var qs=new URLSearchParams(location.search), hs=new URLSearchParams((location.hash||'').replace(/^#/,'')); if(location.hash) history.replaceState(null,'',location.pathname+location.search);
+hs.forEach(function(v,k){ if(k!=='bl') qs.set(k,v); });
+var S={bl:hs.get('bl')||'',lang:qs.get('lang')==='es'?'es':'en',school:/sanford/i.test(qs.get('s')||'')?'Sanford':(/deland/i.test(qs.get('s')||'')?'DeLand 2':''),pin:'',name:'',pars:null,err:'',busy:false,done:{}};
 function t(k,o){ var s=(T[S.lang][k]||T.en[k]||k); for(var x in (o||{})) s=s.replace('{'+x+'}',o[x]); return s; }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function mLabel(m){ return MON[S.lang][+m.slice(5)-1]+' '+m.slice(0,4); }
-function api(body){ body.school=S.school; body.pin=S.pin; return fetch('par-sign-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();}).then(function(j){ if(j.error) throw new Error(j.error); return j; }); }
+function api(body){ body.school=S.school; if(S.bl) body.bl=S.bl; else body.pin=S.pin; return fetch('par-sign-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();}).then(function(j){ if(j.error) throw new Error(j.error); return j; }); }
 function hdr(){ document.querySelectorAll('[data-t]').forEach(function(e){ e.textContent=t(e.getAttribute('data-t')); }); document.querySelectorAll('.lang button').forEach(function(b){ b.classList.toggle('on',b.getAttribute('data-l')===S.lang); }); document.documentElement.lang=S.lang; }
 function num(v){ var n=parseFloat(v); return isNaN(n)?0:n; }
 function parPage(p){
@@ -139,10 +140,11 @@ document.addEventListener('click',function(e){
   var s=e.target.closest('[data-s]'); if(s){ S.school=s.getAttribute('data-s'); S.err=''; render(); if(S.pin.length===4) load(); return; }
   var l=e.target.closest('[data-l]'); if(l){ S.lang=l.getAttribute('data-l'); render(); return; }
   if(e.target.id==='go'){ load(); return; }
-  if(e.target.id==='out'){ S.pin=''; S.pars=null; S.name=''; S.done={}; render(); return; }
+  if(e.target.id==='out'){ S.bl=''; S.pin=''; S.pars=null; S.name=''; S.done={}; render(); return; }
   var g=e.target.closest('[data-sign]'); if(g){ openPad(g.getAttribute('data-sign')); }
 });
 render();
+if(S.bl){ try{ var pl=JSON.parse(atob(S.bl.split('.')[0].replace(/-/g,'+').replace(/_/g,'/'))); if(pl&&pl.school) S.school=pl.school; }catch(e){} if(S.school) load(); }
 </script>
 </body>
 </html>
