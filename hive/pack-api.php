@@ -29,7 +29,7 @@ function at($method, $table, $query = null, $body = null){
 }
 function at1($method, $table, $query = null, $body = null){
   global $__t;
-  $url = 'https://api.airtable.com/v0/app2HNkUSJqx9IkYZ/'.rawurlencode($table).($query ? '?'.http_build_query($query) : '');
+  $url = 'https://api.airtable.com/v0/app2HNkUSJqx9IkYZ/'.implode('/', array_map('rawurlencode', explode('/', $table))).($query ? '?'.http_build_query($query) : '');
   $o = ['http'=>['method'=>$method, 'header'=>"Authorization: Bearer $__t\r\nContent-Type: application/json\r\n", 'ignore_errors'=>true, 'timeout'=>25]];
   if ($body !== null) $o['http']['content'] = json_encode($body);
   return json_decode(@file_get_contents($url, false, stream_context_create($o)) ?: '', true);
