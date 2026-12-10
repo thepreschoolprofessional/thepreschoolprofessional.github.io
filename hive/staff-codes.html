@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Staff Sign-In Codes - Bear’s Den</title>
+<style>
+:root{--bg:#f6f1fb;--ink:#2b2118;--card:#fff;--line:#e2d6ef;--acc:#6a1b9a;--mut:#6f6578;--green:#2e8b57;--red:#c62828}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:14px 16px;background:#fff;border-bottom:2px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+h1{font-size:20px;margin:0;flex:1}button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:15px;font-weight:700;cursor:pointer}
+button.lt{background:#eee;color:var(--ink)}button:disabled{opacity:.6}
+main{max-width:860px;margin:0 auto;padding:14px}.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 8px;color:var(--acc)}.sub{color:var(--mut);font-size:13px;margin-top:6px;line-height:1.4}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:16px}
+.row:first-of-type{border-top:0}.pin{font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums;font-size:19px}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800;color:#fff;background:#8a7f95;margin-left:6px;vertical-align:middle}
+.tag.Sub{background:#ef6c00}.tag.Director{background:#1d4e89}.tag.Teacher{background:var(--green)}.tag.Support{background:#00838f}
+.kind{display:flex;gap:8px;margin:4px 0 10px}.kind button{flex:1;background:#eee;color:var(--ink)}.kind button.on{background:var(--acc);color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin-bottom:3px}
+input,select{width:100%;font-size:16px;padding:9px 10px;border:2px solid var(--line);border-radius:10px;background:#fff}
+.ok{background:#eaf8ee;border:2px solid var(--green);border-radius:12px;padding:12px;margin-top:10px}
+.ok .big{font-size:30px;font-weight:900;letter-spacing:6px;color:var(--green)}
+.err{color:var(--red);font-weight:700;margin-top:8px}.msg{padding:30px;text-align:center;color:var(--mut)}
+@media print{header button,#addSec{display:none}}
+</style><script src="bl-brand.js?v=20261208a" defer></script>
+<script src="print-lock.js?v=20261207"></script>
+</head><body>
+<header><button class="lt" onclick="location.href='director.html'">← Director portal</button><h1>🔢 Staff Sign-In Codes</h1><button onclick="window.print()">Print</button></header>
+<main>
+<div class="sec" id="addSec"><h2>➕ Add a sub or new staff to the Bear Line</h2>
+ <div class="kind"><button id="kSub" class="on" onclick="setKind('sub')">🧑‍🏫 Sub</button><button id="kNew" onclick="setKind('staff')">🌟 New staff</button></div>
+ <div class="grid">
+  <div><label for="fFirst">First name</label><input id="fFirst" autocomplete="off"></div>
+  <div><label for="fLast">Last name</label><input id="fLast" autocomplete="off"></div>
+  <div id="roleBox" style="display:none"><label for="fRole">Job</label><select id="fRole"><option>Teacher</option><option>Support</option><option>Director</option></select></div>
+  <div><label for="fShort">Name on the Bear Line (optional)</label><input id="fShort" placeholder="First name" autocomplete="off"></div>
+  <div><label for="fPin">Old ProCare clock code (optional)</label><input id="fPin" inputmode="numeric" maxlength="4" placeholder="Leave empty for a new code" autocomplete="off"></div>
+  <div><label for="fHrs">Hours per week (optional)</label><input id="fHrs" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+ </div>
+ <div style="margin-top:12px"><button id="addBtn" onclick="addStaff()">Add and make their code</button></div>
+ <div id="addOut"></div>
+ <div class="sub">This puts them on the staff list and gives them their own 4-digit Bear Line code. They use it to clock in and out, and to open the Teacher Portal. If someone worked here before, type the same name and they are turned back on. <b>Give the code in person. Never email or text it to a group.</b></div>
+</div>
+<div class="sec"><h2 id="listTtl">Staff codes</h2><div id="list"><div class="msg">Loading…</div></div>
+ <div class="sub">Staff codes only (no parent PINs, no owner codes). This page locks itself after 5 minutes.</div></div>
+</main>
+<script>
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var $=function(i){return document.getElementById(i)},PIN='',KIND='sub',SCH=(new URLSearchParams(location.search).get('s')||'').toLowerCase();
+SCH=SCH==='sanford'?'Sanford':(SCH==='deland'?'DeLand 2':'');
+try{PIN=sessionStorage.getItem('hivePin')||''}catch(e){}
+async function api(action,extra){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:action,school:SCH},extra||{}))});var j=await r.json();if(j.error&&j.ok!==false)throw new Error(j.error);return j}
+function setKind(k){KIND=k;$('kSub').className=k==='sub'?'on':'';$('kNew').className=k==='staff'?'on':'';$('roleBox').style.display=k==='staff'?'':'none'}
+function load(){api('stc_list').then(function(d){
+  $('listTtl').textContent=d.school+' staff codes';
+  var h=(d.staff||[]).map(function(x){var r=x.role||'Teacher';return'<div class="row"><span>'+esc(x.full||x.name)+(x.full&&x.full.split(' ')[0].toLowerCase()!==String(x.name).toLowerCase()?' <span class="sub">(“'+esc(x.name)+'” on the Bear Line)</span>':'')+'<span class="tag '+esc(r)+'">'+esc(r)+'</span></span><span class="pin">'+esc(x.pin)+'</span></div>'}).join('')||'<div class="sub">No staff codes yet.</div>';
+  if(d.noCode&&d.noCode.length)h+='<div class="sub" style="margin-top:10px"><b>On the staff list but no Bear Line code yet:</b> '+d.noCode.map(function(x){return esc(x.name)}).join(', ')+'. Add them above with the same name to make one.</div>';
+  $('list').innerHTML=h;
+}).catch(function(e){$('list').innerHTML='<div class="msg">'+esc(e.message)+'</div>'})}
+function addStaff(){
+  var f=$('fFirst').value.trim(),l=$('fLast').value.trim();if(f.length<2||l.length<1){$('addOut').innerHTML='<div class="err">Type their first and last name.</div>';return}
+  var p=$('fPin').value.replace(/\D/g,'');if(p&&p.length!==4){$('addOut').innerHTML='<div class="err">The old code has to be 4 numbers, or leave it empty.</div>';return}
+  var b=$('addBtn');b.disabled=true;b.textContent='Adding…';$('addOut').innerHTML='';
+  api('stc_add',{kind:KIND,first:f,last:l,role:$('fRole').value,short:$('fShort').value.trim(),pin:p,hours:parseFloat($('fHrs').value)||0}).then(function(r){
+    b.disabled=false;b.textContent='Add and make their code';
+    if(!r.ok){$('addOut').innerHTML='<div class="err">'+esc(r.error||'That did not work.')+(r.airtable&&r.airtable!=='already'?' (They are on the staff list now, so tapping Add again only makes the code.)':'')+'</div>';return}
+    $('addOut').innerHTML='<div class="ok"><b>'+esc(r.name)+'</b> is on the Bear Line as <b>'+esc(r.blName)+'</b> ('+esc(r.role)+').<div class="big">'+esc(r.pin)+'</div>'
+     +(r.kept?'<div class="sub">This is their old ProCare code.</div>':(r.wantedTaken?'<div class="sub">Their old code is already used by someone else, so this is a new one.</div>':''))
+     +(r.airtable==='reactivated'?'<div class="sub">They worked here before, so their staff file was turned back on.</div>':'')
+     +'<div class="sub">Give this code to them in person. They clock in and out with it on the Bear Line tablet.</div></div>';
+    ['fFirst','fLast','fShort','fPin','fHrs'].forEach(function(i){$(i).value=''});load();
+  }).catch(function(e){b.disabled=false;b.textContent='Add and make their code';$('addOut').innerHTML='<div class="err">'+esc(e.message)+'</div>'})}
+if(!PIN){$('list').innerHTML='<div class="msg">Please open this from the Director Portal.</div>';$('addSec').style.display='none'}
+else{load();setTimeout(function(){document.querySelector('main').innerHTML='<div class="msg">Locked. Open it again from the Director Portal.</div>'},300000)}
+</script></body></html>
