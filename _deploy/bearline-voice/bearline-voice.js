@@ -22,7 +22,9 @@ function load(){
 }
 load(); setInterval(load,600000);
 function norm(s){return String(s||"").trim().replace(/\s+/g," ").toLowerCase()}
-function first(s){return String(s||"").trim().split(/\s+/)[0]||""}
+/* SAY: how the voice says a first name when the recording mispronounces it (records keep the real name) */
+var SAY={"tymire":"Ty Ty"};
+function first(s){var f=String(s||"").trim().split(/\s+/)[0]||"";return SAY[f.toLowerCase()]||f}
 async function nkey(s){var n=norm(s);if(cache[n])return cache[n];
   var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("bl:"+n));
   var h=Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("").slice(0,16);
