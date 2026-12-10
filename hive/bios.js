@@ -88,6 +88,7 @@ window.bioCard=function(r,school){
  if(a.h45==='yes')chips.push('✅ 45-hour training complete');else if(a.h45==='progress')chips.push('📘 45-hour training in progress');
  var y=parseInt(a.years,10);if(y>0)chips.push('🧸 '+y+' year'+(y===1?'':'s')+' with children');}
  var paras=String(r.bio||'').split(/\n\s*\n/).map(function(p){return '<p>'+esc(p)+'</p>';}).join('');
+ if(!r.bio&&r.soon)paras='<p>'+esc(String(r.name||'').split(/\s+/)[0])+' is part of our teaching team. Their full bio is coming soon! 🐝</p>';
  return '<div class="bc"><div class="bh"><span class="bs">Kid City USA'+(school?' · '+esc(school):'')+'</span></div>'
  +'<div class="bp"><div class="ph"'+(r.photo?' style="background-image:url(data:image/jpeg;base64,'+r.photo+')"':'')+'>'+(r.photo?'':'🐝')+'</div></div>'
  +'<div class="bb"><div class="kick">'+esc(r.kicker||'Meet your teacher')+'</div><h3>'+esc(r.name)+'</h3>'+(r.role?'<span class="br">'+esc(ROLEN[r.role]||r.role)+'</span>':'')
