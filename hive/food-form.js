@@ -99,20 +99,23 @@ window.FoodForm={mount:mount,pages:pages};
 (function(){
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function mount(el,cfg){
-  var ST={list:null,kids:null,msg:'',busy:false};
+  var ST={list:null,all:null,kids:null,msg:'',busy:false,view:'room'};
   function who(){try{return localStorage.getItem('bearRoomBy')||''}catch(e){return ''}}
   function load(){
     Promise.all([cfg.post({act:'allergies',r:cfg.room||''}),cfg.post({act:'kids',r:cfg.room||''})]).then(function(a){
-      if(a[0].error||a[1].error){ST.msg=esc(a[0].error||a[1].error);ST.list=[];ST.kids=[]}else{ST.list=a[0].list;ST.kids=a[1].kids}ui()}).catch(function(){ST.msg='Could not load. Please try again.';ST.list=[];ST.kids=[];ui()});
+      if(a[0].error||a[1].error){ST.msg=esc(a[0].error||a[1].error);ST.list=[];ST.kids=[]}else{ST.list=a[0].list;ST.all=a[0].all||null;ST.kids=a[1].kids}ui()}).catch(function(){ST.msg='Could not load. Please try again.';ST.list=[];ST.kids=[];ui()});
   }
   function ui(){
     if(ST.list===null){el.innerHTML='<div class="sec"><div class="msg">Loading allergies...</div></div>';return}
-    var dir=cfg.dtok&&cfg.dtok();
-    var l=ST.list.map(function(x){var p=x.status==='Pending';
-      return '<div class="it" style="'+(p?'background:#fff6dc;border-radius:8px;padding:8px':'')+'"><b>'+esc(x.child)+'</b> &mdash; '+esc(x.allergy)+(x.plan?' <small>('+esc(x.plan)+')</small>':'')+(p?' <span style="background:#e8a317;color:#fff;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700">Waiting for director</span>':'')
+    var dir=cfg.dtok&&cfg.dtok(),whole=!!(ST.all&&ST.view==='all'),showRoom=whole||!cfg.room;
+    var src=whole?ST.all:ST.list;
+    var tabs=ST.all?'<div style="display:flex;gap:8px;margin:8px 0 12px">'+[['room','This classroom ('+ST.list.length+')'],['all','All school allergies ('+ST.all.length+')']].map(function(t){var on=ST.view===t[0];
+      return '<button data-v="'+t[0]+'" style="flex:1;font:inherit;font-weight:800;font-size:15px;border:2px solid #c2372f;border-radius:12px;padding:11px 8px;cursor:pointer;background:'+(on?'#c2372f':'#fff')+';color:'+(on?'#fff':'#c2372f')+'">'+esc(t[1])+'</button>'}).join('')+'</div>':'';
+    var l=src.map(function(x){var p=x.status==='Pending';
+      return '<div class="it" style="'+(p?'background:#fff6dc;border-radius:8px;padding:8px':'')+'"><b>'+esc(x.child)+'</b>'+(showRoom?' <span style="background:#eef3fb;color:#24508f;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700">'+esc(x.room||'Room not set')+'</span>':'')+' &mdash; '+esc(x.allergy)+(x.plan?' <small>('+esc(x.plan)+')</small>':'')+(p?' <span style="background:#e8a317;color:#fff;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700">Waiting for director</span>':'')
        +(dir?'<div style="margin-top:6px">'+(p?'<button data-id="'+x.id+'" data-d="Approved" style="font:inherit;font-weight:700;border:0;border-radius:10px;padding:8px 14px;background:#2f8a4f;color:#fff;margin-right:6px">Approve</button>':'')+'<button data-id="'+x.id+'" data-d="Removed" style="font:inherit;font-weight:700;border:0;border-radius:10px;padding:8px 14px;background:#c2372f;color:#fff">Remove</button></div>':'')+'</div>'}).join('')||'<div class="sub">No allergies on the list.</div>';
     var opts='<option value="">Pick the child</option>'+ST.kids.map(function(k){return '<option>'+esc(k.n)+'</option>'}).join('');
-    el.innerHTML='<div class="sec"><h2>⚠️ Allergies</h2><div class="sub">'+(cfg.roomLabel?esc(cfg.roomLabel)+'. ':'')+'First name and last initial only. New ones wait for the director to approve them.</div>'+l+'</div>'
+    el.innerHTML='<div class="sec"><h2>⚠️ Allergies</h2>'+tabs+'<div class="sub">'+(whole?'Every child in the whole school, with their room. Kids visit other rooms, so check here too. ':(cfg.roomLabel?esc(cfg.roomLabel)+'. ':''))+'First name and last initial only. New ones wait for the director to approve them.</div>'+l+'</div>'
      +'<div class="sec"><h2>Add an allergy</h2><label class="lbl" style="font-weight:700;font-size:14px">Your name</label><input class="inp" id="alwho" value="'+esc(who())+'" placeholder="Type your name" autocomplete="off" style="display:block;width:100%;font:inherit;padding:11px;border:1px solid #e6dcc6;border-radius:10px;margin:4px 0 10px">'
      +'<label class="lbl" style="font-weight:700;font-size:14px">Child</label><select class="inp" id="alkid" style="display:block;width:100%;font:inherit;padding:11px;border:1px solid #e6dcc6;border-radius:10px;margin:4px 0 10px;background:#fff">'+opts+'</select>'
      +'<label class="lbl" style="font-weight:700;font-size:14px">Allergy</label><input class="inp" id="alal" placeholder="Example: peanuts" autocomplete="off" style="display:block;width:100%;font:inherit;padding:11px;border:1px solid #e6dcc6;border-radius:10px;margin:4px 0 10px">'
@@ -126,6 +129,7 @@ function mount(el,cfg){
       cfg.post({act:'allergy_add',name:n,child:c,allergy:a,plan:p,r:cfg.room||'',src:cfg.src||'Classroom QR'}).then(function(r){ST.busy=false;
         if(r.ok){ST.msg='Saved. It shows as waiting for the director to approve.';load()}else{ST.msg=esc(r.error||'Did not save.');ui()}}).catch(function(){ST.busy=false;ST.msg='Could not save. Check your connection.';ui()});
     };
+    [].forEach.call(el.querySelectorAll('button[data-v]'),function(b){b.onclick=function(){ST.view=b.getAttribute('data-v');ui()}});
     [].forEach.call(el.querySelectorAll('button[data-id]'),function(b){b.onclick=function(){b.disabled=true;
       cfg.post({act:'allergy_decide',id:b.getAttribute('data-id'),decision:b.getAttribute('data-d'),by:'Director',dtok:cfg.dtok()}).then(function(r){if(r.ok){ST.msg='';load()}else{b.disabled=false;ST.msg=esc(r.error||'Did not save.');ui()}})}});
   }

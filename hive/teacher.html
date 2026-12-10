@@ -65,6 +65,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="tab" data-icon="chat-logo.png" style="background:#d81b60" onclick="location.href='teacher-chat.html'">💬 Teacher Bear Chat</div>
 <div class="tab" data-icon="bp-logo.png" style="background:#9b6bff" onclick="window.open('https://bearphonicsacademy.com/online/demo.html?teach=bpa-classroom-26','_blank','noopener')">🎓 Bear Phonics Academy Online</div>
 <div class="tab" style="background:#e91e63" onclick="location.href='parent.html'">🏡 Parent Portal</div>
+<div class="tab" style="background:#1565c0" onclick="(function(){var s=(typeof SCHOOL!=='undefined'&&SCHOOL)||window.HIVE_SCHOOL||'';try{s=s||sessionStorage.getItem('hiveSchool')||'';}catch(e){}window.open('welcome.html'+(s==='Sanford'?'?school=sanford':(s==='DeLand 2'?'?school=deland':'')),'_blank');})()">👋 Welcome Portal (new families)</div>
 <div class="tab" style="background:#6a1b9a" onclick="location.href='my-packet.html'">📝 My Packet 2026-27</div>
 <div class="tab t-send" style="background:#00897b" onclick="show('send',this);sendInit()">📤 Send Something to Parents</div>
   <div class="tab" style="background:#e8573f" onclick="show('daily',this)">📅 Daily Plans</div>
@@ -368,6 +369,7 @@ window.HIVE_CARDS={prompt:'What do you want to open?',order:[
  {k:'Teacher Bear Chat',l:['Ask how to do anything on the Teacher Portal','Rooms board, meals, lesson plans, time off, handbook rules','Type or speak your question'],s:'Ask a question, get the steps',c:'#d81b60'},
  {k:'Bear Phonics Academy Online',l:['Tap a class and it opens with every lesson unlocked','Teach from the screen or let children work through it','In beta: some voices may sound robotic. Tell your director what you think'],s:'Reading lessons for the classroom (beta)',c:'#9b6bff'},
  {k:'My Packet 2026-27',l:['Re-sign the Kid City USA employee packet on screen by Fri Dec 18','Open it with the same 4-digit PIN you clock in with on the Bear Line','Sign each form with your finger, then upload your CPR, First Aid, license and other papers','Your director signs her lines and it goes into your Staff File'],s:'Your 2026-27 employee packet',c:'#6a1b9a'},
+ {k:'Welcome Portal',s:'Free page for new families, no PIN. Share it with anyone touring or calling',c:'#1565c0'},
  {k:'Parent Portal',s:'See what parents see (view only)',c:'#e91e63'},
  {k:'Send Something to Parents',l:['Upload a newsletter, flyer or note for families (PDF or picture)','Pick where it goes: Tutor, Newsletter, Message Board or Lesson Plans','Your director approves it first, then parents see it','See if yours is waiting, posted or not posted'],s:'Newsletters and flyers for families',c:'#00897b'},
  {k:'Lesson Plan Wizard',s:'Monthly plans, workbooks, take-homes',c:'#2e8b57'},
