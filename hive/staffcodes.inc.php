@@ -49,7 +49,7 @@ if ($action === 'stc_add'){
   $name = stc_clean_name(($input['first'] ?? '').' '.($input['last'] ?? ''));
   if (strlen($name) < 3 || strpos($name, ' ') === false) fail('Type their first and last name.');
   $short = stc_clean_name($input['short'] ?? ''); if ($short === '') $short = explode(' ', $name)[0];
-  $want = preg_replace('/\D/', '', (string)($input['pin'] ?? '')); if ($want !== '' && strlen($want) !== 4) fail('A clock-in code is exactly 4 numbers. Leave it empty to make a new one.');
+  $want = preg_replace('/\D/', '', (string)($input['want'] ?? '')); if ($want !== '' && strlen($want) !== 4) fail('A clock-in code is exactly 4 numbers. Leave it empty to make a new one.');
   $hrs = (float)($input['hours'] ?? 0); if ($hrs < 0 || $hrs > 80) $hrs = 0;
 
   /* 1) Airtable Staff Roster: already there, a former staff member coming back, or brand new. */

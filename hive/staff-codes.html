@@ -60,7 +60,7 @@ function addStaff(){
   var f=$('fFirst').value.trim(),l=$('fLast').value.trim();if(f.length<2||l.length<1){$('addOut').innerHTML='<div class="err">Type their first and last name.</div>';return}
   var p=$('fPin').value.replace(/\D/g,'');if(p&&p.length!==4){$('addOut').innerHTML='<div class="err">The old code has to be 4 numbers, or leave it empty.</div>';return}
   var b=$('addBtn');b.disabled=true;b.textContent='Adding…';$('addOut').innerHTML='';
-  api('stc_add',{kind:KIND,first:f,last:l,role:$('fRole').value,short:$('fShort').value.trim(),pin:p,hours:parseFloat($('fHrs').value)||0}).then(function(r){
+  api('stc_add',{kind:KIND,first:f,last:l,role:$('fRole').value,short:$('fShort').value.trim(),want:p,hours:parseFloat($('fHrs').value)||0}).then(function(r){
     b.disabled=false;b.textContent='Add and make their code';
     if(!r.ok){$('addOut').innerHTML='<div class="err">'+esc(r.error||'That did not work.')+(r.airtable&&r.airtable!=='already'?' (They are on the staff list now, so tapping Add again only makes the code.)':'')+'</div>';return}
     $('addOut').innerHTML='<div class="ok"><b>'+esc(r.name)+'</b> is on the Bear Line as <b>'+esc(r.blName)+'</b> ('+esc(r.role)+').<div class="big">'+esc(r.pin)+'</div>'
