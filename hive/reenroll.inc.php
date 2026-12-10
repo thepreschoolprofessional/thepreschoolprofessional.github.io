@@ -159,6 +159,15 @@ foreach ($exp as $dk => $e){ $cur = (array)($meta['docs'][$dk] ?? []); $cur['exp
 jwrite($mf, $meta); return $fn;
 }
 
+/* 12/10/26 Contacts & Pick-Ups (Mrs. Bear, both schools). Parents see the contacts on file for their own children (from the Bear Line roster, asked with their
+   own family PIN each time) and can ask to add an authorized pick-up person. A new person is PENDING until the director approves in pickups.html.
+   On approval the Bear Line adds a "pickup" (sign out only) PIN for that child; the office gives it to the person in person after checking their photo ID.
+   Requests live in hive-vault/<school>/pickups/<id>.json (+ optional ID photo <id>-id.jpg). Never in GitHub or Airtable. No emails to parents. */
+function pk_dir($school){ $d = school_dir($school); if (!$d) fail('The server could not save this. Please tell the office.', 500); $p = $d.'/pickups'; if (!is_dir($p)) @mkdir($p, 0750, true); return $p; }
+function pk_all($school){ $o = []; foreach ((glob(pk_dir($school).'/pk*.json') ?: []) as $f){ $x = json_decode((string)file_get_contents($f), true); if (is_array($x) && !empty($x['id'])) $o[] = $x; } usort($o, function($a, $b){ return strcmp((string)($b['at'] ?? ''), (string)($a['at'] ?? '')); }); return $o; }
+function pk_file($school, $id){ $id = preg_replace('/[^a-z0-9]/', '', (string)$id); if ($id === '' || strpos($id, 'pk') !== 0) return ''; return pk_dir($school).'/'.$id.'.json'; }
+function pk_public($x){ return ['id'=>$x['id'], 'type'=>$x['type'] ?? 'pickup', 'name'=>$x['name'] ?? '', 'rel'=>$x['rel'] ?? '', 'phone'=>$x['phone'] ?? '', 'note'=>$x['note'] ?? '', 'status'=>$x['status'] ?? 'pending', 'at'=>$x['at'] ?? '', 'decidedAt'=>$x['decidedAt'] ?? '', 'why'=>$x['why'] ?? '', 'hasId'=>!empty($x['idFile'])]; }
+function pk_clean($v, $n){ return mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags((string)$v))), 0, $n); }
 if (defined('RE_LIB_ONLY')) return;
 /* ---------------- Parent side (Parent Portal PIN + their own Bear Line PIN) ---------------- */
 if (strpos($action, 'mc_') === 0){
@@ -210,6 +219,51 @@ if ($action === 'mc_billing'){ /* 12/4/26: My Child > Billing. Balance + payment
   if (empty($j['ok'])){ if (($j['error'] ?? '') === 'wrong_pin'){ $ra[] = time(); file_put_contents($rf, json_encode($ra)); fail('Please sign out of My Child and type your PIN again.', 401); } fail('Billing is not available right now. Please try again later or ask the front office.', 502); }
   /* The Bear Line answers only for the families on that PIN (it checks the PIN against its own roster). */
   echo json_encode(['families'=>array_values((array)($j['families'] ?? [])), 'asOf'=>(string)($j['asOf'] ?? ''), 'lastWeeklyBill'=>(string)($j['lastWeeklyBill'] ?? '')]); exit;
+}
+if ($action === 'mc_contacts' || $action === 'mc_pickup_add' || $action === 'mc_contact_fix'){ /* 12/10/26 Contacts & Pick-Ups (see pk_dir above) */
+  if ($NEW) fail('Contacts open after your child is enrolled.', 403);
+  $bp = preg_replace('/\D/', '', (string)($input['blpin'] ?? '')); if (strlen($bp) !== 4) fail('Please sign out of My Child and type your PIN again to see your contacts.', 401);
+  list($rf, $ra, $over) = re_rate('mcc', 30); if ($over) fail('Too many tries. Please wait 10 minutes.', 429);
+  $j = re_bl($school, ['action'=>'fam_contacts', 'pin'=>$bp]);
+  if (empty($j['ok'])){ if (($j['error'] ?? '') === 'wrong_pin'){ $ra[] = time(); file_put_contents($rf, json_encode($ra)); fail('Please sign out of My Child and type your PIN again.', 401); } fail('Contacts are not available right now. Please try again later or ask the front office.', 502); }
+  $bk = []; foreach ((array)($j['kids'] ?? []) as $c){ $k = re_key($c['name'] ?? ''); if ($k !== '' && isset($names[$k])) $bk[$k] = $c; }
+  if ($action === 'mc_contacts'){
+    $reqs = []; $cut = gmdate('c', time() - 45 * 86400);
+    foreach (pk_all($school) as $x){ $k = (string)($x['kid'] ?? ''); if (!isset($bk[$k])) continue; if (($x['status'] ?? '') !== 'pending' && (string)($x['decidedAt'] ?? '') < $cut) continue; $reqs[$k][] = pk_public($x); }
+    $out = []; foreach ($bk as $k => $c){ $out[] = ['key'=>$k, 'name'=>$names[$k], 'room'=>(string)($c['room'] ?? ''), 'people'=>$c['people'] ?? [], 'emergency'=>$c['emergency'] ?? [], 'pickup'=>$c['pickup'] ?? [], 'pins'=>$c['pins'] ?? [], 'requests'=>$reqs[$k] ?? []]; }
+    echo json_encode(['kids'=>$out]); exit;
+  }
+  $key = (string)($input['kid'] ?? ''); if (!isset($bk[$key])) fail('That child is not on your PIN.', 403);
+  $mine = 0; foreach (pk_all($school) as $x){ if (($x['kid'] ?? '') === $key && ($x['status'] ?? '') === 'pending') $mine++; }
+  if ($mine >= 6) fail('You already have several requests waiting. Please wait for the director, or call the office.', 429);
+  $id = 'pk'.substr(bin2hex(random_bytes(6)), 0, 10);
+  $rec = ['id'=>$id, 'kid'=>$key, 'child'=>$names[$key], 'childId'=>(string)($bk[$key]['id'] ?? ''), 'room'=>(string)($bk[$key]['room'] ?? ''), 'parent'=>mb_substr((string)$tk['w'], 0, 80), 'at'=>gmdate('c'), 'status'=>'pending'];
+  if ($action === 'mc_contact_fix'){
+    $note = pk_clean($input['note'] ?? '', 400); if (mb_strlen($note) < 5) fail('Please tell us what needs to change.');
+    $rec += ['type'=>'fix', 'note'=>$note];
+    jwrite(pk_file($school, $id), $rec);
+    hive_notify($school, 'Contact change asked: '.short_child($names[$key]), ['A parent asked to change the contact information for '.short_child($names[$key]).' from My Child.', 'Open Contacts & Pick-Ups in the director portal to see it.']);
+    echo json_encode(['ok'=>true]); exit;
+  }
+  $nm = pk_clean(preg_replace('/[^\p{L}\' .-]/u', ' ', (string)($input['name'] ?? '')), 60); $rel = pk_clean($input['rel'] ?? '', 30); $ph = pk_clean(preg_replace('/[^0-9()+ .-]/', '', (string)($input['phone'] ?? '')), 30);
+  if (mb_strlen($nm) < 3 || strpos($nm, ' ') === false) fail('Please type the person’s first and last name, as it is on their photo ID.');
+  if ($rel === '') fail('Please tell us who this person is to your child (for example: grandmother, aunt, family friend).');
+  if (strlen(preg_replace('/\D/', '', $ph)) < 10) fail('Please type the person’s phone number (10 digits).');
+  if (empty($input['agree'])) fail('Please check the box that you give this person permission to pick up your child.');
+  foreach ((array)($bk[$key]['pins'] ?? []) as $w){ if (strcasecmp(trim((string)($w['who'] ?? '')), $nm) === 0) fail($nm.' can already pick up '.re_first($names[$key]).'.'); }
+  foreach (pk_all($school) as $x){ if (($x['kid'] ?? '') === $key && ($x['status'] ?? '') === 'pending' && strcasecmp((string)($x['name'] ?? ''), $nm) === 0) fail('You already asked to add '.$nm.'. The director will check it soon.'); }
+  $rec += ['type'=>'pickup', 'name'=>$nm, 'rel'=>$rel, 'phone'=>$ph, 'agreeAt'=>gmdate('c')];
+  if (!empty($input['idb64'])){ $raw = base64_decode((string)$input['idb64'], true);
+    if ($raw !== false && strlen($raw) > 100){ if (strlen($raw) > 8 * 1024 * 1024) fail('That ID picture is too large. Please take it again.'); $ext = up_sniff($raw); if ($ext !== 'jpg' && $ext !== 'png') fail('The ID picture must be a photo (JPG or PNG).');
+      $fn = $id.'-id.'.$ext; if (file_put_contents(pk_dir($school).'/'.$fn, $raw) === false) fail('Could not save the ID picture.', 500); $rec['idFile'] = $fn; } }
+  jwrite(pk_file($school, $id), $rec);
+  hive_notify($school, 'New pick-up person to approve: '.short_child($names[$key]), ['A parent asked to add a pick-up person for '.short_child($names[$key]).' from My Child.', 'Open Contacts & Pick-Ups in the director portal to approve or decline.']);
+  echo json_encode(['ok'=>true, 'req'=>pk_public($rec)]); exit;
+}
+if ($action === 'mc_pickup_cancel'){
+  $f = pk_file($school, $input['id'] ?? ''); if ($f === '' || !is_file($f)) fail('That request was not found.', 404);
+  $x = jread($f, []); if (!isset($names[(string)($x['kid'] ?? '')])) fail('That request is not yours.', 403); if (($x['status'] ?? '') !== 'pending') fail('The director already answered this request.');
+  if (!empty($x['idFile'])) @unlink(pk_dir($school).'/'.basename($x['idFile'])); @unlink($f); echo json_encode(['ok'=>true]); exit;
 }
 $key = (string)($input['kid'] ?? ''); if ($action !== 'mc_home' && $action !== 'mc_gift_get' && !isset($names[$key])) fail('That child is not on your PIN.', 403);
 if ($action === 'mc_home'){
@@ -304,6 +358,25 @@ fail('Unknown request.');
 
 /* ---------------- Director / owner side ---------------- */
 if (!$isDir) fail('Directors only.', 403);
+/* 12/10/26 Contacts & Pick-Ups: director side (pickups.html). */
+if ($action === 're_pk_list'){ $o = []; foreach (pk_all($school) as $x){ $o[] = pk_public($x) + ['kid'=>$x['kid'] ?? '', 'child'=>$x['child'] ?? '', 'room'=>$x['room'] ?? '', 'parent'=>$x['parent'] ?? '', 'by'=>$x['by'] ?? '', 'pin'=>$x['pin'] ?? '', 'pinNew'=>!empty($x['pinNew'])]; } echo json_encode(['school'=>$school, 'list'=>$o]); exit; }
+if ($action === 're_pk_photo'){ $f = pk_file($school, $input['id'] ?? ''); if ($f === '' || !is_file($f)) fail('Not found.', 404); $x = jread($f, []); $p = pk_dir($school).'/'.basename((string)($x['idFile'] ?? ''));
+  if (empty($x['idFile']) || !is_file($p)) fail('No ID picture was sent.', 404); $raw = file_get_contents($p); echo json_encode(['src'=>'data:image/'.(up_sniff($raw) === 'png' ? 'png' : 'jpeg').';base64,'.base64_encode($raw)]); exit; }
+if ($action === 're_pk_approve' || $action === 're_pk_decline' || $action === 're_pk_done'){
+  $f = pk_file($school, $input['id'] ?? ''); if ($f === '' || !is_file($f)) fail('That request was not found.', 404); $x = jread($f, []);
+  $by = pk_clean($input['by'] ?? '', 40); if (mb_strlen($by) < 2) fail('Type your name at the top first.');
+  if (($x['status'] ?? '') !== 'pending') fail('This request was already answered.');
+  if ($action === 're_pk_approve'){
+    if (($x['type'] ?? '') !== 'pickup') fail('Only pick-up requests can be approved.');
+    if (empty($x['childId'])) fail('This child is not on the Bear Line roster. Add the person in the Bear Line instead.');
+    $j = re_bl($school, ['action'=>'hive_add_pickup', 'child'=>$x['childId'], 'name'=>$x['name'], 'rel'=>$x['rel'] ?? '', 'phone'=>$x['phone'] ?? '']);
+    if (empty($j['ok'])) fail('The Bear Line did not take it ('.($j['error'] ?? 'no answer').'). Nothing was changed. Try again in a minute.', 502);
+    $x['status'] = 'approved'; $x['pin'] = (string)($j['pin'] ?? ''); $x['pinNew'] = !empty($j['new']);
+  } elseif ($action === 're_pk_decline'){ $x['status'] = 'declined'; $x['why'] = pk_clean($input['why'] ?? '', 200); }
+  else { $x['status'] = 'done'; }
+  $x['decidedAt'] = gmdate('c'); $x['by'] = $by; jwrite($f, $x);
+  echo json_encode(['ok'=>true, 'pin'=>$x['pin'] ?? '', 'pinNew'=>!empty($x['pinNew'])]); exit;
+}
 if ($action === 're_gift_list'){ /* Holiday Gift Shop sign-ups for this school */
   $L = []; foreach ((glob(gift_dir($school).'/*.json') ?: []) as $f){ $x = json_decode((string)file_get_contents($f), true); if (is_array($x) && !empty($x['kid'])) $L[] = $x; }
   usort($L, function($a, $b){ return strcmp(($a['room'] ?? '').'|'.($a['child'] ?? ''), ($b['room'] ?? '').'|'.($b['child'] ?? '')); });

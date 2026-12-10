@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Contacts & Pick-Ups · Bear’s Den</title>
+<style>
+:root{--green:#2e8b57;--blue:#1d7fd1;--red:#c62828;--ink:#4a3a30;--soft:#8a7566}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:#fff7ef;color:var(--ink);padding:14px}
+.wrap{max-width:1000px;margin:0 auto}
+a.back{display:inline-block;margin-bottom:8px;color:var(--blue);font-weight:800;text-decoration:none}
+h1{font-size:1.4rem}.sub{color:var(--soft);font-size:.9rem;margin:4px 0;line-height:1.4}
+.sec{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 4px 14px rgba(74,58,48,.1)}
+h3{margin:4px 0 8px}
+.row{display:flex;gap:12px;padding:12px;border-bottom:1px solid #eee;flex-wrap:wrap;align-items:flex-start}
+.row .nm{font-weight:800;min-width:170px}.row .pp{flex:1;min-width:240px;font-size:.95rem}.row small{color:var(--soft)}
+button.b{border:0;border-radius:12px;padding:9px 12px;font-weight:900;color:#fff;background:var(--green);cursor:pointer;margin:4px 4px 0 0}
+button.b.sec{background:#eee;color:var(--ink)}button.b.red{background:var(--red)}button.b.blue{background:var(--blue)}
+.inp{font-size:1rem;padding:9px 11px;border:2px solid #e3d6cb;border-radius:10px;background:#fff}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:900;color:#fff}
+.pin{font-size:1.4rem;font-weight:900;letter-spacing:.2em;color:var(--green)}
+.msg{font-weight:800;margin-top:8px}.msg.err{color:var(--red)}
+img.idp{max-width:100%;max-height:340px;border-radius:10px;border:1px solid #ddd;margin-top:8px}
+</style>
+<script src="print-lock.js?v=20261207"></script>
+</head>
+<body><div class="wrap">
+<a class="back" href="director.html">← Director Dashboard</a>
+<h1>📇 Contacts & Pick-Ups <span id="sch" class="sub"></span></h1>
+<div class="sub">Parents open Parent Portal → My Child with their own Bear Line PIN. They see the contacts on file and can ask to add a pick-up person. Nobody new can pick up until you approve here. <b>Approve</b> adds the person to the Bear Line as <b>pick-up only</b> (sign out, never sign in) and makes their own 4-digit PIN. Give the PIN to the person <b>in person</b>, after you check their photo ID against the name. Parents are never emailed.</div>
+<div class="sec"><label style="font-weight:800">Your name: </label><input class="inp" id="me" style="max-width:220px" placeholder="Your name"></div>
+<div id="out"><div class="sec">Loading… 🐝</div></div>
+</div>
+<script>
+var PIN=sessionStorage.getItem('hivePin');if(!PIN||sessionStorage.getItem('hiveRole')!=='director')location.href='index.html';
+var L=null,$=function(i){return document.getElementById(i);};
+try{$('me').value=sessionStorage.getItem('gsMe')||'';}catch(e){}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+async function api(action,extra){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:action},extra||{}))});var j=await r.json();if(j.error)throw new Error(j.error);return j;}
+function when(s){var d=new Date(s);return isNaN(d)?'':d.toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}
+async function load(){try{L=await api('re_pk_list');}catch(e){$('out').innerHTML='<div class="sec msg err">'+esc(e.message)+'</div>';return;}draw();}
+function me(){var by=$('me').value.trim();if(by.length<2){alert('Type your name at the top first.');$('me').focus();return '';}try{sessionStorage.setItem('gsMe',by);}catch(e){}return by;}
+function row(x){var pend=x.status==='pending';
+  var h='<div class="row" id="r_'+x.id+'"><div class="nm">'+esc(x.child)+'<br><small>'+esc(x.room||'')+'</small><br><small>From '+esc(x.parent||'parent')+'<br>'+when(x.at)+'</small></div><div class="pp">';
+  if(x.type==='fix')h+='✏️ <b>Change asked:</b> “'+esc(x.note)+'”<br><small>Make the change in ProCare and the Bear Line, then tap Done.</small>';
+  else h+='🚗 <b>'+esc(x.name)+'</b> · '+esc(x.rel)+' · '+esc(x.phone)+'<br><small>Parent checked: “I give this person permission to pick up my child. They must show a photo ID.”</small>'
+    +(x.hasId?'<br><button class="b sec" onclick="photo(\''+x.id+'\',this)">🪪 See the ID picture</button>':'<br><small>No ID picture sent. Check their photo ID in person.</small>');
+  if(x.status==='approved')h+='<div style="margin-top:8px"><span class="pill" style="background:#2e8b57">Approved</span> <small>'+esc(x.by)+' · '+when(x.decidedAt)+'</small><br>Pick-up PIN: <span class="pin">'+esc(x.pin)+'</span>'+(x.pinNew?'':' <small>(they already had this PIN)</small>')+'<br><small>Give this PIN to '+esc(x.name)+' in person after you check their photo ID.</small></div>';
+  if(x.status==='declined')h+='<div style="margin-top:8px"><span class="pill" style="background:#c62828">Not approved</span> <small>'+esc(x.by)+' · '+when(x.decidedAt)+(x.why?' · '+esc(x.why):'')+'</small></div>';
+  if(x.status==='done')h+='<div style="margin-top:8px"><span class="pill" style="background:#2e8b57">Done</span> <small>'+esc(x.by)+' · '+when(x.decidedAt)+'</small></div>';
+  h+='</div>';
+  if(pend)h+='<div>'+(x.type==='fix'?'<button class="b" onclick="act(\'re_pk_done\',\''+x.id+'\')">✓ Done</button>':'<button class="b" onclick="act(\'re_pk_approve\',\''+x.id+'\')">✓ Approve</button><button class="b red" onclick="decline(\''+x.id+'\')">✕ Decline</button>')+'</div>';
+  return h+'</div>';}
+function draw(){$('sch').textContent='· '+L.school;var p=L.list.filter(function(x){return x.status==='pending';}),o=L.list.filter(function(x){return x.status!=='pending';});
+  $('out').innerHTML='<div class="sec"><h3>Waiting for you ('+p.length+')</h3>'+(p.length?p.map(row).join(''):'<p class="sub">Nothing waiting. 🎉</p>')+'<button class="b sec" onclick="load()">↻ Refresh</button></div>'
+   +'<div class="sec"><h3>Answered</h3>'+(o.length?o.slice(0,60).map(row).join(''):'<p class="sub">None yet.</p>')+'</div>';}
+async function act(a,id,why){var by=me();if(!by)return;var b=document.querySelectorAll('#r_'+id+' button');b.forEach(function(x){x.disabled=true;});
+  try{var j=await api(a,{id:id,by:by,why:why||''});await load();if(a==='re_pk_approve'&&j.pin){var el=$('r_'+id);if(el)el.scrollIntoView({behavior:'smooth'});}}catch(e){alert(e.message);b.forEach(function(x){x.disabled=false;});}}
+function decline(id){var w=prompt('Why not? (the parent sees this, optional)','');if(w===null)return;act('re_pk_decline',id,w);}
+async function photo(id,btn){btn.disabled=true;try{var j=await api('re_pk_photo',{id:id});var im=document.createElement('img');im.className='idp';im.src=j.src;btn.replaceWith(im);}catch(e){alert(e.message);btn.disabled=false;}}
+load();
+</script>
+</body>
+</html>
