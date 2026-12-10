@@ -65,6 +65,10 @@ label{display:block;font-weight:800;margin:12px 0 4px;font-size:.95rem}
 <nav>
 <div class="tab" style="background:#e0457b" onclick="show('about',this)">🏡 About Us</div>
 <div class="tab" style="background:#E0A100" onclick="show('teach',this);loadTeachers()">🐝 Meet Our Teachers</div>
+<div class="tab" style="background:#2e8b57" onclick="show('todo',this);PPA.show('todo')">🌳 Things to Do</div>
+<div class="tab" id="tabHoliday" style="background:#c62828" onclick="show('holiday',this);renderHoliday()">🎁 Holiday Shop</div>
+<div class="tab" style="background:#d81b60" onclick="show('fair',this)">📚 Year-Round Book Fair</div>
+<div class="tab" style="background:#ffb13d" onclick="show('fund',this)">💛 Fundraiser</div>
 <div class="tab" style="background:#8d5524" onclick="show('fees',this);PPA.show('fees')">💵 Tuition &amp; Fees</div>
 <div class="tab" style="background:#1565c0" onclick="show('pick',this);PPA.show('pick')">🚪 Drop-Off &amp; Pick-Up</div>
 <div class="tab" style="background:#6a1b9a" onclick="show('learn',this);PPA.show('learn')">🎓 New Family Orientation</div>
@@ -76,6 +80,22 @@ label{display:block;font-weight:800;margin:12px 0 4px;font-size:.95rem}
 <main>
 <div class="panel" id="p-about"><div class="result"><h2>🏡 About Kid City USA</h2><div id="aboutBox"></div></div></div>
 <div class="panel" id="p-teach"><h2>🐝 Meet Our Teachers</h2><div id="teachList" style="color:#7a5a2a">Pick your school above first.</div></div>
+<div class="panel" id="p-todo"><div id="todoBox" class="empty">Pick your school above first.</div></div>
+<div class="panel" id="p-holiday"><div id="holidayBox"></div></div>
+<div class="panel" id="p-fair"><div class="result" style="border-top-color:#d81b60">
+<h2>📚 Year-Round Book Fair</h2>
+<div class="note">Our book fair never closes. Shop Mrs. Bear's Little Besties books any time of year for ages 2 to 8, with sing-along QR codes in the books. Books ship from Amazon.</div>
+<div class="note"><b>How it works:</b> tap the button, pick a section (Holiday, Little Besties, Your Feelings Matter, Story Time), and tap a book to buy it. Every purchase supports Mrs. Bear's early education work.</div>
+<a class="go" href="https://bearphonicsacademy.com/bookfair/" target="_blank" rel="noopener" style="background:#d81b60">📚 Open the Year-Round Book Fair</a>
+</div></div>
+<div class="panel" id="p-fund">
+<img src="files/fundraiser-banner.svg" alt="Year-Round Fundraiser: help our hive grow" style="width:100%;border-radius:20px;margin-bottom:16px;box-shadow:0 8px 24px rgba(74,58,48,.14)">
+<div class="result" style="border-top-color:#ffb13d">
+<h2>💛 Shop &amp; Help Us Grow</h2>
+<div class="note">Every purchase from <b>The Preschool Professional</b> shop helps power early childhood education. <b>10% of profit from every order</b> goes right back into programs that support early childhood education, all year long.</div>
+<div class="note">This is a year-round fundraiser, not a one-time drive. Share it with grandparents, friends, and anyone who wants to help. Every purchase counts, from anywhere. 💛</div>
+<a class="go" href="https://fundraiser.thepreschoolprofessional.net/" target="_blank" rel="noopener">🛍️ Shop Now &amp; Support →</a>
+</div></div>
 <div class="panel" id="p-fees"><div id="g_fees"></div></div>
 <div class="panel" id="p-pick"><div id="g_pick"></div></div>
 <div class="panel" id="p-learn"><div id="learnBox"></div></div>
@@ -87,7 +107,7 @@ label{display:block;font-weight:800;margin:12px 0 4px;font-size:.95rem}
 <div id="mod"><div id="modbox"></div></div>
 
 <script src="bl-brand.js?v=20261208a" defer></script>
-<script src="bios.js"></script>
+<script src="bios.js?v=6"></script>
 <script src="pdf-lib.min.js?v=117"></script>
 <script src="packet-stamp.js?v=1"></script>
 <script>
@@ -114,7 +134,8 @@ function show(id,el){document.querySelectorAll('.panel').forEach(function(p){p.c
 async function wl(action,extra){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action:action,school:SC},extra||{}))});return r.json();}
 function pick(s){SC=s;try{sessionStorage.setItem('wlSchool',s);}catch(e){}
  document.querySelectorAll('.spick').forEach(function(b){b.classList.toggle('sel',b.getAttribute('data-s')===s)});
- $('subline').textContent=INFO[s].full+' · '+INFO[s].addr; teachDone=''; renderAbout(); if(window.PPA&&PPA.reset)PPA.reset();}
+ $('subline').textContent=INFO[s].full+' · '+INFO[s].addr; teachDone=''; renderAbout(); if(window.PPA&&PPA.reset)PPA.reset();
+ if($('p-todo').classList.contains('show'))PPA.show('todo'); if($('p-holiday').classList.contains('show'))renderHoliday(); if($('p-teach').classList.contains('show'))loadTeachers();}
 function needSchool(){return !SC;}
 function renderAbout(){
  var i=INFO[SC]; if(!i){$('aboutBox').innerHTML='<p>Pick your school above to see more about us. 💛</p>';return;}
@@ -136,6 +157,22 @@ async function loadTeachers(){
   box.innerHTML=all.length?all.map(function(t){return bioCard(t,SC);}).join(''):'Our teacher bios are coming soon. 🐝'; teachDone=SC;
  }catch(e){ if(fb.length){bioStyle(); box.innerHTML=fb.map(function(t){return bioCard(t,SC);}).join('');} else box.textContent='Our teacher bios are coming soon. 🐝';}
 }
+/* Holiday Shop (Holiday Cheer Week 12/14/26, both schools). Free page: info + flyer only. Enrolled families sign up in My Child (PIN). */
+function hdToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function holidayOver(){return hdToday()>'2026-12-23';}
+function renderHoliday(){
+ var box=$('holidayBox'); if(!SC){box.innerHTML='<div class="result" style="border-top-color:#c62828"><h2>🎁 Holiday Shop</h2><p>Pick your school above first. 💛</p></div>';return;}
+ var san=SC==='Sanford',last=san?'2026-12-23':'2026-12-22';
+ if(hdToday()>last){box.innerHTML='<div class="result" style="border-top-color:#c62828"><h2>🎁 Holiday Shop</h2><p>Our Holiday Gift Shop is closed for this year. Thank you, and happy holidays! 🎄</p></div>';return;}
+ var img='events/holiday-cheer-'+(san?'sanford':'deland2')+'.jpg?v=2';
+ box.innerHTML='<div class="result" style="border-top-color:#c62828"><h2>🎁 Holiday Gift Shop &amp; Virtual Book Fair</h2>'
+ +'<p>During <b>Holiday Cheer Week (Dec 14 – '+(san?'23':'22')+')</b> our students shop for their families! Each child picks gifts for the people they love, and can pick books from our virtual book fair that are mailed home.</p>'
+ +'<p>✅ Families send <b>$10 to $30 per child</b>, depending on the holiday list. The same money covers gifts and books.<br>✅ The shop is open all week, through <b>'+(san?'Wednesday, December 23':'Tuesday, December 22')+'</b>.<br>✅ A fun theme every day: Merry &amp; Bright, Holiday Socks, Wear Red, Cute Sweater, Pajama Day with hot cocoa, and more.</p>'
+ +'<a href="'+img+'" target="_blank" rel="noopener"><img src="'+img+'" alt="Holiday Cheer Week flyer for Kid City USA '+esc(SC)+'" style="width:100%;border-radius:14px;margin:8px 0;box-shadow:0 2px 8px rgba(74,58,48,.15)"></a>'
+ +'<p><b>Already enrolled?</b> Sign up in <b>My Child</b> with your family PIN.</p><a class="go" href="my-child.html" style="background:#2e8b57">🎁 Sign up in My Child</a>'
+ +'<p class="note" style="margin-top:12px"><b>New to our school?</b> Enroll now and your child can join the fun. Tap <b>'+(KC?'Enrollment Packet':'Register Online')+'</b> above, or call us at '+esc(INFO[SC].phone)+'.</p></div>';
+}
+if(holidayOver()){var _th=document.getElementById('tabHoliday');if(_th)_th.parentNode.removeChild(_th);}
 function renderFollow(){
  var h=SOCIAL.filter(function(s){return s.u;}).map(function(s){return '<a href="'+esc(s.u)+'" target="_blank" rel="noopener" style="background:'+s.c+'">'+s.em+' '+esc(s.n)+'</a>';}).join('');
  $('socialBox').innerHTML=h||'<div class="empty">Our social pages are coming soon.</div>';
@@ -279,8 +316,8 @@ async function regSubmit(){
 function regDone(){
  var i=INFO[SC];
  $('regBox').innerHTML='<div class="result"><h2>🎉 Thank you!</h2><p>Your signed registration packet for <b>'+esc((R.D.cname||'').split(' ')[0])+'</b> was sent to our director at '+esc(i.full)+'. They will review it and contact you soon.</p><p><b>While you wait:</b></p>'
- +'<a class="rescard" href="#" onclick="show(\'learn\',document.querySelectorAll(\'nav .tab\')[4]);PPA.show(\'learn\');return false"><div class="em">🎓</div><div><h3>Do the New Family Orientation</h3><p>Short lessons, then sign that you finished.</p></div></a>'
- +'<a class="rescard" href="#" onclick="show(\'bring\',document.querySelectorAll(\'nav .tab\')[5]);PPA.show(\'bring\');return false"><div class="em">🎒</div><div><h3>See what to bring on the first day</h3><p>Change of clothes, wipes, tissues and more.</p></div></a>'
+ +'<a class="rescard" href="#" onclick="show(\'learn\',document.querySelector(\'nav .tab[onclick*=learn]\'));PPA.show(\'learn\');return false"><div class="em">🎓</div><div><h3>Do the New Family Orientation</h3><p>Short lessons, then sign that you finished.</p></div></a>'
+ +'<a class="rescard" href="#" onclick="show(\'bring\',document.querySelector(\'nav .tab[onclick*=bring]\'));PPA.show(\'bring\');return false"><div class="em">🎒</div><div><h3>See what to bring on the first day</h3><p>Change of clothes, wipes, tissues and more.</p></div></a>'
  +'<p class="note">Questions? Call '+esc(i.phone)+' or email <a href="mailto:'+esc(i.email)+'">'+esc(i.email)+'</a>.</p></div>';
 }
 if(KC){var _lg=document.querySelector('img[src="bp-logo.png"]');if(_lg)_lg.src='kc-logo.png';[].slice.call(document.querySelectorAll('nav .tab')).forEach(function(t){if((t.getAttribute('onclick')||'').indexOf("show('reg'")>-1)t.innerHTML='📝 Enrollment Packet';});}
@@ -294,11 +331,16 @@ window.HIVE_CARDS={prompt:'Welcome! What would you like to see?',order:[
  {k:'What to Bring',s:'Your first-day list',c:'#ef6c00'},
  KC?{k:'Enrollment Packet',s:'Get the Kid City USA packet',c:'#2e8b57'}:{k:'Register Online',s:'Fill out and sign on the screen',c:'#2e8b57'},
  {k:'BOOK IT!',s:'Our in-class reading project',c:'#c8102e',l:['We read every day in class','Teachers track each child\'s reading','Children earn Pizza Hut rewards','Nothing for families to send in']},
+ {k:'Things to Do',s:'Weekend fun and free library events',c:'#2e8b57'},
+ {k:'Holiday Shop',s:'Gift shop + book fair, Dec 14-23',c:'#c62828'},
+ {k:'Year-Round Book Fair',s:'Shop Mrs. Bear\'s books any time',c:'#d81b60'},
+ {k:'Fundraiser',s:'Shop and help our hive grow',c:'#ffb13d'},
  {k:'Follow Us',s:'TikTok, Facebook, Instagram',c:'#5aa9ff'},
  {k:'Contact Us',s:'Call or email the office',c:'#c62828'}
 ]};
 </script>
-<script src="parent-pp.js?v=19"></script>
+<script src="library-events.js?v=20261205"></script>
+<script src="parent-pp.js?v=20"></script>
 <script src="bookit.js?v=2"></script>
 <script src="hive-cards.js?v=7"></script>
 <script>/* welcome.html#reg opens Register Online straight away (Bear Chat links here) */

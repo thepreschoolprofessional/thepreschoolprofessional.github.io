@@ -382,7 +382,22 @@ if ($wa === 'wl_bios'){
 $r = roster($ws, 'staff'); if ($r === null) fail('Could not read the staff list right now.', 502);
 $out = []; foreach ($r as $p){ if (strpos($p['id'], 'recTEST') === 0) continue; $row = bio_public_row($ws, $p); if ($row) $out[] = $row; }
 $out = array_merge($out, bio_volunteers($ws, $out));
+$out = array_merge($out, bio_pending($ws, $r, $out));
 echo json_encode(['school'=>$ws, 'staff'=>$out]); exit;
+}
+/* Things to Do + Teddy Bear Talk for the free Welcome portal (Mrs. Bear 12/10/26). Only the newest weekly post of each; no child data. */
+if ($wa === 'wl_weekly'){
+$cf = sys_get_temp_dir().'/hive_wlweekly_'.preg_replace('/[^a-z0-9]/', '', strtolower($ws)).'_'.date('YmdH').intdiv((int)date('i'), 10).'.json';
+if (is_file($cf)){ echo file_get_contents($cf); exit; }
+$weekly = []; $td = date('Y-m-d'); $off = null;
+for ($i = 0; $i < 6; $i++){ $q = []; if ($off) $q['offset'] = $off; $res = at_request('GET', ['tbl88lfmyoO6ImePK'], $q); if (isset($res['error'])) fail('Could not load right now.', 502);
+foreach (($res['records'] ?? []) as $x){ $f = $x['fields']; $sc = $f['School'] ?? 'Both'; if ($sc !== 'Both' && $sc !== $ws) continue; $kd = $f['Kind'] ?? ''; if ($kd !== 'Things to do' && $kd !== 'Teddy Bear Talk') continue;
+$fr = $f['Show From'] ?? ''; $un = $f['Show Until'] ?? ''; if (($fr !== '' && $fr > $td) || ($un !== '' && $un < $td && $kd !== 'Things to do')) continue;
+$weekly[] = ['title'=>$f['Title'] ?? '', 'kind'=>$kd, 'body'=>$f['Body'] ?? '', 'from'=>$fr]; }
+$off = $res['offset'] ?? null; if (!$off) break; }
+foreach (['Things to do', 'Teddy Bear Talk'] as $k1){ $top = null; foreach ($weekly as $w){ if ($w['kind'] === $k1 && ($top === null || strcmp($w['from'], $top['from']) > 0)) $top = $w; }
+$weekly = array_values(array_filter($weekly, function($w) use ($k1, $top){ return $w['kind'] !== $k1 || $w === $top; })); }
+$j = json_encode(['school'=>$ws, 'weekly'=>$weekly]); @file_put_contents($cf, $j); echo $j; exit;
 }
 /* simple abuse guard: 12 public writes per hour per address */
 $rf = sys_get_temp_dir().'/hive_wl_'.md5(($_SERVER['REMOTE_ADDR'] ?? 'x').date('YmdH')); $cnt = is_file($rf) ? (int)file_get_contents($rf) : 0;
@@ -1346,6 +1361,17 @@ foreach ($v as $e){ if (($e['school'] ?? '') !== $school || empty($e['id']) || i
  if ($row){ $row['kicker'] = $e['kicker'] ?? 'Meet our volunteer'; $out[] = $row; } }
 return $out;
 }
+/* Every active teacher shows on Meet Our Teachers (Mrs. Bear 12/10/26). Staff without an approved bio yet get a
+   name + role card ("bio coming soon"). Mrs. Bear (Shanika Preston) is skipped: her founder card is featured-bios.json. */
+function bio_pending($school, $roster, $have){
+$ids = []; foreach ($have as $h) $ids[$h['id'] ?? ''] = true; $out = [];
+foreach ($roster as $p){ $id = $p['id'] ?? ''; if ($id === '' || isset($ids[$id]) || strpos($id, 'recTEST') === 0) continue;
+ if (stripos($p['name'] ?? '', 'Shanika Preston') !== false || trim($p['name'] ?? '') === '') continue;
+ $row = ['id'=>$id, 'name'=>$p['name'], 'role'=>$p['sub'] ?? '', 'bio'=>'', 'soon'=>true, 'a'=>new stdClass, 'photo'=>''];
+ $fp = pdir($school, 'staff', $id).'/face.jpg'; if (is_file($fp)) $row['photo'] = base64_encode(file_get_contents($fp));
+ $out[] = $row; }
+return $out;
+}
 function bio_public_row($school, $p){
 $d = pdir($school, 'staff', $p['id']); $b = jread($d.'/bio.json', []);
 if (empty($b['approved']) || empty($b['bio'])) return null;
@@ -1357,6 +1383,7 @@ if ($action === 'bios_public'){
 $r = roster($school, 'staff'); if ($r === null) fail('Could not read the staff list right now.', 502);
 $out = []; foreach ($r as $p){ if (strpos($p['id'], 'recTEST') === 0) continue; $row = bio_public_row($school, $p); if ($row) $out[] = $row; }
 $out = array_merge($out, bio_volunteers($school, $out));
+$out = array_merge($out, bio_pending($school, $r, $out));
 /* featured bios (owner / founder): public site information kept in hive/featured-bios.json, shown first at every school */
 $fb = @json_decode((string)@file_get_contents(__DIR__.'/featured-bios.json'), true); if (is_array($fb)) $out = array_merge($fb, $out);
 echo json_encode(['school'=>$school, 'staff'=>$out]); exit;
