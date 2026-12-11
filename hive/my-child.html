@@ -150,6 +150,7 @@ async function home(){
   if(!NEWM)h+='<div class="card" id="billCard"><h2>'+bi('💳 Billing|💳 Facturación')+'</h2><div id="bill">'+(BLPIN?'<p class="note">'+bi('Loading your billing…|Cargando su facturación…')+'</p>':'<p class="note">'+bi('Sign out of My Child and type your PIN again to see your billing.|Salga y escriba su PIN otra vez para ver su facturación.')+'</p>')+'</div></div>';
   if(!NEWM)h+='<div class="card" id="medCard"><h2>'+bi('💊 Medicine|💊 Medicina')+'</h2><div id="meds"><p class="note">'+bi('Loading…|Cargando…')+'</p></div></div>';
   if(!NEWM)h+='<div class="card" id="cxCard"><h2>'+bi('📇 Contacts & Pick-Ups|📇 Contactos y personas para recoger')+'</h2><div id="cx">'+(BLPIN?'<p class="note">'+bi('Loading your contacts…|Cargando sus contactos…')+'</p>':'<p class="note">'+bi('Sign out of My Child and type your PIN again to see your contacts.|Salga y escriba su PIN otra vez para ver sus contactos.')+'</p>')+'</div></div>';
+  if(!NEWM)h+='<div class="card" id="incCard" style="display:none"><h2>'+bi('🩹 Incident Reports|🩹 Reportes de incidentes')+'</h2><div id="inc"></div></div>';
   if(!NEWM&&BLPIN)h+='<div class="card"><h2>'+bi('✅ End of Month Reconciliation|✅ Conciliación de fin de mes')+'</h2>'
     +'<p class="note">'+bi('See every school day for this month and the 2 months before: signed in and out, absent, or closed.|Vea cada día de clases de este mes y de los 2 meses anteriores.')+'</p>'
     +'<p class="note">'+bi('If a day needs you, tap it to sign, tell us why your child was out, add the drop-off and pick-up times, or leave a note. You can fix last month only through the 3rd. After that, please see the front office.|Si un día lo necesita, tóquelo para firmar, decir por qué no vino, agregar horas o dejar una nota. Puede corregir el mes anterior solo hasta el día 3. Después, hable con la oficina.')+'</p>'
@@ -161,6 +162,7 @@ async function home(){
   if(!NEWM&&BLPIN)loadCx();
   if(!NEWM)loadMeds();
   if(!NEWM)loadGift();
+  if(!NEWM)loadInc();
 }
 /* 12/11/26 Medicine (Mrs. Bear, both schools): the parent sees their own children's medicine orders and every dose the school gave
    (from the same log the classroom signs on the Rooms board / Classroom Pack). Read only. To start a new medicine: Parent Portal > Medication Authorization. */
@@ -175,6 +177,16 @@ function medsHTML(L){var any=false,h='';
     else h+='<p class="note">'+bi('No doses given in the last 60 days.|No se ha dado medicina en los últimos 60 días.')+'</p>';});
   if(!any)h='<p class="note">'+bi('No medicine is on file for your child.|No hay medicina registrada para su hijo.')+'</p>';
   return h+'<p class="note">'+bi('For us to give any medicine, fill out Medication Authorization in the Parent Portal and bring the medicine in its original box with your child’s name on it.|Para que demos medicina, llene la Autorización de Medicamentos en el Portal de Padres y traiga la medicina en su caja original con el nombre de su hijo.')+'</p>';}
+/* 12/11/26 Incident Reports (Mrs. Bear, both schools): read-only copy of each accident/incident report the parent signed at the Bear Line.
+   No printing here (only directors print). The card stays hidden when there are none. */
+async function loadInc(){var el=$('inc'),cd=$('incCard');if(!el||!cd)return;var j;try{j=await api('mc_incidents');}catch(e){return;}
+  var h='',n=0;(j.kids||[]).forEach(function(k){if(!k.list.length)return;n+=k.list.length;h+='<h3>'+esc(k.name)+'</h3>';
+    k.list.forEach(function(x){var d=new Date(x.date+'T12:00:00');
+      h+='<details class="todo ok" style="display:block"><summary style="cursor:pointer;font-weight:800">'+d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'})+(x.time?' · '+esc(x.time):'')+(x.finalAt?' · Filed / <i>Archivado</i>':' · Signed by you / <i>Firmado por usted</i>')+'</summary>'
+       +'<div class="note" style="margin-top:6px;line-height:1.5"><b>What happened / <i>Qué pasó</i>:</b> '+esc(x.desc)+'<br><b>Where / <i>Dónde</i>:</b> '+esc(x.loc)+(x.body?'<br><b>Body parts / <i>Partes del cuerpo</i>:</b> '+esc(x.body):'')+'<br><b>Injury / <i>Lesión</i>:</b> '+esc(x.nature)+'<br><b>Treatment / <i>Tratamiento</i>:</b> '+esc(x.treat)+'<br><b>Action taken / <i>Acción tomada</i>:</b> '+esc(x.action)
+       +'<br><span style="font-size:.85rem">Signed / <i>Firmado</i>: '+esc(x.teacher)+' '+esc((x.staffAt||'').split(' ')[0])+(x.dirAt?' · '+esc(x.dirName)+' '+esc(x.dirAt.split(' ')[0]):'')+' · '+esc(x.parentName)+' '+esc(x.parentAt.split(' ')[0])+(x.finalAt?' · '+esc(x.finalName)+' '+esc(x.finalAt.split(' ')[0]):'')+'</span></div></details>';});});
+  if(!n)return;el.innerHTML=h+'<p class="note">'+bi('Need a paper copy? Ask the front office.|¿Necesita una copia en papel? Pídala en la oficina.')+'</p>';cd.style.display='';}
+
 /* 12/10/26 Contacts & Pick-Ups (Mrs. Bear, both schools). Shows the contacts on file in the Bear Line for the parent's own children (asked with their own PIN each time).
    A parent can ask to add a pick-up person: it stays "Waiting for the director" until the director approves it. Then the office gives that person their own
    pick-up PIN in person, after checking their photo ID. A parent can also ask the office to change something. Nothing is emailed to parents. */

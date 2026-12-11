@@ -191,19 +191,24 @@ const LESSONS=[
  quiz:[
   {q:'When do you tick a checklist item?',a:['After the job is actually done','At the start of the day for everything','When a director asks'],c:0,w:'Only after it is done.'},
   {q:'A fridge reads a bad temperature. What do you do?',a:['Write the real number and flag it, then tell a director','Write a normal number','Skip the item'],c:0,w:'Real readings only, and flag problems.'}]},
-{id:'B2',sec:'B. Facility and Incidents',title:'Accident and illness reports',min:6,intro:'When a child is hurt or becomes sick, you write down exactly what happened, tell the parent, and the director signs off. The same facts must be in the board and the paper form.',
+{id:'B2',sec:'B. Facility and Incidents',title:'Accident and illness reports',min:6,intro:'When a child is hurt, the teacher fills out the official Kid City USA Accident/Incident form on screen and signs it. Then the director signs, the parent signs at the Bear Line, and the director signs one last time. The finished report files itself in the child\'s Student File.',
  steps:[
  [T,'Care for the child first. Get a director if the injury is more than minor.'],
- [T,'On the Rooms Board, in your room under '+B('Sign In / Out')+', tap '+B('AR')+' on the child for an accident or '+B('IR')+' for an illness. Write what happened, where, the time, what you did, and who was told. Tap '+B('Save')+'.'],
- [T,'Write only facts you saw or were told. If you do not know something, leave it out; never guess.'],
- [T,'If another child was involved, write "another child" or "a friend". Never write the other child\'s name in a child\'s report.'],
+ [T,'Open the official form: on the Rooms Board, in your room under '+B('Sign In / Out')+', tap '+B('AR')+' on the child. Or open your Classroom Pack and tap '+B('Incident Reports')+' > '+B('Write a new incident report')+'. For an illness, tap '+B('IR')+' on the board and write what you saw.'],
+ [T,'Fill in every box: time, where, what happened (facts only), body parts, nature of injury, treatment, action taken, and if the parent was contacted. Sign with your finger and tap '+B('Save and sign this report')+'. Tell your director right away.'],
+ [T,'Write only facts you saw or were told. If another child was involved, write "another child" or "a friend". Never type any child\'s name in the boxes (the form will not save if you do). Two children = two separate reports.'],
  [T,'Tell the parent in person at pick-up, or call right away for head injuries or anything serious. Tell your director what you said and the time.'],
- [D,'The paper Accident/Incident Form is filled from your notes. Print it, get the teacher, director and parent signatures, and give each family only its own child\'s form. File the signed copy in Reporting (DCF).']
+ [D,'Director: open the Director Pack > '+B('Incident Reports')+'. Reports say '+B('Waiting for director')+'. Open it, fix anything, then '+B('Approve and send to parent')+' and sign.'],
+ [ALL,'Parent: the report pops up on the Bear Line tablet before sign-out. The parent reads it and signs (and can ask for an emailed copy).'],
+ [D,'Director: when it says '+B('Parent signed - needs final signature')+', open it and tap '+B('Final sign and file it')+'. It is now '+B('Complete')+'.'],
+ [D,'It files itself in the child\'s '+B('Student File')+' (Incident Reports box) with every signature. Only a director can print it there (director PIN). Parents can read the ones they signed in '+B('My Child')+'.']
  ],
- tip:'On the board, the red tag "1 accident report(s)" on a room tile shows the director that a report was written.',
- stop:'Never post incident details in group chats, text, or social media. Never name the other child to a parent.',
+ tip:'On the board, the red tag "1 accident report(s)" on a room tile shows the director that a report was written. Not done yet today? The Director Pack "Not Done Today" tile counts reports waiting on the director or a parent.',
+ stop:'Never post incident details in group chats, text, or social media. Never name the other child to a parent. No paper notes instead of the form.',
  quiz:[
   {q:'Two children bumped heads. In Child A\'s report you write...',a:['"another child"','The other child\'s full name','Nothing'],c:0,w:'Never name the other child.'},
+  {q:'Where does a teacher fill out the official incident form?',a:['Tap AR on the child on the Rooms Board, or Classroom Pack > Incident Reports','On a sticky note for the director','In a text to the parent'],c:0,w:'Always the on-screen official form.'},
+  {q:'Who signs, in order?',a:['Teacher, director, parent, then the director again','Only the parent','Only the teacher'],c:0,w:'4 signatures, then it is filed.'},
   {q:'You are not sure which toy caused the scrape. You...',a:['Leave it out or say you are not sure','Make your best guess','Ask the parent to decide'],c:0,w:'Only facts.'}]},
 {id:'B3',sec:'B. Facility and Incidents',title:'When something says "Not updated yet"',min:3,intro:'Red and "Not updated yet" are not scary. They simply show what is still missing. Here is what to do for each.',
  steps:[

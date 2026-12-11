@@ -69,7 +69,12 @@ if ($act === 'loc'){
   $er = is_array($dc) ? (string)($dc['error'] ?? '') : '';
   http_response_code(403); echo json_encode(['error'=>in_array($er, ['too_far','slow_down','no_location'], true) ? $er : 'check_failed']); exit;
 }
-if (!okpass($sk, $in['pass'] ?? '')) fail('need_location', 403);
+/* 12/11/26 Mrs. Bear: the Rooms / attendance board (signed in with a staff or director PIN in rooms-api.php) opens the official incident form
+   for a child. rooms-api.php hands it a 20-minute incident pass that only allows choosing the child and saving a new report (inc_kids, inc_add). */
+function okipass($sk, $p){ global $__t; $x = explode('.', (string)$p); if (count($x) !== 2 || !ctype_digit($x[0]) || (int)$x[0] < time()) return false; return hash_equals(hash_hmac('sha256', $sk.'|'.$x[0], hash('sha256', 'incpass|'.$__t)), $x[1]); }
+$IPASS = (($in['ipass'] ?? '') !== '' && in_array($act, ['inc_kids','inc_add'], true) && okipass($sk, $in['ipass']));
+if ($IPASS) $in['p'] = 'classroom';
+if (!$IPASS && !okpass($sk, $in['pass'] ?? '')) fail('need_location', 403);
 /* 12/4/26 Mrs. Bear: Front Office and Kitchen packs need the director PIN; the visitor pack can only sign visitors in/out */
 $pk = (string)($in['p'] ?? '');
 if (in_array($pk, ['office','kitchen'], true) && !okdtok($sk, $in['dtok'] ?? '')) fail('need_director', 403);
@@ -304,6 +309,7 @@ if ($act === 'inc_add'){
   }
   $res = at('POST', $INC_T, null, ['records'=>$recs, 'typecast'=>true]);
   if (empty($res['records'][0]['id'])) fail('Did not save. Try again.', 502);
+  require_once __DIR__.'/alerts.inc.php'; hive_alert($school, 'incident-report', implode(' and ', array_map(function($u){ return $u[0]; }, array_values($use))).' · from '.$teacher); /* 12/11/26 alerts */
   echo json_encode(['ok'=>true, 'n'=>count($res['records'])]); exit;
 }
 if ($act === 'inc_list'){

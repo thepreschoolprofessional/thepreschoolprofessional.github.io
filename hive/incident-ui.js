@@ -95,6 +95,11 @@ window.IncidentUI.mount=function(el,o){
   }
   function startNew(){
     state={n:1,kids:[{},{}],roster:[],msg:''};root('<div class="box" style="text-align:center">Loading children...</div>');
+    if(o.start){ /* 12/11/26: opened from the attendance board for one child: show everyone so that child is always in the list, and pick them */
+      state.desc=o.start.desc||'';
+      return api('inc_kids',{all:1}).then(function(r){state.roster=r.kids||[];state.showAll=1;var want=String(o.start.child||'').toLowerCase();
+        state.roster.forEach(function(k){if(k.n.toLowerCase()===want)state.kids[0].child=k.n});drawForm()}).catch(function(){root('<div class="box err">Could not load the children. Check your connection.</div>')});
+    }
     api('inc_kids').then(function(r){state.roster=r.kids||[];state.present=!!r.present;if(r.present&&!state.roster.length){return api('inc_kids',{all:1}).then(function(r2){state.roster=r2.kids||[];state.showAll=1;state.noneIn=1;drawForm()})}drawForm()}).catch(function(){root('<div class="box err">Could not load the children. Check your connection.</div>')});
   }
   function kidOpts(sel){return '<option value="">Pick a child</option>'+state.roster.map(function(k){return '<option'+(k.n===sel?' selected':'')+'>'+esc(k.n)+'</option>'}).join('')}
@@ -135,7 +140,7 @@ window.IncidentUI.mount=function(el,o){
       if(e.tagName==='SELECT'||e.tagName==='INPUT'){e.onchange=e.oninput=function(){s.kids[i][f]=e.value}}
       else e.querySelectorAll('button').forEach(function(b){b.onclick=function(){grab();s.kids[i][f]=b.getAttribute('data-v');drawForm()}});
     });
-    el.querySelector('#iu-back').onclick=function(){list()};
+    el.querySelector('#iu-back').onclick=function(){if(o.onCancel)o.onCancel();else list()};
     el.querySelector('#iu-go').onclick=function(){
       grab();var er=el.querySelector('#iu-er'),sig=pad.get();er.textContent='';
       if(!s.by){er.textContent='Type your name.';return}
@@ -146,7 +151,7 @@ window.IncidentUI.mount=function(el,o){
       if(!sig){er.textContent='Please sign in the box.';return}
       var b=this;b.disabled=true;b.textContent='Saving...';
       api('inc_add',{name:s.by,teacher:s.teacher||s.by,date:s.date,time:s.time,loc:s.loc,desc:s.desc,sig:sig,kids:ks}).then(function(r){
-        if(r.ok){root('<div class="box" style="text-align:center"><h2>✅ Saved</h2><p>'+(s.n===2?'Two separate reports were saved.':'The report was saved.')+' It is waiting for the director. The parent will sign it at sign-in.</p><button class="btn big" id="iu-ok">Done</button></div>');el.querySelector('#iu-ok').onclick=list}
+        if(r.ok){root('<div class="box" style="text-align:center"><h2>✅ Saved</h2><p>'+(s.n===2?'Two separate reports were saved.':'The report was saved.')+' It is waiting for the director. The parent will sign it at sign-in.</p><button class="btn big" id="iu-ok">Done</button></div>');el.querySelector('#iu-ok').onclick=function(){if(o.onSaved)o.onSaved(ks.map(function(k){return k.child}));else list()}}
         else{b.disabled=false;b.textContent='Save and sign this report';er.textContent=r.error||'Did not save.'}
       }).catch(function(){b.disabled=false;b.textContent='Save and sign this report';er.textContent='Could not save. Check your connection.'});
     };
@@ -166,7 +171,7 @@ window.IncidentUI.mount=function(el,o){
     +fld('Director notes (not printed)','rv-nt',x.notes,true,false)
     +'<div id="rv-er" class="err"></div><p><button class="btn s" id="rv-save">Save changes</button></p></div>'
     +'<div class="box"><h2>Signatures</h2><div class="sub">Staff: '+(x.staffAt?'signed '+esc(x.staffAt):'not signed')+' &middot; Director: '+(x.dirAt?esc(x.dirName)+' signed '+esc(x.dirAt):'not signed yet')+' &middot; Parent: '+(x.parentAt?esc(x.parentName)+' signed '+esc(x.parentAt):'not signed yet')+'</div>'
-    +(stage==='done'?'<div class="warn">Final signature done '+esc(x.finalAt)+'. This report is filed in the child\'s record.</div>':'<div class="sub">'+(stage==='final'?'The parent signed. Sign one last time and it is filed in the child\'s record.':'Approve it and it goes to the parent. The parent will see it at the Bear Line before sign-out.')+'</div><label>Your name (director)</label><input type="text" id="rv-dn" maxlength="60" value="'+esc(x.finalName||x.dirName||'')+'"><label>Sign here</label><canvas class="sg" id="rv-sg"></canvas><div><a href="#" id="rv-clr">Clear</a></div><div id="rv-er2" class="err"></div><button class="btn big g" id="rv-sign">'+(stage==='final'?'Final sign and file it':(x.dirAt?'Sign again':'Approve and send to parent'))+'</button>')+'</div>'
+    +(stage==='done'?'<div class="warn">Final signature done '+esc(x.finalAt)+'. This report is filed in the child\'s Student File (Incident Reports box).</div>':'<div class="sub">'+(stage==='final'?'The parent signed. Sign one last time and it is filed in the child\'s Student File.':'Approve it and it goes to the parent. The parent will see it at the Bear Line before sign-out.')+'</div><label>Your name (director)</label><input type="text" id="rv-dn" maxlength="60" value="'+esc(x.finalName||x.dirName||'')+'"><label>Sign here</label><canvas class="sg" id="rv-sg"></canvas><div><a href="#" id="rv-clr">Clear</a></div><div id="rv-er2" class="err"></div><button class="btn big g" id="rv-sign">'+(stage==='final'?'Final sign and file it':(x.dirAt?'Sign again':'Approve and send to parent'))+'</button>')+'</div>'
     +'<div class="box"><h2>Print / email</h2>'+(x.emailReq?'<div class="warn"><b>The parent asked for an emailed copy</b> at '+esc(x.emailAddr)+(x.emailSent?'. Email sent '+esc(x.emailSent)+'.':'. Print or save the PDF, email it, then tap &ldquo;Mark email sent&rdquo;.')+'</div>':'<div class="sub">If a parent asks for an emailed copy, it will show here.</div>')+(x.dirAt?'<label>Parent email address</label><input type="text" id="rv-to" maxlength="120" value="'+esc(x.emailAddr||'')+'" placeholder="parent@email.com"><p><button class="btn g" id="rv-mail">Email to the parent</button></p>':'')
     +'<p><button class="btn" id="rv-pdf">Print the official form (this child only)</button></p>'+(x.group?'<p><button class="btn s" id="rv-pdf2">Print both children on one page (cut in half)</button></p>':'')+(x.emailReq&&!x.emailSent?'<p><button class="btn g" id="rv-em">Mark email sent</button></p>':'')
     +'<div id="rv-er3" class="err"></div><p><button class="btn s" id="rv-back">Back to the list</button></p></div>');
@@ -187,6 +192,6 @@ window.IncidentUI.mount=function(el,o){
       api('inc_get',{id:x.id,group:false}).then(function(r){if(!r.ok)throw new Error(r.error||'Could not load.');return build(r.rows,o.school,{})}).then(function(bytes){var s='',ch=0x8000;for(var i=0;i<bytes.length;i+=ch)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+ch));er.textContent='Sending...';return api('inc_email',{id:x.id,to:to,pdf:btoa(s)})}).then(function(r){if(!r.ok)throw new Error(r.error||'Not sent.');er.style.color='#1b7a3d';er.textContent='Email sent to '+to+'.';ml.disabled=false}).catch(function(e){er.style.color='';er.textContent=e.message||'Could not send.';ml.disabled=false})};
     var em=el.querySelector('#rv-em');if(em)em.onclick=function(){api('inc_emailed',{id:x.id}).then(function(r){if(r.ok)review(x)})};
   }
-  list();
+  if(o.start)startNew();else list();
 };
 })();

@@ -2,7 +2,7 @@
 </head><body style="font-family:Arial;padding:30px;color:#4e342e">Opening your portal…
 <script>
 (function(){try{var q=new URLSearchParams(location.search),k=q.get('k'),to=q.get('to');
- if(!k||!/^hiveHandoff_\d+$/.test(k)||!/^[a-z-]+\.html$/.test(to||'')){location.replace('owner.html');return;}
+ if(!k||!/^hiveHandoff_\d+$/.test(k)||!/^[a-z-]+\.html(#[a-z0-9-]+)?$/.test(to||'')){location.replace('owner.html');return;}
  var p=JSON.parse(localStorage.getItem(k)||'null');localStorage.removeItem(k);
  if(!p||!p.pin){location.replace('owner.html');return;}
  sessionStorage.setItem('hiveOwner','1');

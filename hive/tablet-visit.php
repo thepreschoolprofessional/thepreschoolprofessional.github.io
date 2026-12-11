@@ -55,6 +55,7 @@ if ($op==='in'){
         'Visiting'=>'Transportation '.$purpose,'Time In'=>$nowt,'Time Out'=>$nowt,'Signature In'=>$sig,'Status'=>'Out','Source'=>'Front tablet (Transportation Visitor)','Type'=>'Transportation'];
     $r=at('POST','Visitor Log',null,['records'=>[['fields'=>$f]],'typecast'=>true]);
     if(empty($r['records'][0]['id'])) out(['ok'=>false,'error'=>'save_failed'],502);
+    require_once __DIR__.'/alerts.inc.php'; hive_alert($school,'visitor','Transportation '.strtolower($purpose).': '.child_fl($name)); /* 12/11/26 alerts */
     out(['ok'=>true,'time'=>$nowt]);
   }
   /* Visitor sign-out is a fresh entry too: they type their name and sign. It closes today's open sign-in with the same name (so the registry row
@@ -92,6 +93,7 @@ if ($op==='in'){
     $room=$rc['records'][0]['fields']['Room'] ?? '';
     if($room!==''){ $found=true; at('POST','Room Attendance',null,['records'=>[['fields'=>['Key'=>$key,'Date'=>$today,'School'=>$school,'Child'=>$child,'Home Room'=>$room,'Current Room'=>$room,'Arrival'=>$hm,'Arrival By'=>'Authorised: '.$name]]],'typecast'=>true]); }
   }
+  require_once __DIR__.'/alerts.inc.php'; hive_alert($school,'visitor',($kind==='pickup'?'Authorized pick-up: ':($kind==='dropoff'?'Authorized drop-off: ':'Visitor: ')).child_fl($name).($kind==='pickup'||$kind==='dropoff'?' for '.$child:'')); /* 12/11/26 alerts */
   out(['ok'=>true,'time'=>$nowt,'room'=>$room,'stamped'=>$found]);
 }
 if ($op==='out'){

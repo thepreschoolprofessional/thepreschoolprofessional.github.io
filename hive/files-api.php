@@ -106,6 +106,7 @@ $DEFS = [
  'sleep' => ['Physician authorization (sleep position / feeding device)', false, false, 'Only if a doctor requires one'],
  'broch' => ['Know Your Child Care Facility brochure receipt (CF/PI 175-24)', false, true, 'Signed by parent'],
  'medauth'=> ['Medication authorization (signed, dated, dose and time)', false, false, 'Only if we give any medication. Keep 12 months after the last dose'],
+ 'incp'  => ['Incident / accident reports (paper copies)', false, false, 'Reports signed on screen are listed in the Incident Reports box above automatically. Put older paper reports here'],
  'elcpay'=> ['ELC / School Readiness payment certificate (eligibility)', true, true, 'School Readiness children only. Enter the date the certificate EXPIRES so the red alert comes before it runs out'],
  'elc'   => ['Other ELC / 4C paperwork', false, false, 'Only if the family has any'],
  'cust'  => ['Custody / court papers', false, false, 'Only if any'],
@@ -150,6 +151,27 @@ function school_dir($school){ $r = vault_root(); if (!$r) return null; $d = $r.'
 function clean_name($n){ $n = preg_replace('/[^A-Za-z0-9 ._()&,\'-]/', '', $n); $n = trim(preg_replace('/\.{2,}/', '.', $n)); return substr($n, 0, 100); }
 function jread($f, $def){ return is_file($f) ? (json_decode(file_get_contents($f), true) ?: $def) : $def; }
 function jwrite($f, $v){ file_put_contents($f, json_encode($v), LOCK_EX); }
+/* Incident Reports (Airtable, written by pack-api.php). Child is saved as "First L." (pack-api child_fl). */
+function inc_fl($s){ $p = preg_split('/\s+/', trim((string)$s)); if (!$p || $p[0] === '') return ''; $f = mb_convert_case(mb_substr($p[0], 0, 30), MB_CASE_TITLE); return count($p) > 1 ? $f.' '.mb_strtoupper(mb_substr(end($p), 0, 1)).'.' : $f; }
+function inc_for_child($school, $name, $completeOnly = false, $full = false){
+  $fl = inc_fl($name); if ($fl === '') return [];
+  $qs = function($v){ return str_replace(['\\', '"'], '', (string)$v); };
+  $fm = 'AND({School}="'.$qs($school).'",LOWER(TRIM({Child}))="'.$qs(mb_strtolower($fl)).'"'.($completeOnly ? ',{Status}="Complete"' : '').')';
+  $o = []; $off = null; $g = 0;
+  do { $q = ['filterByFormula'=>$fm, 'pageSize'=>100, 'sort[0][field]'=>'Incident Date', 'sort[0][direction]'=>'desc']; if ($off) $q['offset'] = $off;
+    $res = at_request('GET', ['Incident Reports'], http_build_query($q)); if (isset($res['error'])) fail('Could not read the incident reports right now. Try again in a minute.', 502);
+    foreach (($res['records'] ?? []) as $r){ $f = $r['fields'] ?? [];
+      $x = ['id'=>$r['id'], 'rid'=>$f['Report ID'] ?? '', 'status'=>$f['Status'] ?? '', 'child'=>$f['Child'] ?? '', 'room'=>$f['Room'] ?? '', 'teacher'=>$f['Teacher'] ?? '', 'age'=>$f['Age / Gender'] ?? '',
+        'date'=>$f['Incident Date'] ?? '', 'time'=>$f['Incident Time'] ?? '', 'desc'=>$f['Description'] ?? '', 'body'=>$f['Body Parts'] ?? '', 'loc'=>$f['Location'] ?? '', 'nature'=>$f['Nature of Injury'] ?? '',
+        'treat'=>$f['Medical Treatment'] ?? '', 'action'=>$f['Action Taken'] ?? '', 'contacted'=>$f['Parent Contacted'] ?? '', 'ctime'=>$f['Contact Time'] ?? '', 'chow'=>$f['Contact How'] ?? '',
+        'by'=>$f['Entered By'] ?? '', 'staffAt'=>$f['Staff Signed At'] ?? '', 'dirName'=>$f['Director Name'] ?? '', 'dirAt'=>$f['Director Signed At'] ?? '', 'parentName'=>$f['Parent Name'] ?? '', 'parentAt'=>$f['Parent Signed At'] ?? '',
+        'finalName'=>$f['Director Final Name'] ?? '', 'finalAt'=>$f['Director Final Signed At'] ?? ''];
+      if ($full){ $x['staffSig'] = $f['Staff Signature'] ?? ''; $x['dirSig'] = $f['Director Signature'] ?? ''; $x['parentSig'] = $f['Parent Signature'] ?? ''; $x['finalSig'] = $f['Director Final Signature'] ?? ''; }
+      $o[] = $x; }
+    $off = $res['offset'] ?? null;
+  } while ($off && ++$g < 10);
+  return $o;
+}
 
 /* Roster comes from Airtable (Staff Roster / Room Children); the files themselves never touch Airtable. */
 function roster_cache_clear($school){ foreach (glob(sys_get_temp_dir().'/hive_people_'.preg_replace('/[^a-z0-9]/', '', strtolower($school)).'_*.json') ?: [] as $f) @unlink($f); }
@@ -295,12 +317,14 @@ function bl_left_retry($school){
   $d = school_dir($school); if (!$d) return; $pf = $d.'/bl-left-pending.json'; $pend = jread($pf, []); $n = 0;
   foreach ($pend as $x){ if ($n++ >= 3) break; bl_left_do($school, $x['kind'], $x['name'], $x['date']); }
 }
+require_once __DIR__.'/alerts.inc.php'; /* 12/11/26 Bear Line alerts: every email note also becomes a pop-up + phone alert */
 function hive_notify($school, $subject, $lines){
 $to = ($school === 'Sanford') ? 'sanfordoffice.1320@gmail.com' : 'delandoffice.238@gmail.com';
 $body = implode("\n", (array)$lines)."\n\nOpen the director portal to review: https://thepreschoolprofessional.net/hive/\n(This is an automatic note from the Bear’s Den. Names are shortened on purpose.)";
 $hdr = "From: Bear’s Den <noreply@thepreschoolprofessional.net>\r\nContent-Type: text/plain; charset=utf-8";
 $ok = function_exists('mail') ? @mail($to, '=?UTF-8?B?'.base64_encode('[Bear’s Den] '.$subject).'?=', $body, $hdr) : false;
 $d = school_dir($school); if ($d){ $lf = $d.'/notify-log.json'; $lg = jread($lf, []); $lg[] = ['at'=>gmdate('c'), 'subject'=>$subject, 'sent'=>(bool)$ok]; if (count($lg) > 60) $lg = array_slice($lg, -60); jwrite($lf, $lg); }
+if (function_exists('hive_alert_from_notify')) hive_alert_from_notify($school, $subject, $lines);
 return (bool)$ok; }
 function short_child($full){ $p = preg_split('/\s+/', trim(preg_replace('/[^A-Za-z\' -]/', ' ', (string)$full))); if (count($p) < 2) return trim((string)$full); return ucfirst(strtolower($p[0])).' '.strtoupper(substr(end($p), 0, 1)).'.'; }
 function strip_private($D){ foreach (array_keys($D) as $k){ if (preg_match('/ssn|social|sec(urity)?num/i', (string)$k)) unset($D[$k]); } return $D; }
@@ -737,7 +761,7 @@ if (strpos($action, 'du_') === 0){
   echo json_encode(['school'=>$school, 'kids'=>$kids, 'staff'=>$stf, 'types'=>$DU_TYPES]); exit;
  }
  /* where each upload type goes in the person's folder (Student / Staff File checklist item) */
- $DU_MAP = ['child'=>['vpkcoe'=>'vpkcoe','vpklong'=>'vpkapp','vpkshort'=>'vpkapp','elccert'=>'elcpay','imm'=>'imm','phys'=>'phys','bc'=>'bc','pid'=>'pid','custody'=>'cust','allg'=>'allg','iep'=>'iep','enroll'=>'reg','incident'=>'odoc','medauth'=>'medauth','other'=>'odoc'],
+ $DU_MAP = ['child'=>['vpkcoe'=>'vpkcoe','vpklong'=>'vpkapp','vpkshort'=>'vpkapp','elccert'=>'elcpay','imm'=>'imm','phys'=>'phys','bc'=>'bc','pid'=>'pid','custody'=>'cust','allg'=>'allg','iep'=>'iep','enroll'=>'reg','incident'=>'incp','medauth'=>'medauth','other'=>'odoc'],
             'staff'=>['bg'=>'bg','train'=>'ce','cpr'=>'cpr','diploma'=>'edu','id'=>'dl','i9'=>'tax','app'=>'app','eval'=>'rev','other'=>'sodoc']];
  /* file one library item into the person's folder: a COPY goes to the folder, the library keeps the original, and the history says who/when/where */
  $du_file_into = function(&$x, $xf, $who) use ($school, $DEFS, $DU_MAP){
@@ -2040,6 +2064,18 @@ $p = find_person($school, $kind, $id);
 if (!$p && !in_array($action, ['getfile'], true)) fail('That person is not on this school\'s roster.', 404);
 
 if ($action === 'person'){ echo json_encode(person_view($school, $kind, $id, $p)); exit; }
+/* ---- Incident reports in the Student File (Mrs. Bear 12/11/26, both schools). Reports written in the Classroom/Director Pack (pack-api.php inc_*)
+   and signed by staff, director, parent (Bear Line) and the director's final signature live in Airtable "Incident Reports". Here they show in the
+   child's Student File (every report, all time) and a director can print the official form (print-lock asks for the director PIN). ---- */
+if ($action === 'inc_person' || $action === 'inc_person_get'){
+  if (!$isDir) fail('Directors only.', 403);
+  if ($kind !== 'student') fail('Incident reports are for children.');
+  if (strpos($id, 'recTEST') === 0){ echo json_encode(['list'=>[]]); exit; }
+  $rows = inc_for_child($school, $p['name'], false, $action === 'inc_person_get');
+  if ($action === 'inc_person'){ echo json_encode(['list'=>$rows]); exit; }
+  $rid = (string)($input['rec'] ?? ''); foreach ($rows as $r0){ if ($r0['id'] === $rid){ echo json_encode(['row'=>$r0]); exit; } }
+  fail('That report was not found for this child.', 404);
+}
 
 
 if ($action === 'setflag'){
