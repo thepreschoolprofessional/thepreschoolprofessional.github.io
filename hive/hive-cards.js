@@ -56,11 +56,49 @@
     if(cd.l&&cd.l.length){var ul=document.createElement('span');ul.className='lst';cd.l.forEach(function(x){var it=document.createElement('i');it.textContent='\u2022 '+x;ul.appendChild(it);});b.appendChild(ul);}
     if(cd.tr&&cd.tr.length){var tw=document.createElement('span');tw.className='trn';cd.tr.forEach(function(x){var p=document.createElement('span');p.className='pill';p.setAttribute('role','link');p.textContent=(/^https?:/.test(x[1])?'\uD83D\uDD0E ':'\uD83C\uDF93 ')+x[0];p.onclick=function(e){e.stopPropagation();if(/^https?:/.test(x[1]))window.open(x[1],'_blank','noopener');else location.href=x[1];};tw.appendChild(p);});b.appendChild(tw);}
     b.onclick=function(){cd.t.click();};
-    cd.b=b; grid.appendChild(b);
+    cd.b=b; place(cd,b);
     function mirror(){var sp=cd.t.querySelector('span[style*="e53935"]'); if(sp) setBadge(cd,sp.textContent.replace(/[^\w\s]/g,'').trim());}
     try{new MutationObserver(mirror).observe(cd.t,{childList:true,subtree:true,characterData:true});}catch(e){}
     mirror();
   }
+  /* Optional sections (Director Portal): cfg.sections=[{t:'title',c:'#color',k:['card title',...]}]. Cards go under the first section that names
+     their title, in the listed order; any card not named (or added later by another script) lands in a last "More" section, so nothing is lost. */
+  var secs=null;
+  function norm(x){return (x||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+  if(cfg.sections&&cfg.sections.length){
+    var stc=document.createElement('style');
+    stc.textContent='#cardGrid.secmode{display:block}#cardGrid .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}'+
+     '#cardGrid .shd{display:flex;align-items:center;gap:10px;margin:26px 0 12px;padding:10px 16px;border-radius:14px;color:#fff;font-weight:900;font-size:1.12rem;box-shadow:0 3px 10px rgba(74,58,48,.15);scroll-margin-top:64px}'+
+     '#cardGrid .shd small{margin:0 0 0 auto;font-weight:700;opacity:.9;font-size:.8rem}#cardGrid .sec:first-child .shd{margin-top:4px}'+
+     '#secJump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 6px}#secJump a{display:inline-block;padding:8px 14px;border-radius:999px;color:#fff;font-weight:800;font-size:.88rem;text-decoration:none;box-shadow:0 2px 6px rgba(74,58,48,.18)}';
+    document.head.appendChild(stc);
+    secs=cfg.sections.concat([{t:'\u2795 More',c:'#8d7b6c',k:[],more:1}]).map(function(o,i){return {t:o.t,c:o.c||'#8d7b6c',k:(o.k||[]).map(norm),more:o.more,i:i};});
+  }
+  function place(cd,b){
+    if(!secs){grid.appendChild(b);return;}
+    var n=norm(ttl(cd)),sx=null,ord=999;
+    secs.some(function(S){var j=S.k.indexOf(n);if(j>-1){sx=S;ord=j;return true;}return false;});
+    if(!sx)secs.some(function(S){var j=-1;S.k.some(function(k,q){if(k&&n.indexOf(k)===0){j=q;return true;}return false;});if(j>-1){sx=S;ord=j;return true;}return false;});
+    if(!sx)sx=secs[secs.length-1];
+    if(!sx.el){
+      sx.el=document.createElement('div');sx.el.className='sec';sx.el.id='sec'+sx.i;
+      sx.el.innerHTML='<div class="shd"><span></span><small></small></div><div class="sgrid"></div>';
+      sx.el.querySelector('.shd').style.background=sx.c;sx.el.querySelector('.shd span').textContent=sx.t;
+      sx.grid=sx.el.querySelector('.sgrid');sx.n=0;
+      var after=null;secs.forEach(function(S){if(S.el&&S!==sx&&S.i<sx.i)after=S.el;});
+      if(after)grid.insertBefore(sx.el,after.nextSibling);else grid.insertBefore(sx.el,grid.firstChild);
+      jump();
+    }
+    b._ord=ord;var nx=[].slice.call(sx.grid.children).filter(function(x){return x._ord>ord;})[0];
+    if(nx)sx.grid.insertBefore(b,nx);else sx.grid.appendChild(b);
+    sx.n++;sx.el.querySelector('.shd small').textContent=sx.n+' card'+(sx.n===1?'':'s');
+  }
+  function jump(){
+    var j=home.querySelector('#secJump');if(!j)return;j.innerHTML='';
+    secs.forEach(function(S){if(!S.el)return;var a=document.createElement('a');a.href='#sec'+S.i;a.style.background=S.c;a.textContent=S.t;
+      a.onclick=function(e){e.preventDefault();S.el.scrollIntoView({behavior:'smooth',block:'start'});};j.appendChild(a);});
+  }
+  if(secs){grid.classList.add('secmode');var jb=document.createElement('div');jb.id='secJump';home.insertBefore(jb,grid);}
   function ttl(cd){var m=label(cd.t).match(/^(\S+)\s+(.*)$/);return (m?m[2]:label(cd.t)).toLowerCase().replace(/[^a-z0-9 ]/g,'');}
   cards.sort(function(x,y){return ttl(x)<ttl(y)?-1:ttl(x)>ttl(y)?1:0;});
   if(cfg.palette)cards.forEach(function(c,i){c.c=cfg.palette[i%cfg.palette.length];});
