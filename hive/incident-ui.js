@@ -88,7 +88,16 @@ window.IncidentUI.mount=function(el,o){
     var need=LIST.filter(function(x){return x.emailReq&&!x.emailSent});
     if(dir&&need.length)h+='<div class="warn"><b>'+need.length+' parent'+(need.length>1?'s':'')+' asked for an emailed copy.</b> Open the report and tap &ldquo;Mark email sent&rdquo; after you email it.</div>';
     if(!LIST.length)h+='<div class="box" style="text-align:center;color:#6b6252">No reports yet.</div>';
-    h+=LIST.map(function(x,i){return '<div class="it"><div class="t"><b>'+esc(x.child)+'</b> &middot; '+fdate(x.date)+' '+esc(x.time)+'<span>'+chip(x.status)+(x.emailReq&&!x.emailSent?' <span class="st a">email copy asked</span>':'')+'</span></div><p>'+esc((x.desc||'').slice(0,160))+((x.desc||'').length>160?'...':'')+'</p>'+(dir?'<p><button class="btn s" data-i="'+i+'">Open</button></p>':'')+'</div>'}).join('');
+    function item(x,i){return '<div class="it"><div class="t"><span><b>'+esc(x.child)+'</b> &middot; '+fdate(x.date)+' '+esc(x.time)+(x.room?' &middot; '+esc(x.room):'')+'</span><span>'+chip(x.status)+(x.emailReq&&!x.emailSent?' <span class="st a">email copy asked</span>':'')+'</span></div><p>'+esc((x.desc||'').slice(0,160))+((x.desc||'').length>160?'...':'')+'</p>'+(dir?'<p><button class="btn s" data-i="'+i+'">'+((x.status==='Needs Director'||x.status==='Needs Final')?'Open and sign':'Open')+'</button></p>':'')+'</div>'}
+    if(dir&&LIST.length){ /* 12/11/26 Mrs. Bear: directors see what needs signing first, then waiting on parents, then finished */
+      var G=[['✍️ Needs your signature',function(x){return x.status==='Needs Director'||x.status==='Needs Final'},'Approve new reports so the parent can sign at the Bear Line. Sign once more after the parent signs.'],
+        ['👪 Waiting for a parent to sign',function(x){return x.status==='Needs Parent'},'The parent signs on the Bear Line tablet before sign-out.'],
+        ['✅ Finished (in the child\'s Student File)',function(x){return x.status==='Complete'},'Open one to print the official form (director PIN) or email it.']],used={};
+      G.forEach(function(g){var ix=[];LIST.forEach(function(x,i){if(!used[i]&&g[1](x)){ix.push(i);used[i]=1}});
+        h+='<div class="box"><h2 style="font-size:18px">'+g[0]+' <span class="st '+(ix.length?'a':'c')+'">'+ix.length+'</span></h2><div class="sub">'+g[2]+'</div>'+(ix.length?ix.map(function(i){return item(LIST[i],i)}).join(''):'<div class="sub">None right now.</div>')+'</div>'});
+      var rest=[];LIST.forEach(function(x,i){if(!used[i])rest.push(i)});
+      if(rest.length)h+='<div class="box"><h2 style="font-size:18px">Other</h2>'+rest.map(function(i){return item(LIST[i],i)}).join('')+'</div>';
+    } else h+=LIST.map(item).join('');
     root(h);
     el.querySelector('#iu-new').onclick=function(){startNew()};
     el.querySelectorAll('button[data-i]').forEach(function(b){b.onclick=function(){review(LIST[+b.getAttribute('data-i')])}});
@@ -187,7 +196,8 @@ window.IncidentUI.mount=function(el,o){
     function pdf(group){var er=el.querySelector('#rv-er3');er.textContent='Making the form...';api('inc_get',{id:x.id,group:group}).then(function(r){if(!r.ok)throw new Error(r.error||'Could not load.');
       var rows=r.rows.slice().sort(function(a,b){return a.child===x.child?-1:(b.child===x.child?1:0)});
       return build(rows,o.school,{})}).then(function(bytes){er.textContent='';openPdf(bytes)}).catch(function(e){er.textContent=e.message||'Could not make the form.'})}
-    el.querySelector('#rv-pdf').onclick=function(){pdf(false)};var p2=el.querySelector('#rv-pdf2');if(p2)p2.onclick=function(){pdf(true)};
+    function gate(fn){if(window.PL&&PL.gate)PL.gate(fn);else fn()} /* 12/11/26: printing needs the director PIN (print-lock.js) */
+    el.querySelector('#rv-pdf').onclick=function(){gate(function(){pdf(false)})};var p2=el.querySelector('#rv-pdf2');if(p2)p2.onclick=function(){gate(function(){pdf(true)})};
     var ml=el.querySelector('#rv-mail');if(ml)ml.onclick=function(){var er=el.querySelector('#rv-er3'),to=g('rv-to');if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){er.textContent='Type the parent email address first.';return}er.textContent='Making the PDF...';ml.disabled=true;
       api('inc_get',{id:x.id,group:false}).then(function(r){if(!r.ok)throw new Error(r.error||'Could not load.');return build(r.rows,o.school,{})}).then(function(bytes){var s='',ch=0x8000;for(var i=0;i<bytes.length;i+=ch)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+ch));er.textContent='Sending...';return api('inc_email',{id:x.id,to:to,pdf:btoa(s)})}).then(function(r){if(!r.ok)throw new Error(r.error||'Not sent.');er.style.color='#1b7a3d';er.textContent='Email sent to '+to+'.';ml.disabled=false}).catch(function(e){er.style.color='';er.textContent=e.message||'Could not send.';ml.disabled=false})};
     var em=el.querySelector('#rv-em');if(em)em.onclick=function(){api('inc_emailed',{id:x.id}).then(function(r){if(r.ok)review(x)})};
