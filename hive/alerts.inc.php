@@ -34,6 +34,8 @@ function hive_alert_catalog(){
     'staff-flyer'            => ['Staff flyer to approve', 'Staff flyer to approve.', 'Staff', 'parent-manage.html', false],
     'teacher-message'        => ['New teacher message', 'New teacher message.', 'Staff', 'director.html', false],
     'timesheet-signed'       => ['Time sheet signed', 'Time sheet signed.', 'Staff', 'payroll.html', false],
+    'opening-check'          => ['Check the opening checklist', 'Time to check the opening checklist.', 'Daily reminders', 'sop.html#open', false],
+    'closing-start'          => ['Start the closing checklist', 'Time to start the closing checklist.', 'Daily reminders', 'sop.html#close', false],
     'test'                   => ['Test alert', 'This is a test alert.', 'Test', 'director.html', false],
   ];
 }
@@ -121,6 +123,34 @@ function hive_alert_push($row, $st){
     $ctx = stream_context_create(['http'=>['method'=>'POST', 'header'=>"Content-Type: application/x-www-form-urlencoded\r\n", 'content'=>http_build_query($p), 'timeout'=>4, 'ignore_errors'=>true]]);
     @file_get_contents('https://api.pushover.net/1/messages.json', false, $ctx);
   }
+}
+/* Daily reminders (Mrs. Bear 12/11): weekdays 9:15 AM "check the opening checklist", 3:30 PM "start the closing checklist", both schools.
+   hive_alert_due() is safe to call any time, from anywhere: each reminder goes out once per school per day, only inside its hour.
+   It runs from alerts-cron.php (Hostinger cron every 5 minutes) and from every portal pop-up check (alerts-api list). */
+function hive_alert_schedule(){
+  return [ ['opening-check', '09:15', 'Tap to open today\'s Opening checklist.'], ['closing-start', '15:30', 'Tap to open today\'s Closing checklist.'] ];
+}
+function hive_alert_due(){
+  try {
+    $tz = new DateTimeZone('America/New_York'); $now = new DateTime('now', $tz);
+    if ((int)$now->format('N') > 5) return [];
+    $d = hive_alert_dir(); if (!$d) return [];
+    $hm = $now->format('H:i'); $day = $now->format('Y-m-d'); $sent = [];
+    $fp = @fopen($d.'/schedule-sent.json', 'c+'); if (!$fp) return [];
+    flock($fp, LOCK_EX); $log = json_decode(stream_get_contents($fp) ?: '{}', true); if (!is_array($log)) $log = [];
+    foreach (hive_alert_schedule() as $r){
+      $end = (new DateTime($day.' '.$r[1], $tz))->modify('+60 minutes')->format('H:i');
+      if ($hm < $r[1] || $hm >= $end) continue;
+      foreach (['DeLand 2', 'Sanford'] as $sc){
+        $k = $r[0].'|'.$sc; if (($log[$day][$k] ?? 0)) continue;
+        $log[$day][$k] = time(); $sent[] = $k;
+      }
+    }
+    if ($sent){ $log = array_slice($log, -10, null, true); ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($log)); fflush($fp); }
+    flock($fp, LOCK_UN); fclose($fp);
+    foreach ($sent as $k){ [$key, $sc] = explode('|', $k); foreach (hive_alert_schedule() as $r){ if ($r[0] === $key) hive_alert($sc, $key, $r[2]); } }
+    return $sent;
+  } catch (Throwable $e) { return []; }
 }
 /* the email notes (hive_notify in files-api.php) also become alerts: pick the alert from the note's subject */
 function hive_alert_from_notify($school, $subject, $lines){

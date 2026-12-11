@@ -38,6 +38,7 @@ $action = (string)($in['action'] ?? '');
 $cat = hive_alert_catalog();
 
 if ($action === 'list'){
+  hive_alert_due(); /* daily 9:15 / 3:30 reminders also go out from any open portal */
   $since = (int)($in['since'] ?? 0); $now = time(); if ($since < $now - 86400) $since = $now - 86400;
   $d = hive_alert_dir(); $out = [];
   foreach ($schools as $s){
