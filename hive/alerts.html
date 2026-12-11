@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Bear Line Alerts - Bear’s Den</title>
+<script src="print-lock.js?v=20261207"></script>
+<style>
+body{margin:0;background:#FFF8EC;font-family:Nunito,Arial,sans-serif;color:#1E2433}
+.wrap{max-width:980px;margin:0 auto;padding:20px}
+h1{font-size:30px;margin:6px 0}h2{font-size:21px;margin:22px 0 8px}
+.sub{color:#4A5163;font-size:15px;line-height:1.45}
+.card{background:#fff;border:1px solid #EAD9B8;border-radius:16px;padding:14px 16px;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #F1E3C8;vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#5A6072}
+button{font:inherit;font-weight:800;border-radius:10px;min-height:40px;padding:6px 12px;cursor:pointer;border:2px solid #1E2433;background:#fff;color:#1E2433}
+button.dark{background:#1E2433;color:#fff;border-color:#1E2433}
+.imp{font-size:11px;font-weight:900;color:#8A2A00;background:#FFE1CF;border-radius:999px;padding:2px 8px;margin-left:6px}
+label{font-weight:700}a.back{color:#8A4B00;font-weight:800;text-decoration:none}
+.ok{color:#2e7d32;font-weight:800}.no{color:#c62828;font-weight:800}
+.tablebox{overflow-x:auto}
+</style></head><body><div class="wrap">
+<a class="back" id="back" href="director.html">← Back</a>
+<h1>Bear Line Alerts</h1>
+<div class="sub">Each alert plays a chime and says the school and what happened, on your phone and in the Director Portal. Press Play to hear one. Tap Open on an alert to go straight to where it came from.</div>
+<div id="err" class="no"></div>
+<div class="card" id="status"></div>
+<div class="card"><b>Send a test alert:</b> <span id="tests"></span> <span id="tmsg" class="sub"></span></div>
+<h2>Quiet hours</h2>
+<div class="card" id="quiet"></div>
+<h2>Which alerts ring</h2>
+<div class="sub" id="who"></div>
+<div class="card tablebox"><table><thead><tr><th>Alert</th><th>It says</th><th>Opens</th><th id="hd">DeLand 2</th><th id="hs">Sanford</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
+<script>
+var OWNER=!!sessionStorage.getItem('hiveOwnerPin');
+var PIN=OWNER?sessionStorage.getItem('hiveOwnerPin'):sessionStorage.getItem('hivePin');
+if(OWNER){document.getElementById('back').href='owner.html';document.getElementById('back').textContent='← Owner Portal';}
+function $(i){return document.getElementById(i);}
+function api(a,x){return fetch('alerts-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:a},x||{}))}).then(function(r){return r.json();});}
+var cur=null;function play(s,k){try{if(cur)cur.pause();cur=new Audio('alerts-voice/'+s+'-'+k+'.mp3');cur.play();}catch(e){}}
+var S=null,L=[],SCH=[];
+function esc(t){var d=document.createElement('div');d.textContent=t==null?'':String(t);return d.innerHTML;}
+function draw(){
+ var canEdit=OWNER;
+ $('who').textContent=canEdit?'Uncheck an alert to stop it at that school (on phones and pop-ups). Important alerts ring even in quiet hours.':'Only Mrs. Bear can change which alerts ring. Important alerts ring even in quiet hours.';
+ var q=S.quiet;$('quiet').innerHTML='<label><input type="checkbox" id="qon" '+(q.on?'checked':'')+(canEdit?'':' disabled')+'> Phones stay silent from</label> <input type="time" id="qf" value="'+esc(q.from)+'"'+(canEdit?'':' disabled')+'> to <input type="time" id="qt" value="'+esc(q.to)+'"'+(canEdit?'':' disabled')+'> '+(canEdit?'<button class="dark" id="qsave" type="button">Save</button>':'')+' <span class="sub">(the alert still shows, just no sound)</span>';
+ if(canEdit)$('qsave').onclick=function(){save({quiet:{on:$('qon').checked,from:$('qf').value,to:$('qt').value}});};
+ var html='',grp='';
+ L.forEach(function(a){
+  if(a.group!==grp){grp=a.group;html+='<tr><td colspan="5" style="font-weight:900;background:#FFF3DC">'+esc(grp)+'</td></tr>';}
+  var cell=function(sl,sc){if(SCH.indexOf(sc)<0)return '<td></td>';var on=(S.off[sl]||[]).indexOf(a.key)<0;return '<td><button type="button" data-p="'+sl+'|'+a.key+'" aria-label="Play">▶</button> <input type="checkbox" data-s="'+sl+'|'+a.key+'" '+(on?'checked':'')+(canEdit?'':' disabled')+' aria-label="Ring at '+sc+'"></td>';};
+  html+='<tr><td><b>'+esc(a.title)+'</b>'+(a.important?'<span class="imp">IMPORTANT</span>':'')+'</td><td>“'+esc(a.says)+'”</td><td>'+esc(a.opens.replace(/[?#].*$/,''))+'</td>'+cell('deland2','DeLand 2')+cell('sanford','Sanford')+'</tr>';
+ });
+ $('rows').innerHTML=html;
+ document.querySelectorAll('[data-p]').forEach(function(b){b.onclick=function(){var p=b.getAttribute('data-p').split('|');play(p[0],p[1]);};});
+ if(canEdit)document.querySelectorAll('[data-s]').forEach(function(c){c.onchange=function(){var p=c.getAttribute('data-s').split('|');var off=(S.off[p[0]]||[]).filter(function(k){return k!==p[1];});if(!c.checked)off.push(p[1]);var o={};o[p[0]]=off;save({off:o});};});
+}
+function save(x){api('settings_set',{settings:x}).then(function(j){if(j.error){alert(j.error);return;}S=j.settings;draw();});}
+if(!PIN){$('err').textContent='Please sign in to the Director Portal or Owner Portal first, then open Alerts again.';}
+else api('catalog').then(function(j){
+ if(j.error){$('err').textContent=j.error;return;}
+ L=j.list;S=j.settings;SCH=OWNER?['DeLand 2','Sanford']:[sessionStorage.getItem('hiveSchool')||''];
+ return api('list',{since:0}).then(function(k){if(k.schools)SCH=k.schools;
+  if(SCH.indexOf('DeLand 2')<0)$('hd').textContent='';if(SCH.indexOf('Sanford')<0)$('hs').textContent='';
+  $('status').innerHTML='<b>Pop-ups in the portal:</b> <span class="ok">on</span> whenever the Director Portal'+(OWNER?' or Owner Portal':'')+' is open. Click the page once so the browser lets it play sound.<br><b>Phone alerts:</b> '+(j.phones?'<span class="ok">set up</span>':'<span class="no">not set up yet</span> (needs the Pushover app; see the steps Claude sent)');
+  $('tests').innerHTML=SCH.map(function(s){return '<button type="button" class="dark" data-t="'+esc(s)+'">'+esc(s)+'</button>';}).join(' ');
+  document.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){$('tmsg').textContent='Sending…';api('test',{school:b.getAttribute('data-t')}).then(function(r){$('tmsg').textContent=r.ok?'Sent. It pops up on open portals within 20 seconds.':(r.error||'Did not send.');});};});
+  draw();});
+}).catch(function(){$('err').textContent='Could not load. Try again.';});
+</script></body></html>
