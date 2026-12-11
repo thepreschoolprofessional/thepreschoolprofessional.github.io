@@ -47,8 +47,8 @@ async function load(){
 function card(o){const st=o.status==='Active'?'<span class="st a">Active</span>':(o.status==='Stopped'?'<span class="st x">Stopped</span>':'<span class="st">'+esc(o.status||'')+'</span>');
  const n=D.doses.filter(d=>o.oid?d.oid===o.oid:(d.child===o.child&&d.med===o.med)).length;
  return '<div class="it"><b>'+esc(o.child)+'</b> <span class="sub">'+esc(o.room)+'</span> '+st+'<p>💊 <b>'+esc(o.med)+'</b> · '+esc(o.dose)+(o.how?' · '+esc(o.how):'')+' · When: '+esc(o.times)+(o.reason?' · For: '+esc(o.reason):'')+'</p><p>'+fd(o.start)+(o.end?' to '+fd(o.end):' (no end date)')+' · Parent form signed by '+esc(o.auth)+' · Entered by '+esc(o.by)+' · '+n+' dose'+(n===1?'':'s')+' given</p>'
-  +(o.notes?'<p>'+esc(o.notes)+'</p>':'')
-  +'<div class="noprint" style="margin-top:6px"><button class="btn sec sm" onclick="showKid(\''+esc(o.child).replace(/'/g,'\\\'')+'\')">See the log</button> '+(o.status!=='Stopped'?'<button class="btn r sm" onclick="stopO(\''+o.id+'\',\''+esc(o.child).replace(/'/g,'\\\'')+'\')">Stop this order</button>':'')+'</div></div>';}
+  +(o.notes?'<p>'+esc(o.notes)+'</p>':'')+(o.details&&o.details.full?'':'<p style="color:#b3261e;font-weight:700">Fill in Form details so the official form prints complete.</p>')
+  +'<div class="noprint" style="margin-top:6px"><button class="btn sm" onclick="officialForm(\''+o.id+'\')">📄 Official form</button> <button class="btn sec sm" onclick="detForm(\''+o.id+'\')">✏️ Form details</button> <button class="btn sec sm" onclick="showKid(\''+esc(o.child).replace(/'/g,'\\\'')+'\')">See the log</button> '+(o.status!=='Stopped'?'<button class="btn r sm" onclick="stopO(\''+o.id+'\',\''+esc(o.child).replace(/'/g,'\\\'')+'\')">Stop this order</button>':'')+'</div></div>';}
 function draw(){
  const act=D.orders.filter(o=>o.status!=='Stopped'&&(!o.end||o.end>=D.today)),old=D.orders.filter(o=>act.indexOf(o)<0);
  const kids=[...new Set(D.doses.map(d=>d.child).concat(D.orders.map(o=>o.child)))].sort();
@@ -56,7 +56,7 @@ function draw(){
  let h='<div class="top noprint"><div><h1>💊 Medication Administration Log</h1><div class="sub">Kid City USA '+esc(D.school)+' · last 12 months</div></div><a class="btn sec" href="'+back()+'">‹ Back</a></div>';
  if(MSG){h+='<div class="card ok noprint">'+esc(MSG)+'</div>';MSG='';}
  h+='<div class="card noprint"><b>How it works:</b> the parent signs the Medication Authorization (Parent Portal or paper). A director enters the order here. Teachers give each dose from the Rooms board or Classroom Pack and sign. The parent signs for it at the Bear Line at pick-up and sees it in My Child.</div>';
- if(nf.length)h+='<div class="card noprint" style="border:2px solid #e8a317"><h2>📨 Signed forms from parents ('+nf.length+')</h2>'+nf.map(x=>'<div class="it"><b>'+esc(x.child)+'</b> · from '+esc(x.parent)+' · '+esc(new Date(x.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'<div style="margin-top:6px"><button class="btn sec sm" onclick="openUp(\''+x.id+'\')">Open the form</button> <button class="btn sm" onclick="addForm(\''+esc(x.child).replace(/'/g,'\\\'')+'\',\''+esc(x.parent).replace(/'/g,'\\\'')+'\')">Enter this order</button></div></div>').join('')+'<div class="sub">File the form in the child\'s Student File from Parent Uploads after you enter it.</div></div>';
+ if(nf.length)h+='<div class="card noprint" style="border:2px solid #e8a317"><h2>📨 Signed forms from parents ('+nf.length+')</h2>'+nf.map(x=>'<div class="it"><b>'+esc(x.child)+'</b> · from '+esc(x.parent)+' · '+esc(new Date(x.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'<div style="margin-top:6px"><button class="btn sec sm" onclick="openUp(\''+x.id+'\')">Open the form</button> <button class="btn sm" onclick="addForm(\''+esc(x.child).replace(/'/g,'\\\'')+'\',\''+esc(x.parent).replace(/'/g,'\\\'')+'\',\''+x.id+'\')">Enter this order</button></div></div>').join('')+'<div class="sub">File the form in the child\'s Student File from Parent Uploads after you enter it.</div></div>';
  h+='<div class="card noprint"><h2>Medicine orders now ('+act.length+')</h2>'+(act.length?act.map(card).join(''):'<div class="sub">No medicine is ordered right now.</div>')+'<button class="btn" onclick="addForm()">➕ Add a medication order</button></div>';
  h+='<div class="card"><h2 class="noprint">Doses by child</h2><div class="row noprint"><select id="kid" onchange="PICK=this.value;draw()"><option value="">Every child</option>'+kids.map(k=>'<option'+(k===PICK?' selected':'')+'>'+esc(k)+'</option>').join('')+'</select><button class="btn sec" style="flex:0" onclick="window.print()">🖨️ Print</button></div>';
  const L=D.doses.filter(d=>!PICK||d.child===PICK);
@@ -69,7 +69,7 @@ function draw(){
 function showKid(c){PICK=c;draw();setTimeout(()=>{const t=document.querySelector('table');if(t)t.scrollIntoView({behavior:'smooth',block:'start'});},50);}
 async function stopO(id,c){if(!confirm('Stop this medicine order for '+c+'? Teachers will no longer see it.'))return;try{await api('ml_stop',{id});MSG='Order stopped.';load();}catch(e){alert(e.message);}}
 async function openUp(id){const w=window.open('','_blank');try{const j=await api('up_file',{id});const t={pdf:'application/pdf',jpg:'image/jpeg',png:'image/png'}[j.ext]||'application/octet-stream';const b=Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0));const u=URL.createObjectURL(new Blob([b],{type:t}));if(w)w.location=u;else location.href=u;}catch(e){if(w)w.close();alert(e.message);}}
-function addForm(child,parent){
+function addForm(child,parent,up){ ADDUP=up||'';
  const ks=D.kids;
  $('app').innerHTML='<div class="top"><h1>➕ New medication order</h1><button class="btn sec" onclick="draw()">‹ Back</button></div><div class="card">'
  +'<div class="sub" style="background:#fdf0cf;border-radius:10px;padding:10px">Only enter this after the parent has signed the medication form. The label on the medicine must match.</div>'
@@ -79,11 +79,62 @@ function addForm(child,parent){
  +'<div class="row"><div><label>First day</label><input type="date" id="s" value="'+D.today+'"></div><div><label>Last day (blank if ongoing)</label><input type="date" id="e"></div></div>'
  +'<label>Other notes (storage, side effects)</label><textarea id="n" maxlength="400"></textarea>'
  +'<label>Parent who signed the form</label><input id="p" maxlength="80" value="'+esc(parent||'')+'"><div class="chk"><input type="checkbox" id="f"><span>The signed medication form is on file</span></div>'
+ +DETF({parents:parent||'',up:ADDUP})
  +'<label>Your name</label><input id="y" maxlength="60"><div class="err" id="er"></div><button class="btn" id="go" onclick="saveO()">Save order</button></div>';
  const nm=child&&!ks.some(k=>k.toLowerCase()===String(child).toLowerCase());if(nm)$('er').textContent='Pick '+child+' from the list (names are first name and last initial).';}
 async function saveO(){const v=i=>$(i).value.trim();$('go').disabled=true;$('er').textContent='Saving…';
- try{await api('ml_add',{child:v('c'),med:v('m'),dose:v('d'),how:v('hw'),times:v('t'),reason:v('r'),start:v('s'),end:v('e'),notes:v('n'),auth:v('p'),form:$('f').checked,name:v('y')});MSG='Saved. It shows on the Rooms board and in the classroom right away.';load();}
+ try{await api('ml_add',{child:v('c'),med:v('m'),dose:v('d'),how:v('hw'),times:v('t'),reason:v('r'),start:v('s'),end:v('e'),notes:v('n'),auth:v('p'),form:$('f').checked,name:v('y'),details:detGet()});MSG='Saved. It shows on the Rooms board and in the classroom right away.';load();}
  catch(e){$('er').textContent=e.message;$('go').disabled=false;}}
+/* ---- 12/11/26 Mrs. Bear: the official Kid City "Medication Administration Log" comes out exactly like the paper form:
+   top = the parent's form (their online-signed PDF if it came from the Parent Portal, otherwise typed from the paper form),
+   bottom table = every dose logged on the Rooms board / Classroom Pack (10 rows a page, more pages as needed). ---- */
+let ADDUP='';
+const DF=[['full','Child\'s first & last name'],['dob','Child\'s date of birth','date'],['room','Classroom (as on the form)'],['parents','Parent/guardian first & last name'],['work','Parent work #'],['home','Parent home #'],['strength','Strength of medication'],['dosage','Age appropriate / provider specified dosage'],['exp','Expiration date of medication','date'],['prescriber','Prescribing health provider and phone'],['side','Medication side effects'],['ins','Instructions for administration, including time'],['ins2','Instructions (second box)'],['end','End date as written (if not a date)'],['sig','Parent who signed the form']];
+function DETF(d){d=d||{};return '<div style="margin-top:16px;padding-top:8px;border-top:2px solid var(--line)"><h2>Top of the official form</h2><div class="sub">Copy these from the parent\'s signed form so the printed log matches it.'+(d.up?' The parent\'s online-signed form will be used as the top of the page.':'')+'</div>'
+ +'<div class="row">'+DF.map(f=>'<div><label>'+esc(f[1])+'</label><input id="df_'+f[0]+'" type="'+(f[2]||'text')+'" value="'+esc(d[f[0]]||'')+'"></div>').join('')+'</div>'
+ +'<input type="hidden" id="df_up" value="'+esc(d.up||'')+'"><div class="chk"><input type="checkbox" id="df_paper"'+(d.paper||!d.up?' checked':'')+'><span>The parent signed a paper form (it is on file)</span></div></div>';}
+function detGet(){const o={};DF.forEach(f=>{const e=$('df_'+f[0]);if(e&&e.value.trim())o[f[0]]=e.value.trim();});if($('df_up')&&$('df_up').value)o.up=$('df_up').value;if($('df_paper')&&$('df_paper').checked)o.paper=true;return o;}
+function detForm(id){const o=D.orders.find(x=>x.id===id);if(!o)return;const d=Object.assign({room:o.room,sig:o.auth},o.details||{});
+ $('app').innerHTML='<div class="top"><h1>✏️ Form details: '+esc(o.child)+'</h1><button class="btn sec" onclick="draw()">‹ Back</button></div><div class="card"><div class="sub">💊 '+esc(o.med)+' · '+esc(o.dose)+' · '+esc(o.times)+'</div>'+DETF(d)+'<div class="err" id="er"></div><button class="btn" id="go" onclick="saveDet(\''+id+'\')">Save</button></div>';}
+async function saveDet(id){$('go').disabled=true;$('er').textContent='Saving…';try{await api('ml_details',{id,details:detGet()});MSG='Form details saved.';load();}catch(e){$('er').textContent=e.message;$('go').disabled=false;}}
+function loadLib(){if(window.PDFLib)return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src='pdf-lib.min.js?v=117';s.onload=res;s.onerror=()=>rej(new Error('Could not load the PDF maker.'));document.head.appendChild(s);});}
+const BOX={child:[36,252,159,180],dob:[252,396,159,180],room:[396,576,159,180],parent:[36,252,196,217],work:[252,396,196,217],home:[396,576,196,217],
+ med:[171,306,244,268],exp:[441,576,244,268],str:[171,306,268,292],start:[441,576,268,292],dose:[171,306,293,317],end:[441,576,293,317],
+ doc:[171,306,317,353],ins:[441,576,317,353],side:[171,306,354,390],ins2:[441,576,354,390],sig:[171,576,390,414]};
+const COLS=[36,96.9,157.8,265.9,399.1,454.9,575.6],ROW0=462.1,ROWH=25.94,PER=10;
+const asc=s=>String(s==null?'':s).replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/[^\x20-\x7E\xA0-\xFF]/g,'');
+function wrap(font,text,size,maxW){const w=asc(text).split(/\s+/),out=[];let cur='';w.forEach(x=>{const t=cur?cur+' '+x:x;if(font.widthOfTextAtSize(t,size)<=maxW||!cur)cur=t;else{out.push(cur);cur=x;}});if(cur)out.push(cur);return out;}
+function fit(page,font,b,text,maxSize){text=asc(text);if(!text)return;const pad=3,W=b[1]-b[0]-pad*2,H=b[3]-b[2]-2;let size=maxSize||10,ls;
+ for(;size>=5;size-=0.5){ls=wrap(font,text,size,W);if(ls.every(l=>font.widthOfTextAtSize(l,size)<=W)&&ls.length*size*1.15<=H)break;}
+ if(size<5){size=5;ls=wrap(font,text,size,W).slice(0,Math.max(1,Math.floor(H/(size*1.15))));}
+ const top=b[2]+(b[3]-b[2]-ls.length*size*1.15)/2;ls.forEach((l,i)=>page.drawText(l,{x:b[0]+pad,y:792-(top+size*(i+1)*1.15)+size*0.2,size,font}));}
+function initials(n){return String(n||'').split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()).join('').slice(0,3);}
+async function officialForm(id){const run=()=>makeForm(id);if(window.PL&&PL.gate)PL.gate(run);else run();}
+async function makeForm(id){
+ const o=D.orders.find(x=>x.id===id);if(!o)return;const d=o.details||{};const w=window.open('','_blank');
+ try{await loadLib();const P=window.PDFLib;let baseBytes,fromParent=false;
+  if(d.up){try{const j=await api('up_file',{id:d.up});if(j.ext==='pdf'){baseBytes=Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0));fromParent=true;}}catch(e){}}
+  if(!baseBytes){baseBytes=await (await fetch('files/forms/medication-authorization-kid-city.pdf?v=1')).arrayBuffer();
+   const doc=await P.PDFDocument.load(baseBytes),font=await doc.embedFont(P.StandardFonts.Helvetica),pg=doc.getPages()[0];const md=x=>fd(x);
+   fit(pg,font,BOX.child,d.full||o.child);fit(pg,font,BOX.dob,md(d.dob));fit(pg,font,BOX.room,d.room||o.room);fit(pg,font,BOX.parent,d.parents||o.auth);fit(pg,font,BOX.work,d.work);fit(pg,font,BOX.home,d.home);
+   fit(pg,font,BOX.med,o.med);fit(pg,font,BOX.exp,md(d.exp));fit(pg,font,BOX.str,d.strength||o.dose);fit(pg,font,BOX.start,md(o.start));fit(pg,font,BOX.dose,d.dosage||o.dose);fit(pg,font,BOX.end,o.end?md(o.end):(d.end||''));
+   fit(pg,font,BOX.doc,d.prescriber);fit(pg,font,BOX.ins,d.ins||o.times);fit(pg,font,BOX.side,d.side);fit(pg,font,BOX.ins2,d.ins2||'');
+   fit(pg,font,[171,576,390,414],(d.sig||o.auth)+(d.paper||!d.up?'   (signed paper form on file in the child\'s Student File)':''),10);
+   baseBytes=await doc.save();}
+  const rows=D.doses.filter(x=>o.oid?x.oid===o.oid:(x.child===o.child&&x.med===o.med)).sort((a,b)=>(a.date+t24(a.time)).localeCompare(b.date+t24(b.time)));
+  const out=await P.PDFDocument.create(),pages=Math.max(1,Math.ceil(rows.length/PER));const font=await out.embedFont(P.StandardFonts.Helvetica);
+  for(let p=0;p<pages;p++){const src=await P.PDFDocument.load(baseBytes);const [pg]=await out.copyPages(src,[0]);out.addPage(pg);
+   const chunk=rows.slice(p*PER,(p+1)*PER);
+   for(let i=0;i<chunk.length;i++){const r=chunk[i],y0=ROW0+i*ROWH,y1=y0+ROWH,c=k=>[COLS[k],COLS[k+1],y0,y1];
+    const dt=String(r.date).split('-');fit(pg,font,c(0),dt.length===3?(+dt[1])+'/'+(+dt[2])+'/'+dt[0].slice(2):r.date,9);fit(pg,font,c(1),r.time,9);fit(pg,font,c(2),r.dose,9);fit(pg,font,c(3),r.by,9);
+    if(r.staffSig&&/^data:image\/png;base64,/.test(r.staffSig)){try{const im=await out.embedPng(r.staffSig),bw=COLS[5]-COLS[4]-6,bh=ROWH-6,k=Math.min(bw/im.width,bh/im.height);pg.drawImage(im,{x:COLS[4]+3,y:792-y1+3,width:im.width*k,height:im.height*k});}catch(e){fit(pg,font,c(4),initials(r.by),9);}}
+    else fit(pg,font,c(4),initials(r.by),9);
+    fit(pg,font,c(5),[r.note,r.status==='Signed'?'Parent signed'+(r.parent?': '+r.parent:''):'Parent not signed yet'].filter(Boolean).join(' · '),8);}
+   if(pages>1)pg.drawText('Page '+(p+1)+' of '+pages,{x:520,y:792-735,size:8,font});}
+  const bytes=await out.save(),u=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+  if(w)w.location=u;else{MSG='';const a=document.createElement('a');a.href=u;a.download='Medication Log - '+o.child+'.pdf';a.click();}
+ }catch(e){if(w)w.close();alert('Could not make the form: '+e.message);}}
+function t24(s){const m=/(\d{1,2}):(\d{2})\s*([AaPp])?/.exec(s||'');if(!m)return '99:99';let h=+m[1];if(m[3]){const pm=/p/i.test(m[3]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0;}return ('0'+h).slice(-2)+':'+m[2];}
 load();
 </script>
 </body></html>
