@@ -23,13 +23,17 @@
     pill = el('button', '', 'Turn on sound alerts'); pill.id = 'blAlertsPill'; pill.type = 'button';
     pill.onclick = function(){
       if (soundOK){ window.open('alerts.html', '_blank'); return; }
-      play('alerts-voice/chime.mp3', function(){ soundOK = true; pill.className = 'on'; pill.textContent = 'Sound alerts on · settings'; });
+      var s0 = pending; pending = null; play(s0 || 'alerts-voice/chime.mp3');
       try{ if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); }catch(e){}
     };
     document.body.appendChild(pill);
   }
   var cur = null;
-  function play(src, ok){ try{ if (cur) cur.pause(); cur = new Audio(src); var p = cur.play(); if (p && p.then) p.then(function(){ if (ok) ok(); }).catch(function(){ if (pill && !soundOK){ pill.className = 'need'; pill.textContent = 'Tap to hear new alerts'; } }); else if (ok) ok(); }catch(e){} }
+  var pending = null;
+  function sndOn(){ soundOK = true; if (pill){ pill.className = 'on'; pill.textContent = 'Sound alerts on · settings'; } }
+  function play(src, ok, vol){ try{ if (cur) cur.pause(); cur = new Audio(src); if (vol === 0) cur.volume = 0; var p = cur.play(); if (p && p.then) p.then(function(){ sndOn(); if (ok) ok(); }).catch(function(){ pending = src; soundOK = false; if (pill){ pill.className = 'need'; pill.textContent = 'Tap to hear the new alert'; } }); else if (ok) ok(); }catch(e){} }
+  /* the browser blocks sound until the page is clicked: the first click anywhere turns sound on and plays the alert that was missed */
+  document.addEventListener('pointerdown', function(e){ if (soundOK || (pill && e.target === pill)) return; var s = pending; pending = null; if (s) play(s); else play('alerts-voice/chime.mp3', null, 0); }, true);
   function api(action, x){ return fetch('alerts-api.php', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.assign({pin:pin(), action:action}, x||{}))}).then(function(r){ return r.json(); }); }
   function okTo(to){ return /^[a-z-]+\.html([?#][A-Za-z0-9=&_#.-]*)?$/.test(to || ''); }
   /* Open: directors go straight there; the owner goes through her owner door so she is let into that school's page */
