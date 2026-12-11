@@ -17,6 +17,7 @@ button.go{width:100%;padding:14px;border:0;border-radius:12px;background:#4e342e
 .grid button{border:0;border-radius:14px;padding:16px 10px;font-weight:900;font-size:1rem;color:#fff;cursor:pointer;line-height:1.25}.grid button .lg{display:block;height:46px;width:auto;margin:0 auto 6px;background:#fff;border-radius:10px;padding:3px}.grid button .blic{display:block;margin:0 auto 6px;line-height:0}.grid button .blic svg{width:46px;height:46px}
 .grid small{display:block;font-weight:400;opacity:.9;font-size:.78rem;margin-top:3px}
 .out{display:block;margin:20px auto;background:none;border:0;color:#7a6652;text-decoration:underline;cursor:pointer;font-size:.95rem}
+.ogrp{display:none}.ogrp.on{display:block}.ochips{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 12px 0}.ochips button{border:0;border-radius:12px;padding:12px 8px;color:#fff;font-weight:900;font-size:.92rem;cursor:pointer;line-height:1.2;transition:opacity .12s}.ochips.picked button{opacity:.5}.ochips.picked button.on{opacity:1;box-shadow:0 0 0 3px #fff,0 0 0 5px #4a3a30}.ohint{text-align:center;color:#7a6652;font-weight:700;padding:10px 12px 14px;font-size:.9rem}
 .osec{margin:12px 12px 0;padding:0 0 4px;border-bottom:3px solid;font-weight:900;font-size:1.02rem}
 #jump{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 4px}#jump a{color:#fff;font-weight:900;text-decoration:none;padding:8px 16px;border-radius:999px;font-size:.92rem}
 .note{font-size:.85rem;color:#7a6652;margin:6px 4px}
@@ -75,7 +76,15 @@ function show(){$('gate').style.display='none';$('main').style.display='block';
  $('schools').innerHTML=SCHOOLS.map((s,i)=>{const g={};s.tiles.forEach((t,j)=>{const [f,o]=osec(t[0]);(g[f]=g[f]||[]).push([o,j,t]);});
   const many=Object.keys(g).length>1;
   return '<div class="school" id="sch'+i+'"><h2 style="background:'+s.c+'">'+s.n+'</h2>'+Object.keys(g).map(Number).sort((a,b)=>a-b).map(f=>{const S=OSECS[f]||{t:'➕ More',c:'#8d7b6c'};
-   return (many?'<div class="osec" style="color:'+S.c+';border-color:'+S.c+'">'+S.t+'</div>':'')+'<div class="grid">'+g[f].sort((a,b)=>a[0]-b[0]).map(([o,j,t])=>'<button data-j="'+j+'" style="background:'+(TC[t[0]]||s.c)+'" onclick="go('+i+','+j+')">'+t[0]+'<small>'+t[1]+'</small></button>').join('')+'</div>';}).join('')+'</div>';}).join('');}
+   return (many?'<div class="ogrp" data-f="'+f+'"><div class="osec" style="color:'+S.c+';border-color:'+S.c+'">'+S.t+'</div>':'<div>')+'<div class="grid">'+g[f].sort((a,b)=>a[0]-b[0]).map(([o,j,t])=>'<button data-j="'+j+'" style="background:'+(TC[t[0]]||s.c)+'" onclick="go('+i+','+j+')">'+t[0]+'<small>'+t[1]+'</small></button>').join('')+'</div></div>';}).join('')+'</div>';}).join('');
+ /* Section buttons at the top of each school box; only the tapped section's tiles show (tap again to close). Mrs. Bear 12/11/26 */
+ document.querySelectorAll('#schools .school').forEach((box,i)=>{const gs=box.querySelectorAll('.ogrp');if(!gs.length)return;
+  const row=document.createElement('div');row.className='ochips';
+  gs.forEach(g=>{const S=OSECS[+g.dataset.f]||{t:'➕ More',c:'#8d7b6c'};const b=document.createElement('button');b.type='button';b.textContent=S.t;b.style.background=S.c;b.dataset.f=g.dataset.f;
+   b.onclick=()=>{const k='ownSec_'+i,on=sessionStorage.getItem(k)===g.dataset.f?'':g.dataset.f;sessionStorage.setItem(k,on);osel(box,on);};row.appendChild(b);});
+  box.querySelector('h2').after(row);const h=document.createElement('div');h.className='ohint';h.textContent='Tap a section to see its buttons.';row.after(h);
+  osel(box,sessionStorage.getItem('ownSec_'+i)||'');});}
+function osel(box,f){box.querySelectorAll('.ogrp').forEach(g=>g.classList.toggle('on',g.dataset.f===f));const r=box.querySelector('.ochips');r.classList.toggle('picked',!!f);r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.f===f));box.querySelector('.ohint').style.display=f?'none':'';}
 /* Re-enrollment 2026-27 counts on the owner tiles (built 11/30/26). */
 async function reCounts(){const pin=sessionStorage.getItem('hiveOwnerPin');if(!pin)return;
  for(const sch of ['Sanford','DeLand 2']){try{const r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin,school:sch,action:'re_counts'})});const j=await r.json();if(j.error)continue;const c=j.counts;

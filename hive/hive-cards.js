@@ -70,7 +70,13 @@
     stc.textContent='#cardGrid.secmode{display:block}#cardGrid .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}'+
      '#cardGrid .shd{display:flex;align-items:center;gap:10px;margin:26px 0 12px;padding:10px 16px;border-radius:14px;color:#fff;font-weight:900;font-size:1.12rem;box-shadow:0 3px 10px rgba(74,58,48,.15);scroll-margin-top:64px}'+
      '#cardGrid .shd small{margin:0 0 0 auto;font-weight:700;opacity:.9;font-size:.8rem}#cardGrid .sec:first-child .shd{margin-top:4px}'+
-     '#secJump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 6px}#secJump a{display:inline-block;padding:8px 14px;border-radius:999px;color:#fff;font-weight:800;font-size:.88rem;text-decoration:none;box-shadow:0 2px 6px rgba(74,58,48,.18)}';
+     '#cardGrid.secmode .sec{display:none}#cardGrid.secmode .sec.on{display:block}#cardGrid .sec.on .shd{margin-top:6px}'+
+     '#secJump{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:0 0 10px}'+
+     '#secJump a{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;min-height:62px;padding:12px 14px;border-radius:16px;color:#fff;font-weight:900;font-size:1rem;line-height:1.2;text-decoration:none;box-shadow:0 3px 10px rgba(74,58,48,.18);transition:opacity .12s,transform .12s}'+
+     '#secJump.picked a{opacity:.5}#secJump.picked a.on{opacity:1;transform:scale(1.03);box-shadow:0 0 0 3px #fff,0 0 0 6px currentColor,0 6px 16px rgba(74,58,48,.25)}'+
+     '#secJump a.alert:after{content:"!";position:absolute;top:-7px;right:-5px;background:#e53935;color:#fff;border-radius:50%;width:22px;height:22px;font-size:.85rem;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.3)}'+
+     '#secHint{text-align:center;color:#9b8576;font-weight:800;margin:18px 0 6px;font-size:1rem}#cardGrid.picked #secHint{display:none}'+
+     '@media(max-width:520px){#secJump{grid-template-columns:1fr 1fr}#secJump a{font-size:.9rem;min-height:56px;padding:10px}}';
     document.head.appendChild(stc);
     secs=cfg.sections.concat([{t:'\u2795 More',c:'#8d7b6c',k:[],more:1}]).map(function(o,i){return {t:o.t,c:o.c||'#8d7b6c',k:(o.k||[]).map(norm),more:o.more,i:i};});
   }
@@ -93,20 +99,35 @@
     if(nx)sx.grid.insertBefore(b,nx);else sx.grid.appendChild(b);
     sx.n++;sx.el.querySelector('.shd small').textContent=sx.n+' card'+(sx.n===1?'':'s');
   }
+  /* Section buttons stay at the top; tapping one shows only that section's cards (tap it again to close it). Mrs. Bear 12/11/26. */
+  var SKEY='hiveSec_'+location.pathname, cur=null; try{cur=sessionStorage.getItem(SKEY);}catch(e){}
+  function pick(id){
+    cur=id; try{if(id)sessionStorage.setItem(SKEY,id);else sessionStorage.removeItem(SKEY);}catch(e){}
+    apply();
+  }
+  function apply(){
+    var id=(cur&&home.querySelector('#'+cur))?cur:null;
+    secs.forEach(function(S){if(S.el)S.el.classList.toggle('on','sec'+S.i===id);});
+    var j=home.querySelector('#secJump'); if(j){j.classList.toggle('picked',!!id);[].forEach.call(j.children,function(a){a.classList.toggle('on',a.getAttribute('data-s')===id);});}
+    grid.classList.toggle('picked',!!id);
+  }
+  function dots(){var j=home.querySelector('#secJump');if(!j)return;secs.forEach(function(S){var a=j.querySelector('[data-s="sec'+S.i+'"]');if(a&&S.el)a.classList.toggle('alert',!!S.el.querySelector('.bdg'));});}
   function jump(){
     var j=home.querySelector('#secJump');if(!j)return;j.innerHTML='';
-    secs.forEach(function(S){if(!S.el)return;var a=document.createElement('a');a.href='#sec'+S.i;a.style.background=S.c;a.textContent=S.t;
-      a.onclick=function(e){e.preventDefault();S.el.scrollIntoView({behavior:'smooth',block:'start'});};j.appendChild(a);});
+    secs.forEach(function(S){if(!S.el)return;var a=document.createElement('a');a.href='#sec'+S.i;a.setAttribute('data-s','sec'+S.i);a.style.background=S.c;a.style.color='#fff';a.textContent=S.t;
+      a.onclick=function(e){e.preventDefault();pick(cur==='sec'+S.i?null:'sec'+S.i);};j.appendChild(a);});
+    apply(); dots();
   }
-  if(secs){grid.classList.add('secmode');var jb=document.createElement('div');jb.id='secJump';home.insertBefore(jb,grid);}
+  if(secs){grid.classList.add('secmode');var jb=document.createElement('div');jb.id='secJump';home.insertBefore(jb,grid);
+    var hint=document.createElement('div');hint.id='secHint';hint.textContent='Tap a section above to see its cards.';grid.appendChild(hint);}
   function ttl(cd){var m=label(cd.t).match(/^(\S+)\s+(.*)$/);return (m?m[2]:label(cd.t)).toLowerCase().replace(/[^a-z0-9 ]/g,'');}
   cards.sort(function(x,y){return ttl(x)<ttl(y)?-1:ttl(x)>ttl(y)?1:0;});
   if(cfg.palette)cards.forEach(function(c,i){c.c=cfg.palette[i%cfg.palette.length];});
   cards.forEach(mk);
   function setBadge(cd,txt){
     var old=cd.b.querySelector('.bdg'); if(old) old.remove(); cd.b.classList.remove('alert');
-    if(!txt) return;
-    var e=document.createElement('span'); e.className='bdg'; e.textContent=txt; cd.b.appendChild(e); cd.b.classList.add('alert');
+    if(!txt){ if(secs)dots(); return; }
+    var e=document.createElement('span'); e.className='bdg'; e.textContent=txt; cd.b.appendChild(e); cd.b.classList.add('alert'); if(secs)dots();
   }
   window.HiveCards={badge:function(key,txt){cards.forEach(function(cd){ if(cd.base.indexOf(key)>-1) setBadge(cd,txt); });}};
   /* tabs injected by other scripts after this one ran (e.g. transport.js) still get a card */
