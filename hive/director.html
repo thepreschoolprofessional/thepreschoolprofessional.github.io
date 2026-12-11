@@ -103,7 +103,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 .meet-save{display:flex;align-items:center;gap:10px;margin-top:8px;} .meet-save small{color:var(--soft);font-weight:700;}
 </style>
 <script>/* stale-page guard: if this browser is showing an old saved copy, load the fresh one */
-(function(){var V='20261208hl';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+'?v='+m[1]);}});}catch(e){}})();</script>
+(function(){var V='20261211sec';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+'?v='+m[1]);}});}catch(e){}})();</script>
 <script src="bl-brand.js?v=20261208a" defer></script>
 <script src="print-lock.js?v=20261207"></script>
 <script src="alerts.js?v=20261211c" defer></script>
@@ -1129,6 +1129,19 @@ window.HIVE_CARDS={prompt:'What do you want to work on?',order:[
  {k:'School Links',t:[['Family Welcome page link','enroll.html'],['New-staff page link','newhires.html']],l:["Enrollment and tour links", "ProCare, ELC and KidKare logins"],s:'Your school\'s links',c:'#5a4cc9'},
  {k:'Lesson Plan Wizard',l:["Monthly lesson plans", "Student workbooks", "Teacher supplements"],s:'Plans and workbooks',c:'#3a9d5d'},
  {k:'Fundraiser',l:["Shop and help us grow", "10% of profit goes back to early education"],s:'Fundraiser tools',c:'#f0a020'}
+],
+/* Sections named after the school QR packs (Mrs. Bear 12/11/26). Same at both schools. A card not listed here shows under "More" at the bottom. */
+sections:[
+ {t:'🧭 Director Pack · My Day',c:'#5a4cc9',k:['Daily Briefing','Friday Meeting','Task Board','Team Buzz','My Buzz Board','Schedules & Requests','Closures','Director Training']},
+ {t:'🏢 Front Office Pack · Sign-Ins & Safety',c:'#1565c0',k:['Attendance Board','Teacher Attendance','Admin Sign-In','Bear Line Tablet','Ratios & FTE','Visitor\'s Registry','Transportation','Accident / Incident Reports','Medication Log','Emergency Contacts','Contacts & Pick-Ups']},
+ {t:'🧹 Front Office Pack · Cleaning & Facility',c:'#00796b',k:['Facility Checklists','Cleaning Charts Board','Facility Flyers','Door QR and School Tablet Setup']},
+ {t:'🍎 Kitchen Pack · Food',c:'#d9822b',k:['Food Program','Food Forms','Inventory']},
+ {t:'🏫 Classroom Pack · Lessons',c:'#e8573f',k:['Daily Plans','Lesson Plan Wizard','Bear Phonics Academy Online','BOOK IT','Teacher Portal']},
+ {t:'📁 DCF Pack · Files & Inspections',c:'#c62828',k:['DCF Binder','Reporting & Vault','Staff Files','Student Files','Paperwork Board · Students','Paperwork Board · Staff','Forms Wizard','School QR Packs (Director, Office, Kitchen, Visitor)','DCF Login']},
+ {t:'👩‍🏫 Staff & Bear Line',c:'#e07b00',k:['Staff Sign In/Out','Staff Hours','Time Fix','Payroll','Staff Sign-In Codes + Add a Sub or New Staff','Staff Contacts','Staff Items','New Hires','Onboarding','Employee Handbook Training','CLASS Observation Training','Monthly Staff Meeting Agenda','Bear Line Software Testing']},
+ {t:'👨‍👩‍👧 Families',c:'#d81b60',k:['Parent Portal','Welcome Portal (new families)','New Enrollments','Parent Messages','Parent Message','Parent Replies (email)','Bear Chat Answers','Parent Uploads','Automations / CRM','Holiday Gift Shop','VPK Winter Break Sign-Ups','Fundraiser','Year-Round Book Fair','Social Media Photos']},
+ {t:'💳 Billing & State Reports',c:'#2e7d32',k:['Bear’s Den','Month-End Reconciliation','ELC Children Check','FTE Report','VPK Forms','Director Uploads']},
+ {t:'🔑 PINs, Chat & Links',c:'#6a1b9a',k:['Family and Staff PINs','My PINs and Bear’s Den Portal PINs','Password Vault','Bear Line Director Chat','BM · My Messages','Bear Line Director Talk','Slack','School Links']}
 ]};
 </script>
 <script>
@@ -1167,7 +1180,7 @@ window.HIVE_CARDS={prompt:'What do you want to work on?',order:[
  setTimeout(run,3200);setTimeout(dates,3400);
 })();
 </script>
-<script src="hive-cards.js?v=7"></script>
+<script src="hive-cards.js?v=8"></script>
 <script>
 (function(){var P=sessionStorage.getItem('hivePin');if(!P)return;
 function bar(id,bottom,bg,txt,go){var old=document.getElementById(id);if(old)old.remove();if(!txt)return;var b=document.createElement('div');b.id=id;b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:'+bottom+'px;z-index:90;background:'+bg+';color:#fff;border-radius:14px;padding:12px 16px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:92%;cursor:pointer';b.textContent=txt;b.onclick=go;document.body.appendChild(b);}
