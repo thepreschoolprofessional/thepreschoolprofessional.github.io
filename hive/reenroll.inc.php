@@ -325,7 +325,9 @@ if (strpos($action, 'mc_gift_') === 0){
     $rec = ['kid'=>$key, 'child'=>$nm0, 'room'=>(string)($p0['sub'] ?? ''), 'parent'=>mb_substr((string)$tk['w'], 0, 80), 'people'=>$ppl, 'amount'=>$amt, 'pay'=>'cash',
       'book'=>$book, 'note'=>$t($input['note'] ?? '', 200),
        'at'=>$old['at'] ?? gmdate('c'), 'upd'=>gmdate('c'), 'paid'=>$old['paid'] ?? null];
-    jwrite($f, $rec); echo json_encode(['ok'=>true, 'gift'=>$rec]); exit;
+    jwrite($f, $rec);
+    if (empty($old['at'])){ require_once __DIR__.'/alerts.inc.php'; hive_alert($school, 'gift-shop', short_child($nm0).' · $'.$amt); }
+    echo json_encode(['ok'=>true, 'gift'=>$rec]); exit;
   }
   fail('Unknown request.');
 }

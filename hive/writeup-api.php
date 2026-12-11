@@ -77,6 +77,7 @@ function wu_do_sign($school, $f, $w, $input){
     $w['filedTo'] = $filed;
     @file_put_contents(wdir($school).'/'.$w['id'].'.pdf', $pdf);
     if (!jwrite($f, $w)) fail('Could not save.', 500);
+    require_once __DIR__.'/alerts.inc.php'; hive_alert($school, 'notice-signed', $nm, 'owner');
   echo json_encode(['ok'=>true, 'filedTo'=>$filed]); exit;
 }
 

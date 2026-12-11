@@ -23,6 +23,8 @@ function hive_alert_catalog(){
     'vpk-break'              => ['VPK winter break sign-up', 'New V P K winter break sign-up.', 'Families', 'vpk-break.html', false],
     'event-signup'           => ['Event sign-up', 'New event sign-up.', 'Families', 'parent-manage.html', false],
     'elc-child'              => ['ELC child added', 'New E L C child added.', 'Families', 'student-files.html', false],
+    'parent-orientation'     => ['Parent orientation signed', 'A parent signed parent orientation.', 'Families', 'enroll.html', false],
+    'gift-shop'              => ['Gift Shop sign-up', 'New gift shop sign-up.', 'Families', 'gift-shop.html', false],
     'visitor'                => ['Visitor at the front tablet', 'Visitor signed in at the front.', 'Safety', 'visitor-log.html', false],
     'incident-report'        => ['New incident report', 'New incident report to sign.', 'Safety', 'pack.html?w=inc', true],
     'incident-parent-signed' => ['Parent signed an incident report', 'A parent signed an incident report. Ready for your final signature.', 'Safety', 'pack.html?w=inc', false],
@@ -32,6 +34,10 @@ function hive_alert_catalog(){
     'new-hire'               => ['New hire signed up', 'New hire signed up.', 'Staff', 'newhires.html', false],
     'new-hire-training'      => ['New hire finished training', 'New hire finished training.', 'Staff', 'newhires.html', false],
     'staff-flyer'            => ['Staff flyer to approve', 'Staff flyer to approve.', 'Staff', 'parent-manage.html', false],
+    'bear-message'           => ['New Bear Message', 'New Bear Message for you.', 'Staff', 'bm.html', false],
+    'par-signed'             => ['Staff signed a PAR', 'A staff member signed their P A R.', 'Staff', 'dcf.html', false],
+    'notice-signed'          => ['Written notice signed', 'A written notice was signed.', 'Staff', 'writeup.html', false],
+    'director-training'      => ['Director training check', 'A director finished a training check.', 'Staff', 'training.html', false],
     'teacher-message'        => ['New teacher message', 'New teacher message.', 'Staff', 'director.html', false],
     'timesheet-signed'       => ['Time sheet signed', 'Time sheet signed.', 'Staff', 'payroll.html', false],
     'opening-check'          => ['Check the opening checklist', 'Time to check the opening checklist.', 'Daily reminders', 'sop.html#open', false],
@@ -73,7 +79,8 @@ function hive_alert_quiet_now($st){
   return $f <= $t ? ($hm >= $f && $hm < $t) : ($hm >= $f || $hm < $t);
 }
 /* main entry point */
-function hive_alert($school, $key, $detail = ''){
+/* $to: '' = owner + that school's director, 'owner' = only Mrs. Bear, 'director' = only that school's director */
+function hive_alert($school, $key, $detail = '', $to = ''){
   try {
     $school = hive_alert_school($school); $slug = hive_alert_slug($school);
     $cat = hive_alert_catalog(); if ($slug === '' || !isset($cat[$key])) return false;
@@ -87,7 +94,7 @@ function hive_alert($school, $key, $detail = ''){
     $now = time();
     foreach (array_slice($list, -10) as $x){ if (($x['key'] ?? '') === $key && ($x['detail'] ?? '') === $detail && $now - (int)($x['at'] ?? 0) < 90){ flock($fp, LOCK_UN); fclose($fp); return true; } }
     $id = 'a'.$now.substr(bin2hex(random_bytes(3)), 0, 5);
-    $row = ['id'=>$id, 'at'=>$now, 'school'=>$school, 'key'=>$key, 'title'=>$cat[$key][0], 'detail'=>$detail, 'url'=>hive_alert_link($school, $key), 'important'=>(bool)$cat[$key][4]];
+    $row = ['id'=>$id, 'at'=>$now, 'school'=>$school, 'key'=>$key, 'title'=>$cat[$key][0], 'detail'=>$detail, 'url'=>hive_alert_link($school, $key), 'important'=>(bool)$cat[$key][4], 'to'=>in_array($to, ['owner', 'director'], true) ? $to : ''];
     $list[] = $row; if (count($list) > 200) $list = array_slice($list, -200);
     ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($list)); fflush($fp); flock($fp, LOCK_UN); fclose($fp);
     hive_alert_push($row, $st);
@@ -97,7 +104,7 @@ function hive_alert($school, $key, $detail = ''){
 /* Pushover (phones). Keys live OUTSIDE public_html in hive-pushover.php:
    <?php define('PUSHOVER_TOKEN','app token'); define('PUSHOVER_OWNER','owner user key'); define('PUSHOVER_DELAND','director user key(s), comma separated'); define('PUSHOVER_SANFORD','...');
    Sounds: each phone's Pushover account has the clips uploaded as custom sounds named like d2parentmessage / sfparentmessage (see hive_alert_sound). */
-function hive_alert_sound($school, $key){ $short = ['incident-parent-signed'=>'incsigned']; /* Pushover sound names are 20 characters at most */
+function hive_alert_sound($school, $key){ $short = ['incident-parent-signed'=>'incsigned', 'parent-orientation'=>'orientation', 'director-training'=>'dirtraining']; /* Pushover sound names are 20 characters at most */
   return ($school === 'Sanford' ? 'sf' : 'd2').($short[$key] ?? preg_replace('/[^a-z0-9]/', '', $key)); }
 /* phone keys: hive-pushover.php constants, or the owner's Phone setup box on alerts.html (saved in the private vault, never in the public site) */
 function hive_alert_phones(){
@@ -112,9 +119,10 @@ function hive_alert_push($row, $st){
   $base = 'https://thepreschoolprofessional.net/hive/';
   $send = [];
   /* the owner gets both schools; the link goes through the Owner Portal so she is let straight into that school's page */
-  if ($ph['owner'] !== '') $send[] = [$ph['owner'], $base.'owner.html?alert='.rawurlencode($row['id']).'&s='.($row['school'] === 'Sanford' ? 'sanford' : 'deland').'&to='.rawurlencode($row['url'])];
+  $to = (string)($row['to'] ?? '');
+  if ($ph['owner'] !== '' && $to !== 'director') $send[] = [$ph['owner'], $base.'owner.html?alert='.rawurlencode($row['id']).'&s='.($row['school'] === 'Sanford' ? 'sanford' : 'deland').'&to='.rawurlencode($row['url'])];
   $dk = $row['school'] === 'Sanford' ? 'sanford' : 'deland';
-  if ($ph[$dk] !== '') $send[] = [$ph[$dk], $base.$row['url']];
+  if ($ph[$dk] !== '' && $to !== 'owner') $send[] = [$ph[$dk], $base.$row['url']];
   foreach ($send as $s){
     $msg = $row['detail'] !== '' ? $row['detail'] : 'Tap Open to see it.';
     $p = ['token'=>$ph['token'], 'user'=>$s[0], 'title'=>$row['school'].' · '.$row['title'], 'message'=>$msg,
@@ -162,7 +170,7 @@ function hive_alert_from_notify($school, $subject, $lines){
     ['/^VPK winter break/i', 'vpk-break'], ['/^Parent Portal event/i', 'event-signup'], ['/^ELC child added/i', 'elc-child'],
     ['/^Time off request/i', 'time-off'], ['/^Staff document waiting/i', 'staff-upload'],
     ['/^NEW HIRE employee packet|^Staff packet to sign|^New hire signed their employee packet/i', 'staff-packet'],
-    ['/^New hire signed up/i', 'new-hire'], ['/^New hire finished/i', 'new-hire-training'],
+    ['/^Parent orientation signed/i', 'parent-orientation'], ['/^New hire signed up/i', 'new-hire'], ['/^New hire finished/i', 'new-hire-training'],
     ['/^Staff flyer/i', 'staff-flyer'], ['/^Test notification/i', 'test'],
   ];
   foreach ($map as $m){

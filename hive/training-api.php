@@ -84,6 +84,7 @@ if ($action === 'submit'){
   $f = ['Entry'=>$school.' - '.$mod.' - '.date('Y-m-d H:i'), 'School'=>$school, 'Module'=>$mod, 'Verdict'=>$ver, 'Missing Steps'=>$txt, 'Director Name'=>$nm, 'Submitted At'=>gmdate('c'), 'Status'=>'New'];
   $r = at_request('POST', [$T], null, ['fields'=>$f, 'typecast'=>true]);
   if (empty($r['id'])) fail('Could not save. Tell Mrs. Bear.', 500);
+  require_once __DIR__.'/alerts.inc.php'; hive_alert($school, 'director-training', $nm.' · '.$mod.($ver === 'All steps correct' ? '' : ' · has notes'), 'owner');
   echo json_encode(['ok'=>true]); exit;
 }
 

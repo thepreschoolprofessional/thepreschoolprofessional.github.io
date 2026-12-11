@@ -173,6 +173,7 @@ if ($action === 'send'){
   $all[] = $msg; if (count($all) > 3000) $all = array_slice($all, -3000);
   jwrite($f, $all); flock($fh, LOCK_UN); fclose($fh);
   /* Portal alert so it gets seen (never Slack/email). Never to the DeLand 2 director seat. */
+  try { require_once __DIR__.'/alerts.inc.php'; if ($to === 'owner') hive_alert($sc, 'bear-message', 'From '.$me['n'], 'owner'); elseif (strpos($hit['name'], '(Director)') !== false) hive_alert($hit['school'], 'bear-message', 'From '.$me['n'], $hit['school'] === 'Sanford' ? 'director' : 'owner'); } catch (Throwable $e) {}
   if ($to === 'owner') alert_once('Owner', 'New BM from '.$me['n'].' ('.$me['s'].')');
   elseif (strpos($hit['name'], '(Director)') !== false && $hit['school'] === 'Sanford') alert_once('Sanford', 'New BM for you from '.$me['n']);
   echo json_encode(['ok'=>true, 'msg'=>$msg]); exit;
