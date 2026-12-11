@@ -265,6 +265,17 @@ if ($action === 'mc_pickup_cancel'){
   $x = jread($f, []); if (!isset($names[(string)($x['kid'] ?? '')])) fail('That request is not yours.', 403); if (($x['status'] ?? '') !== 'pending') fail('The director already answered this request.');
   if (!empty($x['idFile'])) @unlink(pk_dir($school).'/'.basename($x['idFile'])); @unlink($f); echo json_encode(['ok'=>true]); exit;
 }
+if ($action === 'mc_incidents'){ /* 12/11/26 (Mrs. Bear, both schools): read-only copy of the child's signed accident/incident reports (the ones the parent
+     already signed at the Bear Line). Words and who signed when only: no signature pictures, no printing (only directors print). */
+  if ($NEW){ echo json_encode(['kids'=>[]]); exit; }
+  $out = [];
+  foreach ($names as $k => $nm){ if (stripos($nm, 'testy') === 0) continue; $p = re_find_child($school, $k); $list = [];
+    foreach (inc_for_child($school, $p['name'] ?? $nm, false, false) as $x){ if (!in_array($x['status'], ['Complete', 'Needs Final'], true) || $x['parentAt'] === '') continue;
+      $list[] = ['date'=>$x['date'], 'time'=>$x['time'], 'room'=>$x['room'], 'teacher'=>$x['teacher'], 'desc'=>$x['desc'], 'body'=>$x['body'], 'loc'=>$x['loc'], 'nature'=>$x['nature'], 'treat'=>$x['treat'], 'action'=>$x['action'],
+        'contacted'=>$x['contacted'], 'staffAt'=>$x['staffAt'], 'dirName'=>$x['dirName'], 'dirAt'=>$x['dirAt'], 'parentName'=>$x['parentName'], 'parentAt'=>$x['parentAt'], 'finalName'=>$x['finalName'], 'finalAt'=>$x['finalAt']]; }
+    $out[] = ['key'=>$k, 'name'=>$nm, 'list'=>$list]; }
+  echo json_encode(['kids'=>$out]); exit;
+}
 $key = (string)($input['kid'] ?? ''); if ($action !== 'mc_home' && $action !== 'mc_gift_get' && !isset($names[$key])) fail('That child is not on your PIN.', 403);
 if ($action === 'mc_home'){
   $out = []; require_once __DIR__.'/board.inc.php'; $bdU = up_all($school); $bdQ = rq_all($school); /* 12/5/26: Paperwork Board boxes for the parent's own children only */
