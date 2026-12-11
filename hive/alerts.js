@@ -21,8 +21,10 @@
     var st = el('style'); st.textContent = css; document.head.appendChild(st);
     box = el('div'); box.id = 'blAlerts'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box);
     pill = el('button', '', 'Turn on sound alerts'); pill.id = 'blAlertsPill'; pill.type = 'button';
+    /* once turned on, it stays on: no more asking after a refresh (Mrs. Bear 12/11) */
+    if (remembered()){ pill.className = 'on'; pill.textContent = 'Sound alerts on · settings'; play('alerts-voice/chime.mp3', null, 0, true); }
     pill.onclick = function(){
-      if (soundOK){ window.open('alerts.html', '_blank'); return; }
+      if (soundOK || (remembered() && !pending)){ if (!soundOK) play('alerts-voice/chime.mp3', null, 0, true); window.open('alerts.html', '_blank'); return; }
       var s0 = pending; pending = null; play(s0 || 'alerts-voice/chime.mp3');
       try{ if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); }catch(e){}
     };
@@ -30,10 +32,13 @@
   }
   var cur = null;
   var pending = null;
-  function sndOn(){ soundOK = true; if (pill){ pill.className = 'on'; pill.textContent = 'Sound alerts on · settings'; } }
-  function play(src, ok, vol){ try{ if (cur) cur.pause(); cur = new Audio(src); if (vol === 0) cur.volume = 0; var p = cur.play(); if (p && p.then) p.then(function(){ sndOn(); if (ok) ok(); }).catch(function(){ pending = src; soundOK = false; if (pill){ pill.className = 'need'; pill.textContent = 'Tap to hear the new alert'; } }); else if (ok) ok(); }catch(e){} }
+  function remembered(){ try{ return localStorage.getItem('blAlertsSound') === 'on'; }catch(e){ return false; } }
+  function sndOn(){ soundOK = true; try{ localStorage.setItem('blAlertsSound', 'on'); }catch(e){} if (pill){ pill.className = 'on'; pill.textContent = 'Sound alerts on · settings'; } }
+  /* quiet = a silent unlock try: if the browser says no, keep waiting for the first click or key, without asking */
+  function play(src, ok, vol, quiet){ try{ if (cur) cur.pause(); cur = new Audio(src); if (vol === 0) cur.volume = 0; var p = cur.play(); if (p && p.then) p.then(function(){ sndOn(); if (ok) ok(); }).catch(function(){ if (quiet) return; pending = src; soundOK = false; if (pill){ pill.className = 'need'; pill.textContent = 'Tap to hear the new alert'; } }); else if (ok) ok(); }catch(e){} }
   /* the browser blocks sound until the page is clicked: the first click anywhere turns sound on and plays the alert that was missed */
-  document.addEventListener('pointerdown', function(e){ if (soundOK || (pill && e.target === pill)) return; var s = pending; pending = null; if (s) play(s); else play('alerts-voice/chime.mp3', null, 0); }, true);
+  function wake(e){ if (soundOK || (pill && e.target === pill)) return; var s = pending; pending = null; if (s) play(s); else play('alerts-voice/chime.mp3', null, 0, true); }
+  document.addEventListener('pointerdown', wake, true); document.addEventListener('keydown', wake, true);
   function api(action, x){ return fetch('alerts-api.php', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.assign({pin:pin(), action:action}, x||{}))}).then(function(r){ return r.json(); }); }
   function okTo(to){ return /^[a-z-]+\.html([?#][A-Za-z0-9=&_#.-]*)?$/.test(to || ''); }
   /* Open: directors go straight there; the owner goes through her owner door so she is let into that school's page */
