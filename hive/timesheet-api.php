@@ -106,6 +106,7 @@ if ($action === 'ts_file'){
     $keep[] = ['doc'=>'pay', 'name'=>$fname, 'at'=>gmdate('c'), 'size'=>strlen($png), 'week'=>$week];
     $meta['files'] = $keep; jwrite($mf, $meta); $filed = $p['name'];
   }
+  require_once __DIR__.'/alerts.inc.php'; hive_alert($school, 'timesheet-signed', preg_replace('/\s+\S+$/', '', $name).' · week of '.date('n/j', strtotime($week))); /* 12/11/26 alerts */
   echo json_encode(['ok'=>true, 'filedTo'=>$filed, 'matched'=>$filed !== null]); exit;
 }
 

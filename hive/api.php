@@ -133,6 +133,14 @@ if ($other && !$here) fail('That name belongs to the other school\'s staff. Pick
 }
 if ($school && in_array($table, $SCHOOL_TABLES)) $fields['School'] = $school; // directors + school parents can only file for their own school
 $out = at_request('POST', [$table], null, ['records' => [['fields' => $fields]], 'typecast' => true]);
+/* 12/11/26 Bear Line alerts: parent messages, teacher questions and incident forms pop up for the director + owner */
+if (!empty($out['records'][0]['id']) && in_array($table, ['Parent Messages', 'Teacher Questions', 'Facility Submissions'], true)){
+  require_once __DIR__.'/alerts.inc.php';
+  $__as = $school ?: ($fields['School'] ?? '');
+  if ($table === 'Parent Messages') hive_alert($__as, 'parent-message', 'From the Parent Portal');
+  elseif ($table === 'Teacher Questions') hive_alert($__as, 'teacher-message', 'A teacher sent a question in the Teacher Portal');
+  elseif (stripos((string)($fields['Form Type'] ?? ''), 'incident') !== false) hive_alert($__as, 'incident-report', 'Incident form from '.trim(preg_replace('/\s+\S+$/', '', (string)($fields['Staff Name'] ?? 'a teacher'))));
+}
 echo json_encode($out); exit;
 }
 

@@ -309,6 +309,7 @@ if ($act === 'inc_add'){
   }
   $res = at('POST', $INC_T, null, ['records'=>$recs, 'typecast'=>true]);
   if (empty($res['records'][0]['id'])) fail('Did not save. Try again.', 502);
+  require_once __DIR__.'/alerts.inc.php'; hive_alert($school, 'incident-report', implode(' and ', array_map(function($u){ return $u[0]; }, array_values($use))).' · from '.$teacher); /* 12/11/26 alerts */
   echo json_encode(['ok'=>true, 'n'=>count($res['records'])]); exit;
 }
 if ($act === 'inc_list'){

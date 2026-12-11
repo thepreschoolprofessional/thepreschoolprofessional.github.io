@@ -317,12 +317,14 @@ function bl_left_retry($school){
   $d = school_dir($school); if (!$d) return; $pf = $d.'/bl-left-pending.json'; $pend = jread($pf, []); $n = 0;
   foreach ($pend as $x){ if ($n++ >= 3) break; bl_left_do($school, $x['kind'], $x['name'], $x['date']); }
 }
+require_once __DIR__.'/alerts.inc.php'; /* 12/11/26 Bear Line alerts: every email note also becomes a pop-up + phone alert */
 function hive_notify($school, $subject, $lines){
 $to = ($school === 'Sanford') ? 'sanfordoffice.1320@gmail.com' : 'delandoffice.238@gmail.com';
 $body = implode("\n", (array)$lines)."\n\nOpen the director portal to review: https://thepreschoolprofessional.net/hive/\n(This is an automatic note from the Bear’s Den. Names are shortened on purpose.)";
 $hdr = "From: Bear’s Den <noreply@thepreschoolprofessional.net>\r\nContent-Type: text/plain; charset=utf-8";
 $ok = function_exists('mail') ? @mail($to, '=?UTF-8?B?'.base64_encode('[Bear’s Den] '.$subject).'?=', $body, $hdr) : false;
 $d = school_dir($school); if ($d){ $lf = $d.'/notify-log.json'; $lg = jread($lf, []); $lg[] = ['at'=>gmdate('c'), 'subject'=>$subject, 'sent'=>(bool)$ok]; if (count($lg) > 60) $lg = array_slice($lg, -60); jwrite($lf, $lg); }
+if (function_exists('hive_alert_from_notify')) hive_alert_from_notify($school, $subject, $lines);
 return (bool)$ok; }
 function short_child($full){ $p = preg_split('/\s+/', trim(preg_replace('/[^A-Za-z\' -]/', ' ', (string)$full))); if (count($p) < 2) return trim((string)$full); return ucfirst(strtolower($p[0])).' '.strtoupper(substr(end($p), 0, 1)).'.'; }
 function strip_private($D){ foreach (array_keys($D) as $k){ if (preg_match('/ssn|social|sec(urity)?num/i', (string)$k)) unset($D[$k]); } return $D; }

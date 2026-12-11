@@ -83,6 +83,7 @@ if ($op==='inc_parent_list' || $op==='inc_parent_sign'){
   $em=trim((string)($_POST['email'] ?? '')); $set=['Parent Name'=>$nm,'Parent Signature'=>$sig,'Parent Signed At'=>(new DateTime('now',new DateTimeZone('America/New_York')))->format('n/j/Y g:i A'),'Status'=>'Needs Final'];
   if($em!=='' && filter_var($em,FILTER_VALIDATE_EMAIL)){ $set['Email Copy Requested']=true; $set['Email Address']=$em; }
   $u=at('PATCH',TBL_INC.'/'.$id,['fields'=>$set,'typecast'=>true]); if(empty($u['id'])) out(['ok'=>false,'error'=>'save_failed'],502);
+  require_once __DIR__.'/alerts.inc.php'; hive_alert($school,'incident-parent-signed',(string)($f['Child'] ?? '')); /* 12/11/26 alerts */
   out(['ok'=>true]);
 }
 if ($op==='inc_parent_email'){
