@@ -133,6 +133,22 @@ const MODS=[
  stop:'Do not tick an item to make the list look done. A tick is a statement that the file is in the vault.',
  ask:['Is any monthly task you do missing from these 16?','Is any item on the list not something you actually do or can do?','What is the order that works best for you? (We can reorder the list.)']
 },
+{id:'incident',tab:'Incident Reports',title:'🩹 Accident / incident reports (4 signatures, then filed)',
+ what:'When a child is hurt, the official Kid City USA Accident/Incident form is filled out and signed on screen. Teacher, director, parent, then the director one last time. When it is complete it files itself in the child\'s Student File. Same at both schools.',
+ steps:[
+  [ 't','Teacher: tap AR on the child on the Rooms Board (Classroom Attendance), or open the Classroom Pack > Incident Reports > Write a new incident report. Fill in every box (facts only, no child names), sign with a finger, Save. Tell the director right away.'],
+  [ 'd','Director: open the Director Pack > Incident Reports. Reports marked "Waiting for director" need you. Open it, fix any wording (changing it clears your signature), then Approve and send to parent and sign. "Use my saved signature" works here.'],
+  [ 'p','Parent: the report pops up on the Bear Line tablet before sign-out. The parent reads it, types their name and signs. They can ask for an emailed copy.'],
+  [ 'd','Director: when it says "Parent signed - needs final signature", open it and tap Final sign and file it. Status becomes Complete.'],
+  [ 'd','Filed: the report shows in the child\'s Student File in the 🩹 Incident Reports box (every report, all time, with who signed when). Tap Print the form to print the official form with all 4 signatures. Printing asks for the director PIN.'],
+  [ 'd','Email copy: if the parent asked for one, the Director Pack report shows the address. Tap Email to the parent, or email it yourself and tap Mark email sent.'],
+  [ 'd','Old paper reports: upload them in Director Uploads as "Incident / accident report". They file into the child\'s "Incident / accident reports (paper copies)" spot.'],
+  [ 'p','Parents can read the reports they signed in My Child (Incident Reports card). They cannot print; they ask the front office for a paper copy.']
+ ],
+ rec:['Each report with the 4 signatures and dates, in Airtable (Incident Reports) and in the child\'s Student File.','The Director Pack "Not Done Today" tile counts reports waiting on the director or a parent.'],
+ stop:'Never name the other child in a report or to a parent. Two children = two separate reports. Once the parent signs, the words cannot be changed.',
+ ask:['Is there any step in your incident process that is not here?','Do you want a text or email alert when a report is waiting for you?']
+},
 {id:'dcf',tab:'DCF Binder',title:'📁 DCF Binder (inspector view)',
  what:'DCF (the state licensing office) can walk in at any time and ask to see proof of daily care. The DCF Binder replaces the paper binder. Everything an inspector asks for is in one place, by day, with red marks on anything missing.',
  steps:[
