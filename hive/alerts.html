@@ -23,6 +23,12 @@ label{font-weight:700}a.back{color:#8A4B00;font-weight:800;text-decoration:none}
 <div id="err" class="no"></div>
 <div class="card" id="status"></div>
 <div class="card"><b>Send a test alert:</b> <span id="tests"></span> <span id="tmsg" class="sub"></span></div>
+<div class="card" id="phones" style="display:none"><b>Phone setup (Pushover)</b><div class="sub">Paste a key only to change it; empty boxes keep what is saved. A director gets their own school's alerts once their Pushover user key is here.</div>
+<p><label>App token <input id="pt" size="34" autocomplete="off"></label></p>
+<p><label>Mrs. Bear's user key <input id="po" size="34" autocomplete="off"></label></p>
+<p><label>DeLand 2 director user key(s) <input id="pd" size="34" autocomplete="off"></label></p>
+<p><label>Sanford director user key(s) <input id="ps" size="34" autocomplete="off"></label></p>
+<button type="button" class="dark" id="psave">Save phone keys</button> <span id="pmsg" class="sub"></span></div>
 <h2>Quiet hours</h2>
 <div class="card" id="quiet"></div>
 <h2>Which alerts ring</h2>
@@ -53,6 +59,7 @@ function draw(){
  document.querySelectorAll('[data-p]').forEach(function(b){b.onclick=function(){var p=b.getAttribute('data-p').split('|');play(p[0],p[1]);};});
  if(canEdit)document.querySelectorAll('[data-s]').forEach(function(c){c.onchange=function(){var p=c.getAttribute('data-s').split('|');var off=(S.off[p[0]]||[]).filter(function(k){return k!==p[1];});if(!c.checked)off.push(p[1]);var o={};o[p[0]]=off;save({off:o});};});
 }
+document.addEventListener('click',function(e){if(e.target&&e.target.id==='psave'){var x={};[['pt','token'],['po','owner'],['pd','deland'],['ps','sanford']].forEach(function(p){var v=$(p[0]).value.trim();if(v!=='')x[p[1]]=v;});$('pmsg').textContent='Saving…';api('phones_set',x).then(function(r){$('pmsg').textContent=r.error?r.error:'Saved.';if(!r.error)['pt','po','pd','ps'].forEach(function(i){$(i).value='';});});}});
 function save(x){api('settings_set',{settings:x}).then(function(j){if(j.error){alert(j.error);return;}S=j.settings;draw();});}
 if(!PIN){$('err').textContent='Please sign in to the Director Portal or Owner Portal first, then open Alerts again.';}
 else api('catalog').then(function(j){
@@ -60,7 +67,8 @@ else api('catalog').then(function(j){
  L=j.list;S=j.settings;SCH=OWNER?['DeLand 2','Sanford']:[sessionStorage.getItem('hiveSchool')||''];
  return api('list',{since:0}).then(function(k){if(k.schools)SCH=k.schools;
   if(SCH.indexOf('DeLand 2')<0)$('hd').textContent='';if(SCH.indexOf('Sanford')<0)$('hs').textContent='';
-  $('status').innerHTML='<b>Pop-ups in the portal:</b> <span class="ok">on</span> whenever the Director Portal'+(OWNER?' or Owner Portal':'')+' is open. Click the page once so the browser lets it play sound.<br><b>Phone alerts:</b> '+(j.phones?'<span class="ok">set up</span>':'<span class="no">not set up yet</span> (needs the Pushover app; see the steps Claude sent)');
+  $('status').innerHTML='<b>Pop-ups in the portal:</b> <span class="ok">on</span> whenever the Director Portal'+(OWNER?' or Owner Portal':'')+' is open. Click the page once so the browser lets it play sound.<br><b>Phone alerts:</b> '+(j.phones?'<span class="ok">on</span> for '+[j.phones.owner?'Mrs. Bear':'',j.phones.deland?'DeLand 2 director':'',j.phones.sanford?'Sanford director':''].filter(Boolean).join(', '):'<span class="no">not set up yet</span> (needs the Pushover app)');
+  if(OWNER){$('phones').style.display='block';}
   $('tests').innerHTML=SCH.map(function(s){return '<button type="button" class="dark" data-t="'+esc(s)+'">'+esc(s)+'</button>';}).join(' ');
   document.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){$('tmsg').textContent='Sending…';api('test',{school:b.getAttribute('data-t')}).then(function(r){$('tmsg').textContent=r.ok?'Sent. It pops up on open portals within 20 seconds.':(r.error||'Did not send.');});};});
   draw();});

@@ -50,7 +50,7 @@ if ($action === 'list'){
 }
 if ($action === 'catalog'){
   $o = []; foreach ($cat as $k => $c){ if ($k === 'test') continue; $o[] = ['key'=>$k, 'title'=>$c[0], 'says'=>$c[1], 'group'=>$c[2], 'opens'=>$c[3], 'important'=>$c[4]]; }
-  echo json_encode(['ok'=>true, 'list'=>$o, 'settings'=>hive_alert_settings(), 'phones'=>(function(){ foreach ([dirname(__DIR__, 2), dirname(__DIR__), __DIR__] as $d0){ if (file_exists($d0.'/hive-pushover.php')) return true; } return false; })()]); exit;
+  echo json_encode(['ok'=>true, 'list'=>$o, 'settings'=>hive_alert_settings(), 'phones'=>(function(){ $p = hive_alert_phones(); return $p ? ['owner'=>$p['owner'] !== '', 'deland'=>$p['deland'] !== '', 'sanford'=>$p['sanford'] !== ''] : false; })()]); exit;
 }
 if ($action === 'settings_get'){ echo json_encode(['ok'=>true, 'settings'=>hive_alert_settings()]); exit; }
 if ($action === 'settings_set'){
@@ -63,6 +63,17 @@ if ($action === 'settings_set'){
   }
   $d = hive_alert_dir(); if (!$d || file_put_contents($d.'/settings.json', json_encode($s), LOCK_EX) === false) fail('Could not save.', 500);
   echo json_encode(['ok'=>true, 'settings'=>$s]); exit;
+}
+if ($action === 'phones_set'){
+  if ($role !== 'owner') fail('Only the owner can set up phone alerts.', 403);
+  $k = function($v, $list){ $v = preg_replace('/\s+/', '', (string)$v); if ($v === '') return ''; foreach (explode(',', $v) as $x){ if (!preg_match('/^[A-Za-z0-9]{30}$/', $x)) fail('A Pushover key is 30 letters and numbers. Check: '.substr($x, 0, 6).'…'); } if (!$list && strpos($v, ',') !== false) fail('Only one app token.'); return $v; };
+  $cur = hive_alert_phones() ?: ['token'=>'', 'owner'=>'', 'deland'=>'', 'sanford'=>''];
+  $n = ['token'=>$k($in['token'] ?? $cur['token'], false)];
+  foreach (['owner', 'deland', 'sanford'] as $w) $n[$w] = array_key_exists($w, $in) ? $k($in[$w], true) : $cur[$w];
+  if ($n['token'] === '') fail('Add the app token.');
+  $d = hive_alert_dir(); if (!$d || file_put_contents($d.'/phones.json', json_encode($n), LOCK_EX) === false) fail('Could not save.', 500);
+  @chmod($d.'/phones.json', 0640);
+  echo json_encode(['ok'=>true, 'phones'=>['owner'=>$n['owner'] !== '', 'deland'=>$n['deland'] !== '', 'sanford'=>$n['sanford'] !== '']]); exit;
 }
 if ($action === 'test'){
   $s = hive_alert_school($in['school'] ?? $schools[0]); if (!in_array($s, $schools, true)) fail('Not your school.', 403);

@@ -95,20 +95,27 @@ function hive_alert($school, $key, $detail = ''){
 /* Pushover (phones). Keys live OUTSIDE public_html in hive-pushover.php:
    <?php define('PUSHOVER_TOKEN','app token'); define('PUSHOVER_OWNER','owner user key'); define('PUSHOVER_DELAND','director user key(s), comma separated'); define('PUSHOVER_SANFORD','...');
    Sounds: each phone's Pushover account has the clips uploaded as custom sounds named like d2parentmessage / sfparentmessage (see hive_alert_sound). */
-function hive_alert_sound($school, $key){ return ($school === 'Sanford' ? 'sf' : 'd2').preg_replace('/[^a-z0-9]/', '', $key); }
-function hive_alert_push($row, $st){
+function hive_alert_sound($school, $key){ $short = ['incident-parent-signed'=>'incsigned']; /* Pushover sound names are 20 characters at most */
+  return ($school === 'Sanford' ? 'sf' : 'd2').($short[$key] ?? preg_replace('/[^a-z0-9]/', '', $key)); }
+/* phone keys: hive-pushover.php constants, or the owner's Phone setup box on alerts.html (saved in the private vault, never in the public site) */
+function hive_alert_phones(){
   if (!defined('PUSHOVER_TOKEN')){ foreach ([dirname(__DIR__, 2), dirname(__DIR__), __DIR__] as $d0){ if (file_exists($d0.'/hive-pushover.php')){ include_once $d0.'/hive-pushover.php'; break; } } }
-  if (!defined('PUSHOVER_TOKEN') || PUSHOVER_TOKEN === '') return;
+  if (defined('PUSHOVER_TOKEN') && PUSHOVER_TOKEN !== '') return ['token'=>PUSHOVER_TOKEN, 'owner'=>defined('PUSHOVER_OWNER') ? PUSHOVER_OWNER : '', 'deland'=>defined('PUSHOVER_DELAND') ? PUSHOVER_DELAND : '', 'sanford'=>defined('PUSHOVER_SANFORD') ? PUSHOVER_SANFORD : ''];
+  $d = hive_alert_dir(); $p = ($d && is_file($d.'/phones.json')) ? json_decode((string)file_get_contents($d.'/phones.json'), true) : null;
+  return (is_array($p) && !empty($p['token'])) ? array_merge(['owner'=>'', 'deland'=>'', 'sanford'=>''], $p) : null;
+}
+function hive_alert_push($row, $st){
+  $ph = hive_alert_phones(); if (!$ph) return;
   $quiet = hive_alert_quiet_now($st);
   $base = 'https://thepreschoolprofessional.net/hive/';
   $send = [];
   /* the owner gets both schools; the link goes through the Owner Portal so she is let straight into that school's page */
-  if (defined('PUSHOVER_OWNER') && PUSHOVER_OWNER !== '') $send[] = [PUSHOVER_OWNER, $base.'owner.html?alert='.rawurlencode($row['id']).'&s='.($row['school'] === 'Sanford' ? 'sanford' : 'deland').'&to='.rawurlencode($row['url'])];
-  $dk = $row['school'] === 'Sanford' ? 'PUSHOVER_SANFORD' : 'PUSHOVER_DELAND';
-  if (defined($dk) && constant($dk) !== '') $send[] = [constant($dk), $base.$row['url']];
+  if ($ph['owner'] !== '') $send[] = [$ph['owner'], $base.'owner.html?alert='.rawurlencode($row['id']).'&s='.($row['school'] === 'Sanford' ? 'sanford' : 'deland').'&to='.rawurlencode($row['url'])];
+  $dk = $row['school'] === 'Sanford' ? 'sanford' : 'deland';
+  if ($ph[$dk] !== '') $send[] = [$ph[$dk], $base.$row['url']];
   foreach ($send as $s){
     $msg = $row['detail'] !== '' ? $row['detail'] : 'Tap Open to see it.';
-    $p = ['token'=>PUSHOVER_TOKEN, 'user'=>$s[0], 'title'=>$row['school'].' · '.$row['title'], 'message'=>$msg,
+    $p = ['token'=>$ph['token'], 'user'=>$s[0], 'title'=>$row['school'].' · '.$row['title'], 'message'=>$msg,
           'url'=>$s[1], 'url_title'=>'Open it in the Bear’s Den', 'sound'=>hive_alert_sound($row['school'], $row['key']),
           'priority'=>$row['important'] ? 1 : ($quiet ? -1 : 0)];
     $ctx = stream_context_create(['http'=>['method'=>'POST', 'header'=>"Content-Type: application/x-www-form-urlencoded\r\n", 'content'=>http_build_query($p), 'timeout'=>4, 'ignore_errors'=>true]]);
