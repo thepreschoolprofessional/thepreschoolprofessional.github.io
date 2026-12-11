@@ -44,7 +44,7 @@ if ($action === 'list'){
   foreach ($schools as $s){
     $f = $d ? $d.'/'.hive_alert_slug($s).'.json' : ''; if (!$f || !is_file($f)) continue;
     $l = json_decode((string)file_get_contents($f), true); if (!is_array($l)) continue;
-    foreach ($l as $x){ if ((int)($x['at'] ?? 0) > $since) $out[] = $x; }
+    foreach ($l as $x){ if ((int)($x['at'] ?? 0) <= $since) continue; $t = (string)($x['to'] ?? ''); if (($t === 'owner' && $role !== 'owner') || ($t === 'director' && $role === 'owner')) continue; $out[] = $x; }
   }
   usort($out, function($a, $b){ return (int)$a['at'] - (int)$b['at']; });
   echo json_encode(['ok'=>true, 'now'=>$now, 'role'=>$role === 'owner' ? 'owner' : 'director', 'schools'=>$schools, 'list'=>array_slice($out, -20)]); exit;

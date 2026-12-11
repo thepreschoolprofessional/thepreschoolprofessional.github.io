@@ -109,6 +109,7 @@ if ($act === 'sign'){
   $d['sp']['sigEby'] = $me.' ('.($blp !== '' ? 'Bear Line tablet' : 'own Bear Line PIN').', '.$now->format('m/d/Y g:i A').')';
   $w = sp_at('PATCH', rawurlencode('Monthly Forms').'/'.$id, ['fields'=>['Data'=>json_encode($d), 'Updated By'=>$me.' (signed own PAR)', 'Updated At'=>gmdate('Y-m-d\TH:i:s\Z')]]);
   if (empty($w['id'])) fail('The signature did not save. Please try again.', 502);
+  require_once __DIR__.'/alerts.inc.php'; hive_alert($school, 'par-signed', $me, 'director');
   echo json_encode(['ok'=>true, 'date'=>$d['sp']['sigdate']]); exit;
 }
 fail('Bad request');
