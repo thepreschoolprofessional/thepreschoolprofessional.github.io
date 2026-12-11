@@ -176,7 +176,10 @@ $st = is_array($f['Status'] ?? null) ? ($f['Status']['name'] ?? '') : ($f['Statu
 $rs = is_array($f['School'] ?? null) ? ($f['School']['name'] ?? '') : ($f['School'] ?? '');
 if ($rs !== $school || $st !== 'Active') fail('That medicine is not active. Ask your director.');
 $t = today_et();
-if (!empty($f['Start Date']) && $f['Start Date'] > $t) fail('This medicine has not started yet.');
+/* 12/11/26: a director can log a dose for an earlier day (back-fill from the board's date picker) */
+$dIn = (string)($input['date'] ?? '');
+if ($dIn !== '' && $dIn !== $t){ if (!$isDirector) fail(day_lock_msg(), 403); if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dIn) || $dIn > $t) fail('Bad date'); $t = $dIn; }
+if (!empty($f['Start Date']) && $f['Start Date'] > $t) fail('This medicine had not started on that day.');
 if (!empty($f['End Date']) && $f['End Date'] < $t) fail('This medicine order has ended.');
 $sk = ($school === 'Sanford') ? 'S' : 'D';
 $res = at_request('POST', ['Medication Doses'], null, ['records' => [['fields' => ['Dose ID' => $sk . '-DOSE-' . date('ymdHis') . rand(10, 99), 'School' => $school, 'Order' => $f['Order ID'] ?? '', 'Child' => $f['Child'] ?? '', 'Room' => $f['Room'] ?? '', 'Medication' => $f['Medication'] ?? '', 'Dose Given' => $dose, 'Date' => $t, 'Time' => $tm, 'Given By' => $who, 'Staff Signature' => $sig, 'Note' => $note, 'Status' => 'Needs Parent']]], 'typecast' => true]);

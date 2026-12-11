@@ -590,7 +590,7 @@ if ($action === 'mysig_get' || $action === 'mysig_save'){
 /* ---- Medication Administration Log (12/11/26, Mrs. Bear, both schools): behind the DCF-C (children's files) poster code and the director portal.
    Directors see every medicine order and every dose (with staff + parent signatures) for the last 12 months, and can enter an order from the parent's
    signed form (active right away). Same Airtable tables the classroom / Rooms board / Bear Line use. ---- */
-if ($action === 'ml_list' || $action === 'ml_add' || $action === 'ml_stop'){
+if ($action === 'ml_list' || $action === 'ml_add' || $action === 'ml_stop' || $action === 'ml_details'){
   if (!$isDir) fail('Directors only.', 403);
   $sv = function($v){ return is_array($v) ? (string)($v['name'] ?? '') : (string)$v; };
   $cl = function($s, $n){ return mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags((string)$s))), 0, $n); };
@@ -598,6 +598,16 @@ if ($action === 'ml_list' || $action === 'ml_add' || $action === 'ml_stop'){
   $tz = new DateTime('now', new DateTimeZone('America/New_York')); $today = $tz->format('Y-m-d');
   $rc = at_request('GET', ['Room Children'], ['maxRecords'=>300, 'filterByFormula'=>"AND({School}='".$school."',{Status}='Active')"]); $kids = [];
   foreach (($rc['records'] ?? []) as $r){ $c = trim((string)($r['fields']['Child'] ?? '')); if ($c !== '') $kids[$fl($c)] = (string)($r['fields']['Room'] ?? ''); }
+  /* the top of the official Kid City form (child full name, DOB, parents, phones, strength, prescriber...). Kept as JSON in Form Details. */
+  $det = function($x) use ($cl){ $x = is_array($x) ? $x : []; $o = [];
+    foreach (['full'=>60,'dob'=>10,'room'=>40,'parents'=>90,'work'=>30,'home'=>30,'strength'=>60,'dosage'=>90,'exp'=>10,'prescriber'=>90,'side'=>120,'ins'=>140,'ins2'=>120,'end'=>30,'sig'=>60,'up'=>20] as $k => $n){ $v = $cl($x[$k] ?? '', $n); if ($v !== '') $o[$k] = $v; }
+    if (!empty($x['paper'])) $o['paper'] = true; return $o; };
+  if ($action === 'ml_details'){
+    $id = (string)($input['id'] ?? ''); if (!preg_match('/^rec[A-Za-z0-9]{14}$/', $id)) fail('Bad request');
+    $r = at_request('GET', ['Medication Orders', $id]); if ($sv($r['fields']['School'] ?? '') !== $school) fail('Not found', 404);
+    $u = at_request('PATCH', ['Medication Orders', $id], null, ['fields'=>['Form Details'=>json_encode($det($input['details'] ?? []))], 'typecast'=>true]); if (empty($u['id'])) fail('Did not save.', 502);
+    echo json_encode(['ok'=>true]); exit;
+  }
   if ($action === 'ml_stop'){
     $id = (string)($input['id'] ?? ''); if (!preg_match('/^rec[A-Za-z0-9]{14}$/', $id)) fail('Bad request');
     $r = at_request('GET', ['Medication Orders', $id]); if ($sv($r['fields']['School'] ?? '') !== $school) fail('Not found', 404);
@@ -614,12 +624,13 @@ if ($action === 'ml_list' || $action === 'ml_add' || $action === 'ml_stop'){
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $sd) || ($ed !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $ed))) fail('Check the dates.');
     $f = ['Order ID'=>($school === 'Sanford' ? 'S' : 'D').'-MED-'.date('ymdHis').rand(10, 99), 'School'=>$school, 'Child'=>$c, 'Room'=>$kids[$c], 'Medication'=>$med, 'Dose'=>$dose, 'How Given'=>$how, 'Times'=>$times, 'Reason'=>$reason, 'Notes'=>$notes, 'Start Date'=>$sd, 'Parent Authorized By'=>$auth, 'Form On File'=>true, 'Status'=>'Active', 'Entered By'=>$who, 'Approved By'=>$who, 'Approved At'=>$tz->format('n/j/Y g:i A')];
     if ($ed !== '') $f['End Date'] = $ed;
+    $dd = $det($input['details'] ?? []); if ($dd) $f['Form Details'] = json_encode($dd);
     $res = at_request('POST', ['Medication Orders'], null, ['records'=>[['fields'=>$f]], 'typecast'=>true]); if (empty($res['records'][0]['id'])) fail('Did not save. Try again.', 502);
     echo json_encode(['ok'=>true]); exit;
   }
   $since = date('Y-m-d', strtotime('-366 days'));
   $mo = at_request('GET', ['Medication Orders'], ['maxRecords'=>500, 'filterByFormula'=>"{School}='".$school."'", 'sort[0][field]'=>'Start Date', 'sort[0][direction]'=>'desc']); $O = [];
-  foreach (($mo['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $O[] = ['id'=>$r['id'], 'oid'=>(string)($f['Order ID'] ?? ''), 'child'=>(string)($f['Child'] ?? ''), 'room'=>(string)($f['Room'] ?? ''), 'med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose'] ?? ''), 'how'=>(string)($f['How Given'] ?? ''), 'times'=>(string)($f['Times'] ?? ''), 'reason'=>(string)($f['Reason'] ?? ''), 'notes'=>(string)($f['Notes'] ?? ''), 'start'=>(string)($f['Start Date'] ?? ''), 'end'=>(string)($f['End Date'] ?? ''), 'auth'=>(string)($f['Parent Authorized By'] ?? ''), 'status'=>$sv($f['Status'] ?? ''), 'by'=>(string)($f['Entered By'] ?? '')]; }
+  foreach (($mo['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $O[] = ['id'=>$r['id'], 'oid'=>(string)($f['Order ID'] ?? ''), 'child'=>(string)($f['Child'] ?? ''), 'room'=>(string)($f['Room'] ?? ''), 'med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose'] ?? ''), 'how'=>(string)($f['How Given'] ?? ''), 'times'=>(string)($f['Times'] ?? ''), 'reason'=>(string)($f['Reason'] ?? ''), 'notes'=>(string)($f['Notes'] ?? ''), 'start'=>(string)($f['Start Date'] ?? ''), 'end'=>(string)($f['End Date'] ?? ''), 'auth'=>(string)($f['Parent Authorized By'] ?? ''), 'status'=>$sv($f['Status'] ?? ''), 'by'=>(string)($f['Entered By'] ?? ''), 'details'=>(json_decode((string)($f['Form Details'] ?? ''), true) ?: (object)[])]; }
   $md = at_request('GET', ['Medication Doses'], ['maxRecords'=>1000, 'filterByFormula'=>"AND({School}='".$school."',IS_AFTER({Date},'".$since."'))", 'sort[0][field]'=>'Date', 'sort[0][direction]'=>'desc']);
   $D = []; $pages = 0;
   while (true){ foreach (($md['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $D[] = ['oid'=>(string)($f['Order'] ?? ''), 'child'=>(string)($f['Child'] ?? ''), 'med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose Given'] ?? ''), 'date'=>(string)($f['Date'] ?? ''), 'time'=>(string)($f['Time'] ?? ''), 'by'=>(string)($f['Given By'] ?? ''), 'note'=>(string)($f['Note'] ?? ''), 'status'=>$sv($f['Status'] ?? ''), 'parent'=>(string)($f['Parent Name'] ?? ''), 'staffSig'=>(string)($f['Staff Signature'] ?? ''), 'parentSig'=>(string)($f['Parent Signature'] ?? '')]; }

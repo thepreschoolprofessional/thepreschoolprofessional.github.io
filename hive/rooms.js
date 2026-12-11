@@ -118,7 +118,7 @@ function medLine(o){ var s=medState(o), last=s.g[s.g.length-1];
     : s.st==='later' ? 'Medicine at '+fmt(s.next)+': '+what+(s.g.length?' &middot; given '+esc(last.time):'')
     : (s.st==='late'?'LATE: ':'DUE NOW: ')+'medicine at '+fmt(s.next)+': '+what;
   if(isToday() && (s.st==='due'||s.st==='late')){ var kk=kidByName(o.child), aa=kk?attOf(kk.name):{}; if(!aa.Arrival){ s.st='later'; txt='Medicine at '+fmt(s.next)+': '+what+' &middot; not signed in yet'; } }
-  var can=isToday() && s.st!=='done';
+  var can=(isToday() || (S.role==='director' && S.date<todayISO())) && s.st!=='done';
   return '<div class="med '+s.st+'">&#128138; '+txt+(can?' <button class="btn sm '+(s.st==='due'||s.st==='late'?'org':'sec')+'" data-act="medgive" data-id="'+esc(o.id)+'">Give &amp; sign</button>':'')+'</div>'; }
 function medHTML(n){ return medsOf(n).map(medLine).join(''); }
 function roomMeds(roomName){ var ks={}; roomKids(roomName).forEach(function(c){ ks[nameKey(c.name)]=1; }); return S.health.meds.filter(function(o){ return ks[nameKey(o.child)]; }); }
@@ -615,14 +615,15 @@ function showCatch(r){
    +'<p class="sub2">Usual times: out 8:00 &middot; Midway back 3:15, Hamilton back 3:30 &middot; Wednesday early release one hour earlier.</p>');
 }
 var ACT = {
- medgive: function(el){ var id=el.getAttribute('data-id'), o=null; S.health.meds.forEach(function(x){ if(x.id===id) o=x; }); if(!o) return; if(!isToday()){ toast('Medicine can only be given today.',true); return; }
+ medgive: function(el){ var id=el.getAttribute('data-id'), o=null; S.health.meds.forEach(function(x){ if(x.id===id) o=x; }); if(!o) return; if(!isToday() && S.role!=='director'){ toast('Only a director can log medicine for an earlier day.',true); return; }
+   var st0=medState(o), tdef=isToday()? nowHM() : (st0.next||'12:00');
    var k=kidByName(o.child), rn=k?effRoom(k):o.room, al=allergiesOf(o.child);
-   openModal('<h3>&#128138; Give medicine: '+esc(o.child)+'</h3>'
+   openModal('<h3>&#128138; '+(isToday()?'Give medicine':'Log medicine for '+esc(niceDate(S.date)))+': '+esc(o.child)+'</h3>'
     +(al.length?'<div class="alg">&#9888;&#65039; ALLERGY: '+al.map(function(a){return esc(a.allergy);}).join(', ')+'</div>':'')
     +'<div class="card" style="background:#f7f0ff"><b>'+esc(o.med)+'</b> &middot; ordered dose <b>'+esc(o.dose)+'</b>'+(o.how?' &middot; '+esc(o.how):'')+'<br><small>When: '+esc(o.times||'as needed')+(o.reason?' &middot; For: '+esc(o.reason):'')+(o.notes?'<br>'+esc(o.notes):'')+'</small></div>'
     +'<div class="sub2">Check the label: child\'s name, medicine and dose must match. Then give it and sign.</div>'
     +'<label class="lbl">Who is giving it</label>'+whoSelect(rn,'mgw')+'<input class="inp" id="mgw2" placeholder="Or type your name" style="margin-top:6px">'
-    +'<label class="lbl">Time given</label><div class="trow"><input class="inp" type="time" id="mgt" value="'+nowHM()+'"><button class="btn sec" type="button" data-act="timenow" data-id="mgt">Now</button></div>'
+    +'<label class="lbl">Time given</label><div class="trow"><input class="inp" type="time" id="mgt" value="'+tdef+'"><button class="btn sec" type="button" data-act="timenow" data-id="mgt">Now</button></div>'
     +'<label class="lbl">Dose actually given</label><input class="inp" id="mgd" value="'+esc(o.dose)+'">'
     +'<label class="lbl">Note (optional)</label><input class="inp" id="mgn" maxlength="160" placeholder="Example: took it well">'
     +'<label class="lbl">Your signature (finger)</label><canvas id="mgsg" style="width:100%;height:130px;border:2px dashed #cdbf9f;border-radius:12px;background:#fff;touch-action:none;display:block"></canvas><button class="link" type="button" data-act="medclr">Clear</button>'
@@ -632,7 +633,7 @@ var ACT = {
  medsave: function(el){ var e=document.getElementById('merr'), who=(val('mgw2').trim()||val('mgw')).trim(), sig=S.medPad?S.medPad.get():'';
    if(!who||!val('mgt')||!val('mgd').trim()||!sig){ e.textContent='Pick or type your name, the time, the dose, and sign in the box.'; return; }
    el.disabled=true; e.textContent='Saving…';
-   api('med_give','',{id:el.getAttribute('data-id'), name:who, time:(function(t){ var h=+t.split(':')[0]; return (h%12||12)+':'+t.split(':')[1]+' '+(h>=12?'PM':'AM'); })(val('mgt')), dose:val('mgd'), note:val('mgn'), sig:sig}).then(function(){ closeModal(); toast('Medicine saved. The parent signs at sign-out.'); return loadHealth(true); }).then(render).catch(function(x){ el.disabled=false; e.textContent=x.message; }); },
+   api('med_give','',{id:el.getAttribute('data-id'), name:who, time:(function(t){ var h=+t.split(':')[0]; return (h%12||12)+':'+t.split(':')[1]+' '+(h>=12?'PM':'AM'); })(val('mgt')), dose:val('mgd'), note:val('mgn'), sig:sig, date:S.date}).then(function(){ closeModal(); toast('Medicine saved. The parent signs at sign-out.'); return loadHealth(true); }).then(render).catch(function(x){ el.disabled=false; e.textContent=x.message; }); },
  login: function(){
   var pin=val('pin').trim(), sch=val('sch'); if(!pin){ document.getElementById('lerr').textContent='Enter your PIN.'; return; }
   document.getElementById('lerr').textContent='Checking…';
