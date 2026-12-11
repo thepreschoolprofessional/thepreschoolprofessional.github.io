@@ -74,6 +74,7 @@
   .portrait{position:relative;justify-self:center;width:min(340px,80vw)}
   .portrait .ring{position:absolute;inset:-14px;border-radius:44% 56% 52% 48%/50% 44% 56% 50%;background:linear-gradient(135deg,var(--gold),var(--rose));opacity:.55}
   .portrait img{position:relative;width:100%;aspect-ratio:1;object-fit:cover;border-radius:44% 56% 52% 48%/50% 44% 56% 50%;border:6px solid #fff;box-shadow:var(--shadow)}
+  .portrait img.cut{aspect-ratio:auto;object-fit:cover;border-radius:28px}
   .portrait .tag{position:absolute;left:-10px;bottom:18px;background:#fff;border-radius:16px;padding:10px 14px;box-shadow:var(--shadow);font-size:13px;font-weight:800;line-height:1.3}
   .portrait .tag b{display:block;font-family:Newsreader,serif;font-size:18px}
   @media (max-width:860px){
@@ -174,7 +175,7 @@
       </div>
       <div class="portrait">
         <div class="ring"></div>
-        <img src="mrs-bear-headshot.jpg" alt="Mrs. Bear">
+        <img class="cut" src="mrs-bear-portrait.jpg" alt="Mrs. Bear">
         <div class="tag"><b>Mrs. Bear</b>Owner, director &amp; author</div>
       </div>
     </div>
@@ -294,7 +295,7 @@
   <!-- ===== About ===== -->
   <section class="about" id="about">
     <div class="wrap">
-      <img src="mrs-bear-headshot.jpg" alt="Mrs. Bear">
+      <img src="mrs-bear-portrait.jpg" alt="Mrs. Bear">
       <div>
         <span class="eyebrow">Meet Mrs. Bear</span>
         <h2>Made by someone who's in the classroom too.</h2>
