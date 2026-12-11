@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Accident / Incident Reports - Director</title>
+<!-- 12/11/26 Mrs. Bear (both schools): Director Portal card that opens every accident/incident report: what needs signing, what waits on a parent,
+     and the finished ones, with the official form printing behind the director PIN. Same screen and API as the Director Pack 🩹 tile (pack-api.php inc_*). -->
+<style>
+body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#fbf5ea;color:#2b2118}
+header{padding:14px 16px;background:#fff;border-bottom:2px solid #e3d9c4;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+h1{font-size:20px;margin:0;flex:1}.hb{background:#eee;color:#2b2118;border:0;border-radius:10px;padding:9px 14px;font-size:15px;font-weight:700;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:14px}.msg{padding:30px;text-align:center;color:#6b6252}
+.pinbox{background:#fff;border:1px solid #e3d9c4;border-radius:16px;padding:20px;text-align:center;max-width:380px;margin:30px auto}
+.pinbox input{display:block;width:100%;box-sizing:border-box;font-size:22px;letter-spacing:5px;text-align:center;padding:12px;border:1px solid #cdbf9f;border-radius:12px;margin:10px 0}
+.pinbox button{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:12px;padding:12px 22px;background:#e8730c;color:#fff;cursor:pointer}
+.err{color:#b3261e;font-weight:700;margin-top:8px}
+</style>
+<script src="print-lock.js?v=20261207"></script>
+<script src="pdf-lib.min.js?v=117"></script>
+<script src="incident-ui.js?v=4"></script>
+</head><body>
+<header><button class="hb" onclick="location.href='director.html'">← Director portal</button><h1 id="ttl">🩹 Accident / Incident Reports</h1></header>
+<main><div id="app"><div class="msg">Loading…</div></div></main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var SK=(new URLSearchParams(location.search).get('s')||'').toLowerCase();if(SK!=='sanford')SK='deland';
+var SCHOOL=SK==='sanford'?'Sanford':'DeLand 2';
+$('ttl').textContent='🩹 '+SCHOOL+' Accident / Incident Reports';
+var KEY='incDir_'+SK,PASS='',DTOK='';
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function today(){var d=new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'}));return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function raw(o){return fetch('pack-api.php',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(o)}).then(function(r){return r.json()})}
+function post(o){o.s=SK;o.p='director';o.pass=PASS;if(!o.dtok)o.dtok=DTOK;return raw(o).then(function(x){if(x&&(x.error==='need_location'||x.error==='need_director')){try{sessionStorage.removeItem(KEY)}catch(e){}ask('Your director sign-in ran out. Type the director PIN again.')}return x})}
+function keep(r){PASS=r.pass;DTOK=r.dtok;try{sessionStorage.setItem(KEY,JSON.stringify({p:r.pass,t:r.dtok,e:r.exp*1000}))}catch(e){}}
+function login(pin){return raw({act:'dirlogin',s:SK,pin:pin,pass:'x'})}
+function mount(){IncidentUI.mount($('app'),{post:post,room:'',roomLabel:'Whole school',today:today(),dtok:function(){return DTOK},school:SCHOOL})}
+function ask(m){
+  $('app').innerHTML='<div class="pinbox"><h2 style="margin:0 0 6px">🔑 Director PIN</h2><div>'+esc(m||'Type the director PIN to open the reports.')+'</div><input id="dp" type="password" autocomplete="off" placeholder="Director PIN"><button id="dg">Open</button><div id="de" class="err"></div></div>';
+  var go=function(){var v=$('dp').value.trim();if(!v)return;$('dg').disabled=true;$('de').textContent='';
+    login(v).then(function(r){if(r&&r.ok){keep(r);mount()}else{$('dg').disabled=false;$('de').textContent=(r&&r.error)||'That code did not work.'}}).catch(function(){$('dg').disabled=false;$('de').textContent='Can\'t reach the server. Check your connection.'})};
+  $('dg').onclick=go;$('dp').onkeydown=function(e){if(e.key==='Enter')go()};$('dp').focus();
+}
+try{var c=JSON.parse(sessionStorage.getItem(KEY)||'null');if(c&&c.e>Date.now()+60000){PASS=c.p;DTOK=c.t}}catch(e){}
+if(PASS&&DTOK){mount();return}
+var hp='';try{hp=sessionStorage.getItem('hivePin')||''}catch(e){}
+if(!hp){ask();return}
+/* opened from the Director Portal: the portal PIN is the director PIN, so sign in for them */
+login(hp).then(function(r){if(r&&r.ok){keep(r);mount()}else ask()}).catch(function(){ask()});
+})();
+</script></body></html>
