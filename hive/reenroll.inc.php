@@ -260,6 +260,24 @@ if ($action === 'mc_contacts' || $action === 'mc_pickup_add' || $action === 'mc_
   hive_notify($school, 'New pick-up person to approve: '.short_child($names[$key]), ['A parent asked to add a pick-up person for '.short_child($names[$key]).' from My Child.', 'Open Contacts & Pick-Ups in the director portal to approve or decline.']);
   echo json_encode(['ok'=>true, 'req'=>pk_public($rec)]); exit;
 }
+if ($action === 'mc_meds'){ /* 12/11/26 Mrs. Bear (both schools): My Child > Medicine. The parent sees the medicine orders for their own children and every dose
+     the school gave (date, time, dose, who gave it, whether they signed for it), from the same Airtable Medication Orders / Medication Doses the classroom writes. Read only. */
+  if ($NEW) fail('Medicine shows after your child is enrolled.', 403);
+  $fl = function($s){ $p = preg_split('/\s+/', trim(preg_replace('/[^\p{L}\'’\s.-]/u', '', (string)$s))); if (!$p || $p[0] === '') return ''; return mb_strtolower($p[0].(count($p) > 1 ? ' '.mb_substr(end($p), 0, 1) : '')); };
+  $sv = function($v){ return is_array($v) ? (string)($v['name'] ?? '') : (string)$v; };
+  $want = []; foreach ($names as $k => $nm) if (stripos($nm, 'testy') !== 0) $want[$fl($nm)] = $k;
+  $out = []; foreach ($names as $k => $nm) $out[$k] = ['key'=>$k, 'name'=>$nm, 'orders'=>[], 'doses'=>[]];
+  if ($want){
+    $since = date('Y-m-d', strtotime('-60 days'));
+    $mo = at_request('GET', ['Medication Orders'], ['maxRecords'=>300, 'filterByFormula'=>"AND({School}='".$school."',{Status}!='Stopped')"]);
+    foreach (($mo['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $kk = $want[$fl($f['Child'] ?? '')] ?? null; if ($kk === null) continue; $e = (string)($f['End Date'] ?? ''); if ($e !== '' && $e < $since) continue;
+      $out[$kk]['orders'][] = ['med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose'] ?? ''), 'how'=>(string)($f['How Given'] ?? ''), 'times'=>(string)($f['Times'] ?? ''), 'reason'=>(string)($f['Reason'] ?? ''), 'start'=>(string)($f['Start Date'] ?? ''), 'end'=>$e, 'status'=>$sv($f['Status'] ?? '')]; }
+    $md = at_request('GET', ['Medication Doses'], ['maxRecords'=>500, 'filterByFormula'=>"AND({School}='".$school."',IS_AFTER({Date},'".$since."'))", 'sort[0][field]'=>'Date', 'sort[0][direction]'=>'desc']);
+    foreach (($md['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $kk = $want[$fl($f['Child'] ?? '')] ?? null; if ($kk === null) continue;
+      $out[$kk]['doses'][] = ['date'=>(string)($f['Date'] ?? ''), 'time'=>(string)($f['Time'] ?? ''), 'med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose Given'] ?? ''), 'by'=>(string)($f['Given By'] ?? ''), 'note'=>(string)($f['Note'] ?? ''), 'signed'=>$sv($f['Status'] ?? '') === 'Signed']; }
+  }
+  echo json_encode(['kids'=>array_values($out)]); exit;
+}
 if ($action === 'mc_pickup_cancel'){
   $f = pk_file($school, $input['id'] ?? ''); if ($f === '' || !is_file($f)) fail('That request was not found.', 404);
   $x = jread($f, []); if (!isset($names[(string)($x['kid'] ?? '')])) fail('That request is not yours.', 403); if (($x['status'] ?? '') !== 'pending') fail('The director already answered this request.');

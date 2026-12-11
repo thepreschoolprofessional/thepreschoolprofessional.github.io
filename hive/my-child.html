@@ -148,6 +148,7 @@ async function home(){
   });
   if(!NEWM&&new Date()<new Date('2026-12-24T00:00:00'))h+='<div class="card" id="giftCard" style="border:3px solid #c62828"><h2>'+bi('🎁 Holiday Gift Shop + 📚 Book Fair|🎁 Tienda de regalos + 📚 Feria del libro')+'</h2><div id="gift"><p class="note">'+bi('Loading…|Cargando…')+'</p></div></div>';
   if(!NEWM)h+='<div class="card" id="billCard"><h2>'+bi('💳 Billing|💳 Facturación')+'</h2><div id="bill">'+(BLPIN?'<p class="note">'+bi('Loading your billing…|Cargando su facturación…')+'</p>':'<p class="note">'+bi('Sign out of My Child and type your PIN again to see your billing.|Salga y escriba su PIN otra vez para ver su facturación.')+'</p>')+'</div></div>';
+  if(!NEWM)h+='<div class="card" id="medCard"><h2>'+bi('💊 Medicine|💊 Medicina')+'</h2><div id="meds"><p class="note">'+bi('Loading…|Cargando…')+'</p></div></div>';
   if(!NEWM)h+='<div class="card" id="cxCard"><h2>'+bi('📇 Contacts & Pick-Ups|📇 Contactos y personas para recoger')+'</h2><div id="cx">'+(BLPIN?'<p class="note">'+bi('Loading your contacts…|Cargando sus contactos…')+'</p>':'<p class="note">'+bi('Sign out of My Child and type your PIN again to see your contacts.|Salga y escriba su PIN otra vez para ver sus contactos.')+'</p>')+'</div></div>';
   if(!NEWM&&BLPIN)h+='<div class="card"><h2>'+bi('✅ End of Month Reconciliation|✅ Conciliación de fin de mes')+'</h2>'
     +'<p class="note">'+bi('See every school day for this month and the 2 months before: signed in and out, absent, or closed.|Vea cada día de clases de este mes y de los 2 meses anteriores.')+'</p>'
@@ -158,8 +159,22 @@ async function home(){
   app(h);
   if(!NEWM&&BLPIN)loadBill();
   if(!NEWM&&BLPIN)loadCx();
+  if(!NEWM)loadMeds();
   if(!NEWM)loadGift();
 }
+/* 12/11/26 Medicine (Mrs. Bear, both schools): the parent sees their own children's medicine orders and every dose the school gave
+   (from the same log the classroom signs on the Rooms board / Classroom Pack). Read only. To start a new medicine: Parent Portal > Medication Authorization. */
+async function loadMeds(){var el=$('meds');if(!el)return;
+  try{var j=await api('mc_meds');el.innerHTML=medsHTML(j.kids||[]);}catch(e){el.innerHTML='<p class="note">'+esc(e.message)+'</p>';}}
+function medsHTML(L){var any=false,h='';
+  L.forEach(function(k){if(!k.orders.length&&!k.doses.length)return;any=true;
+    h+=(L.length>1?'<h3>'+esc(k.name)+'</h3>':'');
+    k.orders.forEach(function(o){var on=o.status==='Active';
+      h+='<div class="todo '+(on?'ok':'')+'" style="flex-direction:column;align-items:flex-start"><div class="t">💊 <b>'+esc(o.med)+'</b> · '+esc(o.dose)+(o.how?' · '+esc(o.how):'')+'<span class="es" style="font-style:normal">'+bi('When|Cuándo')+': '+esc(o.times||'as needed')+(o.reason?' · '+bi('For|Para')+': '+esc(o.reason):'')+'<br>'+dshort(o.start)+(o.end?' – '+dshort(o.end):'')+' · '+(on?bi('Approved|Aprobado'):(o.status==='Needs Director'?bi('Waiting for the director|Esperando a la directora'):esc(o.status)))+'</span></div></div>';});
+    if(k.doses.length)h+='<table class="att"><tr><th>'+bi('Day|Día')+'</th><th>'+bi('Given|Dado')+'</th><th>'+bi('Signed|Firmado')+'</th></tr>'+k.doses.map(function(d){var dt=new Date(d.date+'T12:00:00');return '<tr><td>'+dt.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+'<br><b>'+esc(d.time)+'</b></td><td>'+esc(d.med)+' '+esc(d.dose)+'<br><span style="font-size:.8rem">by '+esc(d.by)+(d.note?' · '+esc(d.note):'')+'</span></td><td style="font-weight:800;color:'+(d.signed?'#2e8b57':'#b26a00')+'">'+(d.signed?'✓':bi('Sign at pick-up|Firme al recoger'))+'</td></tr>';}).join('')+'</table>';
+    else h+='<p class="note">'+bi('No doses given in the last 60 days.|No se ha dado medicina en los últimos 60 días.')+'</p>';});
+  if(!any)h='<p class="note">'+bi('No medicine is on file for your child.|No hay medicina registrada para su hijo.')+'</p>';
+  return h+'<p class="note">'+bi('For us to give any medicine, fill out Medication Authorization in the Parent Portal and bring the medicine in its original box with your child’s name on it.|Para que demos medicina, llene la Autorización de Medicamentos en el Portal de Padres y traiga la medicina en su caja original con el nombre de su hijo.')+'</p>';}
 /* 12/10/26 Contacts & Pick-Ups (Mrs. Bear, both schools). Shows the contacts on file in the Bear Line for the parent's own children (asked with their own PIN each time).
    A parent can ask to add a pick-up person: it stays "Waiting for the director" until the director approves it. Then the office gives that person their own
    pick-up PIN in person, after checking their photo ID. A parent can also ask the office to change something. Nothing is emailed to parents. */

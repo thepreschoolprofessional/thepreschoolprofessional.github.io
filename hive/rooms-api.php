@@ -141,6 +141,45 @@ $trips[] = ['ampm' => $x['fldgee92mjCoSq6TY'] ?? '', 'dest' => $x['fldxgN0jzaDgW
 echo json_encode(['trips' => $trips]); exit;
 }
 
+/* 12/11/26 Mrs. Bear (both schools): the board shows every child's allergies next to their name, and each child's medicine for the day
+   (when it is due and when it was given). Allergies = Airtable Child Allergies (Approved + Pending). Medicine = the same Medication Orders /
+   Medication Doses the Classroom Pack and Director Pack use (pack-api.php). Any signed-in staff can read; nothing private beyond what the room already sees. */
+if ($action === 'health'){
+$d = (!empty($input['date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$input['date'])) ? (string)$input['date'] : today_et();
+$sv = function($v){ return is_array($v) ? (string)($v['name'] ?? '') : (string)$v; };
+$al = at_request('GET', ['Child Allergies'], ['maxRecords' => 400, 'filterByFormula' => "AND({School}='" . $school . "',OR({Status}='Approved',{Status}='Pending'))"]);
+$A = [];
+foreach (($al['records'] ?? []) as $r){ $f = $r['fields'] ?? []; if (empty($f['Child']) || empty($f['Allergy'])) continue; $A[] = ['child' => trim($f['Child']), 'allergy' => (string)$f['Allergy'], 'plan' => (string)($f['Reaction / Plan'] ?? ''), 'status' => $sv($f['Status'] ?? '')]; }
+$mo = at_request('GET', ['Medication Orders'], ['maxRecords' => 300, 'filterByFormula' => "AND({School}='" . $school . "',{Status}='Active')"]);
+$M = [];
+foreach (($mo['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $s = (string)($f['Start Date'] ?? ''); $e = (string)($f['End Date'] ?? '');
+if (($s !== '' && $s > $d) || ($e !== '' && $e < $d)) continue;
+$M[] = ['id' => $r['id'], 'oid' => (string)($f['Order ID'] ?? ''), 'child' => trim((string)($f['Child'] ?? '')), 'room' => (string)($f['Room'] ?? ''), 'med' => (string)($f['Medication'] ?? ''), 'dose' => (string)($f['Dose'] ?? ''), 'how' => (string)($f['How Given'] ?? ''), 'times' => (string)($f['Times'] ?? ''), 'reason' => (string)($f['Reason'] ?? ''), 'notes' => (string)($f['Notes'] ?? ''), 'end' => $e]; }
+$md = at_request('GET', ['Medication Doses'], ['maxRecords' => 300, 'filterByFormula' => "AND({School}='" . $school . "',IS_SAME({Date},'" . $d . "','day'))"]);
+$G = [];
+foreach (($md['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $G[] = ['oid' => (string)($f['Order'] ?? ''), 'child' => trim((string)($f['Child'] ?? '')), 'med' => (string)($f['Medication'] ?? ''), 'dose' => (string)($f['Dose Given'] ?? ''), 'time' => (string)($f['Time'] ?? ''), 'by' => (string)($f['Given By'] ?? ''), 'status' => $sv($f['Status'] ?? '')]; }
+echo json_encode(['ok' => true, 'date' => $d, 'allergies' => $A, 'meds' => $M, 'doses' => $G]); exit;
+}
+if ($action === 'med_give'){
+/* Give a dose from the Rooms board: same record the Classroom Pack writes. Today only, staff signs with a finger; the parent signs at the Bear Line at sign-out. */
+$id = (string)($input['id'] ?? ''); if (!preg_match('/^rec[A-Za-z0-9]{14}$/', $id)) fail('Bad request');
+$cl = function($s, $n){ return mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags((string)$s))), 0, $n); };
+$who = $cl($input['name'] ?? '', 60); $tm = $cl($input['time'] ?? '', 20); $dose = $cl($input['dose'] ?? '', 80); $note = $cl($input['note'] ?? '', 160); $sig = (string)($input['sig'] ?? '');
+if ($who === '' || $tm === '' || $dose === '') fail('Type your name, the time and the dose given.');
+if (strpos($sig, 'data:image/png;base64,') !== 0 || strlen($sig) < 600 || strlen($sig) > 60000) fail('Please sign in the box.');
+$r = at_request('GET', ['Medication Orders', $id]); $f = $r['fields'] ?? [];
+$st = is_array($f['Status'] ?? null) ? ($f['Status']['name'] ?? '') : ($f['Status'] ?? '');
+$rs = is_array($f['School'] ?? null) ? ($f['School']['name'] ?? '') : ($f['School'] ?? '');
+if ($rs !== $school || $st !== 'Active') fail('That medicine is not active. Ask your director.');
+$t = today_et();
+if (!empty($f['Start Date']) && $f['Start Date'] > $t) fail('This medicine has not started yet.');
+if (!empty($f['End Date']) && $f['End Date'] < $t) fail('This medicine order has ended.');
+$sk = ($school === 'Sanford') ? 'S' : 'D';
+$res = at_request('POST', ['Medication Doses'], null, ['records' => [['fields' => ['Dose ID' => $sk . '-DOSE-' . date('ymdHis') . rand(10, 99), 'School' => $school, 'Order' => $f['Order ID'] ?? '', 'Child' => $f['Child'] ?? '', 'Room' => $f['Room'] ?? '', 'Medication' => $f['Medication'] ?? '', 'Dose Given' => $dose, 'Date' => $t, 'Time' => $tm, 'Given By' => $who, 'Staff Signature' => $sig, 'Note' => $note, 'Status' => 'Needs Parent']]], 'typecast' => true]);
+if (empty($res['records'][0]['id'])) fail('Did not save. Try again.', 502);
+echo json_encode(['ok' => true]); exit;
+}
+
 if ($action === 'listFlags'){
 if (!$isDirector) fail('Only a director can see these.', 403);
 $q = ['maxRecords' => 200, 'filterByFormula' => "AND({School}='" . $school . "',{Director Flag}!='',{Director Answer}='')"];

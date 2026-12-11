@@ -66,9 +66,44 @@ function loadDay(){
     S.attRows=att; S.days=days;
   });
 }
+/* 12/11/26 Mrs. Bear (both schools): allergies next to every child's name + medicine due / given on the board. */
+S.health={date:'', at:0, al:{}, meds:[], doses:[]};
+function loadHealth(force){
+  if(!force && S.health.date===S.date && Date.now()-S.health.at<60000) return Promise.resolve();
+  var d=S.date;
+  return api('health','',{date:d}).then(function(j){
+    var al={}; (j.allergies||[]).forEach(function(a){ var k=nameKey(a.child); (al[k]=al[k]||[]).push(a); });
+    S.health={date:d, at:Date.now(), al:al, meds:j.meds||[], doses:j.doses||[]};
+  }).catch(function(){});
+}
+function allergiesOf(n){ return S.health.al[nameKey(n)]||[]; }
+function allergyHTML(n){ var l=allergiesOf(n); if(!l.length) return '';
+  return '<div class="alg">&#9888;&#65039; ALLERGY: '+l.map(function(a){ return '<b>'+esc(a.allergy)+'</b>'+(a.plan?' <span>('+esc(a.plan)+')</span>':'')+(a.status==='Pending'?' <span>(not yet checked by director)</span>':''); }).join(' &middot; ')+'</div>'; }
+function medTimes(s){ var o=[], re=/(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s*m\b/ig, m; while((m=re.exec(s||''))){ var h=+m[1], pm=/p/i.test(m[3]); if(h>12) continue; if(pm&&h<12) h+=12; if(!pm&&h===12) h=0; o.push(pad(h)+':'+(m[2]||'00')); } o.sort(); return o; }
+function medsOf(n){ var k=nameKey(n); return S.health.meds.filter(function(o){ return nameKey(o.child)===k; }); }
+function medGiven(o){ return S.health.doses.filter(function(d){ return o.oid? d.oid===o.oid : (nameKey(d.child)===nameKey(o.child) && d.med===o.med); }); }
+/* state: done (all times given), due (within 15 min or past, not given), late (30+ min past), later (next time still ahead), prn (no clock time: as needed) */
+function medState(o){
+  var ts=medTimes(o.times), g=medGiven(o), now=isToday()? toMin(nowHM()) : (S.date<todayISO()? 24*60 : -1);
+  if(!ts.length) return {st:'prn', g:g, next:''};
+  if(g.length>=ts.length) return {st:'done', g:g, next:''};
+  var nx=ts[g.length], m=toMin(nx);
+  return {st: now>=m+30 ? 'late' : (now>=m-15 ? 'due' : 'later'), g:g, next:nx};
+}
+function medLine(o){ var s=medState(o), last=s.g[s.g.length-1];
+  var what=esc(o.med)+(o.dose?' '+esc(o.dose):'');
+  var txt = s.st==='done' ? '&#10003; Given '+esc(last.time)+' by '+esc(last.by)+' &middot; '+what
+    : s.st==='prn' ? 'As needed: '+what+(s.g.length?' &middot; last given '+esc(last.time)+' by '+esc(last.by):'')
+    : s.st==='later' ? 'Medicine at '+fmt(s.next)+': '+what+(s.g.length?' &middot; given '+esc(last.time):'')
+    : (s.st==='late'?'LATE: ':'DUE NOW: ')+'medicine at '+fmt(s.next)+': '+what;
+  if(isToday() && (s.st==='due'||s.st==='late')){ var kk=kidByName(o.child), aa=kk?attOf(kk.name):{}; if(!aa.Arrival){ s.st='later'; txt='Medicine at '+fmt(s.next)+': '+what+' &middot; not signed in yet'; } }
+  var can=isToday() && s.st!=='done';
+  return '<div class="med '+s.st+'">&#128138; '+txt+(can?' <button class="btn sm '+(s.st==='due'||s.st==='late'?'org':'sec')+'" data-act="medgive" data-id="'+esc(o.id)+'">Give &amp; sign</button>':'')+'</div>'; }
+function medHTML(n){ return medsOf(n).map(medLine).join(''); }
+function roomMeds(roomName){ var ks={}; roomKids(roomName).forEach(function(c){ ks[nameKey(c.name)]=1; }); return S.health.meds.filter(function(o){ return ks[nameKey(o.child)]; }); }
 function refresh(quiet){
   var p = S.loaded ? Promise.resolve() : loadStatic();
-  return p.then(loadDay).then(function(){ S.loaded=true; if(!quiet) S.saveFailed=false; render(); autoCatch(); }).catch(function(e){ if(!quiet) toast(e.message,true); });
+  return p.then(function(){ return Promise.all([loadDay(), loadHealth()]); }).then(function(){ S.loaded=true; if(!quiet) S.saveFailed=false; render(); autoCatch(); }).catch(function(e){ if(!quiet) toast(e.message,true); });
 }
 /* automatic transportation catch-up for school-age rooms: fills BLANK times from the trip log only (never overwrites) */
 var AUTOC={};
@@ -213,7 +248,9 @@ function boardHTML(){
   var h='<div class="pad">'+noteHTML('')+'<div class="act2"><button class="btn sec" data-act="gotodcf">&#128196; All rooms — paper form (DCF)</button>'
    +(S.role==='director'?'<button class="btn sec" data-act="gotoflags">&#10067; Questions to answer'+(S.flagN?' ('+S.flagN+')':'')+'</button><button class="btn sec" data-act="gotowd">Withdrawn children</button>':'<button class="btn sec" data-act="gotowd">Withdrawn (director)</button>')+'</div>';
   if(!S.rooms.length) h+='<div class="card">No rooms are set up for '+esc(S.school)+' yet.</div>';
-  var totKids=0,totPres=0,totStaff=0;S.rooms.forEach(function(r){var l=roomKids(r.name);totKids+=l.length;totPres+=presentIn(r.name).length;totStaff+=staffNow(dayOf(r.name));});h+='<div class="card" style="display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;margin:10px 0;border:3px solid var(--y)"><b style="font-size:18px">Whole school right now</b><span><b style="font-size:26px">'+totPres+'</b> children in / '+totKids+' enrolled</span><span><b style="font-size:26px">'+totStaff+'</b> staff in rooms</span></div>';h+='<div class="tiles">';
+  var totKids=0,totPres=0,totStaff=0;S.rooms.forEach(function(r){var l=roomKids(r.name);totKids+=l.length;totPres+=presentIn(r.name).length;totStaff+=staffNow(dayOf(r.name));});h+='<div class="card" style="display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;margin:10px 0;border:3px solid var(--y)"><b style="font-size:18px">Whole school right now</b><span><b style="font-size:26px">'+totPres+'</b> children in / '+totKids+' enrolled</span><span><b style="font-size:26px">'+totStaff+'</b> staff in rooms</span></div>';var allM=S.health.meds.slice().sort(function(a,b){ var x=medTimes(a.times)[0]||'99', y=medTimes(b.times)[0]||'99'; return x<y?-1:x>y?1:0; });
+  if(allM.length) h+='<div class="card" style="border:3px solid #7b3fb0;background:#f7f0ff"><b style="font-size:18px">&#128138; Medicine '+(isToday()?'today':'this day')+'</b>'+allM.map(function(o){ var k=kidByName(o.child)||{room:o.room}; return '<div class="mrw"><b>'+esc(o.child)+'</b> <small>'+esc(effRoom(k.name?k:{name:o.child,room:o.room})||o.room)+'</small>'+medLine(o)+'</div>'; }).join('')+'</div>';
+  h+='<div class="tiles">';
   S.rooms.forEach(function(r){
     var list=roomKids(r.name), pres=presentIn(r.name).length, day=dayOf(r.name), rt=roomRatioNow(r.name), ot=openTrans(day);
     var ar=0, ir=0; list.forEach(function(c){ var a=attOf(c.name); if(a.AR) ar++; if(a.IR) ir++; });
@@ -224,6 +261,8 @@ function boardHTML(){
      +'<div class="tr">Ratio now <b class="'+(rt.over?'rd':'')+'">'+(rt.kids||rt.staff? rt.kids+':'+rt.staff : '—')+'</b>'+(rt.req&&rt.kids?' <small>(max '+rt.req+':1 for '+rt.grp+')</small>':'')+'</div>'
      +(ot?'<div class="tb o">With class: '+esc(ot.dest)+' since '+fmt(ot.out)+'</div>':'')
      +(due?'<div class="tb r">Headcount due</div>':'')
+     +(function(){ var ms=roomMeds(r.name), d=0, g=0; ms.forEach(function(o){ var s=medState(o).st; if((s==='due'||s==='late') && isToday() && !attOf(o.child).Arrival && !(kidByName(o.child)&&attOf(kidByName(o.child).name).Arrival)) s='later'; if(s==='due'||s==='late') d++; else if(s==='done') g++; }); return d?'<div class="tb r">&#128138; '+d+' medicine due now</div>':(ms.length?'<div class="tb mg">&#128138; '+ms.length+' medicine today'+(g?' &middot; '+g+' given':'')+'</div>':''); })()
+     +(function(){ var n=roomKids(r.name).filter(function(c){ return allergiesOf(c.name).length; }).length; return n?'<div class="tb al">&#9888;&#65039; '+n+' child'+(n>1?'ren':'')+' with allergies</div>':''; })()
      +((ar||ir)?'<div class="tb r">'+(ar?ar+' accident ':'')+(ir?ir+' illness':'')+' report(s)</div>':'')
      +'</button>';
   });
@@ -264,7 +303,7 @@ function sheetTab(r){
     var age=P.ageStr(c.dob,S.date);
     h+='<div class="kr '+st+'"><label class="ck"><input type="checkbox" data-act="sel" data-k="'+k+'"'+(S.sel[c.name]?' checked':'')+'></label>'
      +'<div class="kn"><b>'+esc(c.name)+'</b> <small>'+esc(age?age+' yr':'')+(c.visiting?' &middot; '+esc(c.visiting):'')+'</small><div class="kt">'
-     +(a.Arrival?'In '+fmt(a.Arrival):'Not in')+(a['School Out']?' &middot; To school '+fmt(a['School Out']):'')+(a['School In']?' &middot; Back '+fmt(a['School In']):'')+(a.Departure?' &middot; Out '+fmt(a.Departure):'')+'</div></div>'
+     +(a.Arrival?'In '+fmt(a.Arrival):'Not in')+(a['School Out']?' &middot; To school '+fmt(a['School Out']):'')+(a['School In']?' &middot; Back '+fmt(a['School In']):'')+(a.Departure?' &middot; Out '+fmt(a.Departure):'')+'</div>'+allergyHTML(c.name)+medHTML(c.name)+'</div>'
      +'<button class="qb '+(st==='none'?'in':(st==='in'?'out':'back'))+'" data-act="quick" data-k="'+k+'">'+(st==='none'?'IN':(st==='in'?'OUT':'Back IN'))+'</button>'
      +'<div class="chips">'
      +chip('B',a.B,c.name,'B')+chip('L',a.L,c.name,'L')+chip('P',a.P,c.name,'P')
@@ -555,6 +594,24 @@ function showCatch(r){
    +'<p class="sub2">Usual times: out 8:00 &middot; Midway back 3:15, Hamilton back 3:30 &middot; Wednesday early release one hour earlier.</p>');
 }
 var ACT = {
+ medgive: function(el){ var id=el.getAttribute('data-id'), o=null; S.health.meds.forEach(function(x){ if(x.id===id) o=x; }); if(!o) return; if(!isToday()){ toast('Medicine can only be given today.',true); return; }
+   var k=kidByName(o.child), rn=k?effRoom(k):o.room, al=allergiesOf(o.child);
+   openModal('<h3>&#128138; Give medicine: '+esc(o.child)+'</h3>'
+    +(al.length?'<div class="alg">&#9888;&#65039; ALLERGY: '+al.map(function(a){return esc(a.allergy);}).join(', ')+'</div>':'')
+    +'<div class="card" style="background:#f7f0ff"><b>'+esc(o.med)+'</b> &middot; ordered dose <b>'+esc(o.dose)+'</b>'+(o.how?' &middot; '+esc(o.how):'')+'<br><small>When: '+esc(o.times||'as needed')+(o.reason?' &middot; For: '+esc(o.reason):'')+(o.notes?'<br>'+esc(o.notes):'')+'</small></div>'
+    +'<div class="sub2">Check the label: child\'s name, medicine and dose must match. Then give it and sign.</div>'
+    +'<label class="lbl">Who is giving it</label>'+whoSelect(rn,'mgw')+'<input class="inp" id="mgw2" placeholder="Or type your name" style="margin-top:6px">'
+    +'<label class="lbl">Time given</label><div class="trow"><input class="inp" type="time" id="mgt" value="'+nowHM()+'"><button class="btn sec" type="button" data-act="timenow" data-id="mgt">Now</button></div>'
+    +'<label class="lbl">Dose actually given</label><input class="inp" id="mgd" value="'+esc(o.dose)+'">'
+    +'<label class="lbl">Note (optional)</label><input class="inp" id="mgn" maxlength="160" placeholder="Example: took it well">'
+    +'<label class="lbl">Your signature (finger)</label><canvas id="mgsg" style="width:100%;height:130px;border:2px dashed #cdbf9f;border-radius:12px;background:#fff;touch-action:none;display:block"></canvas><button class="link" type="button" data-act="medclr">Clear</button>'
+    +'<div class="err" id="merr"></div><div class="mrow"><button class="btn sec" data-act="mclose2">Cancel</button><button class="btn grn" data-act="medsave" data-id="'+esc(o.id)+'">Save &amp; sign</button></div>');
+   S.medPad=(window.IncidentUI&&IncidentUI.Pad)?IncidentUI.Pad(document.getElementById('mgsg')):null; },
+ medclr: function(){ if(S.medPad) S.medPad.clear(); },
+ medsave: function(el){ var e=document.getElementById('merr'), who=(val('mgw2').trim()||val('mgw')).trim(), sig=S.medPad?S.medPad.get():'';
+   if(!who||!val('mgt')||!val('mgd').trim()||!sig){ e.textContent='Pick or type your name, the time, the dose, and sign in the box.'; return; }
+   el.disabled=true; e.textContent='Saving…';
+   api('med_give','',{id:el.getAttribute('data-id'), name:who, time:(function(t){ var h=+t.split(':')[0]; return (h%12||12)+':'+t.split(':')[1]+' '+(h>=12?'PM':'AM'); })(val('mgt')), dose:val('mgd'), note:val('mgn'), sig:sig}).then(function(){ closeModal(); toast('Medicine saved. The parent signs at sign-out.'); return loadHealth(true); }).then(render).catch(function(x){ el.disabled=false; e.textContent=x.message; }); },
  login: function(){
   var pin=val('pin').trim(), sch=val('sch'); if(!pin){ document.getElementById('lerr').textContent='Enter your PIN.'; return; }
   document.getElementById('lerr').textContent='Checking…';
