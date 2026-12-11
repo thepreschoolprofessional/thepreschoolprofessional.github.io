@@ -17,6 +17,8 @@ button.go{width:100%;padding:14px;border:0;border-radius:12px;background:#4e342e
 .grid button{border:0;border-radius:14px;padding:16px 10px;font-weight:900;font-size:1rem;color:#fff;cursor:pointer;line-height:1.25}.grid button .lg{display:block;height:46px;width:auto;margin:0 auto 6px;background:#fff;border-radius:10px;padding:3px}.grid button .blic{display:block;margin:0 auto 6px;line-height:0}.grid button .blic svg{width:46px;height:46px}
 .grid small{display:block;font-weight:400;opacity:.9;font-size:.78rem;margin-top:3px}
 .out{display:block;margin:20px auto;background:none;border:0;color:#7a6652;text-decoration:underline;cursor:pointer;font-size:.95rem}
+.osec{margin:12px 12px 0;padding:0 0 4px;border-bottom:3px solid;font-weight:900;font-size:1.02rem}
+#jump{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 4px}#jump a{color:#fff;font-weight:900;text-decoration:none;padding:8px 16px;border-radius:999px;font-size:.92rem}
 .note{font-size:.85rem;color:#7a6652;margin:6px 4px}
 @media(max-width:420px){.grid{grid-template-columns:1fr}}
 </style><script src="bl-brand.js?v=20261208a" defer></script>
@@ -34,6 +36,7 @@ button.go{width:100%;padding:14px;border:0;border-radius:12px;background:#4e342e
 </form>
 <div id="main" style="display:none">
  <button type="button" onclick="window.open('bm.html?as=owner','_blank')" style="display:block;width:100%;border:0;border-radius:16px;padding:14px 16px;margin:0 0 14px;font-size:1.1rem;font-weight:900;color:#fff;background:#e0a100;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.12)">💬 BM · My Messages <small style="display:block;font-weight:600;font-size:.85rem;opacity:.95">Private messages from staff at both schools</small></button>
+ <div id="jump"></div>
  <div id="schools"></div>
  <div class="note">Each button opens in its own tab, signed in for that school, so DeLand 2 and Sanford never get mixed up. You never need to type a director or teacher PIN.</div>
  <button class="out" onclick="logout()">Sign out of the Owner Portal</button>
@@ -48,12 +51,35 @@ const SCHOOLS=[
 const TC={'✉️ Automations / CRM':'#1d4e89','📋 Paperwork Board':'#1d7fd1','👑 Director Portal':'#1d4e89','💵 Payroll':'#2e7d32','💵 Payroll - Sanford':'#2e7d32','💵 Payroll - DeLand 2':'#2e7d32','<i class="blic" data-k="money"></i>ADP Payroll':'#2e7d32','<i class="blic" data-k="board"></i>Written Notices':'#8d3b2f','🔐 Password Vault':'#0572ec','📁 DCF Binder':'#c62828','🗄️ Reporting & Vault':'#37474f','🎓 Director Training':'#6a1b9a','🏫 Attendance Board':'#1565c0','🍎 Teacher Portal':'#2e8b57','🏫 Teacher Attendance':'#00838f','👪 Parent Portal':'#c2185b','<i class="blic" data-k="board"></i>Bear Chat Answers':'#a0522d','<img class="lg" src="chat-logo.png" alt="">Bear Line Director Chat':'#d81b60','<i class="blic" data-k="phone"></i>Bear Line Tablet':'#ef6c00','<i class="blic" data-k="grad"></i>Bear Phonics Academy Online':'#d9822b','<i class="blic" data-k="grad"></i>Bear Phonics Academy Online':'#e8573f','📚 Year-Round Book Fair':'#d81b60','🗂️ Staff Files':'#00897b','🧒 Student Files':'#8e24aa','🔑 My PINs':'#b0236b','📑 Owner Reports':'#5a4cc9','<i class="blic" data-k="chart"></i>Bear Line Daily Monitoring':'#00695c','🚨 Needs Attention':'#c62828','🔑 Sanford Family and Staff PINs':'#6a1b9a','🔑 DeLand 2 Family and Staff PINs':'#6a1b9a'};
 const $=id=>document.getElementById(id);
 async function api(action,x){const pin=sessionStorage.getItem('hiveOwnerPin');const r=await fetch('owner-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin,action},x||{}))});const j=await r.json().catch(()=>({error:'Server error'}));if(j.error)throw new Error(j.error);return j;}
+/* Sections named after the school QR packs, same as the Director Portal (Mrs. Bear 12/11/26). Inside each school box the tiles are grouped
+   under these headings; a tile not listed lands under "More" so nothing is lost. Keys = tile title without its icon (a key may be the start of a title). */
+const OSECS=[
+ {t:'🧭 Director Pack · My Day',c:'#5a4cc9',k:['Needs Attention','Owner Reports','Bear Line Daily Monitoring','Director Portal','Director Training','Messages']},
+ {t:'🏢 Front Office Pack · Sign-Ins & Safety',c:'#1565c0',k:['Attendance Board','Teacher Attendance','Bear Line Tablet']},
+ {t:'🧹 Front Office Pack · Cleaning & Facility',c:'#00796b',k:['Sanford Door QR and School Tablet','DeLand 2 Door QR and School Tablet']},
+ {t:'🏫 Classroom Pack · Lessons',c:'#e8573f',k:['Teacher Portal','Bear Phonics Academy Online']},
+ {t:'📁 DCF Pack · Files & Inspections',c:'#c62828',k:['DCF Binder','Reporting & Vault','Staff Files','Student Files','Paperwork Board','School QR Packs']},
+ {t:'👩‍🏫 Staff & Bear Line',c:'#e07b00',k:['Payroll','ADP Payroll','Written Notices']},
+ {t:'👨‍👩‍👧 Families',c:'#d81b60',k:['Parent Portal','Bear Chat Answers','Automations / CRM','Year-Round Book Fair']},
+ {t:'💳 Billing & State Reports',c:'#2e7d32',k:['Bear’s Den','Month-End Reconciliation','ELC Children Check']},
+ {t:'🔑 PINs, Chat & Links',c:'#6a1b9a',k:['Bear Line Owner Talk','Bear Line Director Chat','Bear Line Director Talk','My PINs','Password Vault','Sanford Family and Staff PINs','DeLand 2 Family and Staff PINs']}
+];
+function onorm(x){return String(x||'').replace(/<[^>]*>/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+OSECS.forEach(S=>S.n=S.k.map(onorm));
+function osec(title){const n=onorm(title);let f=-1,o=0;
+ OSECS.some((S,i)=>{const j=S.n.indexOf(n);if(j>-1){f=i;o=j;return true}return false});
+ if(f<0)OSECS.some((S,i)=>{const j=S.n.findIndex(k=>k&&n.indexOf(k)===0);if(j>-1){f=i;o=j;return true}return false});
+ return f<0?[OSECS.length,0]:[f,o];}
 function show(){$('gate').style.display='none';$('main').style.display='block';
- $('schools').innerHTML=SCHOOLS.map((s,i)=>'<div class="school"><h2 style="background:'+s.c+'">'+s.n+'</h2><div class="grid">'+s.tiles.map((t,j)=>'<button style="background:'+(TC[t[0]]||s.c)+'" onclick="go('+i+','+j+')">'+t[0]+'<small>'+t[1]+'</small></button>').join('')+'</div></div>').join('');}
+ $('jump').innerHTML=SCHOOLS.map((s,i)=>'<a href="#sch'+i+'" style="background:'+s.c+'" onclick="event.preventDefault();document.getElementById(\'sch'+i+'\').scrollIntoView({behavior:\'smooth\'})">'+s.n+'</a>').join('');
+ $('schools').innerHTML=SCHOOLS.map((s,i)=>{const g={};s.tiles.forEach((t,j)=>{const [f,o]=osec(t[0]);(g[f]=g[f]||[]).push([o,j,t]);});
+  const many=Object.keys(g).length>1;
+  return '<div class="school" id="sch'+i+'"><h2 style="background:'+s.c+'">'+s.n+'</h2>'+Object.keys(g).map(Number).sort((a,b)=>a-b).map(f=>{const S=OSECS[f]||{t:'➕ More',c:'#8d7b6c'};
+   return (many?'<div class="osec" style="color:'+S.c+';border-color:'+S.c+'">'+S.t+'</div>':'')+'<div class="grid">'+g[f].sort((a,b)=>a[0]-b[0]).map(([o,j,t])=>'<button data-j="'+j+'" style="background:'+(TC[t[0]]||s.c)+'" onclick="go('+i+','+j+')">'+t[0]+'<small>'+t[1]+'</small></button>').join('')+'</div>';}).join('')+'</div>';}).join('');}
 /* Re-enrollment 2026-27 counts on the owner tiles (built 11/30/26). */
 async function reCounts(){const pin=sessionStorage.getItem('hiveOwnerPin');if(!pin)return;
  for(const sch of ['Sanford','DeLand 2']){try{const r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin,school:sch,action:'re_counts'})});const j=await r.json();if(j.error)continue;const c=j.counts;
-  const i=SCHOOLS.findIndex(x=>x.n===sch),k=SCHOOLS[i].tiles.findIndex(t=>t[3]==='paperwork.html');const b=document.querySelectorAll('#schools .school')[i]?.querySelectorAll('.grid button')[k];
+  const i=SCHOOLS.findIndex(x=>x.n===sch),k=SCHOOLS[i].tiles.findIndex(t=>t[3]==='paperwork.html');const b=document.querySelectorAll('#schools .school')[i]?.querySelector('.grid button[data-j="'+k+'"]');
   if(b)b.querySelector('small').textContent='Packets: '+c.done+' of '+c.total+' done · '+c.parent+' need director · '+(c.new+c.draft)+' to go';}catch(e){}}}
 const _show0=show;show=function(){_show0();reCounts();};
 async function login(){const pin=$('pin').value.trim().toUpperCase();$('err').textContent='';sessionStorage.setItem('hiveOwnerPin',pin);
