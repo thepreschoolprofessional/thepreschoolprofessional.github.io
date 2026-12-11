@@ -288,11 +288,29 @@ if ($action === 'mc_incidents'){ /* 12/11/26 (Mrs. Bear, both schools): read-onl
   if ($NEW){ echo json_encode(['kids'=>[]]); exit; }
   $out = [];
   foreach ($names as $k => $nm){ if (stripos($nm, 'testy') === 0) continue; $p = re_find_child($school, $k); $list = [];
-    foreach (inc_for_child($school, $p['name'] ?? $nm, false, false) as $x){ if (!in_array($x['status'], ['Complete', 'Needs Final'], true) || $x['parentAt'] === '') continue;
-      $list[] = ['date'=>$x['date'], 'time'=>$x['time'], 'room'=>$x['room'], 'teacher'=>$x['teacher'], 'desc'=>$x['desc'], 'body'=>$x['body'], 'loc'=>$x['loc'], 'nature'=>$x['nature'], 'treat'=>$x['treat'], 'action'=>$x['action'],
+    foreach (inc_for_child($school, $p['name'] ?? $nm, false, false) as $x){ $sign = ($x['status'] === 'Needs Parent' && $x['parentAt'] === '');
+      if (!$sign && (!in_array($x['status'], ['Complete', 'Needs Final'], true) || $x['parentAt'] === '')) continue;
+      $list[] = ['id'=>$sign ? $x['id'] : '', 'sign'=>$sign, 'date'=>$x['date'], 'time'=>$x['time'], 'room'=>$x['room'], 'teacher'=>$x['teacher'], 'desc'=>$x['desc'], 'body'=>$x['body'], 'loc'=>$x['loc'], 'nature'=>$x['nature'], 'treat'=>$x['treat'], 'action'=>$x['action'],
         'contacted'=>$x['contacted'], 'staffAt'=>$x['staffAt'], 'dirName'=>$x['dirName'], 'dirAt'=>$x['dirAt'], 'parentName'=>$x['parentName'], 'parentAt'=>$x['parentAt'], 'finalName'=>$x['finalName'], 'finalAt'=>$x['finalAt']]; }
     $out[] = ['key'=>$k, 'name'=>$nm, 'list'=>$list]; }
   echo json_encode(['kids'=>$out]); exit;
+}
+if ($action === 'mc_inc_sign'){ /* 12/11/26 (Mrs. Bear, both schools): once the director approves an accident/incident report (Needs Parent), the parent can sign it
+     here in My Child OR on the Bear Line tablet (elc-sync.php inc_parent_sign). Whichever comes first counts: both only sign a report that is still Needs Parent. */
+  if ($NEW) fail('Not available.', 403);
+  $id = (string)($input['id'] ?? ''); if (!preg_match('/^rec[A-Za-z0-9]{14}$/', $id)) fail('Bad request');
+  $r = at_request('GET', ['Incident Reports', $id]); $f = $r['fields'] ?? [];
+  if (($f['School'] ?? '') !== $school) fail('That report was not found.', 404);
+  $mine = false; foreach ($names as $k => $nm){ $p = re_find_child($school, $k); if (inc_fl($p['name'] ?? $nm) !== '' && mb_strtolower(inc_fl($p['name'] ?? $nm)) === mb_strtolower(trim((string)($f['Child'] ?? '')))) $mine = true; }
+  if (!$mine) fail('That report is not for your child.', 403);
+  if (($f['Status'] ?? '') !== 'Needs Parent' || !empty($f['Parent Signed At'])) fail('This report was already signed. Thank you!', 409);
+  $sig = (string)($input['sig'] ?? ''); $pn = trim(mb_substr(preg_replace('/\s+/', ' ', (string)($input['name'] ?? '')), 0, 60));
+  if ($pn === '' || strpos($sig, 'data:image/png;base64,') !== 0 || strlen($sig) < 600 || strlen($sig) > 60000) fail('Type your name and sign in the box.');
+  $set = ['Parent Name'=>$pn, 'Parent Signature'=>$sig, 'Parent Signed At'=>(new DateTime('now', new DateTimeZone('America/New_York')))->format('n/j/Y g:i A'), 'Status'=>'Needs Final'];
+  $em = trim((string)($input['email'] ?? '')); if ($em !== '' && filter_var($em, FILTER_VALIDATE_EMAIL)){ $set['Email Copy Requested'] = true; $set['Email Address'] = $em; }
+  $u = at_request('PATCH', ['Incident Reports', $id], null, ['fields'=>$set, 'typecast'=>true]); if (empty($u['id'])) fail('Did not save. Try again.', 502);
+  require_once __DIR__.'/alerts.inc.php'; hive_alert($school, 'incident-parent-signed', (string)($f['Child'] ?? '').' · in My Child');
+  echo json_encode(['ok'=>true]); exit;
 }
 $key = (string)($input['kid'] ?? ''); if ($action !== 'mc_home' && $action !== 'mc_gift_get' && !isset($names[$key])) fail('That child is not on your PIN.', 403);
 if ($action === 'mc_home'){

@@ -180,12 +180,39 @@ function medsHTML(L){var any=false,h='';
 /* 12/11/26 Incident Reports (Mrs. Bear, both schools): read-only copy of each accident/incident report the parent signed at the Bear Line.
    No printing here (only directors print). The card stays hidden when there are none. */
 async function loadInc(){var el=$('inc'),cd=$('incCard');if(!el||!cd)return;var j;try{j=await api('mc_incidents');}catch(e){return;}
-  var h='',n=0;(j.kids||[]).forEach(function(k){if(!k.list.length)return;n+=k.list.length;h+='<h3>'+esc(k.name)+'</h3>';
-    k.list.forEach(function(x){var d=new Date(x.date+'T12:00:00');
-      h+='<details class="todo ok" style="display:block"><summary style="cursor:pointer;font-weight:800">'+d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'})+(x.time?' · '+esc(x.time):'')+(x.finalAt?' · Filed / <i>Archivado</i>':' · Signed by you / <i>Firmado por usted</i>')+'</summary>'
-       +'<div class="note" style="margin-top:6px;line-height:1.5"><b>What happened / <i>Qué pasó</i>:</b> '+esc(x.desc)+'<br><b>Where / <i>Dónde</i>:</b> '+esc(x.loc)+(x.body?'<br><b>Body parts / <i>Partes del cuerpo</i>:</b> '+esc(x.body):'')+'<br><b>Injury / <i>Lesión</i>:</b> '+esc(x.nature)+'<br><b>Treatment / <i>Tratamiento</i>:</b> '+esc(x.treat)+'<br><b>Action taken / <i>Acción tomada</i>:</b> '+esc(x.action)
+  /* 12/11/26: reports the director approved (Needs Parent) can be signed here or on the Bear Line tablet, whichever comes first */
+  var h='',n=0,ns=0;INC_SIGN={};(j.kids||[]).forEach(function(k){if(!k.list.length)return;n+=k.list.length;h+='<h3>'+esc(k.name)+'</h3>';
+    k.list.forEach(function(x){var d=new Date(x.date+'T12:00:00'),dd=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'})+(x.time?' · '+esc(x.time):'');
+      var body='<div class="note" style="margin-top:6px;line-height:1.5"><b>What happened / <i>Qué pasó</i>:</b> '+esc(x.desc)+'<br><b>Where / <i>Dónde</i>:</b> '+esc(x.loc)+(x.body?'<br><b>Body parts / <i>Partes del cuerpo</i>:</b> '+esc(x.body):'')+'<br><b>Injury / <i>Lesión</i>:</b> '+esc(x.nature)+'<br><b>Treatment / <i>Tratamiento</i>:</b> '+esc(x.treat)+'<br><b>Action taken / <i>Acción tomada</i>:</b> '+esc(x.action)+(x.room||x.teacher?'<br><b>Room / <i>Salón</i>:</b> '+esc(x.room)+(x.teacher?' · '+esc(x.teacher):''):'');
+      if(x.sign){ns++;INC_SIGN[x.id]=1;
+        h+='<div class="todo" id="is_'+esc(x.id)+'" style="display:block;border:2px solid #e8730c;background:#fff6ea"><div style="font-weight:800">✍️ '+dd+' · '+bi('Please read and sign|Por favor lea y firme')+'</div>'+body
+         +'<br><span style="font-size:.85rem">Signed / <i>Firmado</i>: '+esc(x.teacher)+' '+esc((x.staffAt||'').split(' ')[0])+(x.dirAt?' · '+esc(x.dirName)+' '+esc(x.dirAt.split(' ')[0]):'')+'</span></div>'
+         +'<label style="display:block;font-weight:700;margin:10px 0 4px">'+bi('Your name|Su nombre')+'</label><input type="text" id="isn_'+esc(x.id)+'" maxlength="60" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:8px">'
+         +'<label style="display:block;font-weight:700;margin:10px 0 4px">'+bi('Sign with your finger|Firme con su dedo')+'</label><canvas id="isc_'+esc(x.id)+'" style="width:100%;height:130px;border:2px dashed #cdbf9f;border-radius:10px;background:#fff;touch-action:none;display:block"></canvas><a href="#" onclick="incClear(\''+esc(x.id)+'\');return false" style="font-size:.9rem">'+bi('Clear|Borrar')+'</a>'
+         +'<label style="display:block;font-weight:700;margin:10px 0 4px">'+bi('Email me a copy (optional)|Envíenme una copia por correo (opcional)')+'</label><input type="email" id="ise_'+esc(x.id)+'" maxlength="120" placeholder="you@email.com" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:8px">'
+         +'<div id="iser_'+esc(x.id)+'" style="color:#b3261e;font-weight:700;margin-top:8px"></div><button class="go" onclick="incSign(\''+esc(x.id)+'\',this)">'+bi('Sign this report|Firmar este reporte')+'</button>'
+         +'<p class="note">'+bi('You can also sign it on the Bear Line tablet at pick-up. You only sign once.|También puede firmarlo en la tableta Bear Line al recoger. Solo firma una vez.')+'</p></div>';
+        return;}
+      h+='<details class="todo ok" style="display:block"><summary style="cursor:pointer;font-weight:800">'+dd+(x.finalAt?' · Filed / <i>Archivado</i>':' · Signed by you / <i>Firmado por usted</i>')+'</summary>'+body
        +'<br><span style="font-size:.85rem">Signed / <i>Firmado</i>: '+esc(x.teacher)+' '+esc((x.staffAt||'').split(' ')[0])+(x.dirAt?' · '+esc(x.dirName)+' '+esc(x.dirAt.split(' ')[0]):'')+' · '+esc(x.parentName)+' '+esc(x.parentAt.split(' ')[0])+(x.finalAt?' · '+esc(x.finalName)+' '+esc(x.finalAt.split(' ')[0]):'')+'</span></div></details>';});});
-  if(!n)return;el.innerHTML=h+'<p class="note">'+bi('Need a paper copy? Ask the front office.|¿Necesita una copia en papel? Pídala en la oficina.')+'</p>';cd.style.display='';}
+  if(!n){cd.style.display='none';return;}el.innerHTML=(ns?'<p class="note" style="font-weight:700;color:#b26a00">'+bi('A report needs your signature below.|Un reporte necesita su firma abajo.')+'</p>':'')+h+'<p class="note">'+bi('Need a paper copy? Ask the front office.|¿Necesita una copia en papel? Pídala en la oficina.')+'</p>';cd.style.display='';
+  if(ns){var bc=$('billCard');if(bc&&bc.parentNode)bc.parentNode.insertBefore(cd,bc);Object.keys(INC_SIGN).forEach(function(id){INC_SIGN[id]=incPad($('isc_'+id))});}}
+var INC_SIGN={};
+function incPad(cv){if(!cv)return null;var ctx,dr=false,any=false;function size(){var r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.max(300,r.width*d);cv.height=Math.max(100,r.height*d);ctx=cv.getContext('2d');ctx.scale(d,d);ctx.lineWidth=2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#0a2a8a';any=false}
+  function pos(e){var r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+  cv.addEventListener('pointerdown',function(e){e.preventDefault();dr=true;try{cv.setPointerCapture(e.pointerId)}catch(x){}var p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+.1,p.y+.1);ctx.stroke();any=true});
+  cv.addEventListener('pointermove',function(e){if(!dr)return;e.preventDefault();var p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke()});
+  cv.addEventListener('pointerup',function(){dr=false});cv.addEventListener('pointercancel',function(){dr=false});size();
+  return{clear:function(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);size()},
+    get:function(){if(!any)return '';var w=cv.width,h=cv.height,im=ctx.getImageData(0,0,w,h).data,x0=w,y0=h,x1=0,y1=0;for(var y=0;y<h;y++)for(var x=0;x<w;x++)if(im[(y*w+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+      if(x1<=x0)return '';var pd=6,sx=Math.max(0,x0-pd),sy=Math.max(0,y0-pd),sw=Math.min(w-sx,x1-x0+2*pd),sh=Math.min(h-sy,y1-y0+2*pd);var k=Math.min(1,420/sw),o=document.createElement('canvas');o.width=Math.max(60,Math.round(sw*k));o.height=Math.max(30,Math.round(sh*k));o.getContext('2d').drawImage(cv,sx,sy,sw,sh,0,0,o.width,o.height);return o.toDataURL('image/png')}};}
+function incClear(id){var p=INC_SIGN[id];if(p&&p.clear)p.clear()}
+async function incSign(id,b){var er=$('iser_'+id),p=INC_SIGN[id],nm=($('isn_'+id).value||'').trim(),em=($('ise_'+id).value||'').trim(),sig=p&&p.get?p.get():'';er.textContent='';
+  if(!nm||!sig){er.textContent=bi('Type your name and sign in the box.|Escriba su nombre y firme en el cuadro.').replace(/<[^>]+>/g,'');return}
+  if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){er.textContent='Check the email address.';return}
+  b.disabled=true;b.textContent='…';
+  try{await api('mc_inc_sign',{id:id,name:nm,sig:sig,email:em});}catch(e){b.disabled=false;b.textContent='Sign this report / Firmar este reporte';er.textContent=(e&&e.message)||'Did not save. Try again.';if(/already signed/.test(er.textContent))setTimeout(loadInc,2500);return}
+  loadInc();}
 
 /* 12/10/26 Contacts & Pick-Ups (Mrs. Bear, both schools). Shows the contacts on file in the Bear Line for the parent's own children (asked with their own PIN each time).
    A parent can ask to add a pick-up person: it stays "Waiting for the director" until the director approves it. Then the office gives that person their own
