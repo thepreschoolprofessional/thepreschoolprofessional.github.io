@@ -78,7 +78,8 @@ if ($action === 'phones_set'){
 }
 if ($action === 'test'){
   $s = hive_alert_school($in['school'] ?? $schools[0]); if (!in_array($s, $schools, true)) fail('Not your school.', 403);
-  $ok = hive_alert($s, 'test', 'Sent from '.($role === 'owner' ? 'the Owner Portal' : 'the Director Portal').'. If you hear this, alerts work.');
+  $k = (string)($in['key'] ?? 'test'); if (!isset($cat[$k])) $k = 'test';
+  $ok = hive_alert($s, $k, ($k === 'test' ? '' : 'TEST · ').'Sent from '.($role === 'owner' ? 'the Owner Portal' : 'the Director Portal').'. If you hear this, alerts work.');
   echo json_encode(['ok'=>(bool)$ok]); exit;
 }
 fail('Unknown action');

@@ -52,11 +52,12 @@ function draw(){
  var html='',grp='';
  L.forEach(function(a){
   if(a.group!==grp){grp=a.group;html+='<tr><td colspan="5" style="font-weight:900;background:#FFF3DC">'+esc(grp)+'</td></tr>';}
-  var cell=function(sl,sc){if(SCH.indexOf(sc)<0)return '<td></td>';var on=(S.off[sl]||[]).indexOf(a.key)<0;return '<td><button type="button" data-p="'+sl+'|'+a.key+'" aria-label="Play">▶</button> <input type="checkbox" data-s="'+sl+'|'+a.key+'" '+(on?'checked':'')+(canEdit?'':' disabled')+' aria-label="Ring at '+sc+'"></td>';};
+  var cell=function(sl,sc){if(SCH.indexOf(sc)<0)return '<td></td>';var on=(S.off[sl]||[]).indexOf(a.key)<0;return '<td><button type="button" data-p="'+sl+'|'+a.key+'" aria-label="Play">▶</button> <button type="button" data-x="'+sl+'|'+a.key+'" title="Send a test of this alert to phones and portals" aria-label="Send test">📲</button> <input type="checkbox" data-s="'+sl+'|'+a.key+'" '+(on?'checked':'')+(canEdit?'':' disabled')+' aria-label="Ring at '+sc+'"></td>';};
   html+='<tr><td><b>'+esc(a.title)+'</b>'+(a.important?'<span class="imp">IMPORTANT</span>':'')+'</td><td>“'+esc(a.says)+'”</td><td>'+esc(a.opens.replace(/[?#].*$/,''))+'</td>'+cell('deland2','DeLand 2')+cell('sanford','Sanford')+'</tr>';
  });
  $('rows').innerHTML=html;
  document.querySelectorAll('[data-p]').forEach(function(b){b.onclick=function(){var p=b.getAttribute('data-p').split('|');play(p[0],p[1]);};});
+ document.querySelectorAll('[data-x]').forEach(function(b){b.onclick=function(){var p=b.getAttribute('data-x').split('|');b.textContent='…';api('test',{school:p[0],key:p[1]}).then(function(r){b.textContent=r.ok?'✓':'✗';setTimeout(function(){b.textContent='📲';},3000);});};});
  if(canEdit)document.querySelectorAll('[data-s]').forEach(function(c){c.onchange=function(){var p=c.getAttribute('data-s').split('|');var off=(S.off[p[0]]||[]).filter(function(k){return k!==p[1];});if(!c.checked)off.push(p[1]);var o={};o[p[0]]=off;save({off:o});};});
 }
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='psave'){var x={};[['pt','token'],['po','owner'],['pd','deland'],['ps','sanford']].forEach(function(p){var v=$(p[0]).value.trim();if(v!=='')x[p[1]]=v;});$('pmsg').textContent='Saving…';api('phones_set',x).then(function(r){$('pmsg').textContent=r.error?r.error:'Saved.';if(!r.error)['pt','po','pd','ps'].forEach(function(i){$(i).value='';});});}});
