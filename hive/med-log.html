@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Medication Administration Log</title>
+<!-- 12/11/26 Mrs. Bear (both schools): the Medication Administration Log behind the DCF-C (children's files) poster code and the director portal.
+     Every medicine order and every dose (staff + parent signatures), last 12 months. Directors can enter an order from the parent's signed form. -->
+<style>
+:root{--ink:#2b2420;--soft:#7a6a5e;--line:#eadfce;--c:#7b3fb0;--bg:#fbf7ef}
+*{box-sizing:border-box;font-family:-apple-system,'Segoe UI',Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink)}
+#app{max-width:900px;margin:0 auto;padding:16px 14px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:1.5rem;margin:4px 0}h2{font-size:1.15rem;margin:0 0 8px}.sub{color:var(--soft);font-size:.92rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 3px 10px rgba(74,58,48,.06)}
+.btn{display:inline-block;border:0;border-radius:12px;padding:11px 16px;font-weight:800;font-size:1rem;cursor:pointer;background:var(--c);color:#fff;text-decoration:none}
+.btn.sec{background:#fff;color:var(--ink);border:2px solid var(--line)}.btn.r{background:#b3261e}.btn.sm{padding:6px 10px;font-size:.85rem}
+label{display:block;font-weight:700;font-size:.9rem;margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid #cdbf9f;border-radius:10px;background:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:150px}
+.it{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fffdf9}.it p{margin:4px 0 0;font-size:.9rem;color:#4a4130}
+.st{display:inline-block;font-size:.75rem;font-weight:800;border-radius:99px;padding:2px 9px;background:#fde7b0;color:#7a5200}.st.a{background:#d6f0de;color:#1d6a3d}.st.x{background:#eee;color:#555}
+table{border-collapse:collapse;width:100%;font-size:.85rem}td,th{border:1px solid #bbb;padding:5px;text-align:left;vertical-align:top}th{background:#f3ecfa}
+td img{height:30px;max-width:120px;display:block}
+.err{color:#b3261e;font-weight:700;min-height:20px;margin-top:6px}.ok{color:#1d7a43;font-weight:700}
+.chk{display:flex;gap:10px;align-items:center;margin:10px 0}.chk input{width:22px;height:22px}
+@media print{.noprint{display:none!important}body{background:#fff}.card{border:0;box-shadow:none;padding:0}#app{max-width:none}}
+</style>
+<script src="print-lock.js?v=20261207"></script>
+</head><body><div id="app"><div class="card">Loading…</div></div>
+<script>
+const PIN=sessionStorage.getItem('hivePin')||'';
+if(!PIN) location.href='index.html';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fd=d=>{if(!d)return '';const p=String(d).split('-');return p.length===3?(+p[1])+'/'+(+p[2])+'/'+p[0]:d;};
+let D=null,FORMS=[],MSG='',PICK='';
+async function api(action,x){
+ const r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action,school:sessionStorage.getItem('hiveSchool')||''},x||{}))});
+ const j=await r.json().catch(()=>({error:'Server error. Try again in a minute.'}));
+ if(j.error)throw new Error(j.error);return j;}
+function back(){const rec=sessionStorage.getItem('hiveRec');return rec?'files.html?kind=student':(sessionStorage.getItem('hiveOwner')?'owner.html':'director.html');}
+async function load(){
+ try{D=await api('ml_list');}catch(e){$('app').innerHTML='<div class="card"><b>'+esc(e.message)+'</b><p><a class="btn" href="index.html">Sign in</a></p></div>';return;}
+ try{const u=await api('up_list');FORMS=(u.items||[]).filter(x=>x.doc==='medauth');}catch(e){FORMS=[];}
+ draw();}
+function card(o){const st=o.status==='Active'?'<span class="st a">Active</span>':(o.status==='Stopped'?'<span class="st x">Stopped</span>':'<span class="st">'+esc(o.status||'')+'</span>');
+ const n=D.doses.filter(d=>o.oid?d.oid===o.oid:(d.child===o.child&&d.med===o.med)).length;
+ return '<div class="it"><b>'+esc(o.child)+'</b> <span class="sub">'+esc(o.room)+'</span> '+st+'<p>💊 <b>'+esc(o.med)+'</b> · '+esc(o.dose)+(o.how?' · '+esc(o.how):'')+' · When: '+esc(o.times)+(o.reason?' · For: '+esc(o.reason):'')+'</p><p>'+fd(o.start)+(o.end?' to '+fd(o.end):' (no end date)')+' · Parent form signed by '+esc(o.auth)+' · Entered by '+esc(o.by)+' · '+n+' dose'+(n===1?'':'s')+' given</p>'
+  +(o.notes?'<p>'+esc(o.notes)+'</p>':'')
+  +'<div class="noprint" style="margin-top:6px"><button class="btn sec sm" onclick="showKid(\''+esc(o.child).replace(/'/g,'\\\'')+'\')">See the log</button> '+(o.status!=='Stopped'?'<button class="btn r sm" onclick="stopO(\''+o.id+'\',\''+esc(o.child).replace(/'/g,'\\\'')+'\')">Stop this order</button>':'')+'</div></div>';}
+function draw(){
+ const act=D.orders.filter(o=>o.status!=='Stopped'&&(!o.end||o.end>=D.today)),old=D.orders.filter(o=>act.indexOf(o)<0);
+ const kids=[...new Set(D.doses.map(d=>d.child).concat(D.orders.map(o=>o.child)))].sort();
+ const nf=FORMS.filter(x=>x.status==='new');
+ let h='<div class="top noprint"><div><h1>💊 Medication Administration Log</h1><div class="sub">Kid City USA '+esc(D.school)+' · last 12 months</div></div><a class="btn sec" href="'+back()+'">‹ Back</a></div>';
+ if(MSG){h+='<div class="card ok noprint">'+esc(MSG)+'</div>';MSG='';}
+ h+='<div class="card noprint"><b>How it works:</b> the parent signs the Medication Authorization (Parent Portal or paper). A director enters the order here. Teachers give each dose from the Rooms board or Classroom Pack and sign. The parent signs for it at the Bear Line at pick-up and sees it in My Child.</div>';
+ if(nf.length)h+='<div class="card noprint" style="border:2px solid #e8a317"><h2>📨 Signed forms from parents ('+nf.length+')</h2>'+nf.map(x=>'<div class="it"><b>'+esc(x.child)+'</b> · from '+esc(x.parent)+' · '+esc(new Date(x.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'<div style="margin-top:6px"><button class="btn sec sm" onclick="openUp(\''+x.id+'\')">Open the form</button> <button class="btn sm" onclick="addForm(\''+esc(x.child).replace(/'/g,'\\\'')+'\',\''+esc(x.parent).replace(/'/g,'\\\'')+'\')">Enter this order</button></div></div>').join('')+'<div class="sub">File the form in the child\'s Student File from Parent Uploads after you enter it.</div></div>';
+ h+='<div class="card noprint"><h2>Medicine orders now ('+act.length+')</h2>'+(act.length?act.map(card).join(''):'<div class="sub">No medicine is ordered right now.</div>')+'<button class="btn" onclick="addForm()">➕ Add a medication order</button></div>';
+ h+='<div class="card"><h2 class="noprint">Doses by child</h2><div class="row noprint"><select id="kid" onchange="PICK=this.value;draw()"><option value="">Every child</option>'+kids.map(k=>'<option'+(k===PICK?' selected':'')+'>'+esc(k)+'</option>').join('')+'</select><button class="btn sec" style="flex:0" onclick="window.print()">🖨️ Print</button></div>';
+ const L=D.doses.filter(d=>!PICK||d.child===PICK);
+ h+='<h2 style="margin-top:12px">Medication Administration Log'+(PICK?' — '+esc(PICK):'')+'</h2><div class="sub">Kid City USA '+esc(D.school)+' · last 12 months</div>';
+ if(PICK){D.orders.filter(o=>o.child===PICK).forEach(o=>{h+='<p style="font-size:.85rem;margin:4px 0">💊 <b>'+esc(o.med)+'</b> '+esc(o.dose)+' · '+esc(o.times)+(o.reason?' · for '+esc(o.reason):'')+' · '+fd(o.start)+(o.end?'–'+fd(o.end):'')+' · parent: '+esc(o.auth)+' · '+esc(o.status)+'</p>';});}
+ h+='<table><tr><th>Date</th><th>Time</th>'+(PICK?'':'<th>Child</th>')+'<th>Medicine</th><th>Dose</th><th>Given by</th><th>Parent</th></tr>'
+  +(L.length?L.map(d=>'<tr><td>'+fd(d.date)+'</td><td>'+esc(d.time)+'</td>'+(PICK?'':'<td>'+esc(d.child)+'</td>')+'<td>'+esc(d.med)+'</td><td>'+esc(d.dose)+(d.note?'<br><small>'+esc(d.note)+'</small>':'')+'</td><td>'+esc(d.by)+(d.staffSig?'<img src="'+esc(d.staffSig)+'" alt="">':'')+'</td><td>'+(d.parent?esc(d.parent):'')+(d.parentSig?'<img src="'+esc(d.parentSig)+'" alt="">':(d.status==='Signed'?'Signed':'<i>not signed yet</i>'))+'</td></tr>').join(''):'<tr><td colspan="7">No doses recorded.</td></tr>')+'</table></div>';
+ if(old.length)h+='<div class="card noprint"><h2>Ended or stopped orders ('+old.length+')</h2>'+old.map(card).join('')+'</div>';
+ $('app').innerHTML=h;}
+function showKid(c){PICK=c;draw();setTimeout(()=>{const t=document.querySelector('table');if(t)t.scrollIntoView({behavior:'smooth',block:'start'});},50);}
+async function stopO(id,c){if(!confirm('Stop this medicine order for '+c+'? Teachers will no longer see it.'))return;try{await api('ml_stop',{id});MSG='Order stopped.';load();}catch(e){alert(e.message);}}
+async function openUp(id){const w=window.open('','_blank');try{const j=await api('up_file',{id});const t={pdf:'application/pdf',jpg:'image/jpeg',png:'image/png'}[j.ext]||'application/octet-stream';const b=Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0));const u=URL.createObjectURL(new Blob([b],{type:t}));if(w)w.location=u;else location.href=u;}catch(e){if(w)w.close();alert(e.message);}}
+function addForm(child,parent){
+ const ks=D.kids;
+ $('app').innerHTML='<div class="top"><h1>➕ New medication order</h1><button class="btn sec" onclick="draw()">‹ Back</button></div><div class="card">'
+ +'<div class="sub" style="background:#fdf0cf;border-radius:10px;padding:10px">Only enter this after the parent has signed the medication form. The label on the medicine must match.</div>'
+ +'<label>Child</label><select id="c"><option value="">Pick a child</option>'+ks.map(k=>'<option'+(child&&k.toLowerCase()===String(child).toLowerCase()?' selected':'')+'>'+esc(k)+'</option>').join('')+'</select>'
+ +'<label>Medicine name</label><input id="m" maxlength="100"><div class="row"><div><label>Dose</label><input id="d" maxlength="80" placeholder="Example: 5 ml"></div><div><label>How given</label><input id="hw" maxlength="80" placeholder="By mouth, inhaler, cream"></div></div>'
+ +'<label>When it is given (type the clock time so the Rooms board can show when it is due)</label><input id="t" maxlength="120" placeholder="Example: 11:30 AM daily"><label>What it is for</label><input id="r" maxlength="120">'
+ +'<div class="row"><div><label>First day</label><input type="date" id="s" value="'+D.today+'"></div><div><label>Last day (blank if ongoing)</label><input type="date" id="e"></div></div>'
+ +'<label>Other notes (storage, side effects)</label><textarea id="n" maxlength="400"></textarea>'
+ +'<label>Parent who signed the form</label><input id="p" maxlength="80" value="'+esc(parent||'')+'"><div class="chk"><input type="checkbox" id="f"><span>The signed medication form is on file</span></div>'
+ +'<label>Your name</label><input id="y" maxlength="60"><div class="err" id="er"></div><button class="btn" id="go" onclick="saveO()">Save order</button></div>';
+ const nm=child&&!ks.some(k=>k.toLowerCase()===String(child).toLowerCase());if(nm)$('er').textContent='Pick '+child+' from the list (names are first name and last initial).';}
+async function saveO(){const v=i=>$(i).value.trim();$('go').disabled=true;$('er').textContent='Saving…';
+ try{await api('ml_add',{child:v('c'),med:v('m'),dose:v('d'),how:v('hw'),times:v('t'),reason:v('r'),start:v('s'),end:v('e'),notes:v('n'),auth:v('p'),form:$('f').checked,name:v('y')});MSG='Saved. It shows on the Rooms board and in the classroom right away.';load();}
+ catch(e){$('er').textContent=e.message;$('go').disabled=false;}}
+load();
+</script>
+</body></html>

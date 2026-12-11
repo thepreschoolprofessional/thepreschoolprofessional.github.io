@@ -587,6 +587,47 @@ if ($action === 'mysig_get' || $action === 'mysig_save'){
   jwrite($sf, ['png'=>$png, 'at'=>date('c'), 'by'=>$role]);
   echo json_encode(['ok'=>true, 'who'=>$who]); exit;
 }
+/* ---- Medication Administration Log (12/11/26, Mrs. Bear, both schools): behind the DCF-C (children's files) poster code and the director portal.
+   Directors see every medicine order and every dose (with staff + parent signatures) for the last 12 months, and can enter an order from the parent's
+   signed form (active right away). Same Airtable tables the classroom / Rooms board / Bear Line use. ---- */
+if ($action === 'ml_list' || $action === 'ml_add' || $action === 'ml_stop'){
+  if (!$isDir) fail('Directors only.', 403);
+  $sv = function($v){ return is_array($v) ? (string)($v['name'] ?? '') : (string)$v; };
+  $cl = function($s, $n){ return mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags((string)$s))), 0, $n); };
+  $fl = function($s){ $p = preg_split('/\s+/', trim((string)$s)); if (!$p || $p[0] === '') return ''; $f = mb_convert_case(mb_substr($p[0], 0, 30), MB_CASE_TITLE); return count($p) > 1 ? $f.' '.mb_strtoupper(mb_substr(end($p), 0, 1)).'.' : $f; };
+  $tz = new DateTime('now', new DateTimeZone('America/New_York')); $today = $tz->format('Y-m-d');
+  $rc = at_request('GET', ['Room Children'], ['maxRecords'=>300, 'filterByFormula'=>"AND({School}='".$school."',{Status}='Active')"]); $kids = [];
+  foreach (($rc['records'] ?? []) as $r){ $c = trim((string)($r['fields']['Child'] ?? '')); if ($c !== '') $kids[$fl($c)] = (string)($r['fields']['Room'] ?? ''); }
+  if ($action === 'ml_stop'){
+    $id = (string)($input['id'] ?? ''); if (!preg_match('/^rec[A-Za-z0-9]{14}$/', $id)) fail('Bad request');
+    $r = at_request('GET', ['Medication Orders', $id]); if ($sv($r['fields']['School'] ?? '') !== $school) fail('Not found', 404);
+    $u = at_request('PATCH', ['Medication Orders', $id], null, ['fields'=>['Status'=>'Stopped'], 'typecast'=>true]); if (empty($u['id'])) fail('Did not save.', 502);
+    echo json_encode(['ok'=>true]); exit;
+  }
+  if ($action === 'ml_add'){
+    $c = $fl($input['child'] ?? ''); if ($c === '' || !isset($kids[$c])) fail('Pick the child from the list.');
+    $med = $cl($input['med'] ?? '', 100); $dose = $cl($input['dose'] ?? '', 80); $how = $cl($input['how'] ?? '', 80); $times = $cl($input['times'] ?? '', 120); $reason = $cl($input['reason'] ?? '', 120); $notes = $cl($input['notes'] ?? '', 400); $auth = $cl($input['auth'] ?? '', 80); $who = $cl($input['name'] ?? '', 60);
+    if ($med === '' || $dose === '' || $times === '') fail('Type the medicine, the dose and when it is given (for example 11:30 AM daily).');
+    if ($auth === '' || empty($input['form'])) fail('The parent must sign the medication form first. Type who signed it and tick that the form is on file.');
+    if ($who === '') fail('Type your name.');
+    $sd = (string)($input['start'] ?? '') ?: $today; $ed = (string)($input['end'] ?? '');
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $sd) || ($ed !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $ed))) fail('Check the dates.');
+    $f = ['Order ID'=>($school === 'Sanford' ? 'S' : 'D').'-MED-'.date('ymdHis').rand(10, 99), 'School'=>$school, 'Child'=>$c, 'Room'=>$kids[$c], 'Medication'=>$med, 'Dose'=>$dose, 'How Given'=>$how, 'Times'=>$times, 'Reason'=>$reason, 'Notes'=>$notes, 'Start Date'=>$sd, 'Parent Authorized By'=>$auth, 'Form On File'=>true, 'Status'=>'Active', 'Entered By'=>$who, 'Approved By'=>$who, 'Approved At'=>$tz->format('n/j/Y g:i A')];
+    if ($ed !== '') $f['End Date'] = $ed;
+    $res = at_request('POST', ['Medication Orders'], null, ['records'=>[['fields'=>$f]], 'typecast'=>true]); if (empty($res['records'][0]['id'])) fail('Did not save. Try again.', 502);
+    echo json_encode(['ok'=>true]); exit;
+  }
+  $since = date('Y-m-d', strtotime('-366 days'));
+  $mo = at_request('GET', ['Medication Orders'], ['maxRecords'=>500, 'filterByFormula'=>"{School}='".$school."'", 'sort[0][field]'=>'Start Date', 'sort[0][direction]'=>'desc']); $O = [];
+  foreach (($mo['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $O[] = ['id'=>$r['id'], 'oid'=>(string)($f['Order ID'] ?? ''), 'child'=>(string)($f['Child'] ?? ''), 'room'=>(string)($f['Room'] ?? ''), 'med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose'] ?? ''), 'how'=>(string)($f['How Given'] ?? ''), 'times'=>(string)($f['Times'] ?? ''), 'reason'=>(string)($f['Reason'] ?? ''), 'notes'=>(string)($f['Notes'] ?? ''), 'start'=>(string)($f['Start Date'] ?? ''), 'end'=>(string)($f['End Date'] ?? ''), 'auth'=>(string)($f['Parent Authorized By'] ?? ''), 'status'=>$sv($f['Status'] ?? ''), 'by'=>(string)($f['Entered By'] ?? '')]; }
+  $md = at_request('GET', ['Medication Doses'], ['maxRecords'=>1000, 'filterByFormula'=>"AND({School}='".$school."',IS_AFTER({Date},'".$since."'))", 'sort[0][field]'=>'Date', 'sort[0][direction]'=>'desc']);
+  $D = []; $pages = 0;
+  while (true){ foreach (($md['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $D[] = ['oid'=>(string)($f['Order'] ?? ''), 'child'=>(string)($f['Child'] ?? ''), 'med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose Given'] ?? ''), 'date'=>(string)($f['Date'] ?? ''), 'time'=>(string)($f['Time'] ?? ''), 'by'=>(string)($f['Given By'] ?? ''), 'note'=>(string)($f['Note'] ?? ''), 'status'=>$sv($f['Status'] ?? ''), 'parent'=>(string)($f['Parent Name'] ?? ''), 'staffSig'=>(string)($f['Staff Signature'] ?? ''), 'parentSig'=>(string)($f['Parent Signature'] ?? '')]; }
+    if (empty($md['offset']) || ++$pages > 5) break;
+    $md = at_request('GET', ['Medication Doses'], ['maxRecords'=>1000, 'filterByFormula'=>"AND({School}='".$school."',IS_AFTER({Date},'".$since."'))", 'sort[0][field]'=>'Date', 'sort[0][direction]'=>'desc', 'offset'=>$md['offset']]); }
+  $K = array_keys($kids); sort($K);
+  echo json_encode(['ok'=>true, 'school'=>$school, 'today'=>$today, 'orders'=>$O, 'doses'=>$D, 'kids'=>$K]); exit;
+}
 /* ---- Parent document uploads (built 11/11/26). Parents send a document from the Parent Portal; it waits in a private holding area
    (hive-vault/<school>/uploads/) until a director checks it and files it in the child's Student File (or keeps it under Pending Enrollment). Never public. ---- */
 $UP_TYPES = ['imm'=>'Immunization record (DH 680 / 681)', 'phys'=>'Physical exam (DH 3040)', 'pid'=>'Parent ID copy', 'allg'=>'Allergy / special needs care plan', 'face'=>'Child photo (face picture for the file)', 'dmed'=>'Medical statement / dietary request', 'medauth'=>'Medication authorization', 'elcpay'=>'ELC / School Readiness payment certificate', 'elc'=>'Other ELC / 4C paperwork', 'fr'=>'Free & reduced meal application', 'cust'=>'Custody / court papers', 'vpkcoe'=>'VPK Certificate of Eligibility', 'vpkapp'=>'VPK application', 'other'=>'Something else'];

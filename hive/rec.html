@@ -39,7 +39,7 @@ let MEM=null;
 function saved(){let x=MEM;try{x=x||JSON.parse(localStorage.getItem('drPass_'+SK)||'null');}catch(e){}if(x&&x.pass&&x.exp*1000>Date.now()+60000)return x;return null;}
 function go(kind){const x=saved();if(!x){pad();return;}
  try{sessionStorage.setItem('hivePin',x.pass);sessionStorage.setItem('hiveRole','director');sessionStorage.setItem('hiveSchool',SCH);sessionStorage.setItem('hiveRec',SK);sessionStorage.removeItem('hiveOwner');}catch(e){$('app').innerHTML=head()+'<div class="card"><b>This browser is blocking sign-in.</b><div class="sub">Turn off Private Browsing (or open the code in Safari or Chrome) and scan again.</div></div>';return;}
- location.href='files.html?kind='+(kind==='student'?'student':'staff');}
+ location.href=kind==='med'?'med-log.html':'files.html?kind='+(kind==='student'?'student':'staff');}
 function pad(){
  $('app').innerHTML=head()+'<h1>🔐 Director sign-in</h1><div class="sub">Directors and owner only.</div>'
  +'<div class="card"><b>Type the director code</b><div class="sub" style="margin:4px 0 10px">Your director PIN or owner code.</div>'
@@ -58,6 +58,7 @@ function menu(){
  $('app').innerHTML=head()+'<h1>Director files</h1><div class="sub">'+esc(SCH)+' · stays open on this phone for 4 hours.</div>'
  +'<button class="btn big" onclick="go(\'staff\')"><span>🗂️</span><div>Staff Files<small>Every staff member: background screening, training, certificates, health papers</small></div></button>'
  +'<button class="btn big" onclick="go(\'student\')"><span>🧒</span><div>Children\'s Files<small>Every child: enrollment, immunizations, physicals, emergency contacts</small></div></button>'
+ +'<button class="btn big" onclick="go(\'med\')"><span>💊</span><div>Medication Log<small>Every medicine order and every dose given, with signatures (12 months)</small></div></button>'
  +'<div class="note" style="margin-top:16px"><b>Tip:</b> tap <b>Needs attention</b> on either list to see anything missing or expired first. Tap a name, then <b>Page 1</b> to show a document.</div>'
  +'<button class="out" onclick="signOut()">Sign out on this phone</button>';}
 function signOut(){MEM=null;try{localStorage.removeItem('drPass_'+SK);}catch(e){}if(sessionStorage.getItem('hiveRec')){['hivePin','hiveRole','hiveSchool','hiveRec'].forEach(k=>sessionStorage.removeItem(k));}pad();}
