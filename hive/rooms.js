@@ -19,6 +19,27 @@ function ls(k,v){ try{ if(v===undefined) return sessionStorage.getItem(k)||local
 function niceDate(ds){ var d=new Date(ds+'T12:00:00'); return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
 function shiftDate(n){ var d=new Date(S.date+'T12:00:00'); d.setDate(d.getDate()+n); S.date=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
 
+/* ---------- 12/11/26 official Accident/Incident form from the board (incident-ui.js + pack-api.php, with a 20-minute incident pass from rooms-api.php) ---------- */
+function childFL(n){ var p=String(n||'').trim().split(/\s+/); if(!p[0]) return ''; var f=p[0].slice(0,30); f=f.charAt(0).toUpperCase()+f.slice(1).toLowerCase(); return p.length>1 ? f+' '+p[p.length-1].charAt(0).toUpperCase()+'.' : f; }
+function incLib(){ return new Promise(function(res,rej){ if(window.IncidentUI) return res(); var sc=document.createElement('script'); sc.src='incident-ui.js?v=20261211b'; sc.onload=function(){res();}; sc.onerror=function(){rej(new Error('Could not load the incident form.'));}; document.head.appendChild(sc); }); }
+function incOpen(n){
+  var old=attOf(n).AR||''; toast('Opening the incident form…');
+  Promise.all([incLib(), api('inc_pass','')]).then(function(r){ var ip=r[1];
+    var ov=document.createElement('div'); ov.id='incOv'; ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(40,30,10,.55);overflow:auto;padding:12px';
+    ov.innerHTML='<div style="max-width:720px;margin:0 auto;background:#fbf6ea;border-radius:18px;padding:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px">🩹 Accident / Incident Report</b><button class="btn sec" id="incX">Close</button></div><div id="incM"></div></div>';
+    document.body.appendChild(ov); function close(){ if(ov.parentNode) ov.parentNode.removeChild(ov); }
+    ov.querySelector('#incX').onclick=close;
+    var d=new Date(), today=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+    IncidentUI.mount(ov.querySelector('#incM'),{post:function(o){ o.s=ip.s; o.p='classroom'; o.ipass=ip.ipass; return fetch('pack-api.php',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify(o)}).then(function(x){return x.json();}); },
+      room:'', roomLabel:S.room, today:today, school:S.school, start:{child:childFL(n), desc:/^Official incident report/.test(old)?'':old},
+      onCancel:close,
+      onSaved:function(kids){ close(); var t=new Date(), hm=(t.getHours()%12||12)+':'+pad(t.getMinutes())+(t.getHours()>=12?' PM':' AM'), p={};
+        var low=(kids||[]).map(function(k){return String(k).toLowerCase();});
+        roomKids(S.room).forEach(function(c){ if(low.indexOf(childFL(c.name).toLowerCase())>-1) p[c.name]={AR:'Official incident report filed '+hm+'. Waiting for the director, then the parent signs at the Bear Line.'}; });
+        if(!p[n]) p[n]={AR:'Official incident report filed '+hm+'. Waiting for the director, then the parent signs at the Bear Line.'};
+        patchAtt(p); toast('Incident report saved. Tell the director now.'); } });
+  }).catch(function(e){ toast(e.message||'Could not open the incident form.', true); });
+}
 /* ---------- api ---------- */
 function isWriteDay(action, table){ return /^(update|updateMany|create|createMany)$/.test(action) && (table==='Room Attendance'||table==='Room Day'); }
 function api(action, table, extra, pinOverride){
@@ -660,7 +681,13 @@ var ACT = {
  wc: function(el){ var n=keyOf(el), a=attOf(n); var p={}; p[n]={WC: a.WC? '' : 'X'}; patchAtt(p); },
  wcall: function(){ var pres=roomKids(S.room).filter(function(c){ return isPresent(attOf(c.name)) && !attOf(c.name).WC; }).map(function(c){return c.name;}); if(!pres.length){ toast('Wellness checks already done for everyone in.'); return; } var p={}; pres.forEach(function(n){ p[n]={WC:'X'}; }); patchAtt(p); toast('Wellness check marked for '+pres.length); },
  note: function(el){ var n=keyOf(el), t=el.getAttribute('data-t'), a=attOf(n);
+   /* 12/11/26 Mrs. Bear: AR opens the official Accident/Incident form (same one as the Classroom Pack), not just a note box */
+   if(t==='AR'){ if(!a.AR){ incOpen(n); return; }
+     openModal('<h3>Accident report — '+esc(n)+'</h3><p class="sub2">What is saved on the board for today:</p><div class="card" style="white-space:pre-wrap;padding:10px 12px">'+esc(a.AR)+'</div>'
+      +(/^Official incident report/.test(a.AR)?'':'<p class="sub2" style="color:#c62828;font-weight:700">This is only a note. Fill out the official incident form so the director and parent can sign it.</p>')
+      +'<div class="mrow"><button class="btn sec" data-act="mclose2">Close</button><button class="btn sec" data-act="notesave" data-t="AR" data-k="'+encodeURIComponent(n)+'" data-clear="1">Remove AR mark</button><button class="btn" data-act="incgo" data-k="'+encodeURIComponent(n)+'">Fill out the official form</button></div>'); return; }
    openModal('<h3>'+(t==='IR'?'Illness report':'Accident report')+' — '+esc(n)+'</h3><p class="sub2">'+(t==='IR'?'What symptoms did you see? Time noticed, temperature, who was told.':'What happened, where, what was done, and who was told. Tell the director right away and fill out the Accident/Incident report.')+'</p><textarea class="inp" id="nt" rows="5" autofocus>'+esc(a[t]||'')+'</textarea><div class="mrow"><button class="btn sec" data-act="mclose2">Cancel</button>'+(a[t]?'<button class="btn sec" data-act="notesave" data-t="'+t+'" data-k="'+encodeURIComponent(n)+'" data-clear="1">Remove report</button>':'')+'<button class="btn" data-act="notesave" data-t="'+t+'" data-k="'+encodeURIComponent(n)+'">Save</button></div>'); },
+ incgo: function(el){ var n=keyOf(el); closeModal(); incOpen(n); },
  notesave: function(el){ var n=keyOf(el), t=el.getAttribute('data-t'); var v=el.getAttribute('data-clear')?'':val('nt').trim(); var p={}; p[n]={}; p[n][t]=v; patchAtt(p); closeModal(); if(v && t==='AR') toast('Saved. Tell the director now.'); },
  bmove: function(){ var n=selNames(); var opts=S.rooms.filter(function(r){ return r.name!==S.room; });
    openModal('<h3>Move '+n.length+' child'+(n.length>1?'ren':'')+' to…</h3><p class="sub2">Use when rooms are combined. They will show on the other room\'s sheet today.</p>'+opts.map(function(r){ return '<button class="btn sec wide" data-act="movego" data-r="'+encodeURIComponent(r.name)+'">'+esc(r.name)+'</button>'; }).join('')+'<div class="mrow"><button class="btn sec" data-act="mclose2">Cancel</button></div>'); },

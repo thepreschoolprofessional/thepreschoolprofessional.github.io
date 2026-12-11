@@ -100,6 +100,10 @@ $s = $input['school'] ?? '';
 if (in_array($s, $SCHOOLS)) $school = $s;
 }
 
+if ($action === 'inc_pass'){ /* 12/11/26: lets this board open the official Accident/Incident form (pack-api.php inc_kids + inc_add only) for 20 minutes */
+$sk1 = ($school === 'DeLand 2') ? 'deland' : (($school === 'Sanford') ? 'sanford' : ''); if ($sk1 === '') fail('Pick your school first.');
+$e1 = time() + 1200; echo json_encode(['ok'=>true, 's'=>$sk1, 'ipass'=>$e1.'.'.hash_hmac('sha256', $sk1.'|'.$e1, hash('sha256', 'incpass|'.$__t))]); exit;
+}
 if ($action === 'whoami'){
 echo json_encode(['role' => $isDirector ? 'director' : 'teacher', 'school' => $ROLE_SCHOOL[$role] ?? null]); exit;
 }

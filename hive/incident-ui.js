@@ -95,6 +95,11 @@ window.IncidentUI.mount=function(el,o){
   }
   function startNew(){
     state={n:1,kids:[{},{}],roster:[],msg:''};root('<div class="box" style="text-align:center">Loading children...</div>');
+    if(o.start){ /* 12/11/26: opened from the attendance board for one child: show everyone so that child is always in the list, and pick them */
+      state.desc=o.start.desc||'';
+      return api('inc_kids',{all:1}).then(function(r){state.roster=r.kids||[];state.showAll=1;var want=String(o.start.child||'').toLowerCase();
+        state.roster.forEach(function(k){if(k.n.toLowerCase()===want)state.kids[0].child=k.n});drawForm()}).catch(function(){root('<div class="box err">Could not load the children. Check your connection.</div>')});
+    }
     api('inc_kids').then(function(r){state.roster=r.kids||[];state.present=!!r.present;if(r.present&&!state.roster.length){return api('inc_kids',{all:1}).then(function(r2){state.roster=r2.kids||[];state.showAll=1;state.noneIn=1;drawForm()})}drawForm()}).catch(function(){root('<div class="box err">Could not load the children. Check your connection.</div>')});
   }
   function kidOpts(sel){return '<option value="">Pick a child</option>'+state.roster.map(function(k){return '<option'+(k.n===sel?' selected':'')+'>'+esc(k.n)+'</option>'}).join('')}
@@ -135,7 +140,7 @@ window.IncidentUI.mount=function(el,o){
       if(e.tagName==='SELECT'||e.tagName==='INPUT'){e.onchange=e.oninput=function(){s.kids[i][f]=e.value}}
       else e.querySelectorAll('button').forEach(function(b){b.onclick=function(){grab();s.kids[i][f]=b.getAttribute('data-v');drawForm()}});
     });
-    el.querySelector('#iu-back').onclick=function(){list()};
+    el.querySelector('#iu-back').onclick=function(){if(o.onCancel)o.onCancel();else list()};
     el.querySelector('#iu-go').onclick=function(){
       grab();var er=el.querySelector('#iu-er'),sig=pad.get();er.textContent='';
       if(!s.by){er.textContent='Type your name.';return}
@@ -146,7 +151,7 @@ window.IncidentUI.mount=function(el,o){
       if(!sig){er.textContent='Please sign in the box.';return}
       var b=this;b.disabled=true;b.textContent='Saving...';
       api('inc_add',{name:s.by,teacher:s.teacher||s.by,date:s.date,time:s.time,loc:s.loc,desc:s.desc,sig:sig,kids:ks}).then(function(r){
-        if(r.ok){root('<div class="box" style="text-align:center"><h2>✅ Saved</h2><p>'+(s.n===2?'Two separate reports were saved.':'The report was saved.')+' It is waiting for the director. The parent will sign it at sign-in.</p><button class="btn big" id="iu-ok">Done</button></div>');el.querySelector('#iu-ok').onclick=list}
+        if(r.ok){root('<div class="box" style="text-align:center"><h2>✅ Saved</h2><p>'+(s.n===2?'Two separate reports were saved.':'The report was saved.')+' It is waiting for the director. The parent will sign it at sign-in.</p><button class="btn big" id="iu-ok">Done</button></div>');el.querySelector('#iu-ok').onclick=function(){if(o.onSaved)o.onSaved(ks.map(function(k){return k.child}));else list()}}
         else{b.disabled=false;b.textContent='Save and sign this report';er.textContent=r.error||'Did not save.'}
       }).catch(function(){b.disabled=false;b.textContent='Save and sign this report';er.textContent='Could not save. Check your connection.'});
     };
@@ -187,6 +192,6 @@ window.IncidentUI.mount=function(el,o){
       api('inc_get',{id:x.id,group:false}).then(function(r){if(!r.ok)throw new Error(r.error||'Could not load.');return build(r.rows,o.school,{})}).then(function(bytes){var s='',ch=0x8000;for(var i=0;i<bytes.length;i+=ch)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+ch));er.textContent='Sending...';return api('inc_email',{id:x.id,to:to,pdf:btoa(s)})}).then(function(r){if(!r.ok)throw new Error(r.error||'Not sent.');er.style.color='#1b7a3d';er.textContent='Email sent to '+to+'.';ml.disabled=false}).catch(function(e){er.style.color='';er.textContent=e.message||'Could not send.';ml.disabled=false})};
     var em=el.querySelector('#rv-em');if(em)em.onclick=function(){api('inc_emailed',{id:x.id}).then(function(r){if(r.ok)review(x)})};
   }
-  list();
+  if(o.start)startNew();else list();
 };
 })();
