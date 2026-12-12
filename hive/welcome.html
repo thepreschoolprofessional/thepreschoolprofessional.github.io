@@ -389,6 +389,6 @@ window.HIVE_CARDS={prompt:'Welcome! What would you like to see?',order:[
 <script src="bookit.js?v=2"></script>
 <script src="hive-cards.js?v=7"></script>
 <script>/* welcome.html#reg opens Register Online straight away (Bear Chat links here) */
-(function(){var m=(location.hash||'').match(/^#(reg|learn|fees|contact)$/);if(!m)return;var t=[].slice.call(document.querySelectorAll('nav .tab')).filter(function(x){return (x.getAttribute('onclick')||'').indexOf("show('"+m[1]+"'")>-1;})[0];if(t)t.click();})();</script>
+(function(){var m=(location.hash||'').match(/^#(reg|learn|fees|contact|about|teach|todo|holiday|fair|fund|schol|closed|sick|tbt|bp|pick|bring|follow)$/);if(!m)return;var t=[].slice.call(document.querySelectorAll('nav .tab')).filter(function(x){return (x.getAttribute('onclick')||'').indexOf("show('"+m[1]+"'")>-1;})[0];if(t)t.click();})();</script>
 </body>
 </html>

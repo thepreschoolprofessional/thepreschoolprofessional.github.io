@@ -73,7 +73,7 @@ html.embed .tb-input{min-width:0;width:0}html.embed .tb-bar>*{flex-shrink:0}html
 <header><a class="back" href="owner.html">&larr; Owner Portal</a><img class="logo" src="chat-logo.png" alt=""><h1>Bear Line Owner Talk</h1><div class="sub" id="sub">Test version</div></header>
 <div id="app"></div>
 <script src="bear-chat-data.js?v=6"></script>
-<script src="director-chat-data.js?v=15"></script>
+<script src="director-chat-data.js?v=16"></script>
 <script src="director-chat-lessons.js?v=3"></script>
 <script src="director-chat.js?v=10"></script>
 <script>
@@ -227,6 +227,22 @@ html.embed .tb-input{min-width:0;width:0}html.embed .tb-bar>*{flex-shrink:0}html
       var fl = (p.form_list && p.form_list.length) ? p.form_list : [{name: p.form_name, url: p.form_url}];
       fl.forEach(function(it){ var fb = document.createElement('button'); fb.type = 'button'; fb.className = 'bc-chip yes'; fb.textContent = 'Open ' + it.name; fb.onclick = function(){ openNew(it.url); }; frow.appendChild(fb); });
       flagBtn(frow, words, p.say || ''); fm.appendChild(frow); return;
+    }
+    if (k === 'link'){   // 12/12/26: any portal link, written out so it can be copied, texted or emailed
+      remember(words, 'Gave the link: ' + (p.links || []).map(function(l){ return l.name + ' ' + l.url; }).join('; '));
+      var lm = bot(p.say || 'Here is the link.');
+      (p.links || []).forEach(function(l){
+        var bx = document.createElement('div'); bx.className = 'tb-mail';
+        bx.innerHTML = '<b>' + esc(l.name) + '</b>\n<span style="word-break:break-all;user-select:all">' + esc(l.url) + '</span>' + (l.note ? '\n<small>' + esc(l.note) + '</small>' : '');
+        var lr = document.createElement('div'); lr.className = 'bc-chips';
+        var ob = document.createElement('button'); ob.type = 'button'; ob.className = 'bc-chip yes'; ob.textContent = 'Open'; ob.onclick = function(){ openNew(l.url); };
+        var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'bc-chip'; cb.textContent = 'Copy link';
+        cb.onclick = function(){ var done = function(){ cb.textContent = 'Copied ✓'; setTimeout(function(){ cb.textContent = 'Copy link'; }, 2000); };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l.url).then(done, function(){ window.prompt('Copy this link:', l.url); });
+          else window.prompt('Copy this link:', l.url); };
+        lr.appendChild(ob); lr.appendChild(cb); bx.appendChild(lr); lm.appendChild(bx);
+      });
+      var lf = document.createElement('div'); lf.className = 'bc-chips'; flagBtn(lf, words, p.say || ''); lm.appendChild(lf); return;
     }
     if (k === 'open_card'){
       remember(words, 'Opened ' + p.card);
