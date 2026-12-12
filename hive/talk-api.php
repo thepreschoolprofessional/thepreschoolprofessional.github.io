@@ -919,6 +919,16 @@ if ($png === false || substr($png, 0, 8) !== "\x89PNG\r\n\x1a\n") fail('Please s
 $body[$k] = $sg; }
 $what = ($e['card'] ?? 'Portal').': '.mb_substr(trim((string)($p['say'] ?? '')) ?: ($e['what'] ?? $op), 0, 300).' ['.$op.' '.mb_substr(json_encode($vals, JSON_UNESCAPED_UNICODE), 0, 600).']';
 if (!TALK_LIVE){ log_line($base + ['details' => $what, 'result' => 'Practice']); echo json_encode(['ok' => true, 'practice' => true, 'say' => 'Practice mode: nothing changed. Live, this would be done on the '.($e['card'] ?? 'portal').' card, logged as the '.$school.' director.']); exit; }
+/* Before a change to an existing record, keep what it said, so the log shows who changed what from what to what. */
+$was = ''; $tbl = (string)($e['fixed']['table'] ?? ''); $rid = '';
+foreach (['id', 'recordId', 'record_id'] as $ik){ if (!empty($vals[$ik]) && is_string($vals[$ik]) && preg_match('/^rec[A-Za-z0-9]{14}$/', $vals[$ik])){ $rid = $vals[$ik]; break; } }
+if ($tbl !== '' && $rid !== '' && in_array($e['endpoint'], ['api.php', 'dcf-api.php'], true)){
+ $old = at_request('GET', [$tbl, $rid]); $of = (array)($old['fields'] ?? []); $bits = [];
+ foreach ($vals as $k => $v){ if (strpos($k, 'fields.') !== 0) continue; $fk = substr($k, 7); $ov = $of[$fk] ?? ''; $bits[] = $fk.' was '.(is_array($ov) ? json_encode($ov, JSON_UNESCAPED_UNICODE) : ((string)$ov === '' ? '(empty)' : (string)$ov)); }
+ if (!$bits && $of) $bits[] = mb_substr(json_encode(shrink($of), JSON_UNESCAPED_UNICODE), 0, 400);
+ $was = mb_substr(implode('; ', $bits), 0, 800);
+}
+if ($was !== '') $what .= ' Before: '.$was;
 $got = portal_call($op, $body, $pin);
 if (!empty($got['error'])){ log_line($base + ['details' => $what, 'result' => 'Failed: '.mb_substr((string)$got['error'], 0, 200)]); fail('The '.($e['card'] ?? 'portal').' card said: '.mb_substr((string)$got['error'], 0, 200).' Nothing changed.', 502); }
 log_line($base + ['details' => $what, 'result' => 'Done']); echo json_encode(['ok' => true, 'say' => 'Done on the '.($e['card'] ?? 'portal').' card.']); exit;
@@ -935,9 +945,10 @@ $t = (string)($p['time'] ?? '');
 if (!$names || !hm_ok($t)) fail('Those children or that time don\'t check out. Nothing was changed.');
 $sq = str_replace("'", "\\'", $school);
 $rows = []; foreach (at_all('Room Attendance', "AND({School}='$sq',IS_SAME({Date},'$today','day'))") as $r){ $rows[$r['fields']['Child'] ?? ''] = $r; }
-$creates = []; $updates = []; $done = []; $skipped = [];
+$creates = []; $updates = []; $done = []; $skipped = []; $was = [];
 foreach ($names as $n){
 $a = $rows[$n]['fields'] ?? []; $arr = $a['Arrival'] ?? ''; $dep = $a['Departure'] ?? '';
+$was[$n] = $n.' was '.($arr ? 'in '.hm12($arr) : 'not signed in').($dep ? ', out '.hm12($dep) : '');   // the record before the change, for the log
 if ($kind === 'room_sign_in'){
 if ($arr && $dep){ $f = ($t < $dep) ? ['Arrival' => $t] : ['Departure' => '']; }   // same rules as the Rooms board
 else $f = $arr ? ['Arrival' => $t] : ['Arrival' => $t, 'Departure' => ''];
@@ -963,7 +974,7 @@ if ($ok) $tab[] = $n; else { $tabErr = $e; if (in_array($e, ['not_connected','ba
 $tabWhy = ['unknown_child' => 'the tablet doesn\'t have that child by that name', 'ambiguous_child' => 'the tablet has more than one child by that name', 'bad_time' => 'the tablet didn\'t accept that day or time', 'out_before_in' => 'the sign-out would be before the sign-in there'][$tabErr] ?? '';
 $tabSay = count($tab) === count($done) ? ' Also on the Bear Line tablet record.' : ($tabWhy !== '' ? ' Not on the Bear Line tablet record'.($tab ? ' for the rest (done for '.implode(', ', $tab).')' : '').', because '.$tabWhy.'. Fix it on the tablet.' : ($tab ? ' On the tablet record only for '.implode(', ', $tab).'; the rest still need it there.' : ' The Bear Line tablet record isn\'t connected from here yet, so it was changed on the Rooms board only.'));
 if (count($tab) !== count($done)) issue_log('Error', (string)($base['words'] ?? $what), 'Rooms board done; tablet record not: '.($tabErr ?: 'no answer'));
-log_line($base + ['details' => $what.'. Tablet: '.($tab ? implode(', ', $tab) : 'none'.($tabErr ? ' ('.$tabErr.')' : '')), 'result' => 'Done']); echo json_encode(['ok' => true, 'say' => 'Done. '.$what.'.'.$tabSay]); exit;
+log_line($base + ['details' => $what.'. Before: '.implode('; ', array_intersect_key($was, array_flip($done))).'. Tablet: '.($tab ? implode(', ', $tab) : 'none'.($tabErr ? ' ('.$tabErr.')' : '')), 'before' => array_values(array_intersect_key($was, array_flip($done))), 'result' => 'Done']); echo json_encode(['ok' => true, 'say' => 'Done. '.$what.'.'.$tabSay]); exit;
 }
 
 if ($kind === 'staff_time_fix'){
@@ -977,6 +988,10 @@ if (!in_array($s, $ctx['staff'], true) || !ymd_ok($d) || $d > $today || !$fx) fa
 if ($seq !== $sorted) fail('Those times are out of order. Nothing was changed.');
 $what = $s.' on '.nice_day($d).': '.implode(', ', array_map(function($ty, $t){ return punch_word($ty).' '.hm12($t); }, array_keys($fx), $fx));
 if (!TALK_LIVE){ log_line($base + ['details' => $what, 'result' => 'Practice']); echo json_encode(['ok' => true, 'practice' => true, 'say' => 'Practice mode: nothing changed. Live, this would set '.$what.' on the Bear Line time clock right away, logged as the '.$school.' director.']); exit; }
+/* What the time clock showed before the change, for the log (who, what, before and after). */
+$was = ''; $sd = tablet_read('tablet_staff_day', ['date' => $d], $school);
+$findS = function($v) use (&$findS, $s){ if (!is_array($v)) return null; foreach ($v as $x){ if (is_array($x)){ foreach ($x as $xv) if (is_string($xv) && strcasecmp(trim($xv), $s) === 0) return $x; $r = $findS($x); if ($r) return $r; } } return null; };
+$hit = empty($sd['error']) ? $findS($sd) : null; if ($hit) $was = mb_substr(json_encode(shrink($hit), JSON_UNESCAPED_UNICODE), 0, 600);
 $done = [];
 foreach ($fx as $type => $at){
 list($ok, $j, $e) = bl_post($school, ['action' => 'hive_fix_punch', 'staff' => $s, 'date' => $d, 'type' => $type, 'at' => $at, 'by' => 'Director '.$school.' (Talk to Bear Line)', 'note' => mb_substr((string)($p['reason'] ?? ''), 0, 200)]);
@@ -988,7 +1003,7 @@ fail($msg.($done ? ' Already changed: '.implode(', ', $done).'. Check Staff Sign
 }
 $done[] = punch_word($type).' '.hm12($at);
 }
-log_line($base + ['details' => $what, 'result' => 'Done']); echo json_encode(['ok' => true, 'say' => 'Done. '.$what.'. Staff Hours shows it on its next refresh.']); exit;
+log_line($base + ['details' => $what.($was !== '' ? '. Before: '.$was : '. Before: no punches found for that day'), 'before' => $was, 'result' => 'Done']); echo json_encode(['ok' => true, 'say' => 'Done. '.$what.'. Staff Hours shows it on its next refresh.']); exit;
 }
 
 if ($kind === 'parent_note'){
