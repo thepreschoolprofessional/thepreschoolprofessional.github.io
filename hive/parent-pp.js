@@ -100,17 +100,45 @@ async function showForms(){
     box.innerHTML=h;
   }catch(e){box.innerHTML='<div class="empty">Could not load right now. Please try again in a moment.</div>';}
 }
+/* Built-in monthly menu from hive/menu-data.js (DeLand 2 and Sanford, Dec 2026 through Dec 2027). */
+function loadMenuData(){return new Promise(function(ok,no){if(window.MENU_DATA)return ok(window.MENU_DATA);var s=document.createElement('script');s.src='menu-data.js?v=5';s.onload=function(){window.MENU_DATA?ok(window.MENU_DATA):no()};s.onerror=no;document.head.appendChild(s);});}
+async function builtInMenu(){
+  var M=(await loadMenuData())[school()];if(!M)throw 0;
+  var n=new Date(),mk=n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2);
+  var ks=Object.keys(M.days).filter(function(k){return k.indexOf(mk)===0;}).sort();if(!ks.length)throw 0;
+  var DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],weeks=[],cur=null,lastMon='';
+  ks.forEach(function(k){var d=new Date(k+'T12:00:00'),mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));var mkey=mon.toISOString().slice(0,10);if(mkey!==lastMon){cur=[];weeks.push(cur);lastMon=mkey;}cur.push([k,d]);});
+  var pdf=(M.pdfs||[]).filter(function(p){return p[0]===mk;})[0];
+  var h='<h2>🥦 '+esc(school())+' Menu: '+esc(monthName(mk))+'</h2>';
+  h+='<div class="note">'+esc(M.milk||'')+' Items may change slightly based on deliveries.</div>';
+  if(pdf)h+='<a class="go g1" style="display:block;margin:10px 0" href="files/food-program/menus/'+esc(pdf[1])+'.pdf" target="_blank" rel="noopener">Open the printable '+esc(monthName(mk))+' menu (PDF) →</a>';
+  var td='padding:8px 10px;border-bottom:1px solid #f1e6da;font-size:.85rem;text-align:left;vertical-align:top';
+  weeks.forEach(function(w){
+    h+='<div style="font-weight:800;margin:16px 2px 6px">Week of '+esc(w[0][1].toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 3px 10px rgba(74,58,48,.08)"><tr><th style="'+td+';background:#2e8b57;color:#fff"></th>'+w.map(function(x){return '<th style="'+td+';background:#2e8b57;color:#fff">'+DN[x[1].getDay()]+' '+x[1].getDate()+'</th>';}).join('')+'</tr>';
+    [['b','Breakfast'],['l','Lunch'],['s','Snack']].forEach(function(r){h+='<tr><td style="'+td+';font-weight:800;color:#9b8576">'+r[1]+'</td>'+w.map(function(x){var d=M.days[x[0]];return '<td style="'+td+'">'+(d.closed?(r[0]==='b'?'<b style="color:#c62828">CLOSED</b><br>'+esc(d.closed):''):esc(d[r[0]]||''))+'</td>';}).join('')+'</tr>';});
+    h+='</table></div>';
+  });
+  if(M.infantNote)h+='<div class="note" style="margin-top:14px">👶 '+esc(M.infantNote)+' Ask your child\'s teacher for the infant menu.</div>';
+  return h;
+}
 async function showDoc(kind,boxId,label,re){
   var box=document.getElementById(boxId);if(!box)return;
   if(!school()){needSchool(box);return;}
   box.innerHTML='<div class="empty">Loading… 🐝</div>';
   try{
     await load(true);var it=best(kind),h='';
+    /* 12/12/26: a menu or newsletter posted for an older month no longer wins. The menu falls back to the
+       planned menu for this month (menu-data.js, both schools), the newsletter to this month's automatic one. */
+    if(it&&stale(it)&&(kind==='menu'||kind==='newsletter'))it=null;
+    if(!it&&kind==='menu'){try{box.innerHTML=await builtInMenu();return;}catch(e){}}
     if(it){
       if(stale(it))h+='<div class="note" style="background:#fff3d6;border-left:5px solid #ffb13d;padding:10px 14px;border-radius:10px;color:var(--ink);font-weight:700">This is the '+esc(monthName(it.month))+' '+esc(label)+'. The new one will be posted soon.</div>';
       h+=docHtml(it,boxId+'_f');box.innerHTML=h;if(it.file)mountFile(it,boxId+'_f');return;
     }
-    if(kind==='newsletter'){try{var a=await auto();box.innerHTML='<div class="note" style="background:#e8f3ff;border-left:5px solid #1d7fd1;padding:10px 14px;border-radius:10px;color:var(--ink);font-weight:700">Your '+esc(a.monthName)+' newsletter</div>'+newsletterHtml(a.newsletter)+(a.lessons.length?'<a class="go g1" style="display:block;margin:10px 0" href="#" onclick="show(\'lessons\',null);PPA.show(\'lessons\');return false">See the '+esc(a.monthName)+' lesson plans →</a>':'');return;}catch(e){}}
+    if(kind==='newsletter'){try{var a=await auto();try{var wr=await (await fetch('newsletters/'+a.month+'.json',{cache:'no-cache'})).json(),ws=wr&&wr.schools&&wr.schools[school()];
+      /* Written newsletter for this month (hive/newsletters/YYYY-MM.json): its words win; birthdays and the weekly posts stay automatic. */
+      if(ws){var nf=a.newsletter.form||{};a.newsletter=Object.assign({},a.newsletter,{title:ws.title||a.newsletter.title,form:Object.assign({},nf,{welcome:ws.welcome||nf.welcome,news:ws.news||[],dates:ws.dates||nf.dates,reminders:ws.reminders||nf.reminders,quote:ws.quote||nf.quote,thanks:ws.thanks||nf.thanks})});}}catch(e2){}
+      box.innerHTML='<div class="note" style="background:#e8f3ff;border-left:5px solid #1d7fd1;padding:10px 14px;border-radius:10px;color:var(--ink);font-weight:700">Your '+esc(a.monthName)+' newsletter</div>'+newsletterHtml(a.newsletter)+(a.lessons.length?'<a class="go g1" style="display:block;margin:10px 0" href="#" onclick="show(\'lessons\',null);PPA.show(\'lessons\');return false">See the '+esc(a.monthName)+' lesson plans →</a>':'');return;}catch(e){}}
     var fb=re?fallbackLink(re):null;
     box.innerHTML=fb?'<div class="note" style="background:#fff3d6;border-left:5px solid #ffb13d;padding:10px 14px;border-radius:10px;color:var(--ink);font-weight:700">The newest '+esc(label)+' is being posted. Here is the last one we have.</div><a class="go g1" style="display:block" href="'+esc(fb.URL)+'">'+esc(fb.Title)+' →</a>':'<div class="empty">The '+esc(label)+' will be posted here soon. 🐝</div>';
   }catch(e){box.innerHTML='<div class="empty">Could not load right now. Please try again in a moment.</div>';}
