@@ -84,6 +84,7 @@ function osec(title,L){L=L||OSECS;const n=onorm(title);let f=-1,o=0;
  if(f<0)L.some((S,i)=>{const j=S.n.findIndex(k=>k&&n.indexOf(k)===0);if(j>-1){f=i;o=j;return true}return false});
  return f<0?[L.length,0]:[f,o];}
 function show(){$('gate').style.display='none';$('main').style.display='block';
+ if(!window.TalkPop){window.TALK_POP={page:'owner-talk.html',name:'Bear Line Owner Talk',short:'Owner Talk',pinKey:'hiveOwnerPin'};const sc=document.createElement('script');sc.src='talk-pop.js?v=2';document.body.appendChild(sc);}
  $('jump').innerHTML=SCHOOLS.map((s,i)=>'<button type="button" data-i="'+i+'" style="background:'+s.c+'" onclick="obox('+i+')">'+s.n+'</button>').join('');
  $('schools').innerHTML=SCHOOLS.map((s,i)=>{const g={};s.tiles.forEach((t,j)=>{const [f,o]=osec(t[0],secsFor(i));(g[f]=g[f]||[]).push([o,j,t]);});
   const many=Object.keys(g).length>1;
