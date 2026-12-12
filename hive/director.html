@@ -191,6 +191,8 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
   <div class="tab" style="background:#6a1b9a" onclick="location.href='paperwork.html?kind=staff'">📋 Paperwork Board · Staff</div>
   <div class="tab" style="background:#2e8b57" onclick="location.href='enroll.html'">🧸 New Enrollments</div>
   <div class="tab" style="background:#1565c0" onclick="location.href='newhires.html'">🧑‍🏫 New Hires</div>
+  <div class="tab" style="background:#6a1b9a" onclick="location.href='staffpkt.html'">📝 Staff Packets 2026-27</div>
+  <div class="tab" style="background:#2e8b57" onclick="location.href='reenroll.html'">🧸 Re-Enrollment 2026-27</div>
   <div class="tab" style="background:#5a4cc9" onclick="show('mc',this)">🔗 School Links</div>
   <div class="tab" style="background:linear-gradient(90deg,var(--teal),var(--green))" onclick="show('wb',this)">📚 Lesson Plan Wizard</div>
   <div class="tab t-fund" onclick="show('fund',this)">💛 Fundraiser</div>
@@ -1136,32 +1138,28 @@ sections:[
  {t:'🧹 Front Office Pack · Cleaning & Facility',c:'#00796b',k:['Facility Checklists','Cleaning Charts Board','Facility Flyers','Door QR and School Tablet Setup']},
  {t:'🍎 Kitchen Pack · Food',c:'#d9822b',k:['Food Program','Food Program Reporting','Food Forms','Inventory']},
  {t:'🏫 Classroom Pack · Lessons',c:'#e8573f',k:['Daily Plans','Lesson Plan Wizard','Bear Phonics Academy Online','BOOK IT']},
- {t:'📁 DCF Pack · Files & Inspections',c:'#c62828',k:['DCF Binder','Reporting & Vault','Staff Files','Student Files','Paperwork Board · Students','Paperwork Board · Staff','Forms Wizard','School QR Packs (Director, Office, Kitchen, Visitor)','DCF Login']},
- {t:'👩‍🏫 Staff & Bear Line',c:'#e07b00',k:['Teacher Portal','Staff Sign In/Out','Staff Hours','Time Fix','Staff Sign-In Codes + Add a Sub or New Staff','Staff Contacts','Staff Items','New Hires','Onboarding','Employee Handbook Training','CLASS Observation Training','Monthly Staff Meeting Agenda','Bear Line Software Testing']},
- {t:'👨‍👩‍👧 Families',c:'#d81b60',k:['Parent Portal','Welcome Portal (new families)','New Enrollments','Parent Messages','Parent Message','Parent Replies (email)','Bear Chat Answers','Parent Uploads','Automations / CRM','Holiday Gift Shop','VPK Winter Break Sign-Ups','Fundraiser','Year-Round Book Fair','Social Media Photos','ELC Children Check','Month-End Reconciliation','VPK Forms','Director Uploads']},
+ {t:'📁 DCF Pack · Files & Inspections',c:'#c62828',k:['DCF Binder','Reporting & Vault','Student Files','Forms Wizard','School QR Packs (Director, Office, Kitchen, Visitor)','DCF Login']},
+ {t:'👩‍🏫 Staff & Bear Line',c:'#e07b00',k:['Teacher Portal','Staff Files','Paperwork Board · Staff','Staff Packets 2026-27','Staff Sign In/Out','Staff Hours','Time Fix','Staff Sign-In Codes + Add a Sub or New Staff','Staff Contacts','Staff Items','New Hires','Onboarding','Employee Handbook Training','CLASS Observation Training','Monthly Staff Meeting Agenda','Bear Line Software Testing']},
+ {t:'👨‍👩‍👧 Families',c:'#d81b60',k:['Parent Portal','Welcome Portal (new families)','New Enrollments','Re-Enrollment 2026-27','Paperwork Board · Students','Parent Messages','Parent Message','Parent Replies (email)','Bear Chat Answers','Parent Uploads','Automations / CRM','Holiday Gift Shop','VPK Winter Break Sign-Ups','Fundraiser','Year-Round Book Fair','Social Media Photos','ELC Children Check','Month-End Reconciliation','VPK Forms','Director Uploads']},
  {t:'💳 Billing & State Reports',c:'#2e7d32',k:['Bear’s Den','FTE Report']},
  {t:'🔑 PINs, Chat & Links',c:'#6a1b9a',k:['Family and Staff PINs','My PINs and Bear’s Den Portal PINs','Bear Line Director Chat','BM · My Messages','Bear Line Director Talk','School Links']}
 ]};
 </script>
 <script>
-/* NEEDS ATTENTION: red, self-closing list. Each line opens the exact child/staff file. */
+/* NEEDS ATTENTION (Mrs. Bear 12/12/26): no long list any more. Each item is a red mark on the card it belongs to
+   (hive/attn-map.js decides which card). Tap the red mark to see that card's items; tap the card to open it as usual. */
 (function(){
  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ var shown=[];
  function run(){try{
   var pin=sessionStorage.getItem('hivePin');if(!pin)return;
   fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:pin,action:'attention'})}).then(function(r){return r.json()}).then(function(j){
-   window.alertDone=function(id){fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:pin,action:'alert_close',alertId:id})}).then(function(){run();});};
-   if(!j||!j.items)return;try{var pn=j.items.filter(function(i){return i.doc==='pp'}).length;if(pn&&window.HiveCards)HiveCards.badge('Parent Portal',pn+' to update');var en=j.items.filter(function(i){return i.doc==='enroll'}).length;if(en&&window.HiveCards)HiveCards.badge('New Enrollments',en+' new');var re=j.items.filter(function(i){return i.doc==='reenroll'})[0];if(re&&window.HiveCards)HiveCards.badge('Re-Enrollment 2026-27',(parseInt(re.label,10)||1)+' to sign');}catch(e){}try{var up=j.items.filter(function(i){return i.doc==='upload'}).length;if(up&&window.HiveCards)HiveCards.badge('Parent Uploads',up+' to check');}catch(e){}try{var nh=j.items.filter(function(i){return i.doc==='newhire'}).length;if(nh&&window.HiveCards)HiveCards.badge('New Hires',nh+' to review');}catch(e){}var red=j.items.filter(function(i){return i.red}),amb=j.items.length-red.length;
-   var old=document.getElementById('needs');if(old)old.remove();
-   if(!j.items.length)return;
-   var nav=document.querySelector('nav');if(!nav)return;
-   var by={};j.items.forEach(function(i){var k=i.kind+':'+i.id;(by[k]=by[k]||{n:i.name,sub:i.sub,kind:i.kind,id:i.id,it:[]}).it.push(i)});
-   var rows=Object.keys(by).sort(function(a,b){return by[b].it.length-by[a].it.length}).map(function(k){var g=by[k];
-    return '<div style="padding:8px 0;border-top:1px solid #f3c1c1"><b>'+(g.kind==='student'?'🧒 ':(g.kind==='school'?'🏫 ':'🗂️ '))+esc(g.n)+'</b> <small style="color:#777">'+esc(g.sub||'')+'</small>'
-     +g.it.map(function(i){return '<a href="'+(i.href||('files.html?kind='+i.kind+'&open='+encodeURIComponent(i.id)+'&doc='+i.doc))+'" style="display:block;margin:3px 0 0 14px;color:'+(i.red?'#b71c1c':'#a66b00')+';font-weight:600;text-decoration:none">'+(i.status==='sign'?'✍ ':(i.red?'● ':'○ '))+esc(i.label)+' — '+({missing:'missing',expired:'expired',soon:'expires soon',needdate:'add date',sign:'needs signature'}[i.status]||'')+(i.alertId?' <span onclick="event.preventDefault();event.stopPropagation();alertDone(\''+i.alertId+'\')" style="margin-left:8px;padding:1px 8px;border:1px solid currentColor;border-radius:10px;font-size:.78rem">done</span>':'')+'</a>'}).join('')+'</div>';}).join('');
-   var d=document.createElement('div');d.id='needs';d.style.cssText='margin:10px 12px;border:2px solid #d32f2f;background:#fff5f5;border-radius:14px;padding:10px 14px';
-   d.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="var b=document.getElementById(\'needsb\');b.style.display=b.style.display===\'none\'?\'block\':\'none\'"><b style="color:#b71c1c;font-size:1.05rem">🔴 Needs attention: '+red.length+' to fix'+(amb?' · '+amb+' to check':'')+'</b><span style="color:#b71c1c">tap to open/close</span></div><div id="needsb" style="display:none;margin-top:6px">'+rows+'<div style="font-size:.8rem;color:#777;margin-top:6px">Tap a line to go straight to that file. Parents can sign on screen from the child\'s file. Items disappear on their own when fixed.</div></div>';
-   nav.parentNode.insertBefore(d,nav);
+   function done(id){fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:pin,action:'alert_close',alertId:id})}).then(function(){run();});}
+   window.alertDone=done;
+   if(!j||!j.items||!window.HiveCards||!window.HiveAttn)return;
+   shown.forEach(function(k){HiveCards.badge(k,'');});shown=[];
+   var g=HiveAttn.group(j.items,function(n){return HiveCards.has(n);});
+   Object.keys(g).forEach(function(k){var L=g[k];shown.push(k);HiveCards.badge(k,HiveAttn.label(L),function(){HiveAttn.popup(k,L,done);});});
   }).catch(function(){});
  }catch(e){}}
  function dates(){try{
@@ -1179,7 +1177,8 @@ sections:[
  setTimeout(run,3200);setTimeout(dates,3400);
 })();
 </script>
-<script src="hive-cards.js?v=10"></script>
+<script src="attn-map.js?v=1"></script>
+<script src="hive-cards.js?v=11"></script>
 <script>
 (function(){var P=sessionStorage.getItem('hivePin');if(!P)return;
 function bar(id,bottom,bg,txt,go){var old=document.getElementById(id);if(old)old.remove();if(!txt)return;var b=document.createElement('div');b.id=id;b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:'+bottom+'px;z-index:90;background:'+bg+';color:#fff;border-radius:14px;padding:12px 16px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:92%;cursor:pointer';b.textContent=txt;b.onclick=go;document.body.appendChild(b);}

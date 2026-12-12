@@ -124,12 +124,17 @@
   cards.sort(function(x,y){return ttl(x)<ttl(y)?-1:ttl(x)>ttl(y)?1:0;});
   if(cfg.palette)cards.forEach(function(c,i){c.c=cfg.palette[i%cfg.palette.length];});
   cards.forEach(mk);
-  function setBadge(cd,txt){
+  function setBadge(cd,txt,fn){
     var old=cd.b.querySelector('.bdg'); if(old) old.remove(); cd.b.classList.remove('alert');
     if(!txt){ if(secs)dots(); return; }
-    var e=document.createElement('span'); e.className='bdg'; e.textContent=txt; cd.b.appendChild(e); cd.b.classList.add('alert'); if(secs)dots();
+    var e=document.createElement('span'); e.className='bdg'; e.textContent=txt;
+    if(fn){e.title='Tap to see what needs doing';e.style.cursor='pointer';e.onclick=function(ev){ev.stopPropagation();ev.preventDefault();fn();};}
+    cd.b.appendChild(e); cd.b.classList.add('alert'); if(secs)dots();
   }
-  window.HiveCards={badge:function(key,txt){cards.forEach(function(cd){ if(cd.base.indexOf(key)>-1) setBadge(cd,txt); });}};
+  /* badge(key,txt,fn): red mark on the card whose title contains key; fn (optional) runs when the red mark itself is tapped.
+     has(key): is there a card with that title (exact, without the emoji)? */
+  window.HiveCards={badge:function(key,txt,fn){cards.forEach(function(cd){ if(cd.base.indexOf(key)>-1) setBadge(cd,txt,fn); });},
+    has:function(key){var k=norm(key);return !!k&&cards.some(function(cd){return norm(cd.base).indexOf(k)===0&&cd.base.indexOf(key)>-1;});}};
   /* tabs injected by other scripts after this one ran (e.g. transport.js) still get a card */
   function late(t){
     if(!t||!t.classList||!t.classList.contains('tab')) return;
