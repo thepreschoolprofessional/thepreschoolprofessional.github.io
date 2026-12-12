@@ -64,6 +64,9 @@ var CSS='.bcs{max-width:760px;margin:0 auto;padding:4px 0 30px}'
 +'.bc .bs{position:absolute;right:16px;top:14px;color:#fff;font:700 11px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.35)}'
 +'.bc .bp{position:relative;display:flex;justify-content:center;margin-top:-78px}'
 +'.bc .bp .ph{width:156px;height:156px;border-radius:50%;border:6px solid #fff;outline:4px solid #E0A100;background:#F9E7A8 center/cover no-repeat;box-shadow:0 6px 16px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;font-size:3.4rem}'
++'.bc .bp.full{margin-top:-92px}'
++'.bc .bp .ph.full{width:auto;height:auto;border-radius:22px;background:#F9E7A8;display:block;overflow:hidden;padding:0;line-height:0}'
++'.bc .bp .ph.full img{display:block;width:240px;max-width:55vw;height:auto;object-fit:contain}'
 +'.bc .bb{position:relative;padding:12px 28px 30px;text-align:center}'
 +'.bc .kick{font:700 12px Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#C62F3A;margin-top:10px}'
 +'.bc h3{margin:4px 0 8px;font-size:2.1rem;line-height:1.1;color:#7a1f1f}'
@@ -90,7 +93,8 @@ window.bioCard=function(r,school){
  var paras=String(r.bio||'').split(/\n\s*\n/).map(function(p){return '<p>'+esc(p)+'</p>';}).join('');
  if(!r.bio&&r.soon)paras='<p>'+esc(String(r.name||'').split(/\s+/)[0])+' is part of our teaching team. Their full bio is coming soon! 🐝</p>';
  return '<div class="bc"><div class="bh"><span class="bs">Kid City USA'+(school?' · '+esc(school):'')+'</span></div>'
- +'<div class="bp"><div class="ph"'+(r.photo?' style="background-image:url(data:image/jpeg;base64,'+r.photo+')"':'')+'>'+(r.photo?'':'🐝')+'</div></div>'
+ +(r.full&&r.photo?'<div class="bp full"><div class="ph full"><img src="data:image/jpeg;base64,'+r.photo+'" alt="'+esc(r.name)+'"></div></div>'
+ :'<div class="bp"><div class="ph"'+(r.photo?' style="background-image:url(data:image/jpeg;base64,'+r.photo+')"':'')+'>'+(r.photo?'':'🐝')+'</div></div>')
  +'<div class="bb"><div class="kick">'+esc(r.kicker||'Meet your teacher')+'</div><h3>'+esc(r.name)+'</h3>'+(r.role?'<span class="br">'+esc(ROLEN[r.role]||r.role)+'</span>':'')
  +(chips.length?'<div class="chips">'+chips.map(function(c){return '<span class="chip">'+c+'</span>';}).join('')+'</div>':'')
  +'<div class="dv"></div><div class="tx">'+paras+'</div>'+(r.quote?'<div class="qt">&ldquo;'+esc(r.quote)+'&rdquo;</div>':'')+'</div></div>';
