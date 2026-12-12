@@ -70,7 +70,6 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="tab t-send" style="background:#00897b" onclick="show('send',this);sendInit()">📤 Send Something to Parents</div>
   <div class="tab" style="background:#e8573f" onclick="show('daily',this)">📅 Daily Plans</div>
 <div class="tab" style="background:#1565c0" onclick="window.open('https://childcaretraining.myflfamilies.com/studentsite/admin/signin','_blank','noopener')">🎓 DCF Login</div>
-<div class="tab" style="background:#4a154b" onclick="window.open('https://slack.com/signin','_blank','noopener')">💬 Slack</div>
 <div class="tab t-forms" onclick="show('ask',this)">💬 Ask Mrs. Bear & Charles</div>
 <div class="tab t-facil" onclick="show('facil',this)">🧹 Facility Checklists</div>
 <div class="tab" style="background:#b22234" onclick="location.href='closures.html'">📅 Closures</div>
@@ -113,7 +112,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="note" style="margin-top:12px">Each Teacher Hub has the daily plans, songs, lessons, books and circle time for November and December. School Age is coming soon.</div>
 </div>
 <div class="panel" id="p-mc">
-<div class="step">🎛 Your links & tools — Slack, hubs, music for every part of the day 🎶</div>
+<div class="step">🎛 Your links & tools — hubs, music for every part of the day 🎶</div>
 <div id="mcList" class="empty">Loading your links… 🐝</div>
 </div>
 
@@ -310,7 +309,7 @@ if (qBtn) qBtn.disabled = false;
 const qOk = res && !res.error && (res.id || (res.records && res.records.length));
 if (qOk) {
 document.getElementById('qText').value='';
-document.getElementById('qSent').innerHTML = '🎉 <b>Sent!</b> Watch your Slack — Charles or Mrs. Bear will message you personally, usually within the hour on weekdays.';
+document.getElementById('qSent').innerHTML = '🎉 <b>Sent!</b> Charles or Mrs. Bear will message you personally, usually within the hour on weekdays.';
 } else {
 document.getElementById('qSent').innerHTML = '⚠️ <b>Not sent.</b> Your question is still in the box. Check your signal and tap Send again. If it still won\'t send, tell your director.';
 }
@@ -386,14 +385,13 @@ window.HIVE_CARDS={prompt:'What do you want to open?',order:[
  {k:'Closures',s:'Closed days and flyers',c:'#b22234'},
  {k:'Ask Mrs. Bear',s:'Send a question',c:'#c95ab0'},
  {k:'DCF Login',s:'Florida DCF training portal',c:'#1565c0'},
- {k:'Slack',s:'Messages from Mrs. Bear and Charles',c:'#4a154b'},
  {k:'Fundraiser',s:'Fundraiser tools',c:'#f0a020'}
 ],
 /* Sections named after the school QR packs, like the Director Portal (Mrs. Bear 12/12/26). Same at both schools.
    Tap a section button at the top to see only its cards. A card not listed here shows under "More". */
 sections:[
  {t:'🏫 Classroom Pack · My Room',c:'#e8573f',k:['Classroom Attendance','Daily Plans','Lesson Plan Wizard','Bear Phonics Academy Online','Facility Checklists','Transportation','Send Something to Parents']},
- {t:'💬 Messages & Chat',c:'#d81b60',k:['Staff Family','DeLand Staff Family','Sanford Staff Family','BM · My Messages','Teacher Bear Chat','Ask Mrs. Bear & Charles','Slack']},
+ {t:'💬 Messages & Chat',c:'#d81b60',k:['Staff Family','DeLand Staff Family','Sanford Staff Family','BM · My Messages','Teacher Bear Chat','Ask Mrs. Bear & Charles']},
  {t:'👩‍🏫 Staff & Bear Line · My Job',c:'#e07b00',k:['The Buzz Board','Schedules & Requests','Closures','My Packet 2026-27','My Bio','Monthly Staff Meeting Agenda']},
  {t:'🎓 Training',c:'#6a1b9a',k:['Training','Employee Handbook Training','CLASS Observation Training','DCF Login']},
  {t:'👨‍👩‍👧 Families',c:'#2e7d32',k:['Parent Portal','Welcome Portal (new families)','Year-Round Book Fair','Fundraiser']}
