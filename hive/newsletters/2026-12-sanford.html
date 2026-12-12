@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Kid City USA — December 2026 Newsletter — Sanford</title>
+
+<style>
+  :root{
+    --honey:#FFC72C; --honey-deep:#F4A300; --ink:#3A2E1F; --soft:#FFF8E7; --card:#FFFFFF;
+    --sky:#5FB3D9; --leaf:#7FB069; --coral:#FF6B6B; --purple:#A06CD5;
+    --red:#E4572E; --shadow:0 8px 24px rgba(58,46,31,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Trebuchet MS','Segoe UI',system-ui,sans-serif;
+    background:repeating-linear-gradient(135deg,#FFF8E7 0 40px,#FFF3D6 40px 80px);
+    color:var(--ink);padding:24px;line-height:1.5;}
+  .page{max-width:820px;margin:0 auto;background:var(--card);border-radius:28px;
+    overflow:hidden;box-shadow:var(--shadow);border:6px solid var(--honey);}
+  .header{background:linear-gradient(135deg,var(--honey) 0%,var(--honey-deep) 100%);
+    padding:34px 40px 30px;text-align:center;position:relative;overflow:hidden;}
+  .header::before,.header::after{content:"🐝";position:absolute;font-size:30px;opacity:.55;}
+  .header::before{top:14px;left:22px;transform:rotate(-15deg);}
+  .header::after{bottom:14px;right:22px;transform:rotate(20deg);}
+  .badge{display:inline-block;background:rgba(255,255,255,.9);color:var(--honey-deep);
+    font-weight:bold;letter-spacing:1px;font-size:13px;padding:6px 16px;border-radius:30px;
+    margin-bottom:12px;text-transform:uppercase;}
+  .header h1{font-size:40px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.12);letter-spacing:1px;}
+  .header .school{font-size:18px;color:#fff;font-weight:bold;margin-top:4px;opacity:.95;}
+  .header .edition{display:inline-block;margin-top:14px;background:var(--ink);color:var(--honey);
+    padding:6px 22px;border-radius:30px;font-weight:bold;font-size:15px;}
+  .intro{padding:26px 40px 6px;text-align:center;font-size:16px;}
+  .intro strong{color:var(--honey-deep);}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:20px 40px;}
+  .full{grid-column:1 / -1;}
+  .card{border-radius:20px;padding:20px 22px;position:relative;border:3px solid transparent;background:var(--soft);}
+  .card h2{font-size:17px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;
+    display:flex;align-items:center;gap:8px;}
+  .card p,.card li{font-size:15px;}
+  .card ul{list-style:none;}
+  .card ul li{padding:3px 0 3px 22px;position:relative;}
+  .card ul li::before{content:"•";position:absolute;left:6px;font-size:18px;line-height:1;}
+  .c-week{background:#EAF6FB;border-color:var(--sky);}
+  .c-week h2,.c-week li::before{color:var(--sky);}
+  .c-color{background:#F3ECFB;border-color:var(--purple);}
+  .c-color h2{color:var(--purple);}
+  .c-shape{background:#EAF6EE;border-color:var(--leaf);}
+  .c-shape h2{color:var(--leaf);}
+  .c-theme{background:#FFF1E6;border-color:var(--honey-deep);}
+  .c-theme h2,.c-theme li::before{color:var(--honey-deep);}
+  .c-bday{background:#FFEDED;border-color:var(--coral);}
+  .c-bday h2,.c-bday li::before{color:var(--coral);}
+  .c-high{background:#FFFBEA;border-color:var(--honey);}
+  .c-high h2,.c-high li::before{color:var(--honey-deep);}
+  .c-events{background:#EAF6FB;border-color:var(--sky);}
+  .c-events h2,.c-events li::before{color:var(--sky);}
+  .c-supply{background:#FFF1E6;border-color:var(--red);}
+  .c-supply h2{color:var(--red);}
+  .c-supply li::before{content:"🎁";}
+  .c-remind{background:#F3ECFB;border-color:var(--purple);}
+  .c-remind h2,.c-remind li::before{color:var(--purple);}
+  .c-tip{background:#E7F1FF;border-color:#1E88E5;}
+  .c-tip h2{color:#1565C0;}
+  .c-portal{background:#EAF6EE;border-color:var(--leaf);}
+  .c-portal h2{color:#4c8a3f;}
+  .portal-wrap{display:flex;gap:20px;align-items:center;}
+  .portal-text{flex:1;}
+  .portal-text .url{font-weight:bold;color:#1565C0;word-break:break-all;margin:4px 0;font-size:14.5px;}
+  .portal-text .pin{display:inline-block;background:var(--honey);color:var(--ink);font-weight:bold;
+    letter-spacing:2px;font-size:22px;padding:5px 18px;border-radius:12px;margin-top:2px;}
+  .portal-qr{flex:0 0 128px;text-align:center;}
+  .portal-qr img{width:128px;height:128px;border:5px solid #fff;border-radius:12px;
+    box-shadow:0 3px 10px rgba(58,46,31,.15);background:#fff;}
+  .portal-qr span{display:block;font-size:12.5px;font-weight:bold;color:#4c8a3f;margin-top:5px;}
+  .bigword{font-size:28px;font-weight:bold;display:block;margin:6px 0;}
+  .swatch{display:inline-block;width:22px;height:22px;border-radius:6px;vertical-align:middle;
+    border:2px solid rgba(0,0,0,.1);margin-right:4px;}
+  .theme-char{display:inline-block;background:var(--honey);color:var(--ink);font-weight:bold;
+    padding:4px 14px;border-radius:20px;font-size:14px;margin-bottom:12px;}
+  .week-line{margin:5px 0;font-size:14.5px;}
+  .week-line b{color:var(--honey-deep);}
+  .bday-cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;}
+  .bday-cols h3{font-size:14px;color:var(--coral);margin-bottom:4px;}
+  .bday-cols li{font-size:14px;}
+  .callout{margin-top:10px;background:#fff;border:2px dashed var(--red);border-radius:14px;
+    padding:10px 14px;font-size:14px;}
+  .note{margin:8px 40px 30px;background:linear-gradient(135deg,#FFF8E7,#FFEFC2);
+    border:3px dashed var(--honey-deep);border-radius:22px;padding:26px 30px;text-align:center;}
+  .note h2{color:var(--honey-deep);font-size:20px;margin-bottom:10px;}
+  .note .sign{font-weight:bold;margin-top:14px;font-size:16px;}
+  .footer{background:var(--ink);color:var(--soft);text-align:center;padding:18px 40px;
+    font-size:13px;letter-spacing:.5px;}
+  .footer .hearts{font-size:18px;margin-bottom:4px;}
+  @page{size:Letter;margin:0.45in;}
+  @media print{
+    body{background:#fff;padding:0;}
+    .page{border:none;box-shadow:none;border-radius:0;max-width:100%;}
+    .header{break-inside:avoid;page-break-inside:avoid;}
+    .intro{break-inside:avoid;page-break-inside:avoid;}
+    .grid{gap:14px;padding:14px 34px;}
+    .card{break-inside:avoid;page-break-inside:avoid;}
+    .note{break-inside:avoid;page-break-inside:avoid;margin-top:14px;}
+    .footer{break-inside:avoid;page-break-inside:avoid;}
+  }
+</style>
+
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <span class="badge">Monthly Family Newsletter</span>
+      <h1>Kid City USA</h1>
+      <div class="school">🏫 Sanford</div>
+      <div class="edition">❄️ December 2026</div>
+    </div>
+
+    <p class="intro">
+      Dear Kid City USA Families — welcome to our <strong>December 2026</strong> newsletter! ❄️ This month our
+      little learners are exploring a <strong>Winter Wonderland</strong> and the many ways families celebrate the holidays.
+      Thank you for being the best part of our Kid City family! 💛
+    </p>
+
+    <div class="grid">
+
+      <div class="card c-week">
+        <h2>❄️ What We're Learning</h2>
+        <ul>
+          <li><b>Week 1 (Nov 30–Dec 4):</b> winter, snow, mittens &amp; hibernating bears</li>
+          <li><b>Week 2 (Dec 7–11):</b> Hanukkah, Kwanzaa &amp; Christmas — celebrating all our families</li>
+          <li><b>Week 3 (Dec 14–18):</b> holiday songs, handmade gifts &amp; giving</li>
+          <li><b>Dec 21–31:</b> winter review &amp; holiday fun</li>
+        </ul>
+      </div>
+
+      <div class="card c-color">
+        <h2>🎨 Colors of the Month</h2>
+        <span class="bigword">
+          <span class="swatch" style="background:#FFFFFF"></span>
+          <span class="swatch" style="background:#9ED3F0"></span>White &amp; Light Blue</span>
+        <p>The colors of snowflakes, icicles and frosty winter mornings! We'll paint, sort and spot them everywhere. 🤍💙</p>
+      </div>
+
+      <div class="card c-shape">
+        <h2>🔷 Shape of the Month</h2>
+        <span class="bigword">Triangle 🔺</span>
+        <p>Christmas trees, party hats and pizza slices — look for triangles all around you this month!</p>
+      </div>
+
+      <div class="card c-theme">
+        <h2>📚 December Theme: Winter Wonderland</h2>
+        <span class="theme-char">Character: Bee Generous 🐝</span>
+        <div class="week-line"><b>Week 1:</b> Letter <b>Ww</b> — winter, snowmen, mittens &amp; bears that hibernate</div>
+        <div class="week-line"><b>Week 2:</b> Letter <b>Hh</b> — Hanukkah, Kwanzaa &amp; Christmas 🕎🎄</div>
+        <div class="week-line"><b>Week 3:</b> Letter <b>Ii</b> — holiday songs, gifts &amp; Bee Generous</div>
+        <div class="week-line" style="margin-top:8px;">✏️ Letters: <b>Ww, Hh &amp; Ii</b> · 🔢 Our Fours count to <b>35</b> and start adding!</div>
+      </div>
+
+      <div class="card c-bday full">
+        <h2>🎂 Birthday Celebrations</h2>
+        <p style="margin-bottom:10px;">Let's celebrate our December birthday friends! 🥳</p>
+        <div class="bday-cols">
+          <div>
+            <h3>🏫 Sanford</h3>
+            <ul>
+              <li>Isabella F. — December 13</li><li>Amara H. — December 16</li><li>Kainan M. — December 22</li><li>Kamea T. — December 31</li>
+            </ul>
+          </div>
+          <div>
+            <h3>🐝 A Bee-Day Wish</h3>
+            <p style="font-size:14px;">Happy birthday to every one of our December friends — we hope your special day is as sweet as honey and as merry as the season! 🍯🎁</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card c-high full">
+        <h2>🎄 Holiday Cheer Week · Dec 14 – 23</h2>
+        <div class="bday-cols">
+          <div>
+            <h3 style="color:var(--honey-deep)">Week 1</h3>
+            <ul>
+              <li><b>Mon 12/14</b> Merry &amp; Bright Day + gingerbread houses</li>
+              <li><b>Tue 12/15</b> Holiday Socks Day 🧦</li>
+              <li><b>Wed 12/16</b> Wear Red Day ❤️</li>
+              <li><b>Thu 12/17</b> Cute Sweater Day + sweater parade &amp; reindeer games</li>
+              <li><b>Fri 12/18</b> Pajama Day + hot cocoa &amp; a holiday movie ☕</li>
+            </ul>
+          </div>
+          <div>
+            <h3 style="color:var(--honey-deep)">Week 2</h3>
+            <ul>
+              <li><b>Mon 12/21</b> Winter Wonderland Day</li><li><b>Tue 12/22</b> Elf Day</li><li><b>Wed 12/23</b> Holiday Hat Day + Jingle Bell Dance Party 🔔</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card c-supply full">
+        <h2>🎁 Holiday Gift Shop &amp; Virtual Book Fair</h2>
+        <p>Our little ones get to shop for gifts for <b>their</b> families! Send <b>$10 to $30</b> per child,
+        depending on your holiday list. The same money covers gifts <b>and</b> book fair books. Sign up on the
+        <b>My Child</b> page. The shop is open through <b>Wednesday, Dec 23</b>.</p>
+        <div class="callout">
+          📚 <b>Scholastic Book Party</b> — open through <b>Thursday, December 17</b>. Shop at
+          <b>scholasticbookparties.square.site</b>. Books make wonderful holiday gifts, and every order helps fill our classroom library!
+        </div>
+      </div>
+
+      <div class="card c-events">
+        <h2>📅 Mark Your Calendar</h2>
+        <ul>
+          <li>📚 <b>Dec 7–17</b> — Scholastic Book Party</li>
+          <li>🎄 <b>Dec 14–23</b> — Holiday Cheer Week</li>
+          <li>🎒 <b>Dec 21–Jan 4</b> — VPK winter break (preschool stays open on our regular days)</li>
+          <li>🎄 <b>Thu–Fri, Dec 24–25</b> — CLOSED for Christmas (we are <b>open Wed, Dec 23</b>)</li>
+          <li>🎉 <b>Thu, Dec 31</b> — New Year's Eve, we close early at <b>5 PM</b></li>
+          <li>🎆 <b>Fri, Jan 1</b> — CLOSED for New Year's Day</li>
+        </ul>
+      </div>
+
+      <div class="card c-remind">
+        <h2>📢 Important Reminders</h2>
+        <ul>
+          <li>💳 Tuition is due every Friday — please keep your account current.</li>
+          <li>🧥 Florida mornings can be chilly! Send a <b>labeled jacket</b> every day.</li>
+          <li>🧻 Please bring 160 wipes &amp; 1 box of tissues each month.</li>
+          <li>👕 Keep a labeled change of clothes in your child's cubby.</li>
+          <li>📲 Sign your child in &amp; out on the tablet every day.</li>
+        </ul>
+      </div>
+
+      <div class="card c-portal full">
+        <h2>🔐 Your Parent Portal</h2>
+        <div class="portal-wrap">
+          <div class="portal-text">
+            <p>Everything for your family lives in one place — this month's <b>menu</b> &amp; <b>newsletter</b>,
+            lesson plans, events &amp; sign-ups, and more. Scan the code or visit:</p>
+            <p class="url">https://thepreschoolprofessional.net/hive/index.html</p>
+            <p style="margin-top:8px;">Sign in with <b>your own 4-digit family PIN</b> — the same one you use on the sign-in tablet.</p>
+          </div>
+          <div class="portal-qr">
+            <img src="data:image/png;base64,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" alt="Parent Portal QR code">
+            <span>Scan me! 📱</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card c-tip full">
+        <h2>🏡 Try This at Home — Bee Generous</h2>
+        <p>Let your child help wrap a gift, choose a toy or book to donate, or make a card for a neighbor or
+        grandparent. At dinner, ask, <b>"Who did you share with today?"</b> Little acts of giving build big hearts.
+        And on your way to school, go on a <b>triangle hunt</b> — count every Christmas tree 🔺 and spot all
+        the <b>white &amp; light blue</b> you can find! ❄️</p>
+      </div>
+
+    </div>
+
+    <div class="note">
+      <h2>💛 A Note from Mrs. Bear</h2>
+      <p>December is my favorite time of year in our classrooms — the giggles over gingerbread, the proud little
+      faces handing you a gift they made all by themselves, and the songs that fill our halls. This month we're
+      learning to <b>Bee Generous</b>, and I see our children practicing it every single day.</p>
+      <p style="margin-top:12px;">Thank you for trusting us with your most precious gifts. From our Kid City family
+      to yours, we wish you a warm, happy holiday season and a wonderful New Year! 🎄</p>
+      <p class="sign">With love &amp; gratitude,<br>Mrs. Bear and the Sanford &amp; DeLand 2 Kid City Team 🐝</p>
+    </div>
+
+    <div class="footer">
+      <div class="hearts">🐻 💛 🐝</div>
+      Kid City USA · Sanford · December 2026
+    </div>
+  </div>
+</body>
+</html>
