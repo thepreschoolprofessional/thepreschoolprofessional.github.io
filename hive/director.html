@@ -975,7 +975,7 @@ const TAB_LABELS = {brief:'📰 Daily Briefing', auto:'✉️ Automations / CRM'
 // (Mission Control + Forms tabs share the Tab Notes box via the panels below)
 window.loadFacility=async function(){
  var box=document.getElementById('facMonitor'); if(!box) return;
- var sn=localStorage.getItem('hiveName'); if(sn&&document.getElementById('dfName'))document.getElementById('dfName').value=sn;
+ var sn=sessionStorage.getItem('hiveDirName'); if(sn&&document.getElementById('dfName'))document.getElementById('dfName').value=sn;
  var d=await api({action:'list',table:'Facility Submissions',filterByFormula:"IS_SAME({Date},"+hiveTodayF()+",'day')",maxRecords:200});
  var recs=(d.records||[]);
  recs.sort(function(a,b){return (b.fields['Submitted At']||'').localeCompare(a.fields['Submitted At']||'');});
@@ -992,7 +992,7 @@ window.loadFacility=async function(){
 };
 window.applyFill=function(){try{var q=new URLSearchParams(location.search).get('fill');if(!q)return;var p=q.split('|');if(p.length<3)return;
  var tab=document.querySelector('.tab[onclick*="facility"]');show('facility',tab);var det=document.querySelector('#p-facility details');if(det)det.open=true;
- var sn=localStorage.getItem('hiveName');if(sn)document.getElementById('dfName').value=sn;
+ var sn=sessionStorage.getItem('hiveDirName');if(sn)document.getElementById('dfName').value=sn;
  document.getElementById('dfRoom').value=p[1];document.getElementById('dfForm').value=p[0];document.getElementById('dfDate').value=p[2];
  if(!document.getElementById('dfName').value){document.getElementById('dfBody').innerHTML='<div class="fwarn">Type your name above, then tap Start. This is for '+esc(p[0])+' · '+esc(p[1])+' on '+esc(p[2])+'.</div>';return;}
  dfStart();}catch(e){}};
@@ -1002,7 +1002,7 @@ window.dfStart=async function(){
  var name=(document.getElementById('dfName').value||'').trim(), room=document.getElementById('dfRoom').value, form=document.getElementById('dfForm').value;
  var body=document.getElementById('dfBody');
  if(!name||!room||!form){ body.innerHTML='<div class="fwarn">Add your name, room, and form. 💛</div>'; return; }
- localStorage.setItem('hiveName',name);
+ sessionStorage.setItem('hiveDirName',name);
  body.innerHTML='<div class="empty">Loading…</div>';
  if(form.indexOf('Incident')>-1){ body.innerHTML=dfIncidentForm(); return; }
  var d=await api({action:'list',table:'Facility Checklists',filterByFormula:"{Chart}='"+form+"'",maxRecords:500});
@@ -1035,8 +1035,8 @@ async function sendTabNote(id){
   const ta = document.getElementById('tabnote-'+id);
   const v = (ta.value||'').trim();
   if(!v){ toast('Type your note first! ✏️'); return; }
-  let by = localStorage.getItem('hiveName') || '';
-  if(!by){ by = prompt("What's your name? (saved for next time)")||''; if(by) localStorage.setItem('hiveName', by); }
+  let by = sessionStorage.getItem('hiveDirName') || '';
+  if(!by){ by = prompt("What's your name?")||''; if(by) sessionStorage.setItem('hiveDirName', by); }
   await api({action:'create', table:'Tab Notes', fields:{
     'Note': v.slice(0,90), 'Full Note': v, 'Tab': TAB_LABELS[id], 'By': by,
     'When': new Date().toISOString(), 'Status':'🟡 New'}});

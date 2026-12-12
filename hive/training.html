@@ -38,6 +38,7 @@ table.t{border-collapse:collapse;width:100%;font-size:14px}.t th,.t td{border:1p
 </head>
 <body><div id="app"><div class="card">Loading&hellip;</div></div>
 <script>
+/* 12/12/26: the name box no longer fills in the name remembered on this device (a staff member's name from the Staff Portal). It only fills in a name typed here in this director sign-in. */
 const PIN=sessionStorage.getItem('hivePin');
 if(!PIN||sessionStorage.getItem('hiveRole')!=='director')location.href='index.html';
 const $=id=>document.getElementById(id);
@@ -211,7 +212,7 @@ function modHtml(m){
  +'<label class="r"><input type="radio" name="v" value="ok"> Every step is right as written.</label>'
  +'<label class="r"><input type="radio" name="v" value="miss"> A step is missing or wrong.</label>'
  +'<textarea class="fi" id="ftx" rows="5" placeholder="What is missing or wrong? Be as plain as you like. Example: \'After step 4 we also have to...\'"></textarea>'
- +'<input class="fi" id="fnm" placeholder="Your name" maxlength="60" value="'+esc(localStorage.getItem('hiveName')||'')+'">'
+ +'<input class="fi" id="fnm" placeholder="Your name" maxlength="60" value="'+esc(sessionStorage.getItem('hiveDirName')||'')+'">'
  +'<button class="btn grn" onclick="send(\''+m.id+'\')">Send to Mrs. Bear</button><div class="msg" id="fmsg"></div>'
  +'<div class="prev" id="prev"></div></div></div>';
  return h;
@@ -239,7 +240,7 @@ async function send(id){
  if(!v){msg.textContent='Pick one: every step is right, or a step is missing.';return;}
  if(v==='miss'&&!tx){msg.textContent='Please tell us what is missing or wrong.';return;}
  if(!nm){msg.textContent='Please type your name.';return;}
- try{msg.className='msg';msg.textContent='Sending…';localStorage.setItem('hiveName',nm);
+ try{msg.className='msg';msg.textContent='Sending…';sessionStorage.setItem('hiveDirName',nm);
   await api({action:'submit',module:m.tab,verdict:v,text:tx,name:nm});
   const j=await api({action:'mine'});MINE=j.items;render();
   const mm=$('fmsg');if(mm){mm.className='msg ok';mm.textContent='Sent. Thank you!';}
