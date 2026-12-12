@@ -423,4 +423,7 @@ async function sgSave(){if(!SG.marks.some(m=>m.t==='sig')){say('Tap a signature 
  catch(e){say('Could not save: '+e.message,true);}}
 </script><script>try{if(sessionStorage.getItem('hiveOwner')){document.querySelectorAll('a.back').forEach(function(a){a.href='owner.html';a.textContent='← Owner Portal';});}}catch(e){}</script>
 <script src="my-sig.js?v=1"></script>
+<script>/* reporting.html?cat=food opens straight to the Food Program section (Director Portal Kitchen Pack card, 12/12/26) */
+(function(){try{var c=new URLSearchParams(location.search).get('cat');if(!c)return;var n=0;(function go(){var h=[].slice.call(document.querySelectorAll('#secs .sec h2')).filter(function(x){return c==='food'?/Food Program/.test(x.textContent):x.textContent.toLowerCase().indexOf(c)>-1;})[0];if(!h){if(n++<40)setTimeout(go,250);return;}var d=document.getElementById('fullList');if(d)d.open=true;h.scrollIntoView({behavior:'smooth',block:'start'});})();}catch(e){}})();
+</script>
 </body></html>

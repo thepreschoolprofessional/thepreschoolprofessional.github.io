@@ -138,6 +138,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="tab" style="background:#c0392b" onclick="location.href='dcf.html'">📁 DCF Binder</div>
 <div class="tab" style="background:#f2b705;color:#222" onclick="location.href='visitor-log.html'">🚐 Visitor's Registry</div>
   <div class="tab" style="background:#37474f" onclick="location.href='reporting.html'">🗄️ Reporting &amp; Vault</div>
+  <div class="tab" style="background:#2e7d32" onclick="location.href='reporting.html?cat=food'">🍽 Food Program Reporting</div>
   <div class="tab" style="background:#00695c" onclick="location.href='reporting.html?tab=c'">🧹 Cleaning Charts Board</div>
   <div class="tab" style="background:#6a1b9a" onclick="location.href='training.html'">🎓 Director Training</div>
   <div class="tab" style="background:#00897b" onclick="location.href='staff-files.html'">🗂️ Staff Files</div>
@@ -1098,6 +1099,7 @@ window.HIVE_CARDS={prompt:'What do you want to work on?',order:[
  {k:'Bear’s Den Portal PINs',l:['Director, Teacher and Parent portal PINs for your school','Updated the moment a PIN changes','Private: directors only'],s:'Current portal PINs',c:'#00796b'},
  {k:'Admin Sign-In',l:['Sign a child in or out with your director signature','For a parent who is not on the list','No second PIN needed'],s:'Sign a child in',c:'#ef6c00'},
  {k:'Food Program',l:["Food Program Attendance: the official weekly form to fix, sign and print", "Add a child to a classroom", "Month-End Packet", "Menus: this month and every month to print", "Daily KidKare meal counts"],s:'Start here for the food program',c:'#d9822b'},
+ {k:'Food Program Reporting',t:[['Month-End Packet','dcf.html?tab=pack&from=rep']],l:['This month\'s Food Program (CACFP) reporting checklist','Weekly attendance forms, PARs, menus, Month-End Packet','Opens the Food Program part of the Reporting board'],s:'Monthly food program reporting',c:'#2e7d32'},
  {k:'Food Forms',l:["Blank CACFP/CCFP forms by category", "Open and print the exact form", "Filled weekly forms are on Food Program"],s:'Blank forms to print',c:'#3f8f5c'},
  {k:'DCF Binder',l:["Missing items by day", "Cleaning, inspections, temps and security", "End of day, drills (fire drill log)", "Transportation, attendance, food program", "Month-end packet and forms to print"],s:'Inspector view',c:'#c62828'},
  {k:'Transportation',l:["Trips and riders", "Transportation packet"],s:'Trips, riders, packet',c:'#00838f'},
@@ -1134,7 +1136,7 @@ sections:[
  {t:'🧭 Director Pack · My Day',c:'#5a4cc9',k:['Daily Briefing','Friday Meeting','Task Board','Team Buzz','My Buzz Board','Schedules & Requests','Closures','Director Training']},
  {t:'🏢 Front Office Pack · Sign-Ins & Safety',c:'#1565c0',k:['Attendance Board','Teacher Attendance','Admin Sign-In','Bear Line Tablet','Ratios & FTE','Visitor\'s Registry','Transportation','Accident / Incident Reports','Medication Log','Emergency Contacts','Contacts & Pick-Ups']},
  {t:'🧹 Front Office Pack · Cleaning & Facility',c:'#00796b',k:['Facility Checklists','Cleaning Charts Board','Facility Flyers','Door QR and School Tablet Setup']},
- {t:'🍎 Kitchen Pack · Food',c:'#d9822b',k:['Food Program','Food Forms','Inventory']},
+ {t:'🍎 Kitchen Pack · Food',c:'#d9822b',k:['Food Program','Food Program Reporting','Food Forms','Inventory']},
  {t:'🏫 Classroom Pack · Lessons',c:'#e8573f',k:['Daily Plans','Lesson Plan Wizard','Bear Phonics Academy Online','BOOK IT']},
  {t:'📁 DCF Pack · Files & Inspections',c:'#c62828',k:['DCF Binder','Reporting & Vault','Staff Files','Student Files','Paperwork Board · Students','Paperwork Board · Staff','Forms Wizard','School QR Packs (Director, Office, Kitchen, Visitor)','DCF Login']},
  {t:'👩‍🏫 Staff & Bear Line',c:'#e07b00',k:['Teacher Portal','Staff Sign In/Out','Staff Hours','Time Fix','Staff Sign-In Codes + Add a Sub or New Staff','Staff Contacts','Staff Items','New Hires','Onboarding','Employee Handbook Training','CLASS Observation Training','Monthly Staff Meeting Agenda','Bear Line Software Testing']},
