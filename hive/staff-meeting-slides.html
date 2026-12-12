@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Staff Meeting Slides - Bear’s Den</title>
+<style>
+:root{--acc:#2B2340}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#1d1830;color:#fff;display:flex;flex-direction:column}
+header{padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#2B2340}
+header h1{font-size:18px;margin:0;flex:1;min-width:180px}
+.btn{background:#F2B33D;color:#2B2340;border:0;border-radius:10px;padding:9px 14px;font-size:15px;font-weight:800;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn.ghost{background:transparent;color:#fff;border:1.5px solid #fff}
+.btn.sign{background:#2e7d32;color:#fff}
+#wrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;min-height:0}
+#stage{width:1920px;height:1080px;transform-origin:0 0;position:absolute;left:0;top:0;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#stage>section{width:1920px;height:1080px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+#stage .fragment{opacity:1!important}
+footer{display:flex;gap:10px;align-items:center;justify-content:center;padding:10px;background:#2B2340}
+footer .n{min-width:90px;text-align:center;font-weight:700}
+.msg{padding:40px;text-align:center;color:#ddd;font-size:18px}
+</style>
+<script src="print-lock.js?v=20261207"></script>
+</head><body>
+<header><h1 id="ttl">🎬 Staff Meeting Slides</h1><span id="sch"></span><a class="btn sign" href="staff-meeting.html">✍️ Sign in for the meeting</a><a class="btn ghost" id="back" href="teacher.html">Back</a></header>
+<div id="wrap"><div class="msg" id="msg">Loading…</div><div id="stage" hidden></div></div>
+<footer><button class="btn ghost" id="prev">◀ Back</button><span class="n" id="num"></span><button class="btn" id="next">Next ▶</button></footer>
+<script>
+var PIN=null,ROLE='',SCHOOL='',OWNER=false;try{PIN=sessionStorage.getItem('hivePin');ROLE=sessionStorage.getItem('hiveRole')||'';SCHOOL=sessionStorage.getItem('hiveSchool')||'';OWNER=sessionStorage.getItem('hiveOwner')==='1'}catch(e){}
+try{var b=document.getElementById('back');if(ROLE.indexOf('director')===0)b.href='director.html';if(OWNER&&!ROLE)b.href='owner.html'}catch(e){}
+var qs=new URLSearchParams(location.search);if(qs.get('s')==='deland')SCHOOL='DeLand 2';if(qs.get('s')==='sanford')SCHOOL='Sanford';
+var stage=document.getElementById('stage'),msg=document.getElementById('msg'),wrap=document.getElementById('wrap'),i=0,S=[];
+function fit(){var w=wrap.clientWidth-16,h=wrap.clientHeight-16,k=Math.min(w/1920,h/1080);stage.style.transform='scale('+k+')';stage.style.left=((wrap.clientWidth-1920*k)/2)+'px';stage.style.top=((wrap.clientHeight-1080*k)/2)+'px'}
+function show(n){if(!S.length)return;i=Math.max(0,Math.min(S.length-1,n));stage.innerHTML=S[i];document.getElementById('num').textContent=(i+1)+' of '+S.length;
+ stage.querySelectorAll('a[href]').forEach(function(a){a.target='_top'});}
+document.getElementById('prev').onclick=function(){show(i-1)};document.getElementById('next').onclick=function(){show(i+1)};
+document.addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown')show(i+1);if(e.key==='ArrowLeft'||e.key==='PageUp')show(i-1)});
+var tx=null;wrap.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});wrap.addEventListener('touchend',function(e){if(tx==null)return;var d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>40)show(i+(d<0?1:-1));tx=null});
+window.addEventListener('resize',fit);
+function load(){
+ if(!PIN){msg.textContent='Please open this from your Teacher or Director Portal.';return}
+ fetch('staff-meeting-slides-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:PIN,school:SCHOOL})}).then(function(r){return r.json()}).then(function(d){
+  if(d.error){msg.textContent=d.error;return}
+  (d.fonts||[]).forEach(function(h){var l=document.createElement('link');l.rel='stylesheet';l.href=h;document.head.appendChild(l)});
+  var st=document.createElement('style');st.textContent=d.css;document.head.appendChild(st);
+  document.getElementById('ttl').textContent='🎬 '+(d.title||'Staff Meeting Slides');
+  if(OWNER&&!ROLE){var o=document.getElementById('sch');o.innerHTML='';['Sanford','DeLand 2'].forEach(function(s){var a=document.createElement('a');a.className='btn'+(s===d.school?'':' ghost');a.textContent=s;a.href='?s='+(s==='Sanford'?'sanford':'deland');o.appendChild(a)})}
+  S=d.slides||[];msg.hidden=true;stage.hidden=false;fit();show(0);
+ }).catch(function(){msg.textContent='Could not load the slides. Please try again.'})}
+load();
+</script>
+</body></html>
