@@ -59,7 +59,15 @@ main{max-width:760px;margin:0 auto;padding:0 16px;}
 .closed{max-width:520px;margin:60px auto;background:#fff;border-radius:20px;padding:24px;text-align:center;box-shadow:0 6px 18px rgba(74,58,48,.10);}
 .closed input{padding:10px 12px;border-radius:12px;border:2px solid #ffd2b0;font-size:1rem;margin-top:12px;width:200px;text-align:center;}
 .closed button{border:0;border-radius:12px;padding:10px 16px;background:var(--pink);color:#fff;font-weight:800;cursor:pointer;margin-top:10px;}
+/* Pop-up mode: talk.html?embed=1 runs inside the bottom-left Director Talk pop-up on the Director Portal (talk-pop.js) */
+html.embed body{padding:0;background:#fff7ef;min-height:0}
+html.embed header,html.embed .banner,html.embed #tbissue,html.embed .tb-log{display:none!important}
+html.embed main{padding:8px}html.embed .bc-wrap{box-shadow:none;padding:6px}
+html.embed .bc-log{height:calc(100vh - 210px);min-height:160px}
+html.embed .closed{margin:20px auto}
+html.embed .tb-input{min-width:0;width:0}html.embed .tb-bar>*{flex-shrink:0}html.embed .tb-bar .tb-input{flex:1 1 auto}html.embed .tb-note{display:none}
 </style>
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.className+=' embed';</script>
 <script src="print-lock.js?v=20261207"></script>
 </head>
 <body>
