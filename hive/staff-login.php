@@ -28,6 +28,7 @@ if (!empty($in['pass'])){
   $name = trim((string)($j['name'] ?? ''));
   if ($name === '') fail('That PIN did not match. Use the same 4-digit PIN you clock in with at '.$school.'.', 401);
 }
+if (sp_parent_only($school, $name)){ usleep(400000); fail('Your PIN is for Bear Line sign-in and sign-out and the Parent Portal only. Please see Mrs. Bear.', 403); }
 if (sp_blocked($school, $name)){ usleep(400000); fail('This PIN does not open the Teacher Portal. Please see Mrs. Bear.', 403); }
 $key = sp_teacher_key($school);
 if ($key === '') fail('The Teacher Portal sign-in is not set up for this school yet. Tell Mrs. Bear.', 503);
