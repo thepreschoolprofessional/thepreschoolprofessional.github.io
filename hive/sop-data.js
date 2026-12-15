@@ -20,7 +20,7 @@ var RULES=[
  ['Cleaning charts','Cleaning can be done any time during the day. If it is not done yet, do it at quiet time. Cleaning charts are completed on the teacher portal. Do not just hit submit: walk the room. Check cubbies (inside them and the blankets), the tops of the walls, and that bathrooms are truly wiped down before you check it off.'],
  ['Teacher cart (daily reset)','Each room\'s cart lives outside its door, stocked with spoons, bowls, plates, paper towels, trash bags and gloves. Restock when you close each day so no one leaves the room mid-day hunting for supplies.']
 ];
-var CLOSING=['End-of-day inspection completed on the teacher portal.','Teacher carts restocked and staged outside each classroom door.','Classrooms tidy, 2-3 centers left out, the rest put away.','Staff bathroom wiped down (if not already done at quiet time).','Mop bucket emptied, not left sitting.','All lights off except the front.','AC off; thermostat to 79 F overnight (72 F at opening if it is hot).'];
+var CLOSING=['End-of-day inspection completed on the teacher portal.','Teacher carts restocked and staged outside each classroom door.','Classrooms tidy, 2-3 centers left out, the rest put away.','Staff bathroom wiped down (if not already done at quiet time).','Mop bucket emptied, not left sitting.','Coffee maker turned off with the switch on the top left side.','All lights off except the front.','AC off; thermostat to 79 F overnight (72 F at opening if it is hot).'];
 var RATIOS=[['Infant','1 : 4','5th infant in the room needs a 2nd teacher.'],['Ones','1 : 6','7th child needs a 2nd teacher.'],['Twos','1 : 11','12th child needs a 2nd teacher.'],['Threes','1 : 15','16th child needs a 2nd teacher.'],['Fours / Fives','1 : 20','21st child needs a 2nd teacher.']];
 function W(i,o,b){var w={};for(var d=1;d<=5;d++)w[d]={in:i,out:o};return w;}
 function WK(i,o,off){var w=W(i,o);delete w[off];return w;}
@@ -188,11 +188,18 @@ SOP.color=function(D,name){var i=0,L=D.staff||[];for(var k=0;k<L.length;k++){if(
 SOP.toMin=function(t){if(!t)return null;var p=String(t).split(':');return (+p[0])*60+(+p[1]||0);};
 SOP.fmt=function(t){if(!t)return '';var p=String(t).split(':'),h=+p[0],m=p[1]||'00',ap=h>=12?'PM':'AM';h=h%12;if(h===0)h=12;return h+':'+m+ap.slice(0,0)+' '+ap;};
 SOP.norm=function(s){return String(s||'').toLowerCase().replace(/\b(miss|mrs|ms|mr)\b\.?/g,'').replace(/[^a-z]+/g,' ').trim();};
+/* Mrs. Bear 12/15/26: every Closing checklist (both schools, saved copies too) has the coffee maker step, just before the lights step.
+   Its id is fixed so the other steps keep their ids and today's check-offs. */
+SOP.COFFEE={id:'ccoffee',s:'17:30',who:'Last closer',what:'Turn off the coffee maker with the switch on the top left side.'};
+SOP.addCoffee=function(L){if(!Array.isArray(L))return L;for(var i=0;i<L.length;i++){if(L[i]&&(L[i].id==='ccoffee'||/coffee/i.test(L[i].what||'')))return L;}
+ var at=L.length;for(var j=0;j<L.length;j++){if(/lights? off/i.test((L[j]&&L[j].what)||'')){at=j;break;}}
+ L.splice(at,0,JSON.parse(JSON.stringify(SOP.COFFEE)));return L;};
 /* merge saved data over defaults for a school */
 SOP.merge=function(school,saved){
  var d=JSON.parse(JSON.stringify(SOP.DEF[school]||{rooms:{},staff:[],timeline:[]}));saved=saved||{};
  var out={school:school,rooms:d.rooms,staff:d.staff,timeline:d.timeline.map(function(r,i){return {id:'t'+i,s:r[0],e:r[1],who:r[2],what:r[3]};}),days:{},signedBy:d.signedBy,standing:d.standing||[]};
  var pr=PROC[school]||{opening:[],closing:[]};['opening','closing'].forEach(function(k){out[k]=(Array.isArray(saved[k])&&saved[k].length)?saved[k]:(pr[k]||[]).map(function(r,i){return {id:k[0]+i,s:r[0],who:r[1],what:r[2]};});});
+ SOP.addCoffee(out.closing);
  ['rooms','staff','timeline','days'].forEach(function(k){if(saved[k]!==undefined&&saved[k]!==null&&!(Array.isArray(saved[k])&&k==='rooms'))out[k]=saved[k];});
  if(Array.isArray(out.days))out.days={};
  Object.keys(out.rooms).forEach(function(r){var o=out.rooms[r];if(!o.blocks){o.blocks=JSON.parse(JSON.stringify((AGE[o.tpl]||{blocks:[]}).blocks));}var dr=d.rooms[r];if(!o.wed&&dr&&dr.wed)o.wed=JSON.parse(JSON.stringify(dr.wed));if(o.lunch===undefined&&dr&&dr.lunch)o.lunch=dr.lunch;});
