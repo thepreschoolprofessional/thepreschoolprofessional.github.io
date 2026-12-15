@@ -120,11 +120,30 @@ function medLine(o){ var s=medState(o), last=s.g[s.g.length-1];
   if(isToday() && (s.st==='due'||s.st==='late')){ var kk=kidByName(o.child), aa=kk?attOf(kk.name):{}; if(!aa.Arrival){ s.st='later'; txt='Medicine at '+fmt(s.next)+': '+what+' &middot; not signed in yet'; } }
   var can=(isToday() || (S.role==='director' && S.date<todayISO())) && s.st!=='done';
   return '<div class="med '+s.st+'">&#128138; '+txt+(can?' <button class="btn sm '+(s.st==='due'||s.st==='late'?'org':'sec')+'" data-act="medgive" data-id="'+esc(o.id)+'">Give &amp; sign</button>':'')+'</div>'; }
+/* 12/15/26 Mrs. Bear: at a medicine's clock time the board speaks a reminder ("Time for Liam's noon medicine") in her own voice.
+   Plays once at the dose time and once more 15 min later if still not given. Only today, only if the child is signed in and the child is on this screen. */
+var MED_VOICE={ 'liam p':'voice/med-liam-noon.mp3' };
+function medVoiceTick(){
+  if(!isToday() || S.view==='login' || !S.health || S.health.date!==S.date) return;
+  var now=toMin(nowHM()), vis=S.room? roomKids(S.room).map(function(c){ return nameKey(c.name); }) : null;
+  S.health.meds.forEach(function(o){
+    if(vis && vis.indexOf(nameKey(o.child))<0) return;
+    var s=medState(o); if(s.st!=='due' && s.st!=='late') return;
+    var kk=kidByName(o.child), aa=kk?attOf(kk.name):attOf(o.child); if(!aa.Arrival) return;
+    var m=toMin(s.next), step = now>=m+15 ? 2 : (now>=m ? 1 : 0); if(!step || now>m+45) return;
+    var k='hiveMedVoice|'+S.date+'|'+(o.oid||o.id)+'|'+s.next+'|'+step; try{ if(localStorage.getItem(k)) return; localStorage.setItem(k,'1'); }catch(e){ if(medVoiceTick[k]) return; medVoiceTick[k]=1; }
+    var f=MED_VOICE[nameKey(o.child)];
+    var say=function(){ try{ var u=new SpeechSynthesisUtterance('Time for '+String(o.child).split(/\s+/)[0]+"'s medicine. Please give it, then tap Give and sign."); speechSynthesis.speak(u); }catch(e){} };
+    if(f){ try{ var a=new Audio(f+'?v=1'); a.play().catch(say); }catch(e){ say(); } } else say();
+    toast('\uD83D\uDC8A Time for '+String(o.child).split(/\s+/)[0]+'\'s medicine');
+  });
+}
+setInterval(medVoiceTick, 20000);
 function medHTML(n){ return medsOf(n).map(medLine).join(''); }
 function roomMeds(roomName){ var ks={}; roomKids(roomName).forEach(function(c){ ks[nameKey(c.name)]=1; }); return S.health.meds.filter(function(o){ return ks[nameKey(o.child)]; }); }
 function refresh(quiet){
   var p = S.loaded ? Promise.resolve() : loadStatic();
-  return p.then(function(){ return Promise.all([loadDay(), loadHealth()]); }).then(function(){ S.loaded=true; if(!quiet) S.saveFailed=false; render(); autoCatch(); }).catch(function(e){ if(!quiet) toast(e.message,true); });
+  return p.then(function(){ return Promise.all([loadDay(), loadHealth()]); }).then(function(){ S.loaded=true; if(!quiet) S.saveFailed=false; render(); autoCatch(); medVoiceTick(); }).catch(function(e){ if(!quiet) toast(e.message,true); });
 }
 /* automatic transportation catch-up for school-age rooms: fills BLANK times from the trip log only (never overwrites) */
 var AUTOC={};
