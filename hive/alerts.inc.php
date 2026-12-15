@@ -42,6 +42,7 @@ function hive_alert_catalog(){
     'timesheet-signed'       => ['Time sheet signed', 'Time sheet signed.', 'Staff', 'payroll.html', false],
     'opening-check'          => ['Check the opening checklist', 'Time to check the opening checklist.', 'Daily reminders', 'sop.html#open', false],
     'closing-start'          => ['Start the closing checklist', 'Time to start the closing checklist.', 'Daily reminders', 'sop.html#close', false],
+    'closing-missing'        => ['Closing checklist not finished', 'The closing checklist is not finished.', 'Daily reminders', 'sop.html#close', false],
     'test'                   => ['Test alert', 'This is a test alert.', 'Test', 'director.html', false],
   ];
 }
@@ -105,6 +106,7 @@ function hive_alert($school, $key, $detail = '', $to = ''){
    <?php define('PUSHOVER_TOKEN','app token'); define('PUSHOVER_OWNER','owner user key'); define('PUSHOVER_DELAND','director user key(s), comma separated'); define('PUSHOVER_SANFORD','...');
    Sounds: each phone's Pushover account has the clips uploaded as custom sounds named like d2parentmessage / sfparentmessage (see hive_alert_sound). */
 function hive_alert_sound($school, $key){ $short = ['incident-parent-signed'=>'incsigned', 'parent-orientation'=>'orientation', 'director-training'=>'dirtraining']; /* Pushover sound names are 20 characters at most */
+  if ($key === 'closing-missing') return 'pushover'; /* no spoken clip recorded for this one yet: plain Pushover sound */
   return ($school === 'Sanford' ? 'sf' : 'd2').($short[$key] ?? preg_replace('/[^a-z0-9]/', '', $key)); }
 /* phone keys: hive-pushover.php constants, or the owner's Phone setup box on alerts.html (saved in the private vault, never in the public site) */
 function hive_alert_phones(){
@@ -133,10 +135,30 @@ function hive_alert_push($row, $st){
   }
 }
 /* Daily reminders (Mrs. Bear 12/11): weekdays 9:15 AM "check the opening checklist", 3:30 PM "start the closing checklist", both schools.
+   12/15: the closing ones say how many steps are done ("5 of 11 done, 6 still missing"); 5:40 PM "Closing checklist not finished" goes out only if steps are missing.
    hive_alert_due() is safe to call any time, from anywhere: each reminder goes out once per school per day, only inside its hour.
    It runs from alerts-cron.php (Hostinger cron every 5 minutes) and from every portal pop-up check (alerts-api list). */
 function hive_alert_schedule(){
-  return [ ['opening-check', '09:15', 'Tap to open today\'s Opening checklist.'], ['closing-start', '15:30', 'Tap to open today\'s Closing checklist.'] ];
+  return [ ['opening-check', '09:15', 'Tap to open today\'s Opening checklist.'], ['closing-start', '15:30', 'Tap to open today\'s Closing checklist.'],
+           ['closing-missing', '17:40', ''] ];
+}
+/* 12/15/26 (Mrs. Bear): today's checklist count, saved by the checklist page (files-api sop_sum_set). null = nobody opened it today. */
+function hive_sop_sum($school, $list){
+  $d = hive_alert_dir(); if (!$d) return null;
+  $f = dirname($d).'/'.preg_replace('/[^a-z0-9]+/', '-', strtolower($school)).'/sop_sum.json';
+  $all = is_file($f) ? json_decode((string)file_get_contents($f), true) : null; if (!is_array($all)) return null;
+  $day = (new DateTime('now', new DateTimeZone('America/New_York')))->format('Y-m-d');
+  return $all[$day][$list] ?? null;
+}
+/* the words for a reminder: "5 of 11 done, 6 still missing: ..." */
+function hive_sop_line($school, $key, $def){
+  if ($key !== 'closing-start' && $key !== 'closing-missing') return $def;
+  $s = hive_sop_sum($school, 'closing');
+  if (!$s || empty($s['total'])) return $key === 'closing-missing' ? 'The Closing checklist was not opened today. Tap to open it.' : $def;
+  $dn = (int)$s['done']; $tt = (int)$s['total']; $ms = $tt - $dn;
+  if ($ms <= 0) return $key === 'closing-missing' ? '' : 'All '.$tt.' closing steps are already done.';
+  $first = array_slice((array)($s['missing'] ?? []), 0, 2);
+  return $dn.' of '.$tt.' done, '.$ms.' still missing'.($first && $key === 'closing-missing' ? ': '.implode('; ', $first).($ms > 2 ? '…' : '') : '.').($key === 'closing-start' ? ' Tap to open it.' : '');
 }
 function hive_alert_due(){
   try {
@@ -156,7 +178,7 @@ function hive_alert_due(){
     }
     if ($sent){ $log = array_slice($log, -10, null, true); ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($log)); fflush($fp); }
     flock($fp, LOCK_UN); fclose($fp);
-    foreach ($sent as $k){ [$key, $sc] = explode('|', $k); foreach (hive_alert_schedule() as $r){ if ($r[0] === $key) hive_alert($sc, $key, $r[2]); } }
+    foreach ($sent as $k){ [$key, $sc] = explode('|', $k); foreach (hive_alert_schedule() as $r){ if ($r[0] !== $key) continue; $line = hive_sop_line($sc, $key, $r[2]); if ($key === 'closing-missing' && $line === '') continue; hive_alert($sc, $key, $line); } }
     return $sent;
   } catch (Throwable $e) { return []; }
 }

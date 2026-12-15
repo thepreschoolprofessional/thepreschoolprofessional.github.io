@@ -1644,6 +1644,20 @@ if ($action === 'sop_chk_set'){
 echo json_encode(['ok'=>true, 'date'=>$day, 'checks'=>(isset($all[$day]) && $all[$day]) ? $all[$day] : new stdClass]); exit;
 }
 
+/* 12/15/26 (Mrs. Bear): today's Opening/Closing count ("5 of 11 done" + what is still missing), sent by sop-run.js each time the
+   checklist changes. The Director Portal bar and the phone alerts (alerts.inc.php hive_sop_sum) read it. */
+if ($action === 'sop_sum_set'){
+if ($isParent) fail('Not available.', 403);
+$list = (string)($input['list'] ?? ''); if (!in_array($list, ['opening', 'closing'], true)) fail('Pick opening or closing.');
+$tot = max(0, min(200, (int)($input['total'] ?? 0))); $dn = max(0, min($tot, (int)($input['done'] ?? 0)));
+$miss = []; foreach (array_slice((array)($input['missing'] ?? []), 0, 20) as $m0){ $m0 = mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags((string)$m0))), 0, 80); if ($m0 !== '') $miss[] = $m0; }
+$d = school_dir($school); if (!$d) fail('Could not save right now.', 500);
+$f = $d.'/sop_sum.json'; $all = jread($f, []); if (!is_array($all)) $all = [];
+$day = (new DateTime('now', new DateTimeZone('America/New_York')))->format('Y-m-d');
+$all[$day][$list] = ['done'=>$dn, 'total'=>$tot, 'missing'=>$miss, 'at'=>gmdate('c')];
+ksort($all); $all = array_slice($all, -10, null, true); jwrite($f, $all);
+echo json_encode(['ok'=>true]); exit;
+}
 function to_file($school){ $d = school_dir($school); return $d ? $d.'/timeoff.json' : null; }
 function to_ymd($v){ $v=(string)$v; return preg_match('/^\d{4}-\d{2}-\d{2}$/',$v) ? $v : ''; }
 if ($action === 'to_submit'){
@@ -1669,7 +1683,8 @@ foreach ($all as $r){ if (($r['status'] ?? '') === 'pending'){ $n++; if (!empty(
 $cw = 0; $sr = roster($school, 'staff');
 if ($sr){ foreach ($sr as $p0){ if (strpos($p0['id'], 'recTEST') === 0) continue; foreach (jread(pdir($school, 'staff', $p0['id']).'/certs.json', []) as $c0){ if (empty($c0['signedAt'])) $cw++; } } }
 $pf0 = pend_f($school); $pd0 = $pf0 ? jread($pf0, []) : []; $pn = 0; foreach ($pd0 as $q0){ $cw += count($q0['certs'] ?? []); $pn++; }
-echo json_encode(['count'=>$n,'short'=>$sh,'certs'=>$cw,'newnames'=>$pn]); exit;
+$cl = function_exists('hive_sop_sum') ? hive_sop_sum($school, 'closing') : null;
+echo json_encode(['count'=>$n,'short'=>$sh,'certs'=>$cw,'newnames'=>$pn,'closing'=>$cl]); exit;
 }
 if ($action === 'to_approved'){
 $f = to_file($school); $all = ($f && is_file($f)) ? jread($f, []) : []; $out = [];

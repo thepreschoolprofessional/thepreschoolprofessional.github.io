@@ -48,10 +48,10 @@ function stepTime(s){return /^\d{1,2}:\d{2}$/.test(s||'')?SOP.toMin(s):null;}
 window.runView=function(k){
  if(R.form)return formView();
  if(R.subs===null){load();return '<div class="card">Loading today\'s checklist… 🐝</div>';}
- var L=D[k]||[],ck=(R.chk&&R.chk[k])||{},nm=nowMin(),done=0;
+ var L=D[k]||[],ck=(R.chk&&R.chk[k])||{},nm=nowMin(),done=0,miss=[];var TOT=L.filter(function(r){return !/^note$/i.test(String(r.who||'').trim());}).length;
  var rows=L.map(function(r,i){var key=r.id||(k[0]+i),dk=doOf(r),fd=dk&&dk!=='board'&&dk!=='cls'?formDone(dk,k):null,c=ck[key];
   var cls=null;if(dk==='cls'){cls=(CROOMS[SCHOOL]||[]).map(function(cr){return {cr:cr,d:roomDone(cr)};});}
-  var auto=fd||(cls&&cls.every(function(x){return x.d;}));var isDone=!!(c||auto);if(isDone)done++;
+  var auto=fd||(cls&&cls.every(function(x){return x.d;}));var isDone=!!(c||auto),note=/^note$/i.test(String(r.who||'').trim());if(note){}else if(isDone)done++;else miss.push(String(r.what||'').slice(0,70));
   var t=stepTime(r.s),late=!isDone&&t!==null&&nm>t+30;
   var h='<div class="card" style="margin:8px 0;'+(isDone?'background:#eef8ef;border-color:#b9dfbf':late?'border-color:#e6a1a1':'')+'"><div style="display:flex;gap:10px;align-items:flex-start">'
    +'<label style="flex:none;cursor:pointer"><input type="checkbox" style="width:26px;height:26px" '+(c?'checked ':'')+'onchange="runCheck(\''+k+'\',\''+key+'\',this.checked)"></label><div style="flex:1">'
@@ -61,8 +61,15 @@ window.runView=function(k){
   else if(dk&&F[dk]){h+=fd?'<div class="ok" style="font-weight:700">✅ '+esc(F[dk].label)+' done by '+esc(fd.by)+' at '+esc(hhmmET(fd.at))+(fd.flag?' <span class="flag">needs attention noted</span>':'')+'</div>':'<button class="btn sm" onclick="runOpen(\''+dk+'\',\''+k+'\',\''+key+'\')">'+esc(F[dk].label)+' →</button>';}
   if(c)h+='<div class="sub">Checked by '+esc(c.by)+' at '+esc(hhmmET(c.at))+'</div>';
   return h+'</div></div></div>';});
- var hd='<div class="card"><h2 style="margin-top:0">'+(k==='opening'?'🌅 ':'🌙 ')+PROCNAME[k]+' &middot; '+esc(SCHOOL)+'</h2><div style="font-weight:800;font-size:1.05rem">'+done+' of '+L.length+' done today</div><div style="background:#f3e6d6;border-radius:8px;height:10px;margin:6px 0"><div style="background:#2e7d32;height:10px;border-radius:8px;width:'+(L.length?Math.round(done*100/L.length):0)+'%"></div></div><div class="sub">Tap the box when a step is done. Steps with a button open the form right here; when you save it, the step turns green and you come back to this list. Everything saves to the same charts as the packs and the official forms.</div>'+(R.err?'<div class="bad" style="font-weight:700">'+esc(R.err)+'</div>':'')+'<p class="noprint" style="margin:8px 0 0"><button class="btn sm sec" onclick="runReload()">↻ Refresh</button>'+(ROLE==='director'?' <button class="btn sm sec" onclick="printProc(\''+k+'\')">🖨 Print blank checklist</button>':'')+'</p></div>';
+ var hd='<div class="card"><h2 style="margin-top:0">'+(k==='opening'?'🌅 ':'🌙 ')+PROCNAME[k]+' &middot; '+esc(SCHOOL)+'</h2><div style="font-weight:800;font-size:1.05rem">'+done+' of '+TOT+' done today'+(done<TOT?' &middot; <span style="color:#c62828">'+(TOT-done)+' still to do</span>':' &middot; <span style="color:#2e7d32">all done ✅</span>')+'</div><div style="background:#f3e6d6;border-radius:8px;height:10px;margin:6px 0"><div style="background:#2e7d32;height:10px;border-radius:8px;width:'+(TOT?Math.round(done*100/TOT):0)+'%"></div></div><div class="sub">Tap the box when a step is done. Steps with a button open the form right here; when you save it, the step turns green and you come back to this list. Everything saves to the same charts as the packs and the official forms.</div>'+(R.err?'<div class="bad" style="font-weight:700">'+esc(R.err)+'</div>':'')+'<p class="noprint" style="margin:8px 0 0"><button class="btn sm sec" onclick="runReload()">↻ Refresh</button>'+(ROLE==='director'?' <button class="btn sm sec" onclick="printProc(\''+k+'\')">🖨 Print blank checklist</button>':'')+'</p></div>';
+
+ if(!R.err)sumSave(k,done,TOT,miss);
  return hd+rows.join('');};
+/* 12/15/26 (Mrs. Bear): send today's count (and what is still missing) to the server, so the Director Portal and the
+   phone alerts can say "5 of 11 done". Only sends when the count changes. */
+var lastSum={};
+function sumSave(k,done,total,miss){var sig=done+'/'+total+'/'+miss.join('|');if(lastSum[k]===sig)return;lastSum[k]=sig;
+ api('sop_sum_set',{list:k,done:done,total:total,missing:miss.slice(0,20)}).catch(function(){lastSum[k]='';});}
 window.runCheck=function(list,key,on){var by=me();if(on&&!by){by=(prompt('Your name?')||'').trim();if(by)keepMe(by);}
  api('sop_chk_set',{list:list,key:key,on:on?1:0,by:by}).then(function(j){R.chk=j.checks||{};draw();}).catch(function(e){say(e.message,1);draw();});};
 window.runOpen=function(fk,list,key,ri){R.form={k:fk,list:list,key:key,ri:ri};try{history.pushState({runForm:1},'',location.pathname+location.search+(list==='closing'?'#close':'#open'));}catch(e){}draw();window.scrollTo(0,0);};
