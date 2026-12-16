@@ -50,6 +50,7 @@ label.q{display:block;font-weight:800;margin:14px 0 5px}
 .hide{display:none}
 .billbox{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.billbox>div{flex:1;min-width:140px;border-radius:14px;padding:12px;background:#f6f2ee}
 .billbox b{display:block;font-size:1.5rem;font-weight:900}.billbox small{font-weight:700;color:var(--soft);font-size:.8rem}
+.paybox{border:2px solid #cfe3f7;background:#f5faff;border-radius:14px;padding:12px;margin:10px 0}.paybox .go{margin:6px 6px 0 0}.payrow{display:flex;align-items:center;gap:6px;font-weight:900;font-size:1.3rem;margin:4px 0 6px}.payrow input{font-size:1.2rem;padding:8px 10px;border:2px solid #e3d6cb;border-radius:10px;width:160px}
 .billbox .owe{background:#fff0f0;border:2px solid #f3b4b4}.billbox .owe b{color:var(--red)}.billbox .paid{background:#eaf8ee}.billbox .paid b{color:var(--green)}
 .tx td.amt{text-align:right;font-weight:800;white-space:nowrap}.tx tr.pay td.amt{color:var(--green)}.tx tr.rev td{text-decoration:line-through;color:#aaa}
 </style>
@@ -159,6 +160,7 @@ async function home(){
   h+=(NEWM?'<div class="card"><h2>'+bi('Enrolling a brother or sister?|¿Inscribe a un hermano?')+'</h2><p class="note">'+bi('Each child gets their own packet, under the same code. Your family answers (parents, contacts, insurance, food program) copy over, so you only fill in what is different for each child.|Cada niño tiene su paquete con el mismo código. Las respuestas de la familia se copian.')+'</p><button class="go" onclick="addKid()">➕ '+bi('Add another child|Agregar otro niño')+'</button></div>':'')+'<button class="go sec" onclick="logout()">'+bi((NEWM?'Sign out':'Sign out of My Child')+'|Salir')+'</button>';
   app(h);
   if(!NEWM&&BLPIN)loadBill();
+  if(!NEWM)payReturn();
   if(!NEWM&&BLPIN)loadCx();
   if(!NEWM)loadMeds();
   if(!NEWM)loadGift();
@@ -278,6 +280,34 @@ function logout(){TOK='';BLPIN='';sessionStorage.removeItem(TK);sessionStorage.r
 /* Billing (12/4/26). Balance, payments and charges from the Bear Line (numbers brought over from ProCare). Read only. Parents still pay in the ProCare app.
    Asked with the family's own PIN every time; nothing about money is saved in this page. Step Up / ELC / VPK amounts are never shown as owed by the family. */
 var BILL=null;
+/* Pay now (12/16/26): online tuition payments with Stripe. Card and bank details are typed only on Stripe's own page.
+   Turn a school on here once its Stripe account is live. ?paytest=1 shows the button for testing before then. */
+var PAY_ON={'Sanford':false,'DeLand 2':false}, PAYTEST=/[?&]paytest=1/.test(location.search);
+try{if(PAYTEST)sessionStorage.setItem('payTest','1');PAYTEST=PAYTEST||sessionStorage.getItem('payTest')==='1';}catch(e){}
+function payOn(){return !!PAY_ON[SCHOOL]||PAYTEST;}
+function payBox(F,fi){var bal=Number(F.balance)||0,def=bal>0.004?bal:(Number(F.weekly)||0);
+  return '<div class="paybox"><h3>'+bi('Pay now|Pagar ahora')+'</h3>'
+    +'<label class="note" for="payAmt'+fi+'">'+bi('Amount|Monto')+'</label><div class="payrow"><span>$</span><input id="payAmt'+fi+'" type="number" inputmode="decimal" min="1" max="5000" step="0.01" value="'+(def>0?def.toFixed(2):'')+'"></div>'
+    +'<button class="go" onclick="payGo('+fi+',\'ach\')">🏦 '+bi('Pay from my bank account (no fee)|Pagar desde mi cuenta bancaria (sin cargo)')+'</button>'
+    +'<button class="go sec" onclick="payGo('+fi+',\'card\')">💳 '+bi('Pay with a card|Pagar con tarjeta')+'</button>'
+    +'<p class="note">'+bi('Credit cards have a card fee of up to 3%, shown before you pay. Debit cards and bank payments have no fee. You finish on Stripe\u2019s secure page; we never see your card or bank details. Bank payments take 3 to 5 business days to show.|Las tarjetas de crédito tienen un cargo de hasta 3%, que se muestra antes de pagar. Tarjetas de débito y pagos bancarios no tienen cargo. Termina en la página segura de Stripe. Los pagos bancarios tardan de 3 a 5 días hábiles.')+'</p>'
+    +'<div class="err" id="payErr'+fi+'"></div></div>';}
+async function payGo(fi,method){var el=$('payErr'+fi),a=parseFloat(($('payAmt'+fi)||{}).value);
+  if(!(a>=1&&a<=5000)){el.textContent='Please type an amount between $1 and $5,000.';return;}
+  el.textContent=method==='card'?'Opening the secure card page…':'Opening the secure bank payment page…';
+  try{var j=await api('mc_pay',{blpin:BLPIN,fam:fi,amount:Math.round(a*100)/100,method:method});location.href=j.url;}catch(e){el.textContent=e.message;}}
+async function payReturn(){var m=/[?&]paid=(cs_[A-Za-z0-9_]+)/.exec(location.search),c=/[?&]paycancel=1/.test(location.search);if(!m&&!c)return;
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
+  var box=document.createElement('div');box.className='card';box.id='payMsg';
+  var main=document.querySelector('main')||document.body;main.insertBefore(box,main.firstChild);
+  if(c){box.innerHTML='<p class="note">'+bi('Your payment was cancelled. Nothing was charged.|Su pago fue cancelado. No se cobró nada.')+'</p>';return;}
+  box.innerHTML='<p class="note">'+bi('Checking your payment…|Revisando su pago…')+'</p>';
+  for(var i=0;i<5;i++){var s=null;try{s=await api('mc_pay_status',{session:m[1]});}catch(e){}
+    if(s&&s.status==='paid'){box.innerHTML='<h2>✅ '+bi('Thank you! Your payment went through.|¡Gracias! Su pago se realizó.')+'</h2><p class="note">'+bi('$'+Number(s.tuition).toFixed(2)+' was added to your account. Stripe emails you a receipt.|Se agregó $'+Number(s.tuition).toFixed(2)+' a su cuenta. Stripe le enviará un recibo.')+'</p>';return;}
+    if(s&&s.status==='pending'){box.innerHTML='<h2>🏦 '+bi('Thank you! Your bank payment is on its way.|¡Gracias! Su pago bancario está en camino.')+'</h2><p class="note">'+bi('Bank payments take 3 to 5 business days. It will show on your balance once your bank sends it.|Los pagos bancarios tardan de 3 a 5 días hábiles.')+'</p>';return;}
+    if(s&&s.status==='failed'){box.innerHTML='<h2>⚠️ '+bi('The payment did not go through.|El pago no se realizó.')+'</h2><p class="note">'+bi('Nothing was taken. Please try again or see the front office.|No se cobró nada. Intente otra vez o hable con la oficina.')+'</p>';return;}
+    await new Promise(function(r){setTimeout(r,2500);});}
+  box.innerHTML='<h2>✅ '+bi('Thank you! We got your payment.|¡Gracias! Recibimos su pago.')+'</h2><p class="note">'+bi('It can take a few minutes to show on your balance. Stripe emails you a receipt.|Puede tardar unos minutos en aparecer. Stripe le enviará un recibo.')+'</p>';}
 function money(n){n=Number(n)||0;return '$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function dshort(s){var d=new Date(s+'T12:00:00');return isNaN(d)?esc(s):d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
 async function loadBill(){var el=$('bill');if(!el)return;
@@ -286,11 +316,12 @@ async function loadBill(){var el=$('bill');if(!el)return;
 function billHTML(B,pr){var f=B.families||[];
   if(!f.length)return '<p class="note">'+bi('We do not have billing for your family in the Bear Line yet. Please ask the front office.|Aún no tenemos su facturación. Pregunte en la oficina.')+'</p>';
   var h='';
-  f.forEach(function(F){var bal=Number(F.balance)||0;
+  f.forEach(function(F,fi){var bal=Number(F.balance)||0;
     h+=(f.length>1||pr?'<h3>'+esc((F.kids||[]).join(', '))+'</h3>':'')
       +'<div class="billbox"><div class="'+(bal>0.004?'owe':'paid')+'"><small>'+bi(bal>0.004?'Balance due|Saldo a pagar':(bal<-0.004?'Credit on your account|Crédito a su favor':'Balance|Saldo'))+'</small><b>'+money(bal)+'</b>'+(bal>0.004||bal<-0.004?'':'<small>'+bi('All paid up. Thank you!|¡Todo pagado. Gracias!')+'</small>')+'</div>'
       +'<div><small>'+bi('Last payment|Último pago')+'</small><b>'+(F.lastPay?money(F.lastPay.amount):'–')+'</b>'+(F.lastPay?'<small>'+dshort(F.lastPay.date)+'</small>':'')+'</div>'
-      +(F.weekly>0?'<div><small>'+bi('Weekly amount|Monto semanal')+'</small><b>'+money(F.weekly)+'</b><small>'+bi('Billed every week|Se cobra cada semana')+'</small></div>':'')+'</div>';
+      +(F.weekly>0?'<div><small>'+bi('Weekly amount|Monto semanal')+'</small><b>'+money(F.weekly)+'</b><small>'+bi('Billed every week|Se cobra cada semana')+'</small></div>':'')+'</div>'
+      +(!pr&&payOn()?payBox(F,fi):'');
     var tx=F.tx||[];
     h+='<h3>'+bi('Transactions (last 4 months)|Transacciones (últimos 4 meses)')+'</h3>';
     if(!tx.length)h+='<p class="note">'+bi('No transactions yet.|Aún no hay transacciones.')+'</p>';
@@ -299,7 +330,7 @@ function billHTML(B,pr){var f=B.families||[];
         return '<tr class="'+(pay?'pay':'')+(t.reversed?' rev':'')+'"><td>'+dshort(t.date)+'</td><td>'+esc(t.what)+(t.kind==='credit'?' <span class="es">'+bi('Credit|Crédito')+'</span>':'')+(t.reversed?' <span class="es">'+bi('Reversed by the office|Anulado por la oficina')+'</span>':'')+'</td><td class="amt">'+(pay?'− ':'')+money(t.amount)+'</td></tr>';}).join('')+'</table>';
   });
   h+='<p class="note">'+bi('Updated '+(B.asOf?dshort(B.asOf):'')+(B.lastWeeklyBill?'. Last weekly billing: '+dshort(B.lastWeeklyBill):'')+'. Payments made today can take a day or two to show here.|Los pagos de hoy pueden tardar uno o dos días en aparecer.')+'</p>';
-  if(!pr)h+='<p class="note">'+bi('To pay, use the ProCare app like always. Questions about your bill? Please see the front office.|Para pagar, use la aplicación ProCare como siempre. ¿Preguntas? Hable con la oficina.')+'</p>'
+  if(!pr)h+='<p class="note">'+(payOn()?bi('You can also still pay in the ProCare app. Questions about your bill? Please see the front office.|También puede pagar en la aplicación ProCare. ¿Preguntas? Hable con la oficina.'):bi('To pay, use the ProCare app like always. Questions about your bill? Please see the front office.|Para pagar, use la aplicación ProCare como siempre. ¿Preguntas? Hable con la oficina.'))+'</p>'
     +'<button class="go sec" onclick="printBill()">🖨️ '+bi('Print my billing|Imprimir')+'</button>';
   return h;}
 function printBill(){if(!BILL)return;PL.gate(printBill0)}function printBill0(){var w=window.open('','_blank');if(!w){alert('Please allow pop-ups to print.');return;}
