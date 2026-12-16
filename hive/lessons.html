@@ -45,7 +45,7 @@ ol.steps li:before{content:counter(s);position:absolute;left:0;top:8px;width:30p
 <script src="print-lock.js?v=20261207"></script>
 </head>
 <body><div id="app"></div>
-<script>(function(){var V='20261204bm';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
+<script>(function(){var V='20261216pd';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+location.search+(location.search?'&':'?')+'v='+m[1]);}});}catch(e){}})();</script>
 <script src="training-who.js?v=2"></script>
 <script>
 const PIN=sessionStorage.getItem('hivePin'), ROLE=sessionStorage.getItem('hiveRole')||'teacher', TSCH=sessionStorage.getItem('hiveSchool')||'';
@@ -333,6 +333,19 @@ const LESSONS=[
   {q:'Who can unlock fix signatures on the official form?',a:['A director or owner with their own PIN','Any teacher','The parent'],c:0,w:'Only a director or owner PIN unlocks it.'},
   {q:'Who signs?',a:['The parent, with their PIN or on the screen','The director for the parent','Nobody, it fills in by itself'],c:0,w:'The parent always signs. The director only unlocks it and picks the day.'},
   {q:'The Fix signatures button is not showing. What do you do?',a:['Close Bear Line completely and reopen it','Call ELC','Print the form and sign it by hand'],c:0,w:'A full reload loads the newest version of the tablet.'}]},
+{id:'C9',sec:'C. Files, Signing and Drills',title:'The past-due tuition notice on the tablet (Sanford)',min:3,intro:'When Mrs. Bear turns it on, a family with past-due tuition must sign a notice on the Bear Line tablet before they can sign their child in or out. This lesson shows what the parent sees and what you do.',
+ steps:[
+ [ALL,B('What the parent sees:')+' right after their PIN, a screen shows the amount they owe, in English and Spanish. It says the account must be brought up to date and the child cannot return until the tuition balance is $0.'],
+ [ALL,B('The parent signs:')+' they sign with a finger or tap Use my saved signature, then Sign and continue. Then the normal sign-in screen opens. Each parent signs once per notice.'],
+ [D,B('Who gets it:')+' only the families on Mrs. Bear\'s list. She decides who is on it. Families who pay monthly are not on it.'],
+ [D,B('When a family pays:')+' they pay in the ProCare app. The notice stops after the payment is updated in Bear Line and the balance is $0. If a parent says they already paid, check ProCare and tell Mrs. Bear.'],
+ [D,B('Where the signature is kept:')+' the signed notice is saved with the date, the amount and the parent\'s name in the family\'s account history.']
+ ],
+ tip:'Keep it private and kind. Step to the side with the parent, and never talk about a balance in front of other families or the children.',
+ stop:'Never sign the notice for a parent, and never use a parent\'s PIN.',
+ quiz:[
+  {q:'A parent sees the past-due notice. Who signs it?',a:['The parent','The director','Any teacher'],c:0,w:'Only the parent signs, with a finger or their saved signature.'},
+  {q:'A parent says they already paid. What do you do?',a:['Check ProCare and tell Mrs. Bear','Sign it for them','Tell the other parents'],c:0,w:'The notice stops once the payment is in Bear Line and the balance is $0.'}]},
 {id:'D1',sec:'D. Teaching',title:'Daily Plans (Teacher Hub)',min:4,intro:'Daily Plans give you the whole day planned for your room: circle time, songs, lessons and books. Each age group has its own Teacher Hub.',
  steps:[
  [T,'On the Teacher Portal, tap '+B('Daily Plans')+'.'],
