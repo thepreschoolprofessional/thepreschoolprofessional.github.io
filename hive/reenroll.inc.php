@@ -19,7 +19,7 @@ define('RE_DUE_TXT', 'Friday, December 18');
 define('GIFT_MIN', 10); define('GIFT_MAX', 30); /* 12/5/26 Mrs. Bear: $10-$30 depending on the holiday list; the same money covers gifts AND book fair books */
 /* 12/5/26 Mrs. Bear: the gift shop is open all week, every school day from Mon 12/14 until the school closes for Christmas.
    School calendar: Sanford is open Wed 12/23, DeLand 2 is closed 12/23. Sign-up closes the day before the last shop day. */
-$GIFT_DATES = ['Sanford'=>['start'=>'2026-12-14', 'end'=>'2026-12-23', 'close'=>'2026-12-22'], 'DeLand 2'=>['start'=>'2026-12-14', 'end'=>'2026-12-22', 'close'=>'2026-12-21']];
+$GIFT_DATES = ['Sanford'=>['start'=>'2026-12-14', 'end'=>'2026-12-23', 'close'=>'2026-12-15'], 'DeLand 2'=>['start'=>'2026-12-14', 'end'=>'2026-12-22', 'close'=>'2026-12-15']];
 /* Virtual book fair (same day): kids pick books, books are mailed home. Put the school's book fair link here when Mrs. Bear has it. */
 $GIFT_BOOK_URL = ['Sanford'=>'', 'DeLand 2'=>''];
 function gift_info($school = ''){ global $GIFT_BOOK_URL, $GIFT_DATES; $g = $GIFT_DATES[$school] ?? $GIFT_DATES['Sanford']; return ['day'=>$g['start'], 'start'=>$g['start'], 'end'=>$g['end'], 'close'=>$g['close'], 'min'=>GIFT_MIN, 'max'=>GIFT_MAX, 'open'=>date('Y-m-d') <= $g['close'], 'bookUrl'=>(string)($GIFT_BOOK_URL[$school] ?? '')]; }
@@ -263,6 +263,7 @@ if ($action === 'mc_contacts' || $action === 'mc_pickup_add' || $action === 'mc_
 if ($action === 'mc_meds'){ /* 12/11/26 Mrs. Bear (both schools): My Child > Medicine. The parent sees the medicine orders for their own children and every dose
      the school gave (date, time, dose, who gave it, whether they signed for it), from the same Airtable Medication Orders / Medication Doses the classroom writes. Read only. */
   if ($NEW) fail('Medicine shows after your child is enrolled.', 403);
+  require_once __DIR__.'/med-supply.inc.php';
   $fl = function($s){ $p = preg_split('/\s+/', trim(preg_replace('/[^\p{L}\'’\s.-]/u', '', (string)$s))); if (!$p || $p[0] === '') return ''; return mb_strtolower($p[0].(count($p) > 1 ? ' '.mb_substr(end($p), 0, 1) : '')); };
   $sv = function($v){ return is_array($v) ? (string)($v['name'] ?? '') : (string)$v; };
   $want = []; foreach ($names as $k => $nm) if (stripos($nm, 'testy') !== 0) $want[$fl($nm)] = $k;
@@ -271,7 +272,7 @@ if ($action === 'mc_meds'){ /* 12/11/26 Mrs. Bear (both schools): My Child > Med
     $since = date('Y-m-d', strtotime('-60 days'));
     $mo = at_request('GET', ['Medication Orders'], ['maxRecords'=>300, 'filterByFormula'=>"AND({School}='".$school."',{Status}!='Stopped')"]);
     foreach (($mo['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $kk = $want[$fl($f['Child'] ?? '')] ?? null; if ($kk === null) continue; $e = (string)($f['End Date'] ?? ''); if ($e !== '' && $e < $since) continue;
-      $out[$kk]['orders'][] = ['med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose'] ?? ''), 'how'=>(string)($f['How Given'] ?? ''), 'times'=>(string)($f['Times'] ?? ''), 'reason'=>(string)($f['Reason'] ?? ''), 'start'=>(string)($f['Start Date'] ?? ''), 'end'=>$e, 'status'=>$sv($f['Status'] ?? '')]; }
+      $out[$kk]['orders'][] = ['med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose'] ?? ''), 'how'=>(string)($f['How Given'] ?? ''), 'times'=>(string)($f['Times'] ?? ''), 'reason'=>(string)($f['Reason'] ?? ''), 'start'=>(string)($f['Start Date'] ?? ''), 'end'=>$e, 'status'=>$sv($f['Status'] ?? ''), 'supply'=>($sv($f['Status'] ?? '') === 'Active' ? med_supply($f, $school) : null)]; }
     $md = at_request('GET', ['Medication Doses'], ['maxRecords'=>500, 'filterByFormula'=>"AND({School}='".$school."',IS_AFTER({Date},'".$since."'))", 'sort[0][field]'=>'Date', 'sort[0][direction]'=>'desc']);
     foreach (($md['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $kk = $want[$fl($f['Child'] ?? '')] ?? null; if ($kk === null) continue;
       $out[$kk]['doses'][] = ['date'=>(string)($f['Date'] ?? ''), 'time'=>(string)($f['Time'] ?? ''), 'med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose Given'] ?? ''), 'by'=>(string)($f['Given By'] ?? ''), 'note'=>(string)($f['Note'] ?? ''), 'signed'=>$sv($f['Status'] ?? '') === 'Signed']; }

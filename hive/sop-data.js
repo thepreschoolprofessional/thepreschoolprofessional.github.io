@@ -20,13 +20,13 @@ var RULES=[
  ['Cleaning charts','Cleaning can be done any time during the day. If it is not done yet, do it at quiet time. Cleaning charts are completed on the teacher portal. Do not just hit submit: walk the room. Check cubbies (inside them and the blankets), the tops of the walls, and that bathrooms are truly wiped down before you check it off.'],
  ['Teacher cart (daily reset)','Each room\'s cart lives outside its door, stocked with spoons, bowls, plates, paper towels, trash bags and gloves. Restock when you close each day so no one leaves the room mid-day hunting for supplies.']
 ];
-var CLOSING=['End-of-day inspection completed on the teacher portal.','Teacher carts restocked and staged outside each classroom door.','Classrooms tidy, 2-3 centers left out, the rest put away.','Staff bathroom wiped down (if not already done at quiet time).','Mop bucket emptied, not left sitting.','All lights off except the front.','AC off; thermostat to 79 F overnight (72 F at opening if it is hot).'];
+var CLOSING=['End-of-day inspection completed on the teacher portal.','Teacher carts restocked and staged outside each classroom door.','Classrooms tidy, 2-3 centers left out, the rest put away.','Staff bathroom wiped down (if not already done at quiet time).','Mop bucket emptied, not left sitting.','Coffee maker turned off with the switch on the top left side.','All lights off except the front.','AC off; thermostat to 79 F overnight (72 F at opening if it is hot).'];
 var RATIOS=[['Infant','1 : 4','5th infant in the room needs a 2nd teacher.'],['Ones','1 : 6','7th child needs a 2nd teacher.'],['Twos','1 : 11','12th child needs a 2nd teacher.'],['Threes','1 : 15','16th child needs a 2nd teacher.'],['Fours / Fives','1 : 20','21st child needs a 2nd teacher.']];
 function W(i,o,b){var w={};for(var d=1;d<=5;d++)w[d]={in:i,out:o};return w;}
 function WK(i,o,off){var w=W(i,o);delete w[off];return w;}
-function COMB(){return [T('08:30','09:00','Centers & Morning Work'),T('09:00','09:10','School Parade'),T('09:10','09:15','Arrival & Affirmation'),T('09:15','09:20','Morning Meeting'),T('09:20','09:35','Circle / Math Circle'),T('09:35','09:50','Music & Movement'),T('09:50','10:00','Cleanup'),T('10:00','11:00','Playroom or Outside Play (combined)',1),T('11:00','11:15','Come inside, Wash Up / Transition'),T('11:15','12:00','Lunch (served 11:15-11:30)',1),T('12:00','14:30','Quiet Time (Miss Rilah in the quiet room helps them sleep)',1),T('14:30','15:00','Diaper Changes & Potty'),T('15:00','15:30','Snack'),T('15:30','16:00','Centers #1 - Craft'),T('16:00','16:30','Outside Play',1),T('16:30','17:00','Centers #2 - Reading'),T('17:00','17:15','Centers #3 - STREAM'),T('17:15','17:30','Class Meeting / Wind-Down')];}
+function COMB(){return [T('08:30','09:00','Centers & Morning Work'),T('09:00','09:10','School Parade'),T('09:10','09:15','Arrival & Affirmation'),T('09:15','09:20','Morning Meeting'),T('09:20','09:35','Circle / Math Circle'),T('09:35','09:50','Music & Movement'),T('09:50','10:00','Cleanup'),T('10:00','11:00','Playroom or Outside Play (combined)',1),T('11:00','11:15','Come inside, Wash Up / Transition'),T('11:15','12:00','Lunch (served 11:15-11:30)',1),T('12:00','14:30','Quiet Time in the 3/4 rest room (Three\'s and Four\'s together)',1),T('14:30','15:00','Diaper Changes & Potty'),T('15:00','15:30','Snack'),T('15:30','16:00','Centers #1 - Craft'),T('16:00','17:00','Outside or Playroom',1),T('17:00','17:15','Centers #2 - Reading & STREAM'),T('17:15','17:30','Class Meeting / Wind-Down')];}
 /* 12/11/26 Mrs. Bear: Four's - Honey Combs (DeLand 2) has its own day now. */
-function FOURS(){return [T('08:30','08:50','Morning Work'),T('08:50','09:00','Clean Up'),T('09:00','09:45','Learn and Play Room'),T('09:45','10:30','Circle Time, Morning Meeting, Music & Movement'),T('10:30','11:00','Outside Play',1),T('11:00','12:00','Lunch & Bathroom',1),T('12:00','14:30','Quiet Time (Miss Rilah in the quiet room helps them sleep)',1),T('14:30','15:00','Wake Up / Bathroom / Pull-Ups'),T('15:00','15:30','Snack'),T('15:30','16:30','Outside or Playroom',1),T('16:30','17:00','Come Inside: Table Tops (Crafts / STREAM)'),T('17:00','17:30','Wind-Down & Goodbyes (Reading)')];}
+function FOURS(){return [T('08:30','08:50','Morning Work'),T('08:50','09:00','Clean Up'),T('09:00','09:45','Learn and Play Room'),T('09:45','10:30','Circle Time, Morning Meeting, Music & Movement'),T('10:30','11:00','Outside Play',1),T('11:00','12:00','Lunch & Bathroom',1),T('12:00','14:30','Quiet Time in the 3/4 rest room (Three\'s and Four\'s together)',1),T('14:30','15:00','Wake Up / Bathroom / Pull-Ups'),T('15:00','15:30','Snack'),T('15:30','16:30','Outside or Playroom',1),T('16:30','17:00','Come Inside: Table Tops (Crafts / STREAM)'),T('17:00','17:30','Wind-Down & Goodbyes (Reading)')];}
 function TODD(){return [T('08:30','08:40','Arrival'),T('08:40','08:45','Greeting'),T('08:45','08:50','Morning Meeting'),T('08:50','09:00','Music & Movement'),T('09:00','09:10','Circle Time'),T('09:10','09:15','Cleanup'),T('09:15','09:30','Outside Play',1),T('09:30','09:45','Wash Up'),T('09:45','11:00','Centers - Craft'),T('11:00','12:00','Lunch & Diaper Changes (lunch served at 11:00)',1),T('12:00','14:30','Quiet Time / Nap',1),T('14:30','15:00','Diaper Changes & Potty'),T('15:00','15:30','Snack'),T('15:30','16:00','Outside Play',1),T('16:00','16:45','Centers #1'),T('16:45','17:15','Centers #2'),T('17:15','17:30','Wind-Down & Goodbye')];}
 
 /* Sanford rooms, built from SOP-27. Miss Sheena is the Sanford director / VPK lead / opener. Miss Ashyia left; Miss Juliana took her afterschool slot. */
@@ -38,42 +38,40 @@ function SAN_AFT(){return [T('06:30','07:45','Before-School group sits in the VP
 function SAN_AFT_WED(){return [T('06:30','07:45','Before-School group sits in the VPK room with the opener until the 7:45 bus'),T('13:45','14:30','WEDNESDAY: Miss Bri picks up the afterschoolers at 1:45'),T('14:30','15:15','Book bags down, then snack and homework help with Madiha'),T('15:15','16:15','Outside with Miss Juliana'),T('16:15','17:30','Carpet time with VPK until pickup')];}
 var DEF={
  'DeLand 2':{
-  signedBy:'Mrs. Bear',
+  signedBy:'Mrs. Bear',ver:'20261217b',/* 12/17/26 new schedule: replaces any older saved staff/timeline/rooms copy */
   rooms:{'Infant/Toddler':{tpl:'infant'},'Honey Bees - Tod. Front':{tpl:'ones',blocks:TODD()},"Three's - Honey Combs":{tpl:'threes',blocks:COMB()},"Four's - Honey Combs":{tpl:'fours',blocks:FOURS()}},
   standing:[{rooms:["Three's - Honey Combs","Four's - Honey Combs"],s:'08:30',e:'17:30'}],
   staff:[
    {name:'Mrs. Bear',role:'Owner / opener (no set schedule)',room:'',week:W('06:30','12:30'),brk:null,note:'Opens at 6:30 AM'},
-   {name:'Miss Demari',role:'Infant/Toddler',room:'Infant/Toddler',week:W('07:00','17:30'),brk:{s:'11:30',e:'14:00'},brkDay:{3:{s:'11:30',e:'13:30'}},note:'Mon-Fri. Lunch 11:30-2:00 (Wed 11:30-1:30). Miss Angelina covers. Closer'},
-   {name:'Miss Gul',role:'Toddler classroom',room:'Honey Bees - Tod. Front',week:W('08:00','17:30'),brk:{s:'12:30',e:'14:00'},brkDay:{3:{s:'12:00',e:'13:30'}},note:'Mon-Fri. Lunch 12:30-2:00 (Wed 12:00-1:30). Mrs. Bear or appointed staff covers. Closer'},
-   {name:'Miss Rilah',role:'Four\'s teacher',room:"Four's - Honey Combs",week:W('08:30','17:30'),brk:{s:'14:00',e:'15:00'},brkDay:{3:{s:'13:00',e:'14:00'}},note:'Mon-Fri. Lunch 2:00-3:00 (Wed 1:00-2:00). Mrs. Bear or appointed staff covers. Closer'},
-   {name:'Miss Angelina',role:'Three\'s teacher',room:"Three's - Honey Combs",week:W('09:00','17:30'),brk:{s:'14:30',e:'15:00'},brkDay:{3:{s:'13:30',e:'14:00'}},note:'Mon-Fri. Lunch 2:30-3:00 (Wed 1:30-2:00). Mrs. Bear or appointed staff covers. Closer'}
+   {name:'Miss Demari',role:'Infant/Toddler',room:'Infant/Toddler',week:W('07:00','17:30'),brk:{s:'11:00',e:'13:30'},note:'Mon-Fri. Break 11:00-1:30 (Miss Gul covers Infant/Toddler). Closer'},
+   {name:'Miss Gul',role:'Four\'s teacher (no break)',room:"Four's - Honey Combs",week:W('09:30','17:30'),brk:null,note:'Mon-Fri, no break. Covers Infant/Toddler for Miss Demari 11:00-1:30, then the 3/4 rest room 1:30-3:00. Closer'},
+   {name:'Miss Rilah',role:'Floater (part-time)',room:'',week:W('11:00','17:30'),brk:{s:'14:00',e:'15:00'},brkDay:{3:{s:'13:00',e:'14:00'}},note:'Mon-Fri. Four\'s lunch at 11:00, then the 3/4 rest room from 12:00 (Wed: 3\'s + 4\'s lunch 11:30). Prepares snack 1:30-2:00 (Wed 2:00-2:30). Break 2:00-3:00 (Wed 1:00-2:00). Floater 3:00-5:30. Closer'},
+   {name:'Miss Angelina',role:'Three\'s teacher',room:"Three's - Honey Combs",week:W('08:30','17:30'),brk:{s:'13:30',e:'14:00'},note:'Mon-Fri. Has the Three\'s and Four\'s together 8:30-9:30. Covers the Toddler room for Miss April 12:00-1:30 (Wed 11:30-1:00). Break 1:30-2:00 and child pickup 2:30-3:00 (Wed: pickup 1:30-2:00, break 2:30-3:00); Miss Gul has the Three\'s in the rest room. Closer'},
+   {name:'Miss April',role:'Toddler Front teacher',room:'Honey Bees - Tod. Front',week:W('08:00','17:30'),brk:{s:'12:00',e:'13:30'},brkDay:{3:{s:'11:30',e:'13:00'}},note:'Mon-Fri. Break 12:00-1:30 (Wed 11:30-1:00); Miss Angelina covers the Toddler room. Closer'}
   ],
   timeline:[
    ['06:30','','Mrs. Bear (opener)','Unlock and open. Sign in on the tablet and open the Attendance Board (Rooms board). Take a walkie-talkie. Lights on, soft music. Greet every parent and child by name; children are signed in on the Attendance Board. If no children yet, start breakfast prep (menu on the fridge).'],
    ['07:00','','Miss Demari','Signs in on the tablet; opens the Infant/Toddler room (up to 4 infants, or up to 6 toddlers if no infants). Early arrivals may get a simple in-room bite (cereal and milk). Full breakfast service starts at 8:00.'],
    ['07:30','','Mrs. Bear / Miss Demari','Check the Attendance Board: every child who arrived is in the right room, and rooms are ready.'],
-   ['08:00','','Miss Gul','Signs in; takes the Toddler classroom (Honey Bees - Tod. Front). Breakfast service starts.'],
-   ['08:30','','Miss Rilah','Signs in with her own PIN, takes a walkie. Takes the Four\'s classroom (Four\'s - Honey Combs).'],
-   ['08:30','','All classrooms','Older children who finish breakfast walk to the small classroom by the office for morning work. All rooms move into Centers per each room\'s own Daily Routine.'],
-   ['08:30','10:00','All classrooms','Follow each classroom\'s individual Daily Routine (times and activities already built). Circle time starts at 9:00. Keep the Attendance Board current as children arrive.'],
-   ['09:00','','Miss Angelina','Signs in; takes the Three\'s classroom (Three\'s - Honey Combs).'],
-   ['09:00','09:45','Four\'s (Miss Rilah)','Learn and Play Room. Circle Time, Morning Meeting and Music & Movement 9:45-10:30, outside 10:30-11:00. Take a headcount at every move.'],
-   ['10:00','11:00','Three\'s','Go to the playroom or outside for the hour. Staff in the room take a headcount at every move.'],
-   ['11:00','12:00','Toddler class (Honey Bees)','Lunch and diaper changes, 11:00 to 12:00. Lunch is served at 11:00 (Mrs. Bear or appointed staff). Infants eat on their own individual schedule.'],
-   ['11:00','12:00','Four\'s (Miss Rilah)','Lunch and bathroom, 11:00 to 12:00.'],
-   ['11:00','11:15','Three\'s','Come inside, wash hands and sit down for lunch.'],
-   ['11:15','11:30','Mrs. Bear / appointed staff','Serves lunch to the Three\'s, who eat family style with Miss Angelina.'],
-   ['11:45','12:00','Miss Rilah / Miss Angelina','Combined children move to the quiet room: blackout curtains down, music on, tiptoe expectation. Team-clean the lunch room.'],
-   ['12:00','14:30','Quiet time (entire school)','Quiet time is 12:00 to 2:30 for the whole school. Miss Rilah goes into the quiet room with the Four\'s and helps them fall asleep. Keep ratio at all times. Cleaning can be done any time; anything not done yet gets done now, and cleaning charts go on the teacher portal. Mrs. Bear (or appointed staff) verifies every teacher\'s cleaning chart was actually completed and does the outdoor playground inspection (director portal).'],
-   ['11:30','14:00','Miss Demari (lunch)','Lunch 11:30 to 2:00 (Wednesday 11:30 to 1:30). Miss Angelina covers the Infant/Toddler room.'],
-   ['12:30','14:00','Miss Gul (lunch)','Lunch 12:30 to 2:00 (Wednesday 12:00 to 1:30). Mrs. Bear or appointed staff covers the Toddler room.'],
-   ['14:00','15:00','Miss Rilah (lunch)','Lunch 2:00 to 3:00 (Wednesday 1:00 to 2:00). Mrs. Bear or appointed staff covers the Four\'s.'],
-   ['12:30','14:30','Mrs. Bear / appointed staff','Once the classes are asleep: clean the kitchen and catch up on tasks, staying within sight/reach of the quiet room. Pre-set the snack room.'],
-   ['14:30','15:00','Whole school','Diaper changes and potty after quiet time. Miss Rilah and Miss Angelina break down quiet-room beds and blankets; the Four\'s wake up, bathroom and pull-ups 2:30-3:00; snack at 3:00 in the pre-set room. Four\'s: outside or playroom 3:30-4:30, table tops 4:30-5:00, wind-down and goodbyes (reading) 5:00-5:30.'],
-   ['14:30','15:00','Miss Angelina (lunch)','Lunch 2:30 to 3:00 (Wednesday 1:30 to 2:00). Mrs. Bear or appointed staff covers her classroom.'],
+   ['08:00','','Miss April','Signs in; takes the Toddler Front classroom (Honey Bees - Tod. Front). Breakfast service starts.'],
+   ['08:30','09:30','Miss Angelina','Signs in with her own PIN, takes a walkie. Has the Three\'s and Four\'s together until Miss Gul arrives at 9:30.'],
+   ['08:30','10:00','All classrooms','Follow each classroom\'s Daily Routine (Classroom Schedules tab). Circle time starts at 9:00. Keep the Attendance Board current as children arrive.'],
+   ['09:30','','Miss Gul','Signs in; takes the Four\'s classroom (Four\'s - Honey Combs).'],
+   ['11:00','13:30','Miss Demari (break)','Break 11:00 to 1:30. Miss Gul covers the Infant/Toddler room.'],
+   ['11:00','','Miss Rilah (floater)','Signs in; takes the Four\'s to lunch at 11:00 (Wednesday: Four\'s lunch 11:00, then the 3\'s and 4\'s together for lunch at 11:30).'],
+   ['11:00','12:00','Toddler class (Honey Bees)','Lunch and diaper changes, 11:00 to 12:00. Infants eat on their own schedule.'],
+   ['11:15','12:00','Three\'s','Lunch with Miss Angelina (Wednesday: Miss Rilah has the 3\'s and 4\'s for lunch at 11:30).'],
+   ['12:00','13:30','Miss April (break)','Break 12:00 to 1:30 (Wednesday 11:30 to 1:00). Miss Angelina covers the Toddler room.'],
+   ['12:00','14:30','3\'s + 4\'s rest room','The Three\'s and Four\'s rest together. Miss Rilah runs the rest room from 12:00 (Wednesday from 12:00 after combined lunch). If more than 20 Three\'s and Four\'s are here while she is alone (12:00-1:30, Wed 11:30-1:00), Mrs. Bear or the director steps in. Cleaning anything not done yet gets done now; cleaning charts go on the teacher portal.'],
+   ['13:30','','Break hand-off','Miss Demari is back. Miss Gul walks from the Infant room into the rest room, Miss Angelina goes on break 1:30-2:00, and Miss Rilah prepares snack 1:30-2:00.'],
+   ['14:00','15:00','Miss Rilah (break)','Miss Angelina is back in the rest room at 2:00; Miss Rilah breaks 2:00 to 3:00.'],
+   ['14:30','15:00','Miss Angelina (child pickup)','Miss Gul holds the rest room while Miss Angelina picks up her child.'],
+   ['13:00','15:00','WEDNESDAY breaks','1:00 Miss Angelina back in the rest room, Miss Rilah breaks 1:00-2:00. 1:30 Miss Gul joins the rest room, Miss Angelina picks up her child 1:30-2:00. 2:00 Miss Rilah prepares snack 2:00-2:30. 2:30 Miss Rilah and Miss Gul hold the rest room while Miss Angelina breaks 2:30-3:00.'],
+   ['14:30','15:00','Whole school','Diaper changes and potty after quiet time. Break down rest-room beds and blankets. Four\'s: wake up, bathroom, pull-ups.'],
+   ['15:00','','Everyone back','Rooms split for snack. Miss Rilah floats and helps where needed until 5:30. Three\'s: outside or playroom 4:00-5:00. Four\'s: outside or playroom 3:30-4:30.'],
    ['15:00','16:00','Mrs. Bear / appointed staff','Preps the VPK room for the next day (full reset), office work, assesses what else needs doing before close.'],
-   ['16:00','16:30','Remaining staff','Combine classrooms as headcounts drop and begin end-of-day cleaning. Before the director leaves she confirms Demari, Gul, Rilah and Angelina are on the floor and ratio checks out.'],
-   ['16:30','17:30','Closers: Demari, Gul, Rilah, Angelina','Start closing down your room: tidy, leave 2-3 centers available. Sign out children on the Attendance Board. End-of-Day Sweep opens 5:15 (2 staff sign).'],
+   ['16:00','16:30','Remaining staff','Combine classrooms as headcounts drop and begin end-of-day cleaning. Before the director leaves she confirms the closers are on the floor and ratio checks out.'],
+   ['16:30','17:30','Closers: Demari, April, Angelina, Gul, Rilah','Start closing down your room: tidy, leave 2-3 centers available. Sign out children on the Attendance Board. End-of-Day Sweep opens 5:15 (2 staff sign).'],
    ['17:30','','Closing','Make sure every child is signed out on the Attendance Board. All lights off except the front. AC off, thermostat 79 F overnight (72 F at opening if hot).']
   ]
  },
@@ -188,11 +186,19 @@ SOP.color=function(D,name){var i=0,L=D.staff||[];for(var k=0;k<L.length;k++){if(
 SOP.toMin=function(t){if(!t)return null;var p=String(t).split(':');return (+p[0])*60+(+p[1]||0);};
 SOP.fmt=function(t){if(!t)return '';var p=String(t).split(':'),h=+p[0],m=p[1]||'00',ap=h>=12?'PM':'AM';h=h%12;if(h===0)h=12;return h+':'+m+ap.slice(0,0)+' '+ap;};
 SOP.norm=function(s){return String(s||'').toLowerCase().replace(/\b(miss|mrs|ms|mr)\b\.?/g,'').replace(/[^a-z]+/g,' ').trim();};
+/* Mrs. Bear 12/15/26: every Closing checklist (both schools, saved copies too) has the coffee maker step, just before the lights step.
+   Its id is fixed so the other steps keep their ids and today's check-offs. */
+SOP.COFFEE={id:'ccoffee',s:'17:30',who:'Last closer',what:'Turn off the coffee maker with the switch on the top left side.'};
+SOP.addCoffee=function(L){if(!Array.isArray(L))return L;for(var i=0;i<L.length;i++){if(L[i]&&(L[i].id==='ccoffee'||/coffee/i.test(L[i].what||'')))return L;}
+ var at=L.length;for(var j=0;j<L.length;j++){if(/lights? off/i.test((L[j]&&L[j].what)||'')){at=j;break;}}
+ L.splice(at,0,JSON.parse(JSON.stringify(SOP.COFFEE)));return L;};
 /* merge saved data over defaults for a school */
 SOP.merge=function(school,saved){
  var d=JSON.parse(JSON.stringify(SOP.DEF[school]||{rooms:{},staff:[],timeline:[]}));saved=saved||{};
- var out={school:school,rooms:d.rooms,staff:d.staff,timeline:d.timeline.map(function(r,i){return {id:'t'+i,s:r[0],e:r[1],who:r[2],what:r[3]};}),days:{},signedBy:d.signedBy,standing:d.standing||[]};
+ var stale=d.ver&&(saved.ver||'')<d.ver;if(stale){saved=JSON.parse(JSON.stringify(saved));delete saved.staff;delete saved.timeline;delete saved.rooms;}
+ var out={ver:d.ver||'',school:school,rooms:d.rooms,staff:d.staff,timeline:d.timeline.map(function(r,i){return {id:'t'+i,s:r[0],e:r[1],who:r[2],what:r[3]};}),days:{},signedBy:d.signedBy,standing:d.standing||[]};
  var pr=PROC[school]||{opening:[],closing:[]};['opening','closing'].forEach(function(k){out[k]=(Array.isArray(saved[k])&&saved[k].length)?saved[k]:(pr[k]||[]).map(function(r,i){return {id:k[0]+i,s:r[0],who:r[1],what:r[2]};});});
+ SOP.addCoffee(out.closing);
  ['rooms','staff','timeline','days'].forEach(function(k){if(saved[k]!==undefined&&saved[k]!==null&&!(Array.isArray(saved[k])&&k==='rooms'))out[k]=saved[k];});
  if(Array.isArray(out.days))out.days={};
  Object.keys(out.rooms).forEach(function(r){var o=out.rooms[r];if(!o.blocks){o.blocks=JSON.parse(JSON.stringify((AGE[o.tpl]||{blocks:[]}).blocks));}var dr=d.rooms[r];if(!o.wed&&dr&&dr.wed)o.wed=JSON.parse(JSON.stringify(dr.wed));if(o.lunch===undefined&&dr&&dr.lunch)o.lunch=dr.lunch;});

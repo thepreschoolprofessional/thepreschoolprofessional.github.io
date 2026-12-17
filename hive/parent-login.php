@@ -44,6 +44,11 @@ if (!empty($in['pass'])){
   $ctx = stream_context_create(['http'=>['method'=>'POST', 'header'=>"Content-Type: application/json\r\n", 'content'=>json_encode(['action'=>'fam_pin', 'pin'=>$pin, 'code'=>ELC_SYNC_CODE]), 'timeout'=>15, 'ignore_errors'=>true]]);
   $j = json_decode((string)@file_get_contents($u, false, $ctx), true);
   $bad = 'That PIN did not match. Use the same 4-digit PIN you type on the sign-in tablet at '.$school.'.';
+  /* 12/15/26 Mrs. Bear: staff on $SP_PARENT_ONLY (Miss Lori) open the Parent Portal with their own clock-in PIN. No other staff PIN does. */
+  if (is_array($j) && ($j['error'] ?? '') === 'wrong_pin'){
+    $sj = sp_bearline_pin($school, $pin);
+    if (!empty($sj['ok']) && sp_parent_only($school, (string)($sj['name'] ?? ''))) $j = ['ok'=>true, 'kids'=>['staff'], 'who'=>trim((string)$sj['name'])];
+  }
   if (!is_array($j) || empty($j['ok'])){
     if (is_array($j) && ($j['error'] ?? '') === 'wrong_pin'){ $a = pp_rate_list(); $a[] = time(); @file_put_contents(pp_rate_file(), json_encode($a)); usleep(400000); fail($bad, 401); }
     fail('The sign-in system did not answer. Please try again in a minute.', 502);

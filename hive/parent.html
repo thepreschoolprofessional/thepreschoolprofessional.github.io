@@ -236,7 +236,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <script src="install-prompt.js?v=1"></script>
 <script>
 const PIN = sessionStorage.getItem('hivePin');
-var DOOR=sessionStorage.getItem('hiveDoor')||''; var DOORPAGE=DOOR?('parent-'+DOOR+'.html'):'index.html'; try{var el=document.getElementById('exitLink'); if(el) el.href=DOORPAGE;}catch(e){}
+var DOOR=sessionStorage.getItem('hiveDoor')||''; /* 12/17/26: no door yet (staff) -> that school's door, which lets signed-in staff straight back in */ if(!DOOR&&!sessionStorage.getItem('hivePin')){try{var _s=sessionStorage.getItem('hiveSchool')||localStorage.getItem('hiveTeacherSchool')||'';DOOR=_s==='Sanford'?'sanford':(_s==='DeLand 2'?'deland':'');}catch(e){}} var DOORPAGE=DOOR?('parent-'+DOOR+'.html'):'index.html'; try{var el=document.getElementById('exitLink'); if(el) el.href=DOORPAGE;}catch(e){}
 if(!PIN) location.href=DOORPAGE;
 const esc = s => (s??'').toString().replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function api(payload){ const r = await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:PIN,...payload})}); return r.json(); }
@@ -266,7 +266,7 @@ function staffPick(sc){ curSchool=sc; if(window.PPA) PPA.reset(); var bar=docume
    day (DeLand 2: Tue 12/22, Sanford: Wed 12/23), the same end date the flyer shows. */
 function cheerToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function cheerLinks(){
-  var td=cheerToday(),L=[['my-child.html','🎁','Holiday Gift Shop at school (sign up in My Child)','Your child shops at school for gifts for the people they love. Sign up in My Child, then send $10 to $30 in an envelope with your child’s name. The same money covers gifts and Virtual Book Fair books.','#2e8b57']];
+  var td=cheerToday(),L=[['my-child.html','🎁','Holiday Gift Shop at school (sign up in My Child)','Your child shops at school for gifts for the people they love. Sign up in My Child and send $10 to $30 cash in an envelope with your child’s name by Tue, Dec 15. Gifts go home Fri, Dec 18. The same money covers gifts and Virtual Book Fair books.','#2e8b57']];
   if(td<='2026-12-17') L.push(['https://scholasticbookparties.square.site/','📖','Scholastic Book Fair (ends Thu, Dec 17)','A mini book fair from Scholastic with books picked for little readers. Order online and pick the books up at our front desk. Every order earns free books for our classrooms.','#e4002b']);
   L.push(['https://bearphonicsacademy.com/bookfair/','📚','Mrs. Bear’s Book Fair','Mrs. Bear’s own Little Besties books for ages 2 to 8, with sing-along QR codes inside. Open all year, and books ship to your home from Amazon.','#d81b60']);
   if(td<='2026-12-23') L.push(['https://fundraiser.thepreschoolprofessional.net/christmas-picks.html','🎄','Mrs. Bear’s Holiday Shop','Mrs. Bear’s Christmas picks: holiday gifts, books and goodies you can order online for your family. Any order also gets a free book from the New Free Book Library.','#c62828']);
@@ -277,7 +277,7 @@ function renderCheer(){
   var top=document.getElementById('cheerTop'),box=document.getElementById('cheerBox'); if(!top||!box) return;
   var sc=(window.PP_SCHOOL&&window.PP_SCHOOL())||''; var san=sc==='Sanford', end=san?'2026-12-23':'2026-12-22';
   if(!sc || cheerToday()>end){ top.style.display='none'; top.innerHTML=''; var p=document.getElementById('p-cheer'); if(p&&p.classList.contains('show')){ var r=document.querySelector('nav .t-res'); if(r) show('res',r); } return; }
-  var img='events/holiday-cheer-flyer-'+(san?'sanford':'deland2')+'.jpg?v=1';
+  var img='events/holiday-cheer-flyer-'+(san?'sanford':'deland2')+'.jpg?v=2';
   top.innerHTML='<div class="tab" id="cheerTab" onclick="show(\'cheer\',this)" style="display:flex;align-items:center;gap:14px;opacity:1;padding:16px 20px;border-radius:20px;background:linear-gradient(135deg,#c62828,#8e1414);border:4px solid #2e8b57;box-shadow:0 6px 18px rgba(198,40,40,.35)"><span style="font-size:2.2rem">🎄</span><span style="flex:1;text-align:left"><span style="display:block;font-size:1.3rem;font-weight:900">Holiday Cheer Week</span><span style="display:block;font-weight:700;opacity:.95">Dec 14 – '+(san?'23':'22')+' · a fun theme every day. Tap to see the flyer!</span></span><span style="font-size:1.6rem">🎁</span></div>';
   top.style.display='block';
   box.innerHTML='<div class="result" style="border-top-color:#c62828"><h2>🎄 Holiday Cheer Week at '+esc(sc)+'</h2><div class="note">Here is our Holiday Cheer Week flyer with every day’s theme. Tap the flyer to make it bigger.</div>'

@@ -41,17 +41,17 @@ function load(){if(R.busy)return;R.busy=true;R.err='';var t=ymd();
  ]).then(function(a){R.subs=a[0];R.chk=a[1];R.busy=false;draw();}).catch(function(e){R.busy=false;R.err=e.message||'Could not load today\'s checks.';R.subs=R.subs||[];R.chk=R.chk||{};draw();});}
 window.runReload=function(){R.subs=null;R.chk=null;load();draw();};
 /* is the linked form done today? closing counts security/bathroom only from 3 PM; opening counts them only before noon */
-function formDone(k,list){var f=F[k];if(!f||!R.subs)return null;var m=R.subs.filter(function(s){if(s.t!==f.type)return false;if(f.room&&s.r!==f.room)return false;var h=hourET(s.at);if((k==='sec'||k==='bath')&&list==='closing'&&h>=0&&h<15)return false;if((k==='sec'||k==='bath')&&list==='opening'&&h>=12)return false;return true;});return m.length?m[m.length-1]:null;}
-function roomDone(cr){return (R.subs||[]).filter(function(s){return s.t===F.cls.type&&cr.a.indexOf(s.r)>=0;}).pop()||null;}
+function formDone(k,list,subs){subs=subs||R.subs;var f=F[k];if(!f||!subs)return null;var m=subs.filter(function(s){if(s.t!==f.type)return false;if(f.room&&s.r!==f.room)return false;var h=hourET(s.at);if((k==='sec'||k==='bath')&&list==='closing'&&h>=0&&h<15)return false;if((k==='sec'||k==='bath')&&list==='opening'&&h>=12)return false;return true;});return m.length?m[m.length-1]:null;}
+function roomDone(cr,subs){return (subs||R.subs||[]).filter(function(s){return s.t===F.cls.type&&cr.a.indexOf(s.r)>=0;}).pop()||null;}
 function teachersFor(cr){var st=SOP.effective(D,ymd());return st.filter(function(s){return !s.off&&cr.st.indexOf(s.room)>=0;}).map(function(s){return s.name;});}
 function stepTime(s){return /^\d{1,2}:\d{2}$/.test(s||'')?SOP.toMin(s):null;}
 window.runView=function(k){
  if(R.form)return formView();
  if(R.subs===null){load();return '<div class="card">Loading today\'s checklist… 🐝</div>';}
- var L=D[k]||[],ck=(R.chk&&R.chk[k])||{},nm=nowMin(),done=0;
+ var L=D[k]||[],ck=(R.chk&&R.chk[k])||{},nm=nowMin(),done=0,miss=[];var TOT=L.filter(function(r){return !/^note$/i.test(String(r.who||'').trim());}).length;
  var rows=L.map(function(r,i){var key=r.id||(k[0]+i),dk=doOf(r),fd=dk&&dk!=='board'&&dk!=='cls'?formDone(dk,k):null,c=ck[key];
   var cls=null;if(dk==='cls'){cls=(CROOMS[SCHOOL]||[]).map(function(cr){return {cr:cr,d:roomDone(cr)};});}
-  var auto=fd||(cls&&cls.every(function(x){return x.d;}));var isDone=!!(c||auto);if(isDone)done++;
+  var auto=fd||(cls&&cls.every(function(x){return x.d;}));var isDone=!!(c||auto),note=/^note$/i.test(String(r.who||'').trim());if(note){}else if(isDone)done++;else miss.push(String(r.what||'').slice(0,70));
   var t=stepTime(r.s),late=!isDone&&t!==null&&nm>t+30;
   var h='<div class="card" style="margin:8px 0;'+(isDone?'background:#eef8ef;border-color:#b9dfbf':late?'border-color:#e6a1a1':'')+'"><div style="display:flex;gap:10px;align-items:flex-start">'
    +'<label style="flex:none;cursor:pointer"><input type="checkbox" style="width:26px;height:26px" '+(c?'checked ':'')+'onchange="runCheck(\''+k+'\',\''+key+'\',this.checked)"></label><div style="flex:1">'
@@ -61,8 +61,15 @@ window.runView=function(k){
   else if(dk&&F[dk]){h+=fd?'<div class="ok" style="font-weight:700">✅ '+esc(F[dk].label)+' done by '+esc(fd.by)+' at '+esc(hhmmET(fd.at))+(fd.flag?' <span class="flag">needs attention noted</span>':'')+'</div>':'<button class="btn sm" onclick="runOpen(\''+dk+'\',\''+k+'\',\''+key+'\')">'+esc(F[dk].label)+' →</button>';}
   if(c)h+='<div class="sub">Checked by '+esc(c.by)+' at '+esc(hhmmET(c.at))+'</div>';
   return h+'</div></div></div>';});
- var hd='<div class="card"><h2 style="margin-top:0">'+(k==='opening'?'🌅 ':'🌙 ')+PROCNAME[k]+' &middot; '+esc(SCHOOL)+'</h2><div style="font-weight:800;font-size:1.05rem">'+done+' of '+L.length+' done today</div><div style="background:#f3e6d6;border-radius:8px;height:10px;margin:6px 0"><div style="background:#2e7d32;height:10px;border-radius:8px;width:'+(L.length?Math.round(done*100/L.length):0)+'%"></div></div><div class="sub">Tap the box when a step is done. Steps with a button open the form right here; when you save it, the step turns green and you come back to this list. Everything saves to the same charts as the packs and the official forms.</div>'+(R.err?'<div class="bad" style="font-weight:700">'+esc(R.err)+'</div>':'')+'<p class="noprint" style="margin:8px 0 0"><button class="btn sm sec" onclick="runReload()">↻ Refresh</button>'+(ROLE==='director'?' <button class="btn sm sec" onclick="printProc(\''+k+'\')">🖨 Print blank checklist</button>':'')+'</p></div>';
+ var hd='<div class="card"><h2 style="margin-top:0">'+(k==='opening'?'🌅 ':'🌙 ')+PROCNAME[k]+' &middot; '+esc(SCHOOL)+'</h2><div style="font-weight:800;font-size:1.05rem">'+done+' of '+TOT+' done today'+(done<TOT?' &middot; <span style="color:#c62828">'+(TOT-done)+' still to do</span>':' &middot; <span style="color:#2e7d32">all done ✅</span>')+'</div><div style="background:#f3e6d6;border-radius:8px;height:10px;margin:6px 0"><div style="background:#2e7d32;height:10px;border-radius:8px;width:'+(TOT?Math.round(done*100/TOT):0)+'%"></div></div><div class="sub">Tap the box when a step is done. Steps with a button open the form right here; when you save it, the step turns green and you come back to this list. Everything saves to the same charts as the packs and the official forms.</div>'+(R.err?'<div class="bad" style="font-weight:700">'+esc(R.err)+'</div>':'')+'<p class="noprint" style="margin:8px 0 0"><button class="btn sm sec" onclick="runReload()">↻ Refresh</button>'+(ROLE==='director'?' <button class="btn sm sec" onclick="printProc(\''+k+'\')">🖨 Print blank checklist</button>':'')+'</p></div>';
+
+ if(!R.err)sumSave(k,done,TOT,miss);
  return hd+rows.join('');};
+/* 12/15/26 (Mrs. Bear): send today's count (and what is still missing) to the server, so the Director Portal and the
+   phone alerts can say "5 of 11 done". Only sends when the count changes. */
+var lastSum={};
+function sumSave(k,done,total,miss){var sig=done+'/'+total+'/'+miss.join('|');if(lastSum[k]===sig)return;lastSum[k]=sig;
+ api('sop_sum_set',{list:k,done:done,total:total,missing:miss.slice(0,20)}).catch(function(){lastSum[k]='';});}
 window.runCheck=function(list,key,on){var by=me();if(on&&!by){by=(prompt('Your name?')||'').trim();if(by)keepMe(by);}
  api('sop_chk_set',{list:list,key:key,on:on?1:0,by:by}).then(function(j){R.chk=j.checks||{};draw();}).catch(function(e){say(e.message,1);draw();});};
 window.runOpen=function(fk,list,key,ri){R.form={k:fk,list:list,key:key,ri:ri};try{history.pushState({runForm:1},'',location.pathname+location.search+(list==='closing'?'#close':'#open'));}catch(e){}draw();window.scrollTo(0,0);};
@@ -100,4 +107,39 @@ window.runSave=function(){var fm=R.form,f=F[fm.k],dw=new Date(ymd()+'T12:00:00')
   var allRooms=fm.k!=='cls'||(CROOMS[SCHOOL]||[]).every(function(c){return roomDone(c);});
   return (allRooms?api('sop_chk_set',{list:fm.list,key:fm.key,on:1,by:who.split(' & ')[0]}).then(function(j){R.chk=j.checks||R.chk;}):Promise.resolve()).then(function(){say('Saved. '+(flags.length?'The director will see what needs attention.':'All OK.'));draw();window.scrollTo(0,0);});
  }).catch(function(e){b.disabled=false;b.textContent='Save ✅';m.textContent=e.message;m.className='msg bad';});};
+/* ---------- Checklist History (12/16/26, Mrs. Bear: "show the previous 2 months of opening and closing checklist so I can keep track") ----------
+   Directors + owner. Each school day of the last 2 months: how many steps were done (checked off, or done by the linked form that day),
+   who checked them, and which steps were missed. Uses today's step list for every day. Check-offs are kept 70 days (files-api sop_chk_*). */
+var H={days:null,subs:null,err:'',busy:false};
+function addD(s,n){var p=s.split('-');return new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+n,12)).toISOString().slice(0,10);}
+function hLoad(){if(H.busy)return;H.busy=true;H.err='';var to=ymd(),from=addD(to,-61),types=Object.keys(F).map(function(k){return "{Form Type}='"+F[k].type+"'";}).join(','),q=[];
+ for(var st=from;st<=to;st=addD(st,10)){var en=addD(st,9);if(en>to)en=to;
+  q.push(at({action:'list',table:'Facility Submissions',maxRecords:500,filterByFormula:"AND(IS_AFTER({Date},'"+addD(st,-1)+"'),IS_BEFORE({Date},'"+addD(en,1)+"'),{School}='"+SCHOOL+"',OR("+types+"))"}).then(function(j){if(j.error)throw new Error(j.error);return (j.records||[]).map(function(x){var f=x.fields;return {d:String(f['Date']||'').slice(0,10),t:f['Form Type']||'',r:f['Room / Classroom']||'',by:f['Staff Name']||'',at:f['Submitted At']||'',flag:String(f['Overall Status']||'').indexOf('⚠')>=0};});}));}
+ Promise.all([api('sop_chk_all',{}).then(function(j){return j.days||{};}),Promise.all(q)]).then(function(a){H.days=a[0];var bd={};a[1].forEach(function(L){L.forEach(function(s){(bd[s.d]=bd[s.d]||[]).push(s);});});H.subs=bd;H.busy=false;draw();})
+ .catch(function(e){H.busy=false;H.err=e.message||'Could not load the history.';H.days=H.days||{};H.subs=H.subs||{};draw();});}
+window.runHistReload=function(){H.days=null;H.subs=null;hLoad();draw();};
+/* one day, one list: same rules as the live checklist */
+function hDay(day,k){var L=D[k]||[],ck=((H.days[day]||{})[k])||{},subs=H.subs[day]||[],done=0,tot=0,miss=[],who={};
+ L.forEach(function(r,i){if(/^note$/i.test(String(r.who||'').trim()))return;tot++;var key=r.id||(k[0]+i),dk=doOf(r),c=ck[key],fd=dk&&dk!=='board'&&dk!=='cls'?formDone(dk,k,subs):null;
+  var cl=dk==='cls'?(CROOMS[SCHOOL]||[]).every(function(cr){return roomDone(cr,subs);}):false;
+  if(c){who[c.by]=1;}else if(fd&&fd.by){who[String(fd.by).split(' & ')[0]]=1;}
+  if(c||fd||cl)done++;else miss.push(String(r.what||''));});
+ return {done:done,tot:tot,miss:miss,who:Object.keys(who),any:Object.keys(ck).length>0};}
+function hCell(x){var col=x.done>=x.tot?'#2e7d32':x.done?'#b26a00':'#c62828';
+ return '<b style="color:'+col+'">'+x.done+' of '+x.tot+'</b>'+(x.done>=x.tot?' ✅':' <span class="sub">('+(x.tot-x.done)+' missed)</span>')+(x.who.length?'<div class="sub">'+esc(x.who.join(', '))+'</div>':'<div class="sub">nobody checked it</div>');}
+function hNice(d){return new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});}
+window.runHistory=function(){
+ if(H.days===null||H.subs===null){hLoad();return '<div class="card">Loading 2 months of checklists… 🐝</div>';}
+ var to=ymd(),from=addD(to,-61),keys=Object.keys(H.days).filter(function(d){var o=H.days[d]||{};return Object.keys(o.opening||{}).length||Object.keys(o.closing||{}).length;}).sort(),start=keys[0]||null,rows=[],sum={opening:{full:0,n:0,mc:{}},closing:{full:0,n:0,mc:{}}};
+ for(var d=to;d>=from;d=addD(d,-1)){var dw=SOP.dow(d);if(dw===0||dw===6)continue;if(!start||d<start)continue;var cl=SOP.closure(d,SCHOOL);if(cl&&cl.type==='all'){rows.push('<tr><td>'+esc(hNice(d))+'</td><td colspan="2" class="sub">Closed: '+esc(cl.name)+'</td></tr>');continue;}
+  var o=hDay(d,'opening'),c=hDay(d,'closing'),today=d===to;
+  if(!today){[['opening',o],['closing',c]].forEach(function(p){var s=sum[p[0]];s.n++;if(p[1].done>=p[1].tot)s.full++;p[1].miss.forEach(function(m){s.mc[m]=(s.mc[m]||0)+1;});});}
+  var det=(o.miss.length||c.miss.length)?'<tr class="hm"><td></td><td colspan="2"><details><summary class="sub" style="cursor:pointer">See what was missed</summary>'+(o.miss.length?'<div style="margin-top:4px"><b>🌅 Opening missed:</b><ul style="margin:2px 0 6px 18px;padding:0">'+o.miss.map(function(m){return '<li>'+esc(m)+'</li>';}).join('')+'</ul></div>':'')+(c.miss.length?'<div><b>🌙 Closing missed:</b><ul style="margin:2px 0 6px 18px;padding:0">'+c.miss.map(function(m){return '<li>'+esc(m)+'</li>';}).join('')+'</ul></div>':'')+'</details></td></tr>':'';
+  rows.push('<tr><td><b>'+esc(hNice(d))+'</b>'+(today?'<div class="sub">today, still going</div>':'')+'</td><td>'+hCell(o)+'</td><td>'+hCell(c)+'</td></tr>'+det);}
+ function top(k){var mc=sum[k].mc,L=Object.keys(mc).sort(function(a,b){return mc[b]-mc[a];}).slice(0,5);return L.length?'<ul style="margin:4px 0 0 18px;padding:0">'+L.map(function(m){return '<li>'+esc(m)+' <span class="sub">(missed '+mc[m]+' day'+(mc[m]===1?'':'s')+')</span></li>';}).join('')+'</ul>':'<div class="sub">Nothing missed.</div>';}
+ var h='<div class="card"><h2 style="margin-top:0">📊 Opening &amp; Closing History &middot; '+esc(SCHOOL)+'</h2><div class="sub">The last 2 months, newest first. A step counts as done when someone checked it off, or when its form (temps, playground, End of Day Sweep, cleaning charts) was saved that day. Names are who checked the steps. Tap "See what was missed" under a day for the list.</div>'+(H.err?'<div class="bad" style="font-weight:700">'+esc(H.err)+'</div>':'')+'<p class="noprint" style="margin:8px 0 0"><button class="btn sm sec" onclick="runHistReload()">↻ Refresh</button></p></div>';
+ if(!start)return h+'<div class="card">No one has checked off an Opening or Closing step at '+esc(SCHOOL)+' yet, so there is no history to show. Days show up here as soon as staff start checking off steps.</div>';
+ h+='<div class="card"><h2 style="margin-top:0">Since '+esc(hNice(start))+'</h2><div class="two" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"><div><b>🌅 Opening:</b> every step done on '+sum.opening.full+' of '+sum.opening.n+' days'+top('opening')+'</div><div><b>🌙 Closing:</b> every step done on '+sum.closing.full+' of '+sum.closing.n+' days'+top('closing')+'</div></div>'
+  +'<div class="sub" style="margin-top:8px">Check-off boxes were first used at '+esc(SCHOOL)+' on '+esc(hNice(start))+', so there are no checklist records before that day.</div></div>';
+ return h+'<div class="card"><table><tr><th style="width:130px">Day</th><th>🌅 Opening</th><th>🌙 Closing</th></tr>'+rows.join('')+'</table></div>';};
 })();

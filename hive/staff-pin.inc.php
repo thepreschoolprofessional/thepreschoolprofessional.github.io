@@ -16,6 +16,20 @@ $SP_BLOCKED = [
   'Sanford'  => ['madhumita sahoo'],   // same person is on Sanford's staff list too (both schools rule)
 ];
 
+/* 12/15/26 Mrs. Bear: people whose clock-in PIN works ONLY for Bear Line sign-in/sign-out and the Parent Portal.
+   They are treated as blocked everywhere else (Teacher Portal, Rooms board, Classroom Pack, My Packet, PAR and staff-meeting
+   signing, and anything that needs the teacher key), and parent-login.php lets their staff PIN open the Parent Portal.
+   Same name matching as $SP_BLOCKED, plus a leading Miss/Mrs/Ms/Mr is ignored. To give full staff access back, remove the line and merge. */
+$SP_PARENT_ONLY = [
+  'DeLand 2' => ['lori'],          // Miss Lori (Lori Folsom), contract reading & math tutor, Bear Line staff id "lori"
+  'Sanford'  => ['lori folsom'],   // not on Sanford's staff; listed so the rule holds if she is ever added there (both schools rule)
+];
+function sp_parent_only($school, $name){
+  global $SP_PARENT_ONLY; $n = preg_replace('/^(miss|mrs|ms|mr) /', '', sp_norm($name)); if ($n === '') return false;
+  foreach (($SP_PARENT_ONLY[$school] ?? []) as $b){ $b = sp_norm($b); if ($b !== '' && ($n === $b || strpos($n, $b.' ') === 0)) return true; }
+  return false;
+}
+
 function sp_token(){
   static $t = null; if ($t !== null) return $t; $t = '';
   if (defined('AIRTABLE_TOKEN') && AIRTABLE_TOKEN !== 'PASTE_YOUR_AIRTABLE_TOKEN_HERE') return $t = AIRTABLE_TOKEN;
@@ -26,6 +40,7 @@ function sp_token(){
 function sp_norm($n){ $n = strtolower(preg_replace('/\([^)]*\)/', ' ', (string)$n)); $n = preg_replace('/[^a-z ]+/', ' ', $n); return trim(preg_replace('/\s+/', ' ', $n)); }
 function sp_blocked($school, $name){
   global $SP_BLOCKED; $n = sp_norm($name); if ($n === '') return false;
+  if (sp_parent_only($school, $name)) return true;
   foreach (($SP_BLOCKED[$school] ?? []) as $b){ $b = sp_norm($b); if ($b !== '' && ($n === $b || strpos($n, $b.' ') === 0)) return true; }
   return false;
 }
@@ -58,6 +73,17 @@ function sp_owner_pin($pin){
     if (!empty($j['ok']) && in_array(sp_norm($j['name'] ?? ''), array_map('sp_norm', $SP_OWNER_NAMES), true)) return true;
   }
   return false;
+}
+
+/* 12/17/26 Mrs. Bear: staff who are learning the kitchen open the KITCHEN PACK ONLY with their own 4-digit clock-in PIN (not the
+   Front Office or Director packs, not director-only actions). Name match is on the Bear Line staff name, per school. */
+$SP_KITCHEN_NAMES = ['DeLand 2' => ['angelina'], 'Sanford' => []];
+function sp_kitchen_pin($school, $pin){
+  global $SP_KITCHEN_NAMES; $pin = preg_replace('/\D/', '', (string)$pin); if (strlen($pin) !== 4 || empty($SP_KITCHEN_NAMES[$school])) return '';
+  $j = sp_bearline_pin($school, $pin); if (empty($j['ok'])) return '';
+  $n = sp_norm($j['name'] ?? ''); if ($n === '' || sp_blocked($school, (string)$j['name'])) return '';
+  foreach ($SP_KITCHEN_NAMES[$school] as $w){ if (preg_match('/\b'.preg_quote(sp_norm($w), '/').'\b/', $n)) return (string)$j['name']; }
+  return '';
 }
 
 /* Signed staff pass (Classroom Pack + "keep me signed in"): school + name + expiry, HMAC'd with a key made from the server token. */

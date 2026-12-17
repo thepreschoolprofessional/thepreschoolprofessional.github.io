@@ -133,6 +133,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
  <div class="tab" style="background:#37474f" onclick="location.href='handbook-training.html'">📘 Employee Handbook Training</div>
  <div class="tab" style="background:#00796b" onclick="location.href='class-observation.html'">🌟 CLASS Observation Training</div>
  <div class="tab" style="background:#8d5524" onclick="location.href='sop.html'">📖 Schedules &amp; Requests</div>
+ <div class="tab" style="background:#4a3a8c" onclick="location.href='sop.html#hist'">📊 Opening &amp; Closing History</div>
   <div class="tab" style="background:#b22234" onclick="location.href='closures.html'">📅 Closures</div><div class="tab" style="background:#1f6f43" onclick="location.href='facility-flyers.html'">🪧 Facility Flyers</div>
   <div class="tab" style="background:#5d4037" onclick="location.href='staff-agenda.html'">📋 Monthly Staff Meeting Agenda</div>
   <div class="tab" style="background:#6E4FA3" onclick="location.href='staff-meeting-slides.html'">🎬 Staff Meeting Slides</div>
@@ -1140,13 +1141,13 @@ window.HIVE_CARDS={prompt:'What do you want to work on?',order:[
 /* Sections named after the school QR packs (Mrs. Bear 12/11/26). Same at both schools. A card not listed here shows under "More" at the bottom. */
 sections:[
  {t:'🧭 Director Pack · My Day',c:'#5a4cc9',k:['Daily Briefing','Friday Meeting','My Director Meeting Report','Task Board','Team Buzz','My Buzz Board','Schedules & Requests','Closures','Director Training']},
- {t:'🏢 Front Office Pack · Sign-Ins & Safety',c:'#1565c0',k:['Attendance Board','Teacher Attendance','Admin Sign-In','Bear Line Tablet','Ratios & FTE','Visitor\'s Registry','Transportation','Accident / Incident Reports','Medication Log','Emergency Contacts','Contacts & Pick-Ups']},
- {t:'🧹 Front Office Pack · Cleaning & Facility',c:'#00796b',k:['Facility Checklists','Cleaning Charts Board','Facility Flyers','Door QR and School Tablet Setup']},
+ {t:'🏢 Front Office Pack · Sign-Ins & Safety',c:'#1565c0',k:['Attendance Board','Teacher Attendance','Admin Sign-In','Bear Line Tablet','Ratios & FTE','Visitor\'s Registry','Transportation','Accident / Incident Reports','Medication Log']},
+ {t:'🧹 Front Office Pack · Cleaning & Facility',c:'#00796b',k:['Facility Checklists','Opening & Closing History','Cleaning Charts Board','Facility Flyers','Door QR and School Tablet Setup']},
  {t:'🍎 Kitchen Pack · Food',c:'#d9822b',k:['Food Program','Food Program Reporting','Food Forms','Inventory']},
  {t:'🏫 Classroom Pack · Lessons',c:'#e8573f',k:['Daily Plans','Lesson Plan Wizard','Bear Phonics Academy Online','BOOK IT']},
  {t:'📁 DCF Pack · Files & Inspections',c:'#c62828',k:['DCF Binder','Reporting & Vault','Student Files','Forms Wizard','School QR Packs (Director, Office, Kitchen, Visitor)','DCF Login']},
  {t:'👩‍🏫 Staff & Bear Line',c:'#e07b00',k:['Teacher Portal','Staff Files','Paperwork Board · Staff','Staff Packets 2026-27','Staff Sign In/Out','Staff Hours','Time Fix','Staff Sign-In Codes + Add a Sub or New Staff','Staff Contacts','Staff Items','New Hires','Onboarding','Employee Handbook Training','CLASS Observation Training','Monthly Staff Meeting Agenda','Staff Meeting Slides','Staff Meeting Sign-In & Training','Bear Line Software Testing']},
- {t:'👨‍👩‍👧 Families',c:'#d81b60',k:['Parent Portal','Welcome Portal (new families)','New Enrollments','Re-Enrollment 2026-27','Paperwork Board · Students','Parent Messages','Parent Message','Parent Replies (email)','Bear Chat Answers','Parent Uploads','Automations / CRM','Holiday Gift Shop','VPK Winter Break Sign-Ups','Fundraiser','Year-Round Book Fair','Social Media Photos','ELC Children Check','Month-End Reconciliation','VPK Forms','Director Uploads']},
+ {t:'👨‍👩‍👧 Families',c:'#d81b60',k:['Parent Portal','Emergency Contacts','Contacts & Pick-Ups','Welcome Portal (new families)','New Enrollments','Re-Enrollment 2026-27','Paperwork Board · Students','Parent Messages','Parent Message','Parent Replies (email)','Bear Chat Answers','Parent Uploads','Automations / CRM','Holiday Gift Shop','VPK Winter Break Sign-Ups','Fundraiser','Year-Round Book Fair','Social Media Photos','ELC Children Check','Month-End Reconciliation','VPK Forms','Director Uploads']},
  {t:'💳 Billing & State Reports',c:'#2e7d32',k:['Bear’s Den','FTE Report']},
  {t:'🔑 PINs, Chat & Links',c:'#6a1b9a',k:['Family and Staff PINs','My PINs and Bear’s Den Portal PINs','Bear Line Director Chat','BM · My Messages','Bear Line Director Talk','School Links']}
 ]};
@@ -1197,6 +1198,12 @@ function chk(){fetch('files-api.php',{method:'POST',headers:{'Content-Type':'app
  if(window.HiveCards){if(c)HiveCards.badge('Schedules & Requests',c+' time off');if(ce)HiveCards.badge('Staff Files',ce+' to sign');}
  bar('toBar',14,'#c62828',c?'\uD83C\uDF34 '+c+' time-off request'+(c>1?'s':'')+' waiting for your signature'+(j.short?' ('+j.short+' under two weeks notice)':'')+'. Tap to open.':'',function(){location.href='sop.html#off';});
  bar('certBar',c?70:14,'#2e8b57',ce?'\uD83C\uDF93 '+ce+' training certificate'+(ce>1?'s':'')+' to sign. Tap to open Staff Files.':'',function(){location.href='staff-files.html';});
+ /* 12/15/26 (Mrs. Bear): after 3:30 PM on weekdays, until it is all checked off, say how much of the Closing checklist is done */
+ var ny=new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'})),mn=ny.getHours()*60+ny.getMinutes(),wk=ny.getDay()>0&&ny.getDay()<6,cl=j.closing,ct='';
+ if(wk&&mn>=930&&mn<1260){if(!cl||!cl.total)ct='\uD83C\uDF19 Closing checklist not started yet today. Tap to open.';else if(cl.done<cl.total)ct='\uD83C\uDF19 Closing checklist: '+cl.done+' of '+cl.total+' done, '+(cl.total-cl.done)+' still missing. Tap to open.';}
+ if(window.HiveCards&&!c&&ct&&cl&&cl.total)HiveCards.badge('Schedules & Requests',cl.done+' of '+cl.total+' closing');
+ var nb=(c?1:0)+(ce?1:0),bt=14+56*nb;if(bt>=126&&document.getElementById('wuBar'))bt+=56;
+ bar('closeBar',bt,'#4a3a8c',ct,function(){location.href='sop.html#close';});
  if(ce&&!document.getElementById('certPop'))pop(ce,j.newnames||0);}).catch(function(){});}
 setTimeout(chk,1500);setInterval(chk,300000);})();
 (function(){var P=sessionStorage.getItem('hivePin');if(!P)return;function wu(){fetch('writeup-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:P,action:'wu_count'})}).then(function(r){return r.json()}).then(function(j){var old=document.getElementById('wuBar');if(old)old.remove();if(!j||!j.count)return;var b=document.createElement('div');b.id='wuBar';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:126px;z-index:91;background:#8d3b2f;color:#fff;border-radius:14px;padding:12px 16px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:92%;cursor:pointer';b.textContent='\uD83D\uDCDD A written notice is waiting for you to read and sign. Tap to open.';b.onclick=function(){location.href='writeup.html'};document.body.appendChild(b)}).catch(function(){})}setTimeout(wu,2000);setInterval(wu,300000)})();

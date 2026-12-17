@@ -20,7 +20,7 @@ input,select,textarea{font:inherit;padding:5px 7px;border:2px solid #e0cfb8;bord
 <script src="print-lock.js?v=20261207"></script>
 </head><body><div class="w" id="app"><div class="sub">Loading…</div></div>
 <div id="mod"><div id="modb"></div></div>
-<script src="sop-data.js?v=15"></script><script src="sop-run.js?v=3"></script>
+<script src="sop-data.js?v=18"></script><script src="sop-run.js?v=5"></script>
 <script src="training-who.js?v=2"></script>
 <script src="train-data.js?v=3"></script>
 <script>
@@ -33,7 +33,7 @@ var SCHOOL='',ROLE='',D=null,DIRPIN='',DIRUNTIL=0,TAB='plan0',ROOM='',DATE=new D
 async function api(action,x){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:action},x||{}))});var j=await r.json().catch(function(){return {error:'Server error. Try again in a minute.'};});if(j.error)throw new Error(j.error);return j;}
 function canEdit(){return ROLE==='director';}
 function say(t,bad){var m=$('msg');if(m){m.textContent=t||'';m.className='msg '+(bad?'bad':'ok');}}
-async function save(what){try{await api('sop_save',{data:{rooms:D.rooms,staff:D.staff,timeline:D.timeline,days:D.days,opening:D.opening,closing:D.closing},dirpin:DIRPIN,what:what||''});say('Saved.');}catch(e){say(e.message,1);if(/PIN/.test(e.message)){DIRPIN='';DIRUNTIL=0;EDIT=false;draw();}}}
+async function save(what){try{await api('sop_save',{data:{ver:D.ver||'',rooms:D.rooms,staff:D.staff,timeline:D.timeline,days:D.days,opening:D.opening,closing:D.closing},dirpin:DIRPIN,what:what||''});say('Saved.');}catch(e){say(e.message,1);if(/PIN/.test(e.message)){DIRPIN='';DIRUNTIL=0;EDIT=false;draw();}}}
 function askPin(then){$('modb').innerHTML='<h2 style="margin-top:0">A director needs to do this</h2><p class="sub">Only directors can change times. Call your director over. They type their own PIN here, then make the change.</p><input id="dp" type="password" inputmode="numeric" placeholder="Director PIN" style="width:100%;font-size:1.2rem"><div class="msg bad" id="dpm"></div><button class="btn" id="dpgo">Unlock</button> <button class="btn sec" id="dpx">Cancel</button>';$('mod').style.display='flex';$('dp').focus();
  $('dpx').onclick=function(){$('mod').style.display='none';};
  $('dpgo').onclick=async function(){var v=$('dp').value;try{var j=await api('sop_auth',{dirpin:v});if(j.ok){DIRPIN=v;DIRUNTIL=Date.now()+10*60000;EDIT=true;$('mod').style.display='none';draw();if(then)then();}else $('dpm').textContent='That is not a director PIN for '+SCHOOL+'.';}catch(e){$('dpm').textContent=e.message;}};}
@@ -42,18 +42,20 @@ function mm(t){return SOP.toMin(t);}
 function hm(n){var h=Math.floor(n/60),m=n%60;return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;}
 function rng(s,e){return SOP.fmt(s)+(e?' - '+SOP.fmt(e):'');}
 async function boot(){
- try{var w=await api('whoami');SCHOOL=w.school;ROLE=w.role;if(!SCHOOL)throw new Error('Please log in with your school\'s PIN.');var j=await api('sop_get');D=SOP.merge(SCHOOL,j.data);ROOM=Object.keys(D.rooms)[0]||'';if(location.hash==='#off')TAB='off';if(location.hash==='#open')TAB='open';if(location.hash==='#close')TAB='close';}
+ try{var w=await api('whoami');SCHOOL=w.school;ROLE=w.role;if(!SCHOOL)throw new Error('Please log in with your school\'s PIN.');var j=await api('sop_get');D=SOP.merge(SCHOOL,j.data);ROOM=Object.keys(D.rooms)[0]||'';if(location.hash==='#off')TAB='off';if(location.hash==='#color')TAB='color';if(location.hash==='#open')TAB='open';if(location.hash==='#close')TAB='close';if(location.hash==='#hist')TAB='hist';}
  catch(e){$('app').innerHTML='<div class="card"><b>'+esc(e.message)+'</b><p><a class="btn" href="index.html">Back to sign in</a></p></div>';return;}
  draw();}
-var ALLTABS=[['plan0','📖 Letter & Rules'],['open','🌅 Opening'],['close','🌙 Closing'],['time','⏱ Day Timeline'],['rooms','🧸 Classroom Schedules'],['week','📅 Week at a Glance'],['staff','👩‍🏫 Staff Schedule'],['off','🌴 Time Off'],['plan','🧮 Day Planner'],['print','🖨 Print Forms']];
-function tabsFor(){return ROLE==='director'?ALLTABS:ALLTABS.filter(function(t){return t[0]!=='plan'&&t[0]!=='print';});}
+var ALLTABS=[['plan0','📖 Letter & Rules'],['open','🌅 Opening'],['close','🌙 Closing'],['hist','📊 Checklist History'],['time','⏱ Day Timeline'],['rooms','🧸 Classroom Schedules'],['color','🎨 Color Staff & Class Schedule'],['week','📅 Week at a Glance'],['staff','👩‍🏫 Staff Schedule'],['off','🌴 Time Off'],['plan','🧮 Day Planner'],['print','🖨 Print Forms']];
+function tabsFor(){var L=ROLE==='director'?ALLTABS:ALLTABS.filter(function(t){return t[0]!=='plan'&&t[0]!=='print'&&t[0]!=='hist';});return SCHOOL==='DeLand 2'?L:L.filter(function(t){return t[0]!=='color';});}
+/* 12/17/26 Mrs. Bear: the color staff + classroom schedule (class-schedule.html) lives under Schedules. DeLand 2 for now. */
+function colorTab(){return '<div class="card noprint"><b>Staff &amp; classroom schedule in color.</b> <span class="sub">Who is where all day, every break and who covers it, and each classroom\'s routine with the teacher in the room. Mon/Tue/Thu/Fri and Wednesday.</span> <a class="btn sm" href="class-schedule.html">Open full page / Print 6 pages</a></div><iframe id="csf" src="class-schedule.html?embed=1" style="width:100%;height:2200px;border:0;border-radius:14px;background:#fffaf0" onload="try{this.style.height=(this.contentDocument.documentElement.scrollHeight+20)+\'px\'}catch(e){}"></iframe>';}
 function draw(){
  var TABS=tabsFor();if(!TABS.some(function(t){return t[0]===TAB;}))TAB='plan0';
  var back=ROLE==='director'?'director.html':'teacher.html';
  var h='<div class="top"><div><h1>📖 Schedules &amp; Requests</h1><div class="sub">Kid City USA '+esc(SCHOOL)+' &middot; <input type="date" id="dt" value="'+DATE+'" onchange="DATE=this.value;draw()"></div></div><div class="noprint"><a class="btn sec" href="'+back+'">‹ Back to portal</a> '+(ROLE==='director'?'<button class="btn '+(EDIT?'g':'')+'" onclick="toggleEdit()">'+(EDIT?'✓ Done changing':'✏️ Change times / names')+'</button>':'')+'</div></div>';
- h+='<div class="tabs noprint">'+TABS.map(function(t){return '<button class="'+(TAB===t[0]?'on':'')+'" onclick="TAB=\''+t[0]+'\';if(window.RUN)RUN.form=null;try{history.replaceState(null,\'\',location.pathname+location.search+\''+(t[0]==='open'?'#open':t[0]==='close'?'#close':'')+'\')}catch(e){};draw()">'+t[1]+'</button>';}).join('')+'</div><div class="msg" id="msg"></div>';
+ h+='<div class="tabs noprint">'+TABS.map(function(t){return '<button class="'+(TAB===t[0]?'on':'')+'" onclick="TAB=\''+t[0]+'\';if(window.RUN)RUN.form=null;try{history.replaceState(null,\'\',location.pathname+location.search+\''+(t[0]==='open'?'#open':t[0]==='close'?'#close':t[0]==='hist'?'#hist':'')+'\')}catch(e){};draw()">'+t[1]+'</button>';}).join('')+'</div><div class="msg" id="msg"></div>';
  if(EDIT)h+='<div class="card" style="background:#fff8e1;border-color:#e0a100"><b>Changing mode is on.</b> <span class="sub">'+(ROLE==='director'?'':'A director PIN was entered. It turns off after 10 minutes. ')+'Changes save when you tap Save.</span></div>';
- h+=({open:function(){return procTab('opening');},close:function(){return procTab('closing');},plan0:letterTab,time:timeTab,rooms:roomsTab,week:weekTab,staff:staffTab,off:offTab,plan:plannerTab,print:printTab})[TAB]();
+ h+=({open:function(){return procTab('opening');},close:function(){return procTab('closing');},hist:function(){return window.runHistory?runHistory():'';},plan0:letterTab,time:timeTab,rooms:roomsTab,color:colorTab,week:weekTab,staff:staffTab,off:offTab,plan:plannerTab,print:printTab})[TAB]();
  var TR={off:['timeoff','attend'],week:['attend'],staff:['attend'],time:['attend']}[TAB];if(TR&&window.HBT)h+='<div class="card noprint"><h2 style="margin-top:0">🎓 Training for this page</h2><div id="trn"></div><div class="sub"><a href="handbook-training.html">All Employee Handbook training</a></div></div>';
  $('app').innerHTML=h;if(TR&&window.HBT)HBT.render($('trn'),TR,TAB==='off');if(typeof initPads==='function')initPads();}
 /* ---------- letter & rules ---------- */

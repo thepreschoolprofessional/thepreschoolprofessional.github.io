@@ -46,7 +46,7 @@ function first_name($s){
   $s = strtolower(preg_replace('/\([^)]*\)/', '', (string)$s));
   $s = preg_replace('/\b(ms|mrs|mr|miss|dr)\b\.?/', ' ', $s);
   if (!preg_match_all("/[a-z']+/", $s, $m)) return '';
-  $k = str_replace("'", '', $m[0][0] ?? ''); $al = ['honey'=>'madhumita', 'sheena'=>'sanchita']; return $al[$k] ?? $k;
+  $k = str_replace("'", '', $m[0][0] ?? ''); $al = ['honey'=>'madhumita', 'sheena'=>'sanchita', 'arlene'=>'april']; return $al[$k] ?? $k;
 }
 function mins($s){ return preg_match('/^(\d{1,2}):(\d{2})/', (string)$s, $m) ? ((int)$m[1] * 60 + (int)$m[2]) : null; }
 function ampm($s){ $m = mins($s); if ($m === null) return ''; $h = intdiv($m, 60); $i = $m % 60; return sprintf('%d:%02d %s', ($h % 12) ?: 12, $i, $h < 12 ? 'AM' : 'PM'); }
