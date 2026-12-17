@@ -106,7 +106,7 @@ button:focus-visible{outline:3px solid var(--hive);outline-offset:2px}
  .room time{font-size:12px!important;padding:0!important}
  .chips{display:inline-flex!important;margin:0 0 0 3px!important;gap:2px!important}
  .chip{font-size:11.5px!important;padding:0 6px!important;line-height:1.35}
- .notes{grid-template-columns:1fr 1fr!important;gap:10px!important}
+ .notes{grid-template-columns:1fr!important;gap:10px!important}
  .note{padding:8px 12px!important}.note h3{font-size:17px!important}.note li{font-size:14px;margin:2px 0}
  .nb{font-size:18px!important;margin-top:12px!important}
  .ch{margin-top:0!important}
@@ -188,11 +188,9 @@ function draw(day,R){
    const chips=who.length?who.map(p=>{const cv=(p.d[day]||[]).some(x=>x[2]==='c'&&inRoom(x,k,s,e));return `<span class="chip" style="background:${C[p.k]}">${esc(p.n.replace('Miss ','')+(cv?' (covering)':''))}</span>`}).join(''):'<span class="chip none">Check who is in</span>';
    return `<li class="${b.o?'out':''}"><time>${f(hm(b.s)).replace(' ','\u00a0')}</time><div>${esc(b.t)}<div class="chips">${chips}</div></div></li>`}).join('')}</ol></article>`).join('');
  const N=day===3?[
-  ['Who breaks who (Wednesday)',["Gul covers Damary in Infant/Toddler, 11:00 to 1:30","Angelina covers Arlene in the Toddler room, 11:30 to 1:00","Rilah has the 3's and 4's together for lunch at 11:30, then the rest room","Angelina comes back to the rest room at 1:00 so Rilah can break 1:00 to 2:00","Gul joins the rest room at 1:30 when Damary is back, so Angelina can get her child 1:30 to 2:00","Rilah prepares snack 2:00 to 2:30, then she and Gul hold the rest room while Angelina takes her second break 2:30 to 3:00"]],
-  ['Watch',["11:30 to 1:00: Rilah has the Three's and Four's alone. If more than 20 are here, Mrs. Bear or the director steps in.","8:30 to 9:30: Angelina has the Three's and Four's together until Gul arrives."],1]
+  ['Who breaks who (Wednesday)',["Gul covers Damary in Infant/Toddler, 11:00 to 1:30","Angelina covers Arlene in the Toddler room, 11:30 to 1:00","Rilah has the 3's and 4's together for lunch at 11:30, then the rest room","Angelina comes back to the rest room at 1:00 so Rilah can break 1:00 to 2:00","Gul joins the rest room at 1:30 when Damary is back, so Angelina can get her child 1:30 to 2:00","Rilah prepares snack 2:00 to 2:30, then she and Gul hold the rest room while Angelina takes her second break 2:30 to 3:00"]]
  ]:[
-  ['Who breaks who',["Gul covers Damary in Infant/Toddler, 11:00 to 1:30","Rilah takes the Four's for lunch at 11:00, then runs the 3/4 rest room from 12:00","Angelina covers Arlene in the Toddler room, 12:00 to 1:30","At 1:30 Gul walks from the Infant room into the rest room, Angelina goes on break from the Toddler room, and Rilah prepares snack","Angelina is back in the rest room at 2:00 so Rilah can break 2:00 to 3:00","Gul holds the rest room while Angelina gets her child, 2:30 to 3:00","3:00: everyone is back and the rooms split for snack"]],
-  ['Watch',["12:00 to 1:30: Rilah is alone in the rest room. If more than 20 Three's and Four's are here, Mrs. Bear or the director steps in.","8:30 to 9:30: Angelina has the Three's and Four's together until Gul arrives."],1]
+  ['Who breaks who',["Gul covers Damary in Infant/Toddler, 11:00 to 1:30","Rilah takes the Four's for lunch at 11:00, then runs the 3/4 rest room from 12:00","Angelina covers Arlene in the Toddler room, 12:00 to 1:30","At 1:30 Gul walks from the Infant room into the rest room, Angelina goes on break from the Toddler room, and Rilah prepares snack","Angelina is back in the rest room at 2:00 so Rilah can break 2:00 to 3:00","Gul holds the rest room while Angelina gets her child, 2:30 to 3:00","3:00: everyone is back and the rooms split for snack"]]
  ];
  $('notes').innerHTML=N.map(n=>`<div class="note ${n[2]?'flag':''}"><h3>${esc(n[0])}</h3><ul>${n[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
 }
