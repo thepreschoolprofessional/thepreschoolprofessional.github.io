@@ -263,7 +263,7 @@ $docs[] = ['key'=>$k, 'label'=>$def[0], 'needsExp'=>$def[1], 'req'=>$def[2], 'hi
 }
 $out = ['id'=>$id, 'name'=>$p['name'], 'sub'=>$p['sub'], 'dob'=>$p['dob'], 'red'=>$red, 'amber'=>$amber, 'docs'=>$docs, 'former'=>!empty($p['former']), 'left'=>($meta['left'] ?? null), 'practice'=>(strpos($id, 'recTEST') === 0), 'sr'=>!empty($p['sr']), 'atrisk'=>!empty($p['atrisk']), 'driveFolder'=>($dv['folder'] ?? ''), 'driveSort'=>!empty($dv['sort'])];
 $po = false; foreach ($docs as $dd0){ if ($dd0['key'] === 'photo' && (!empty($dd0['files']) || !empty($dd0['marked']) || !empty($dd0['drive']))) $po = true; }
-$out['face'] = is_file($d.'/face.jpg'); $out['photoOk'] = $po;
+$out['face'] = is_file($d.'/face.jpg'); $out['photoOk'] = $po; if ($kind === 'student'){ $out['photoPerm'] = photo_perm($school, $id, $p['name'] ?? ''); if ($out['photoPerm'] === 'no') $out['photoOk'] = false; }
 if ($kind === 'student'){ $ej = jread($d.'/elc.json', null); if (is_array($ej)) $out['elc'] = $ej; }
 if ($kind === 'staff'){
 $certs = jread($d.'/certs.json', []); $sign = 0; $hrs = [];
@@ -647,6 +647,25 @@ function up_all($school){ $d = up_dir($school); $o = []; if (!$d) return $o; for
 function up_find($school, $id){ $id = preg_replace('/[^a-z0-9]/', '', strtolower((string)$id)); if ($id === '') return [null, null]; $d = up_dir($school); if (!$d) return [null, null]; $f = $d.'/'.$id.'.json'; if (!is_file($f)) return [null, null]; $x = json_decode(file_get_contents($f), true); return is_array($x) ? [$x, $f] : [null, null]; }
 function up_path($school, $x){ $d = up_dir($school); if (!empty($x['pend'])) return $d.'/pending/'.preg_replace('/[^a-z0-9-]/', '', (string)$x['pend']).'/'.basename((string)$x['file']); return $d.'/'.basename((string)$x['file']); }
 function up_sniff($raw){ if (substr($raw, 0, 4) === "%PDF") return 'pdf'; if (substr($raw, 0, 3) === "\xFF\xD8\xFF") return 'jpg'; if (substr($raw, 0, 8) === "\x89PNG\r\n\x1a\n") return 'png'; return ''; }
+/* Photo permission from the parents' signed packets (12/17/26 Mrs. Bear, both schools). The newest signed answer wins:
+   the 2026-27 re-enrollment packet (data.photo Yes/No, once the parent signed) over the online registration packet (data.photo yes/class/no).
+   Returns ['id'=>[recId=>'yes'|'no'], 'name'=>[first-l=>'yes'|'no']]. */
+function photo_name_key($n){ $n = strtolower(trim(preg_replace('/\(.*?\)/', ' ', (string)$n))); $n = trim(preg_replace('/[^a-z ]+/', ' ', $n)); $p = array_values(array_filter(preg_split('/\s+/', $n), 'strlen')); if (!$p) return ''; return $p[0].(count($p) > 1 ? '-'.substr(end($p), 0, 1) : ''); }
+function photo_perm_map($school){
+  static $memo = []; if (isset($memo[$school])) return $memo[$school];
+  $o = ['id'=>[], 'name'=>[]]; $sd = school_dir($school); if (!$sd){ return $memo[$school] = $o; }
+  $put = function($id, $nm, $v, $at) use (&$o){ $v = strtolower(trim((string)$v)); if ($v === '') return; $v = ($v === 'no') ? 'no' : 'yes';
+    if ($id !== '' && (!isset($o['id'][$id]) || $o['id'][$id][1] < $at)) $o['id'][$id] = [$v, $at];
+    $k = photo_name_key($nm); if ($k !== '' && (!isset($o['name'][$k]) || $o['name'][$k][1] < $at)) $o['name'][$k] = [$v, $at]; };
+  foreach (glob($sd.'/enroll/en*.json') ?: [] as $f){ $x = json_decode((string)file_get_contents($f), true); if (!is_array($x) || ($x['status'] ?? '') === 'rejected') continue;
+    $put('', ($x['child']['first'] ?? '').' '.($x['child']['last'] ?? ''), $x['data']['photo'] ?? '', '1-'.($x['at'] ?? '')); }
+  foreach (glob($sd.'/reenroll/kids/*.json') ?: [] as $f){ $x = json_decode((string)file_get_contents($f), true); if (!is_array($x) || !in_array($x['status'] ?? '', ['parent', 'done'], true)) continue;
+    $key = basename($f, '.json'); $nm = strpos($key, 'n-') === 0 ? ($x['data']['cname'] ?? '') : str_replace('-', ' ', $key);
+    $put((string)($x['recId'] ?? ''), $nm, $x['data']['photo'] ?? '', '2-'.($x['parentAt'] ?? '')); }
+  foreach (['id', 'name'] as $t) foreach ($o[$t] as $k => $v) $o[$t][$k] = $v[0];
+  return $memo[$school] = $o;
+}
+function photo_perm($school, $id, $name){ $m = photo_perm_map($school); if (isset($m['id'][$id])) return $m['id'][$id]; return $m['name'][photo_name_key($name)] ?? ''; }
 /* ---- Document requests (11/11/26): a director asks for a document for one child; the family sees it when they sign in, uploads it, the director files it and the notice goes away. ---- */
 function rq_all($school){ $d = up_dir($school); $o = []; if (!$d) return $o; foreach (glob($d.'/rq*.json') ?: [] as $f){ $x = json_decode(file_get_contents($f), true); if (is_array($x) && !empty($x['id'])) $o[] = $x; } usort($o, function($a, $b){ return strcmp((string)$b['at'], (string)$a['at']); }); return $o; }
 function rq_find($school, $id){ $id = preg_replace('/[^a-z0-9]/', '', strtolower((string)$id)); if ($id === '' || strpos($id, 'rq') !== 0) return [null, null]; $d = up_dir($school); if (!$d) return [null, null]; $f = $d.'/'.$id.'.json'; if (!is_file($f)) return [null, null]; $x = json_decode(file_get_contents($f), true); return is_array($x) ? [$x, $f] : [null, null]; }
@@ -925,6 +944,76 @@ foreach ($months as $m){ $have = false; foreach ($it as $x){ if (($x['kind'] ?? 
 $out[] = ['kind'=>$k[0], 'label'=>$k[1], 'month'=>$m, 'monthName'=>date('F', strtotime($m.'-01')), 'ok'=>$have]; }
 }
 return $out;
+}
+/* ---- Child photos on the Rooms / Attendance Board (12/17/26 Mrs. Bear, both schools). For every active child, the first picture found:
+   1) the cubby photo in the child's Student File (face.jpg), 2) a child photo the parent sent through Parent Uploads,
+   3) the child photo from the parent's online registration packet, 4) the photo in the 2026-27 re-enrollment packet.
+   rbf_list = small pictures for the board (cached in <school>/face-thumbs), rbf_get = the full picture for one child (cubby label). Read only. ---- */
+if ($action === 'rbf_list' || $action === 'rbf_get' || $action === 'rbf_set'){
+if (!$isDir && !$isTeacher) fail('Sign in to the board first.', 403);
+$rbk = function($n){ $n = strtolower(trim(preg_replace('/\(.*?\)/', ' ', (string)$n))); $n = trim(preg_replace('/[^a-z ]+/', ' ', $n)); $p = array_values(array_filter(preg_split('/\s+/', $n), 'strlen')); if (!$p) return ''; return $p[0].(count($p) > 1 ? '-'.substr(end($p), 0, 1) : ''); };
+$isImg = function($f){ if (!is_file($f) || filesize($f) < 200) return ''; $h = (string)file_get_contents($f, false, null, 0, 8); if (substr($h, 0, 3) === "\xFF\xD8\xFF") return 'jpeg'; if ($h === "\x89PNG\r\n\x1a\n") return 'png'; return ''; };
+$sd = school_dir($school); if (!$sd) fail('Could not open storage.', 500);
+$kids = roster($school, 'student'); if ($kids === null) fail('Could not read the roster right now.', 502);
+/* parent-sent photos, newest first, by child id and by first-name + last-initial */
+$byId = []; $byName = [];
+foreach (up_all($school) as $x){
+  if (($x['doc'] ?? '') !== 'face' || ($x['status'] ?? '') === 'rejected') continue;
+  $f = up_path($school, $x); if (!$isImg($f)) continue;
+  if (!empty($x['childId']) && !isset($byId[$x['childId']])) $byId[$x['childId']] = [$f, 'parent'];
+  $k = $rbk($x['child'] ?? ''); if ($k !== '' && !isset($byName[$k])) $byName[$k] = [$f, 'parent'];
+}
+$ed = $sd.'/enroll';
+if (is_dir($ed)) foreach (en_list_all($school) as $en){ $id0 = basename((string)($en['id'] ?? '')); $f = $ed.'/'.$id0.'-child.jpg'; if ($id0 === '' || !$isImg($f)) continue;
+  $k = $rbk(($en['child']['first'] ?? '').' '.($en['child']['last'] ?? '')); if ($k !== '' && !isset($byName[$k])) $byName[$k] = [$f, 'registration']; }
+$kd = $sd.'/reenroll/kids';
+if (is_dir($kd)) foreach (glob($kd.'/*-photo.jpg') ?: [] as $f){ if (!$isImg($f)) continue; $key = substr(basename($f), 0, -10);
+  $k = $key; if (strpos($key, 'n-') === 0){ $st = jread($kd.'/'.$key.'.json', []); $k = $rbk($st['data']['cname'] ?? ''); }
+  if ($k !== '' && !isset($byName[$k])) $byName[$k] = [$f, 're-enrollment']; }
+$src = function($p) use ($school, $byId, $byName, $rbk, $isImg){
+  $fp = pdir($school, 'student', $p['id']).'/face.jpg'; if ($isImg($fp)) return [$fp, 'file'];
+  if (isset($byId[$p['id']])) return $byId[$p['id']];
+  $k = $rbk($p['name']); return $byName[$k] ?? null;
+};
+if ($action === 'rbf_set'){ /* a teacher or director takes the child's picture right on the board: it becomes the cubby photo in the Student File */
+  $id = (string)($input['id'] ?? ''); $p = null; foreach ($kids as $p0){ if ($p0['id'] === $id) $p = $p0; } if (!$p || strpos($id, 'recTEST') === 0) fail('That child is not on the roster.', 404);
+  if (photo_perm($school, $id, $p['name']) === 'no') fail('Photo permission: NOT allowed. The parent said no photos for '.$p['name'].' on the signed packet.', 403);
+  $raw = base64_decode((string)($input['b64'] ?? ''), true);
+  if ($raw === false || strlen($raw) < 200 || strlen($raw) > 2 * 1024 * 1024 || substr($raw, 0, 3) !== "\xFF\xD8\xFF") fail('That picture did not come through. Take it again.');
+  $d = pdir($school, 'student', $id); $f = $d.'/face.jpg';
+  if (is_file($f)){ $rd = $d.'/_removed'; if (!is_dir($rd)) @mkdir($rd, 0750, true); @rename($f, $rd.'/'.date('Ymd-His').'_face.jpg'); }
+  if (file_put_contents($f, $raw) === false) fail('Could not save the picture', 500);
+  $action = 'rbf_list';
+}
+if ($action === 'rbf_get'){
+  $id = (string)($input['id'] ?? ''); $p = null; foreach ($kids as $p0){ if ($p0['id'] === $id) $p = $p0; } if (!$p) fail('That child is not on the roster.', 404);
+  $s = $src($p); if (!$s) fail('No picture yet for '.$p['name'].'.', 404);
+  $v = person_view($school, 'student', $p['id'], $p);
+  echo json_encode(['id'=>$id, 'name'=>$p['name'], 'from'=>$s[1], 'photoOk'=>!empty($v['photoOk']), 'perm'=>$v['photoPerm'] ?? '', 'src'=>'data:image/'.$isImg($s[0]).';base64,'.base64_encode(file_get_contents($s[0]))]); exit;
+}
+$td = $sd.'/face-thumbs'; if (!is_dir($td)) @mkdir($td, 0750, true);
+$gd = function_exists('imagecreatefromstring') && function_exists('imagecopyresampled');
+$out = []; $n = 0; $noPh = [];
+foreach ($kids as $p){
+  if (strpos($p['id'], 'recTEST') === 0) continue;
+  $pm = photo_perm($school, $p['id'], $p['name']); if ($pm === 'no') $noPh[] = $p['id'];
+  $s = $src($p); if (!$s) continue;
+  $sig = md5($s[0].'|'.filemtime($s[0]).'|'.filesize($s[0])); $tf = $td.'/'.$p['id'].'-'.substr($sig, 0, 12).'.jpg';
+  if (!is_file($tf)){
+    foreach (glob($td.'/'.$p['id'].'-*.jpg') ?: [] as $old) @unlink($old);
+    $raw = file_get_contents($s[0]); $ok = false;
+    if ($gd && ++$n <= 80){ $im = @imagecreatefromstring($raw);
+      if ($im){
+        if ($isImg($s[0]) === 'jpeg' && function_exists('exif_read_data')){ $ex = @exif_read_data($s[0]); $o = (int)($ex['Orientation'] ?? 1); if ($o === 3) $im = imagerotate($im, 180, 0); elseif ($o === 6) $im = imagerotate($im, -90, 0); elseif ($o === 8) $im = imagerotate($im, 90, 0); }
+        $w = imagesx($im); $h = imagesy($im); $c = min($w, $h); $T = 160; $t = imagecreatetruecolor($T, $T); imagefill($t, 0, 0, imagecolorallocate($t, 255, 255, 255));
+        imagecopyresampled($t, $im, 0, 0, (int)(($w - $c) / 2), (int)(($h - $c) / 4), $T, $T, $c, $c);
+        $ok = imagejpeg($t, $tf, 78); imagedestroy($t); imagedestroy($im); }
+    }
+    if (!$ok){ if ($isImg($s[0]) === 'jpeg' && strlen($raw) < 600000) @file_put_contents($tf, $raw); else continue; }
+  }
+  if (is_file($tf)) $out[$p['id']] = ['src'=>'data:image/jpeg;base64,'.base64_encode(file_get_contents($tf)), 'from'=>$s[1]];
+}
+echo json_encode(['school'=>$school, 'faces'=>(object)$out, 'noPhoto'=>$noPh]); exit;
 }
 if ($action === 'rn_list' || $action === 'rn_set'){
 $d = school_dir($school); if (!$d) fail('Could not open storage.', 500); $nf = $d.'/room-notes.json'; $n = jread($nf, []);

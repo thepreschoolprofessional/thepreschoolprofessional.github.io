@@ -44,6 +44,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,san
 .klist{display:flex;flex-direction:column;gap:6px}
 .kr{display:grid;grid-template-columns:34px 1fr 78px;grid-template-areas:"ck kn qb" "ch ch ch";gap:4px 8px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px;align-items:center}
 .kr.in{border-color:var(--g);background:#effaf2}.kr.out{background:#f3f3f3}
+.kph{float:left;width:52px;height:52px;margin:0 8px 2px 0;padding:0;border:3px solid #2e7d32;border-radius:50%;overflow:hidden;background:#f3ecd6;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer}.kph img{width:100%;height:100%;object-fit:cover;display:block}.kph.noph{border-color:#b00020;background:#ffecec}.nophb{display:inline-block;font-size:12px;font-weight:700;color:#b00020;background:#ffecec;border:1px solid #b00020;border-radius:8px;padding:1px 6px}
 .ck{grid-area:ck}.ck input{width:26px;height:26px}.kn{grid-area:kn;min-width:0}.kn b{font-size:17px}.kt{font-size:13px;color:#6b5a1f}
 .qb{grid-area:qb;border:0;border-radius:12px;height:52px;font-size:17px;font-weight:800;color:#fff;cursor:pointer}.qb.in{background:var(--g)}.qb.out{background:var(--o)}.qb.back{background:#777;font-size:13px}
 .chips{grid-area:ch;display:flex;gap:6px}.chip2{flex:1;border:2px solid var(--line);background:#fff;border-radius:9px;height:38px;font-weight:800;font-size:14px;cursor:pointer}.chip2.on{background:var(--g);border-color:var(--g);color:#fff}.chip2.flag.on{background:var(--r);border-color:var(--r)}
@@ -83,6 +84,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,san
 <script src="rooms-paper.js?v=7"></script>
 <script>document.getElementById('paperCss').textContent=(window.RoomsPaper&&RoomsPaper.CSS)||'';</script>
 <script src="incident-ui.js?v=5"></script>
-<script src="rooms.js?v=34"></script>
+<script src="rooms.js?v=35"></script>
 </body>
 </html>

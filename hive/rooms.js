@@ -227,6 +227,33 @@ function fmt(hm){ return P.fmt12(hm); }
 
 /* ---------- screens ---------- */
 function loadNotes(){ S.notesAt=Date.now(); fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:S.pin,school:S.school,action:'rn_list'})}).then(function(r){return r.json()}).then(function(j){ if(j&&j.notes){ S.notes=j.notes; render(); } }).catch(function(){}); }
+/* 12/17/26 Mrs. Bear (both schools): each child's picture next to their name. Comes from the Student File cubby photo, or a photo the parent sent
+   (Parent Uploads, registration packet, re-enrollment packet). Tap the picture to see it big, take a new one, or print the cubby label (photo + first name, 2 per child).
+   Children whose parent said NO photos on the signed packet show "Photo permission: not allowed" and no camera. */
+S.faces={}; S.noPh={}; S.facesFor=''; S.facesAt=0;
+function loadFaces(){ S.facesFor=S.school; S.facesAt=Date.now(); fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:S.pin,school:S.school,action:'rbf_list'})}).then(function(r){return r.json()}).then(function(j){ if(j&&j.faces){ S.faces=j.faces||{}; S.noPh={}; (j.noPhoto||[]).forEach(function(id){ S.noPh[id]=1; }); render(); } }).catch(function(){}); }
+function faceHTML(c){ var f=S.faces[c.id], no=S.noPh[c.id];
+  return '<button class="kph'+(no?' noph':'')+'" data-act="kface" data-id="'+esc(c.id)+'" title="'+(no?'Photo permission: not allowed':'Picture')+'">'+(f?'<img src="'+f.src+'" alt="">':'<span>'+(no?'&#128245;':'&#128247;')+'</span>')+'</button>'; }
+function firstName(n){ return String(n||'').replace(/\(.*?\)/g,'').trim().split(/\s+/)[0]||''; }
+function faceShrink(file){ return new Promise(function(res,rej){ var u=URL.createObjectURL(file), im=new Image(); im.onload=function(){ var M=900, w=im.naturalWidth, h=im.naturalHeight, s=Math.min(1,M/Math.max(w,h)); var cv=document.createElement('canvas'); cv.width=Math.round(w*s); cv.height=Math.round(h*s); cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height); URL.revokeObjectURL(u); res(cv.toDataURL('image/jpeg',0.85).split(',')[1]); }; im.onerror=function(){ URL.revokeObjectURL(u); rej(new Error('That picture could not be opened. Take it again with the camera.')); }; im.src=u; }); }
+function kidById(id){ for(var i=0;i<S.kids.length;i++) if(S.kids[i].id===id) return S.kids[i]; return null; }
+function faceModal(id){ var c=kidById(id); if(!c) return; var f=S.faces[id], no=S.noPh[id];
+  var from={file:'Student File cubby photo',parent:'Sent by the parent',registration:'From the registration packet','re-enrollment':'From the re-enrollment packet'};
+  openModal('<h3>'+esc(c.name)+'</h3>'
+   +(no?'<div class="banner r" style="margin:6px 0">&#128245; <b>Photo permission: not allowed.</b> The parent said no photos on the signed packet. Do not take pictures of this child.</div>':'')
+   +'<div style="text-align:center;margin:8px 0">'+(f?'<img id="fbig" src="'+f.src+'" style="width:220px;height:220px;object-fit:cover;border-radius:50%;border:4px solid #2e7d32"><div class="sub2">'+esc(from[f.from]||'')+'</div>':'<div class="sub2" style="padding:30px 0">No picture yet.</div>')+'</div>'
+   +(no?'':'<label class="btn grn" style="display:block;text-align:center;margin:6px 0">&#128247; '+(f?'Take a new picture':'Take a picture')+'<input type="file" accept="image/*" capture="environment" data-act="kfaceup" data-id="'+esc(id)+'" style="display:none"></label>')
+   +'<button class="btn" style="width:100%;margin:6px 0" data-act="kcubby" data-id="'+esc(id)+'">&#127991;&#65039; Print cubby label (2 copies)</button>'
+   +'<div id="fmsg" class="sub2"></div><button class="btn sec" style="width:100%" data-act="mclose2">Close</button>'); }
+function faceUpload(el){ var id=el.getAttribute('data-id'), file=el.files&&el.files[0], m=document.getElementById('fmsg'); if(!file) return; if(m) m.textContent='Saving the picture…';
+  faceShrink(file).then(function(b){ return fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:S.pin,school:S.school,action:'rbf_set',id:id,b64:b})}).then(function(r){return r.json()}); })
+  .then(function(j){ if(!j||j.error) throw new Error((j&&j.error)||'Could not save the picture.'); S.faces=j.faces||S.faces; S.noPh={}; (j.noPhoto||[]).forEach(function(x){ S.noPh[x]=1; }); closeModal(); render(); toast('Picture saved to the child\u2019s file'); })
+  .catch(function(e){ if(m) m.textContent=e.message; else toast(e.message,1); }); }
+function cubbyPrint(id){ var c=kidById(id); if(!c) return; var w=window.open('','_blank'); if(!w){ toast('Allow pop-ups to print the cubby label.',1); return; } w.document.write('<p style="font:16px Arial">Getting the picture…</p>');
+  var go=function(src){ var nm=esc(firstName(c.name)), one='<div class="l">'+(src?'<div class="ph"><img src="'+src+'"></div>':'')+'<div class="n">'+nm+'</div></div>';
+    w.document.open(); w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Cubby label - '+nm+'</title><style>@page{margin:.5in}body{margin:0;font-family:"Comic Sans MS","Chalkboard SE","Comic Neue",Arial,sans-serif}.g{display:flex;gap:.25in;flex-wrap:wrap}.l{width:2.6in;height:3.2in;box-sizing:border-box;border:3px solid #e0a915;border-radius:16px;background:#fdf9ee;display:flex;flex-direction:column;align-items:center;justify-content:center;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.ph{width:2.1in;height:2.1in;border-radius:50%;border:4px solid #2e7d32;overflow:hidden;background:#fff}.ph img{width:100%;height:100%;object-fit:cover}.n{color:#c0392b;font-size:34px;font-weight:700;margin-top:.12in}.tip{font:13px Arial;margin:0 0 10px}@media print{.tip{display:none}}</style></head><body><div class="tip">Two labels: one for the cubby, one for the bin. Cut along the gold border.</div><div class="g">'+one+one+'</div><script>window.onload=function(){setTimeout(function(){window.print();},300);}<\/script></body></html>'); w.document.close(); };
+  if(S.noPh[id]){ go(''); return; }
+  fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:S.pin,school:S.school,action:'rbf_get',id:id})}).then(function(r){return r.json()}).then(function(j){ go(j&&j.src?j.src:''); }).catch(function(){ go(''); }); }
 function isMgr(){ return S.role==='director'||S.role==='owner'; }
 function noteHTML(room){
   var n=S.notes||{}, h='';
@@ -238,6 +265,7 @@ function noteHTML(room){
 function render(){
   if(S.view==='login'){ APP.innerHTML=loginHTML(); return; }
   if(S.pin&&!S.notesAt) loadNotes();
+  if(S.pin&&S.school&&S.view!=='login'&&(S.facesFor!==S.school||Date.now()-S.facesAt>600000)) loadFaces();
   var y=window.scrollY;
   var h=headerHTML();
   if(S.view==='board') h+=boardHTML();
@@ -323,7 +351,7 @@ function sheetTab(r){
     var a=attOf(c.name), st=a.Arrival?(a.Departure?'out':'in'):'none', k=encodeURIComponent(c.name);
     var age=P.ageStr(c.dob,S.date);
     h+='<div class="kr '+st+'"><label class="ck"><input type="checkbox" data-act="sel" data-k="'+k+'"'+(S.sel[c.name]?' checked':'')+'></label>'
-     +'<div class="kn"><b>'+esc(c.name)+'</b> <small>'+esc(age?age+' yr':'')+(c.visiting?' &middot; '+esc(c.visiting):'')+'</small><div class="kt">'
+     +'<div class="kn">'+faceHTML(c)+'<b>'+esc(c.name)+'</b>'+(S.noPh[c.id]?' <span class="nophb">&#128245; Photo permission: not allowed</span>':'')+' <small>'+esc(age?age+' yr':'')+(c.visiting?' &middot; '+esc(c.visiting):'')+'</small><div class="kt">'
      +(a.Arrival?'In '+fmt(a.Arrival):'Not in')+(a['School Out']?' &middot; To school '+fmt(a['School Out']):'')+(a['School In']?' &middot; Back '+fmt(a['School In']):'')+(a.Departure?' &middot; Out '+fmt(a.Departure):'')+'</div>'+allergyHTML(c.name)+medHTML(c.name)+'</div>'
      +'<button class="qb '+(st==='none'?'in':(st==='in'?'out':'back'))+'" data-act="quick" data-k="'+k+'">'+(st==='none'?'IN':(st==='in'?'OUT':'Back IN'))+'</button>'
      +'<div class="chips">'
@@ -657,6 +685,8 @@ var ACT = {
  logout: function(){ ls('hiveRoomsPin',null); try{ localStorage.removeItem('hiveRoomsStaff'); }catch(e){} S.pin=null; S.view='login'; S.loaded=false; render(); },
  refresh: function(){ reloadAll().then(function(){ toast('Refreshed'); }); },
  help: function(){ openModal('<h3>Put this on your phone</h3><p><b>iPhone / iPad:</b> open this page in Safari &rarr; tap the Share button &rarr; <b>Add to Home Screen</b>.</p><p><b>Android:</b> open in Chrome &rarr; tap the &#8942; menu &rarr; <b>Add to Home screen</b> (or Install app).</p><p>It opens full-screen like an app. You will need your PIN the first time.</p><div class="mrow"><button class="btn" data-act="mclose2">Got it</button></div>'); },
+ kface: function(el){ faceModal(el.getAttribute('data-id')); },
+ kcubby: function(el){ var id=el.getAttribute('data-id'); if(window.PL&&PL.gate) PL.gate(function(){ cubbyPrint(id); }); else cubbyPrint(id); },
  mclose: function(){ closeModal(); }, mclose2: function(){ closeModal(); },
  dprev: function(){ var go=function(){ shiftDate(-1); S.sel={}; refresh(); }; if(S.role==='teacher') needDirector(go); else go(); }, dnext: function(){ var d=new Date(S.date+'T12:00:00'); d.setDate(d.getDate()+1); var nd=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); if(S.role==='teacher' && nd>todayISO()) return; var go=function(){ shiftDate(1); S.sel={}; refresh(); }; if(S.role==='teacher' && nd!==todayISO()) needDirector(go); else go(); }, dtoday: function(){ S.date=todayISO(); S.sel={}; refresh(); },
  /* 2026-12-04: calendar date picker — jump straight to any day instead of clicking back one day at a time. Same rules as the arrows: teachers need a director PIN for any day but today, and cannot pick a future day. */
@@ -906,7 +936,7 @@ document.addEventListener('click', function(e){
   if(act==='mclose' && e.target!==el) return;
   fn(el);
 });
-document.addEventListener('change', function(e){ var el=e.target; if(el.getAttribute && el.getAttribute('data-act')==='sel') ACT.sel(el); else if(el.getAttribute && el.getAttribute('data-act')==='pick') ACT.pick(el); else if(el.getAttribute && el.getAttribute('data-act')==='pickroom') ACT.pickroom(el); else if(el.getAttribute && el.getAttribute('data-act')==='dpick') ACT.dpick(el); });
+document.addEventListener('change', function(e){ var el=e.target; if(el.getAttribute && el.getAttribute('data-act')==='kfaceup') faceUpload(el); else if(el.getAttribute && el.getAttribute('data-act')==='sel') ACT.sel(el); else if(el.getAttribute && el.getAttribute('data-act')==='pick') ACT.pick(el); else if(el.getAttribute && el.getAttribute('data-act')==='pickroom') ACT.pickroom(el); else if(el.getAttribute && el.getAttribute('data-act')==='dpick') ACT.dpick(el); });
 document.addEventListener('keydown', function(e){ if(e.key==='Enter'){ var t=e.target; if(t.id==='pin') ACT.login(); if(t.id==='dpin') ACT.dpinok(); } });
 
 /* ---------- boot / timers ---------- */
