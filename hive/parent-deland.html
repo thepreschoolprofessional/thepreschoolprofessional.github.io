@@ -25,6 +25,7 @@ button{font-size:1.1rem;font-weight:800;color:#fff;background:#e0457b;border:non
 <div class="err" id="err"></div>
 <p class="help">This PIN only opens the Parent Portal. My Child will ask for your PIN again to keep your child&rsquo;s information private. Forgot your PIN? Ask the front office.</p>
 </form>
+<script src="staff-sso.js?v=1"></script>
 <script>
 /* 12/7/26 (Mrs. Bear, both schools): each parent signs in with their OWN 4-digit Bear Line family PIN (parent-login.php).
    There is no shared Parent Portal PIN any more. My Child still asks for the PIN again. */
@@ -43,6 +44,8 @@ async function enter(saved){
       location.href='parent.html?v=20261207a'; return;
     }
     if(saved){ try{localStorage.removeItem(KEEP);}catch(e){} bad('Please type your 4-digit PIN to sign in again.'); return; }
+    /* 12/17/26: a teacher, director or owner can type their own clock-in PIN here too and gets the staff view. */
+    if(r.status===401 && window.HiveSSO){ bad('Checking…'); if(await HiveSSO.pin(SCHOOL,pin)){ location.href='parent.html?v=20261217a'; return; } bad(''); }
     document.getElementById('pin').value='';
     bad(d.error||'That PIN did not work.');
   }catch(e){bad('Connection hiccup, try again.');}
@@ -51,7 +54,11 @@ document.getElementById('f').addEventListener('submit',function(e){e.preventDefa
 try{
   if(/[?&]out=1/.test(location.search)){ localStorage.removeItem(KEEP); sessionStorage.removeItem('hivePin'); }
   var s=JSON.parse(localStorage.getItem(KEEP)||'null');
-  if(s&&s.pass) enter(s);
+  /* 12/17/26: staff already signed in on this device (Teacher/Director/Owner Portal or Classroom Pack) go straight in. */
+  var OUT=/[?&]out=1/.test(location.search);
+  if(!OUT && window.HiveSSO && HiveSSO.staffRole() && !(s&&s.pass)) location.href='parent.html?v=20261217a';
+  else if(s&&s.pass) enter(s);
   else if(s&&s.pin){ localStorage.removeItem(KEEP); bad('New! Sign in with your own 4-digit PIN from the sign-in tablet.'); }
+  else if(!OUT && window.HiveSSO){ HiveSSO.enter(SCHOOL).then(function(ok){ if(ok) location.href='parent.html?v=20261217a'; }); }
 }catch(e){}
 </script></body></html>
