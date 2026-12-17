@@ -149,6 +149,7 @@ echo json_encode(['trips' => $trips]); exit;
    (when it is due and when it was given). Allergies = Airtable Child Allergies (Approved + Pending). Medicine = the same Medication Orders /
    Medication Doses the Classroom Pack and Director Pack use (pack-api.php). Any signed-in staff can read; nothing private beyond what the room already sees. */
 if ($action === 'health'){
+require_once __DIR__ . '/med-supply.inc.php';
 $d = (!empty($input['date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$input['date'])) ? (string)$input['date'] : today_et();
 $sv = function($v){ return is_array($v) ? (string)($v['name'] ?? '') : (string)$v; };
 $al = at_request('GET', ['Child Allergies'], ['maxRecords' => 400, 'filterByFormula' => "AND({School}='" . $school . "',OR({Status}='Approved',{Status}='Pending'))"]);
@@ -158,7 +159,7 @@ $mo = at_request('GET', ['Medication Orders'], ['maxRecords' => 300, 'filterByFo
 $M = [];
 foreach (($mo['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $s = (string)($f['Start Date'] ?? ''); $e = (string)($f['End Date'] ?? '');
 if (($s !== '' && $s > $d) || ($e !== '' && $e < $d)) continue;
-$M[] = ['id' => $r['id'], 'oid' => (string)($f['Order ID'] ?? ''), 'child' => trim((string)($f['Child'] ?? '')), 'room' => (string)($f['Room'] ?? ''), 'med' => (string)($f['Medication'] ?? ''), 'dose' => (string)($f['Dose'] ?? ''), 'how' => (string)($f['How Given'] ?? ''), 'times' => (string)($f['Times'] ?? ''), 'reason' => (string)($f['Reason'] ?? ''), 'notes' => (string)($f['Notes'] ?? ''), 'end' => $e]; }
+$M[] = ['id' => $r['id'], 'oid' => (string)($f['Order ID'] ?? ''), 'child' => trim((string)($f['Child'] ?? '')), 'room' => (string)($f['Room'] ?? ''), 'med' => (string)($f['Medication'] ?? ''), 'dose' => (string)($f['Dose'] ?? ''), 'how' => (string)($f['How Given'] ?? ''), 'times' => (string)($f['Times'] ?? ''), 'reason' => (string)($f['Reason'] ?? ''), 'notes' => (string)($f['Notes'] ?? ''), 'end' => $e, 'supply' => med_supply($f, $school)]; }
 $md = at_request('GET', ['Medication Doses'], ['maxRecords' => 300, 'filterByFormula' => "AND({School}='" . $school . "',IS_SAME({Date},'" . $d . "','day'))"]);
 $G = [];
 foreach (($md['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $G[] = ['oid' => (string)($f['Order'] ?? ''), 'child' => trim((string)($f['Child'] ?? '')), 'med' => (string)($f['Medication'] ?? ''), 'dose' => (string)($f['Dose Given'] ?? ''), 'time' => (string)($f['Time'] ?? ''), 'by' => (string)($f['Given By'] ?? ''), 'status' => $sv($f['Status'] ?? '')]; }
@@ -184,7 +185,8 @@ if (!empty($f['End Date']) && $f['End Date'] < $t) fail('This medicine order has
 $sk = ($school === 'Sanford') ? 'S' : 'D';
 $res = at_request('POST', ['Medication Doses'], null, ['records' => [['fields' => ['Dose ID' => $sk . '-DOSE-' . date('ymdHis') . rand(10, 99), 'School' => $school, 'Order' => $f['Order ID'] ?? '', 'Child' => $f['Child'] ?? '', 'Room' => $f['Room'] ?? '', 'Medication' => $f['Medication'] ?? '', 'Dose Given' => $dose, 'Date' => $t, 'Time' => $tm, 'Given By' => $who, 'Staff Signature' => $sig, 'Note' => $note, 'Status' => 'Needs Parent']]], 'typecast' => true]);
 if (empty($res['records'][0]['id'])) fail('Did not save. Try again.', 502);
-echo json_encode(['ok' => true]); exit;
+require_once __DIR__ . '/med-supply.inc.php';
+echo json_encode(['ok' => true, 'supply' => med_supply($f, $school)]); exit;
 }
 
 if ($action === 'listFlags'){

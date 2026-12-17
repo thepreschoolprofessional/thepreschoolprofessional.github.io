@@ -47,6 +47,7 @@ async function load(){
 function card(o){const st=o.status==='Active'?'<span class="st a">Active</span>':(o.status==='Stopped'?'<span class="st x">Stopped</span>':'<span class="st">'+esc(o.status||'')+'</span>');
  const n=D.doses.filter(d=>o.oid?d.oid===o.oid:(d.child===o.child&&d.med===o.med)).length;
  return '<div class="it"><b>'+esc(o.child)+'</b> <span class="sub">'+esc(o.room)+'</span> '+st+'<p>💊 <b>'+esc(o.med)+'</b> · '+esc(o.dose)+(o.how?' · '+esc(o.how):'')+' · When: '+esc(o.times)+(o.reason?' · For: '+esc(o.reason):'')+'</p><p>'+fd(o.start)+(o.end?' to '+fd(o.end):' (no end date)')+' · Parent form signed by '+esc(o.auth)+' · Entered by '+esc(o.by)+' · '+n+' dose'+(n===1?'':'s')+' given</p>'
+  +(o.status==='Active'?'<p>'+(o.supply&&o.supply.left!=null?'<span style="display:inline-block;padding:3px 10px;border-radius:8px;font-weight:800;'+(o.supply.low?'background:#c62828;color:#fff">⚠️ ':'background:#e8f5ec;color:#1d5e33">')+esc(String(o.supply.left))+' '+esc(o.supply.unit)+' left'+(o.supply.low?' · ask the parent for more':'')+'</span> <span class="sub">(counted '+fd(o.supply.asof)+': '+esc(String(o.supply.count))+', goes down with each dose)</span>':'<span class="sub">No count of how much is left yet.</span>')+' <button class="btn sec sm noprint" onclick="supForm(\''+o.id+'\')">🔢 Count left</button></p>':'')
   +(o.notes?'<p>'+esc(o.notes)+'</p>':'')+(o.details&&o.details.full?'':'<p style="color:#b3261e;font-weight:700">Fill in Form details so the official form prints complete.</p>')
   +'<div class="noprint" style="margin-top:6px"><button class="btn sm" onclick="officialForm(\''+o.id+'\')">📄 Official form</button> <button class="btn sec sm" onclick="detForm(\''+o.id+'\')">✏️ Form details</button> <button class="btn sec sm" onclick="showKid(\''+esc(o.child).replace(/'/g,'\\\'')+'\')">See the log</button> '+(o.status!=='Stopped'?'<button class="btn r sm" onclick="stopO(\''+o.id+'\',\''+esc(o.child).replace(/'/g,'\\\'')+'\')">Stop this order</button>':'')+'</div></div>';}
 function draw(){
@@ -67,6 +68,13 @@ function draw(){
  if(old.length)h+='<div class="card noprint"><h2>Ended or stopped orders ('+old.length+')</h2>'+old.map(card).join('')+'</div>';
  $('app').innerHTML=h;}
 function showKid(c){PICK=c;draw();setTimeout(()=>{const t=document.querySelector('table');if(t)t.scrollIntoView({behavior:'smooth',block:'start'});},50);}
+/* 12/17/26: set how many tablets/doses are left (refill or recount). The Hive takes one off for every dose given after the count. */
+async function supForm(id){const o=D.orders.find(x=>x.id===id);if(!o)return;const cur=o.supply||{};
+ const n=prompt('How many '+(cur.unit||'tablets')+' of '+o.med+' are left for '+o.child+' right now?\n(Leave empty to stop counting.)',cur.left!=null?cur.left:'');if(n===null)return;
+ let after=false,unit=cur.unit||'tablets';if(n.trim()!==''){if(!/^\d+(\.\d+)?$/.test(n.trim())){alert('Type a number.');return;}
+  after=confirm('Was today\'s dose already given before you counted?\n\nOK = yes, today\'s dose is already out of this count.\nCancel = no, today\'s dose still has to come out.');
+  const u=prompt('What are you counting? (tablets, doses, mL...)',unit);if(u===null)return;unit=u.trim()||'tablets';}
+ try{await api('ml_supply',{id,count:n.trim(),after,unit});MSG='Count saved.';load();}catch(e){alert(e.message);}}
 async function stopO(id,c){if(!confirm('Stop this medicine order for '+c+'? Teachers will no longer see it.'))return;try{await api('ml_stop',{id});MSG='Order stopped.';load();}catch(e){alert(e.message);}}
 async function openUp(id){const w=window.open('','_blank');try{const j=await api('up_file',{id});const t={pdf:'application/pdf',jpg:'image/jpeg',png:'image/png'}[j.ext]||'application/octet-stream';const b=Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0));const u=URL.createObjectURL(new Blob([b],{type:t}));if(w)w.location=u;else location.href=u;}catch(e){if(w)w.close();alert(e.message);}}
 function addForm(child,parent,up){ ADDUP=up||'';
