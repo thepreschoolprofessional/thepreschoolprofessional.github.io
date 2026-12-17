@@ -1726,6 +1726,12 @@ echo json_encode(['ok'=>true]); exit;
 
 /* Opening / Closing check-offs (12/8/26, Mrs. Bear): every step on the Opening and Closing checklists gets a check with who and when, per day, per school. Any staff or director of that school. */
 function sopck_file($school){ $d = school_dir($school); return $d ? $d.'/sop_checks.json' : null; }
+/* 12/16/26 (Mrs. Bear): every saved day (the file keeps 70 days) for the Checklist History tab. Directors and the owner only. */
+if ($action === 'sop_chk_all'){
+if (!$isDir) fail('Directors only.', 403);
+$f = sopck_file($school); $all = ($f && is_file($f)) ? jread($f, []) : []; if (!is_array($all)) $all = []; ksort($all);
+echo json_encode(['ok'=>true, 'days'=>$all ? $all : new stdClass]); exit;
+}
 if ($action === 'sop_chk_get' || $action === 'sop_chk_set'){
 if ($isParent) fail('Not available.', 403);
 $f = sopck_file($school); if (!$f) fail('Could not open the checklist right now.', 500);
