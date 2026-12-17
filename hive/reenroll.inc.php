@@ -220,6 +220,22 @@ if ($action === 'mc_billing'){ /* 12/4/26: My Child > Billing. Balance + payment
   /* The Bear Line answers only for the families on that PIN (it checks the PIN against its own roster). */
   echo json_encode(['families'=>array_values((array)($j['families'] ?? [])), 'asOf'=>(string)($j['asOf'] ?? ''), 'lastWeeklyBill'=>(string)($j['lastWeeklyBill'] ?? '')]); exit;
 }
+if ($action === 'mc_pay' || $action === 'mc_pay_status'){ /* 12/16/26: My Child > Billing > Pay now. The Bear Line makes a Stripe checkout page for the family on this PIN;
+     the parent types card or bank details only on Stripe's page. The payment is added to the balance by Stripe's message to the Bear Line, never by this page. */
+  if ($NEW) fail('Payments start after your child is enrolled.', 403);
+  if ($action === 'mc_pay_status'){ $sid = preg_replace('/[^A-Za-z0-9_]/', '', (string)($input['session'] ?? '')); if ($sid === '') fail('Missing payment.');
+    $j = bl_stripe($school, ['action'=>'pay_status', 'session'=>$sid]); echo json_encode(['status'=>(string)($j['status'] ?? 'unknown'), 'method'=>(string)($j['method'] ?? ''), 'tuition'=>(float)($j['tuition'] ?? 0), 'fee'=>(float)($j['fee'] ?? 0)]); exit; }
+  $bp = preg_replace('/\D/', '', (string)($input['blpin'] ?? '')); if (strlen($bp) !== 4) fail('Please sign out of My Child and type your PIN again to pay.', 401);
+  list($rf, $ra, $over) = re_rate('mcp', 15); if ($over) fail('Too many tries. Please wait 10 minutes.', 429);
+  $amt = round((float)($input['amount'] ?? 0), 2); if ($amt < 1 || $amt > 5000) fail('Please type an amount between $1 and $5,000.');
+  $ret = 'https://thepreschoolprofessional.net/hive/my-child.html';
+  $j = bl_stripe($school, ['action'=>'pay_start', 'pin'=>$bp, 'fam'=>(int)($input['fam'] ?? 0), 'amount'=>$amt, 'method'=>(($input['method'] ?? '') === 'card') ? 'card' : 'ach', 'ret'=>$ret]);
+  if (empty($j['ok'])){ $e = (string)($j['error'] ?? '');
+    if ($e === 'wrong_pin'){ $ra[] = time(); file_put_contents($rf, json_encode($ra)); fail('Please sign out of My Child and type your PIN again.', 401); }
+    if ($e === 'not_ready' || $e === 'bad_action' || $e === 'not_configured') fail('Online payments are not turned on yet. Please pay at the front office for now.', 503);
+    fail('The payment page could not open right now. Please try again in a minute or ask the front office.', 502); }
+  echo json_encode(['url'=>(string)$j['url']]); exit;
+}
 if ($action === 'mc_contacts' || $action === 'mc_pickup_add' || $action === 'mc_contact_fix'){ /* 12/10/26 Contacts & Pick-Ups (see pk_dir above) */
   if ($NEW) fail('Contacts open after your child is enrolled.', 403);
   $bp = preg_replace('/\D/', '', (string)($input['blpin'] ?? '')); if (strlen($bp) !== 4) fail('Please sign out of My Child and type your PIN again to see your contacts.', 401);

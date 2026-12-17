@@ -1,0 +1,149 @@
+<?php
+// Bear Line ONLINE PAYMENTS with Stripe (built 12/16/26 for Mrs. Bear). Same file in both school folders
+// (public_html/elc-94f077be04/ = Sanford, public_html/elc-1ce53ee46c/ = DeLand 2), named bearline-stripe.php.
+//
+// What it does
+//  1. pay_start  (server-to-server from the Hive, private ELC sync code + the parent's own family PIN):
+//     makes a Stripe Checkout page for that family and answers with its link. Card and bank details are typed
+//     ONLY on Stripe's page; nothing about them ever reaches this server.
+//  2. Stripe webhook (Stripe calls this same URL): when the money is really in, the payment is added to the
+//     family's Bear Line balance (families.json + ledger.json, the same way Bear's Den "Add payment" does).
+//     Bank (ACH) payments wait as "pending" until they clear (about 4 business days); a failed one is never posted.
+//  3. pay_list / pay_mark (Hive director page, sync code): every payment taken in the Bear Line that still has to be
+//     typed into ProCare (online payments AND office payments like money orders), and a "Posted in ProCare" check-off,
+//     so Bear Line and ProCare balances always match.
+//  4. pay_status (Hive return page): paid / pending / failed for one checkout.
+//
+// Only the TUITION amount is posted to the balance. The card fee a parent pays on a credit card is kept separately
+// (it is not tuition), so the balance matches ProCare.
+//
+// Settings: bearline_data/<school>/stripe.json, ABOVE public_html, never in GitHub:
+//   {"secret_key":"sk_test_...","webhook_secret":"whsec_...","card_fee":"auto"}
+//   card_fee "auto" = Stripe adds the card fee on CREDIT cards only (never debit/prepaid); "off" = no fee on cards.
+// Undo: delete this file. Nothing else in the Bear Line depends on it.
+header("Content-Type: application/json"); header("Cache-Control: no-store"); header("X-Robots-Tag: noindex");
+date_default_timezone_set("America/New_York");
+function so($a,$c=200){http_response_code($c);echo json_encode($a,JSON_UNESCAPED_UNICODE);exit;}
+$slug=basename(__DIR__)==="elc-94f077be04"?"sanford":(basename(__DIR__)==="elc-1ce53ee46c"?"deland":"");
+$SCHOOL=$slug==="sanford"?"Sanford":($slug==="deland"?"DeLand 2":"");
+$ROOT=dirname($_SERVER["DOCUMENT_ROOT"])."/bearline_data/".$slug; if($slug===""||!is_dir($ROOT))so(["ok"=>false,"error"=>"no_school"],500);
+$CFG=json_decode((string)@file_get_contents($ROOT."/stripe.json"),true); if(!is_array($CFG))$CFG=[];
+$SK=(string)($CFG["secret_key"]??""); $WH=(string)($CFG["webhook_secret"]??""); $CARDFEE=(($CFG["card_fee"]??"auto")==="off")?"off":"auto";
+$body=(string)file_get_contents("php://input"); if(strlen($body)>500000)so(["ok"=>false,"error"=>"too_big"],413);
+
+function sj($f,$d){ if(!file_exists($f))return $d; $j=json_decode((string)file_get_contents($f),true); return is_array($j)?$j:$d; }
+function ss($f,$data){ $t=$f.".tmp".getmypid(); file_put_contents($t,json_encode($data,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT),LOCK_EX); rename($t,$f); }
+function nowet(){ return (new DateTime("now",new DateTimeZone("America/New_York")))->format("Y-m-d H:i"); }
+function stripe_api($method,$path,$params=[],$preview=false){ global $SK;
+  if($SK==="")return ["error"=>["message"=>"not_configured"]];
+  $ch=curl_init("https://api.stripe.com/v1/".$path); $h=["Authorization: Bearer ".$SK];
+  if($preview)$h[]="Stripe-Version: 2026-04-22.preview";
+  curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>25,CURLOPT_HTTPHEADER=>$h,CURLOPT_CUSTOMREQUEST=>$method]);
+  if($method==="POST")curl_setopt($ch,CURLOPT_POSTFIELDS,http_build_query($params));
+  $r=curl_exec($ch); curl_close($ch); $j=json_decode((string)$r,true); return is_array($j)?$j:["error"=>["message"=>"unreachable"]]; }
+// The families on one parent PIN, in the same order My Child shows them (bearline-family.php fam_billing).
+function pin_families($pin){ global $ROOT;
+  $ro=sj($ROOT."/roster.json",[]); if(isset($ro["staff"][$pin])||!isset($ro["pins"][$pin]))return null;
+  $kids=array_map('strval',(array)($ro["pins"][$pin]["kids"]??[])); $F=sj($ROOT."/families.json",[]); $o=[];
+  foreach((array)($F["families"]??[]) as $f){ $mine=false; $names=[]; foreach((array)($f["children"]??[]) as $c){ if(in_array((string)($c["rid"]??""),$kids,true))$mine=true; $names[]=(string)($c["name"]??""); } if($mine)$o[]=["id"=>(string)($f["id"]??""),"kids"=>$names,"balance"=>round((float)($f["balance"]??0),2),"who"=>(string)($ro["pins"][$pin]["who"]??"")]; }
+  return $o; }
+$PAYF=$ROOT."/stripe-payments.json"; // one row per Stripe checkout: pending / paid / failed, posted ledger id, ProCare check-off
+
+// ---------- Stripe webhook ----------
+$sig=(string)($_SERVER["HTTP_STRIPE_SIGNATURE"]??"");
+if($sig!==""){
+  if($WH==="")so(["ok"=>false,"error"=>"not_configured"],500);
+  $t=""; $v1=[]; foreach(explode(",",$sig) as $kv){ $p=explode("=",$kv,2); if(count($p)!==2)continue; if($p[0]==="t")$t=$p[1]; elseif($p[0]==="v1")$v1[]=$p[1]; }
+  $good=false; $exp=hash_hmac("sha256",$t.".".$body,$WH); foreach($v1 as $s){ if(hash_equals($exp,$s))$good=true; }
+  if(!$good||!ctype_digit($t)||abs(time()-(int)$t)>300)so(["ok"=>false,"error"=>"bad_signature"],400);
+  $ev=json_decode($body,true); if(!is_array($ev))so(["ok"=>false],400);
+  $type=(string)($ev["type"]??""); $o=(array)($ev["data"]["object"]??[]);
+  $lk=fopen($ROOT."/billing.lock","c"); if(!$lk||!flock($lk,LOCK_EX))so(["ok"=>false,"error"=>"busy"],503); // Stripe retries on non-2xx
+  $P=sj($PAYF,[]);
+  if(in_array($type,["checkout.session.completed","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed"],true)){
+    $sid=(string)($o["id"]??""); $md=(array)($o["metadata"]??[]);
+    if($sid===""||($md["school"]??"")!==$SCHOOL){flock($lk,LOCK_UN);so(["ok"=>true,"skipped"=>"other_school"]);}
+    $r=$P[$sid]??["session"=>$sid,"fam"=>(string)($md["fam"]??""),"kids"=>(string)($md["kids"]??""),"method"=>(string)($md["method"]??""),"created"=>nowet()];
+    $r["pi"]=(string)($o["payment_intent"]??($r["pi"]??""));
+    $r["tuition"]=round(((int)($o["amount_subtotal"]??0))/100,2); $r["total"]=round(((int)($o["amount_total"]??0))/100,2); $r["fee"]=round($r["total"]-$r["tuition"],2);
+    $paid=($type==="checkout.session.async_payment_succeeded")||($type==="checkout.session.completed"&&($o["payment_status"]??"")==="paid");
+    if($type==="checkout.session.async_payment_failed"){ if(empty($r["ledgerId"])){$r["status"]="failed";$r["failedAt"]=nowet();} }
+    elseif(!$paid){ if(empty($r["ledgerId"]))$r["status"]="pending"; }
+    elseif(empty($r["ledgerId"])){ // post it once
+      $F=sj($ROOT."/families.json",[]); $ix=-1; foreach((array)($F["families"]??[]) as $i=>$f){ if((string)($f["id"]??"")===$r["fam"]){$ix=$i;break;} }
+      if($ix<0){ $r["status"]="needs_review"; $r["problem"]="Family not found in the Bear Line. Post this payment by hand in Bear's Den and ProCare."; }
+      else {
+        $L=sj($ROOT."/ledger.json",["fam"=>[]]); $fid=$r["fam"]; if(!isset($L["fam"][$fid]))$L["fam"][$fid]=[];
+        $now=nowet(); $old=round((float)($F["families"][$ix]["balance"]??0),2); $amt=$r["tuition"]; $new=round($old-$amt,2);
+        $how=$r["method"]==="ach"?"Online bank (ACH)":"Online card";
+        $e=["id"=>uniqid("p"),"at"=>$now,"kind"=>"payment","amount"=>$amt,"how"=>$how,"note"=>"Paid online with Stripe".($r["fee"]>0?" (parent also paid a $".number_format($r["fee"],2)." card fee, not tuition)":""),"by"=>"Parent online (Stripe)","before"=>$old,"after"=>$new,"stripe"=>$sid];
+        $F["families"][$ix]["balance"]=$new; $F["families"][$ix]["lastPay"]=["date"=>substr($now,0,10),"amount"=>$amt,"how"=>$how." (Bear Line)"];
+        if(!isset($F["families"][$ix]["payments"])||!is_array($F["families"][$ix]["payments"]))$F["families"][$ix]["payments"]=[];
+        array_unshift($F["families"][$ix]["payments"],["date"=>substr($now,0,10),"amount"=>$amt,"how"=>$how." (Bear Line)"]);
+        ss($ROOT."/families.json",$F); array_unshift($L["fam"][$fid],$e); $L["fam"][$fid]=array_slice($L["fam"][$fid],0,500); ss($ROOT."/ledger.json",$L);
+        $r["status"]="paid"; $r["paidAt"]=$now; $r["ledgerId"]=$e["id"];
+      }
+    }
+    $P[$sid]=$r; ss($PAYF,$P);
+  } elseif($type==="charge.refunded"||$type==="charge.dispute.created"){ // never changes a balance by itself: the office decides, in BOTH systems
+    $pi=(string)($o["payment_intent"]??"");
+    foreach($P as $k=>$r){ if($pi!==""&&($r["pi"]??"")===$pi){ $P[$k]["review"]=($type==="charge.refunded"?"Refunded in Stripe":"Parent disputed this payment with their bank")." on ".nowet().". Fix the balance in Bear's Den and ProCare."; } }
+    ss($PAYF,$P);
+  }
+  flock($lk,LOCK_UN); so(["ok"=>true]);
+}
+
+// ---------- Hive calls (server-to-server, private sync code) ----------
+$in=json_decode($body,true); if(!is_array($in))so(["ok"=>false,"error"=>"bad_request"],400);
+$cf=dirname($_SERVER["DOCUMENT_ROOT"])."/elc-sync-code.php"; if(!is_file($cf))so(["ok"=>false,"error"=>"not_configured"],500); include_once $cf;
+if(!defined("ELC_SYNC_CODE")||!is_string($in["code"]??null)||!hash_equals(ELC_SYNC_CODE,$in["code"]))so(["ok"=>false,"error"=>"denied"],403);
+$act=(string)($in["action"]??"");
+
+if($act==="pay_start"){
+  if($SK==="")so(["ok"=>false,"error"=>"not_ready"]);
+  $pin=preg_replace('/\D/','',(string)($in["pin"]??"")); if(strlen($pin)!==4)so(["ok"=>false,"error"=>"wrong_pin"]);
+  $fams=pin_families($pin); if($fams===null)so(["ok"=>false,"error"=>"wrong_pin"]);
+  $i=(int)($in["fam"]??0); if(!isset($fams[$i]))so(["ok"=>false,"error"=>"no_family"]);
+  $f=$fams[$i]; $amt=round((float)($in["amount"]??0),2); if($amt<1||$amt>5000)so(["ok"=>false,"error"=>"bad_amount"]);
+  $method=($in["method"]??"")==="card"?"card":"ach";
+  $ret=(string)($in["ret"]??""); if(!preg_match('#^https://(www\.)?thepreschoolprofessional\.net/hive/[A-Za-z0-9._/-]+\.html(\?[A-Za-z0-9=&._-]*)?$#',$ret))so(["ok"=>false,"error"=>"bad_return"]);
+  $sep=strpos($ret,"?")===false?"?":"&"; $kids=implode(", ",array_slice($f["kids"],0,4));
+  $md=["school"=>$SCHOOL,"fam"=>$f["id"],"kids"=>mb_substr($kids,0,200),"method"=>$method];
+  $p=["mode"=>"payment","client_reference_id"=>$f["id"],"metadata"=>$md,"payment_intent_data"=>["metadata"=>$md,"description"=>"Tuition, ".$SCHOOL.": ".$kids],
+      "line_items"=>[["quantity"=>1,"price_data"=>["currency"=>"usd","unit_amount"=>(int)round($amt*100),"product_data"=>["name"=>"Tuition payment, Kid City USA ".$SCHOOL,"description"=>"For ".$kids]]]],
+      "payment_method_types"=>[$method==="card"?"card":"us_bank_account"],
+      "success_url"=>$ret.$sep."paid={CHECKOUT_SESSION_ID}","cancel_url"=>$ret.$sep."paycancel=1"];
+  if($method==="ach")$p["payment_method_options"]=["us_bank_account"=>["verification_method"=>"automatic"]];
+  if($method==="card"&&$CARDFEE==="auto"){ $p["automatic_surcharge"]=["enabled"=>"true"]; $p["custom_text"]=["submit"=>["message"=>"Credit cards have a 3% card fee, shown above before you pay. Debit and prepaid cards have no fee. Bank payments (ACH) are free."]]; }
+  $s=stripe_api("POST","checkout/sessions",$p,$method==="card"&&$CARDFEE==="auto");
+  if(empty($s["url"]))so(["ok"=>false,"error"=>"stripe","message"=>(string)($s["error"]["message"]??"")]);
+  $lk=fopen($ROOT."/billing.lock","c"); if($lk&&flock($lk,LOCK_EX)){ $P=sj($PAYF,[]); $P[$s["id"]]=["session"=>$s["id"],"fam"=>$f["id"],"kids"=>$kids,"method"=>$method,"tuition"=>$amt,"status"=>"started","created"=>nowet()];
+    foreach($P as $k=>$r){ if(($r["status"]??"")==="started"&&($r["created"]??"")<date("Y-m-d",strtotime("-3 days")))unset($P[$k]); } ss($PAYF,$P); flock($lk,LOCK_UN); }
+  so(["ok"=>true,"url"=>$s["url"]]);
+}
+if($act==="pay_status"){ $sid=(string)($in["session"]??""); $P=sj($PAYF,[]); $r=$P[$sid]??null; if(!$r)so(["ok"=>true,"status"=>"unknown"]);
+  so(["ok"=>true,"status"=>(string)($r["status"]??"started"),"method"=>(string)($r["method"]??""),"tuition"=>(float)($r["tuition"]??0),"fee"=>(float)($r["fee"]??0)]); }
+
+if($act==="pay_list"||$act==="pay_mark"){ // Director page "Payments to post in ProCare"
+  $POSTF=$ROOT."/procare-posted.json";
+  if($act==="pay_mark"){
+    $id=(string)($in["id"]??""); $by=mb_substr(trim(strip_tags((string)($in["by"]??""))),0,50); if($id===""||mb_strlen($by)<2)so(["ok"=>false,"error"=>"need_name"]);
+    $lk=fopen($ROOT."/billing.lock","c"); flock($lk,LOCK_EX); $D=sj($POSTF,[]);
+    if(!empty($in["undo"]))unset($D[$id]); else $D[$id]=["by"=>$by,"at"=>nowet()];
+    ss($POSTF,$D); flock($lk,LOCK_UN); so(["ok"=>true]);
+  }
+  $D=sj($POSTF,[]); $F=sj($ROOT."/families.json",[]); $L=sj($ROOT."/ledger.json",["fam"=>[]]); $P=sj($PAYF,[]);
+  $names=[]; foreach((array)($F["families"]??[]) as $f){ $n=[]; foreach((array)($f["children"]??[]) as $c)$n[]=(string)($c["name"]??""); $names[(string)($f["id"]??"")]=["kids"=>implode(", ",$n),"bal"=>round((float)($f["balance"]??0),2)]; }
+  $cut=date("Y-m-d",strtotime("-45 days")); $rows=[];
+  foreach((array)$L["fam"] as $fid=>$list){ $undone=[]; foreach((array)$list as $e){ if(($e["kind"]??"")==="undo"&&!empty($e["undoes"]))$undone[(string)$e["undoes"]]=$e; }
+    foreach((array)$list as $e){ if(($e["kind"]??"")!=="payment")continue; $d=substr((string)($e["at"]??""),0,10); if($d<$cut)continue;
+      $how=(string)($e["how"]??""); if($how==="ProCare")continue; // paid in ProCare already: nothing to post
+      $id=(string)($e["id"]??""); $u=$undone[$id]??null;
+      $rows[]=["id"=>$id,"date"=>(string)($e["at"]??""),"fam"=>(string)$fid,"kids"=>$names[$fid]["kids"]??"","amount"=>round((float)($e["amount"]??0),2),"how"=>$how,"note"=>(string)($e["note"]??""),"online"=>!empty($e["stripe"]),
+        "undone"=>$u?["at"=>(string)($u["at"]??""),"why"=>(string)($u["note"]??"")]:null,"posted"=>$D[$id]??null,"review"=>!empty($e["stripe"])?(string)($P[$e["stripe"]]["review"]??""):""]; } }
+  usort($rows,function($a,$b){return strcmp($b["date"],$a["date"]);});
+  $pend=[]; foreach($P as $r){ if(in_array($r["status"]??"",["pending","failed","needs_review"],true)&&($r["created"]??"")>=$cut)$pend[]=["date"=>(string)($r["created"]??""),"kids"=>(string)($r["kids"]??""),"amount"=>(float)($r["tuition"]??0),"status"=>(string)$r["status"],"problem"=>(string)($r["problem"]??"")]; }
+  usort($pend,function($a,$b){return strcmp($b["date"],$a["date"]);});
+  so(["ok"=>true,"school"=>$SCHOOL,"rows"=>$rows,"pending"=>$pend,"ready"=>$SK!=="","test"=>strpos($SK,"sk_test_")===0]);
+}
+so(["ok"=>false,"error"=>"bad_action"],400);

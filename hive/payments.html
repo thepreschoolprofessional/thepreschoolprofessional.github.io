@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Payments to Post in ProCare · Bear’s Den</title>
+<style>
+:root{--green:#2e8b57;--blue:#1d7fd1;--red:#c62828;--orange:#e07b00;--ink:#4a3a30;--soft:#8a7566}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:#fff7ef;color:var(--ink);padding:14px}
+.wrap{max-width:1000px;margin:0 auto}
+a.back{display:inline-block;margin-bottom:8px;color:var(--blue);font-weight:800;text-decoration:none}
+h1{font-size:1.4rem}h2{font-size:1.1rem;margin-bottom:8px}.sub{color:var(--soft);font-size:.92rem;margin:4px 0;line-height:1.45}
+.sec{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 4px 14px rgba(74,58,48,.1)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{border-radius:14px;padding:14px;color:#fff;font-weight:800}.tile b{display:block;font-size:1.8rem}
+.card{border:2px solid #e3d6cb;border-radius:14px;padding:12px;margin:10px 0}
+.card.new{border-color:#1d7fd1;background:#f5faff}
+.nm{font-weight:900;font-size:1.1rem}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.opts label{display:flex;gap:6px;align-items:center;background:#f6efe8;border-radius:10px;padding:7px 10px;font-weight:700}
+.inp,select{width:100%;font-size:1rem;padding:9px 11px;border:2px solid #e3d6cb;border-radius:10px;background:#fff}
+label.q{display:block;font-weight:800;margin:10px 0 4px}
+button.b{border:0;border-radius:12px;padding:10px 14px;font-weight:900;color:#fff;background:var(--green);cursor:pointer;margin:6px 6px 0 0}
+button.b.red{background:var(--red)}button.b.sec{background:#eee;color:var(--ink)}
+.msg{font-weight:800;margin-top:8px}.msg.err{color:var(--red)}.msg.ok{color:var(--green)}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #eee;text-align:left;font-size:.95rem}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:900;color:#fff}
+.done td{color:#8a7566}.rev td{text-decoration:line-through;color:#8a7566}
+</style>
+<script src="print-lock.js?v=20261207"></script>
+</head>
+<body><div class="wrap">
+<a class="back" href="director.html">← Director Dashboard</a>
+<h1>💳 Payments to Post in ProCare <span id="sch" class="sub"></span></h1>
+<div class="sub">Every payment taken in the Bear Line shows here: <b>online payments</b> parents made with Stripe (bank or card) and <b>office payments</b> added in Bear’s Den (money orders, cards). The Bear Line balance already has them. Type each one into ProCare the same day (Family &gt; Payments, same amount, same date, and put the method in the note), then tap <b>Posted in ProCare</b>. That keeps both balances matching. Post only the amount shown: a card fee a parent paid is <b>not</b> tuition and never goes in ProCare.</div>
+<div class="sec"><label class="q" for="me">Your name (goes on everything you check off)</label><input class="inp" id="me" maxlength="50" placeholder="First and last name"></div>
+<div id="out"><div class="sec">Loading… 🐝</div></div>
+</div>
+<script>
+var PIN=sessionStorage.getItem('hivePin');if(!PIN||sessionStorage.getItem('hiveRole')!=='director')location.href='index.html';
+var L=null,$=function(i){return document.getElementById(i);};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+async function api(action,extra){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:action},extra||{}))});var j=await r.json().catch(function(){return {error:'Server error. Try again in a minute.'};});if(j.error)throw new Error(j.error);return j;}
+function money(n){return '$'+Number(n||0).toFixed(2);}
+function who(){var n=$('me').value.trim();if(n.length<2){alert('Type your name at the top first.');$('me').focus();return '';}try{sessionStorage.setItem('ppMe',n);}catch(e){}return n;}
+async function load(){try{L=await api('pp_list');}catch(e){$('out').innerHTML='<div class="sec msg err">'+esc(e.message)+'</div>';return;}draw();}
+function draw(){
+  $('sch').textContent='· '+L.school+(L.test?' · TEST MODE (no real money)':'');
+  var todo=L.rows.filter(function(r){return !r.posted&&!r.undone;}),done=L.rows.filter(function(r){return r.posted||r.undone;});
+  var rev=L.rows.filter(function(r){return r.review;});
+  var h='<div class="sec"><div class="tiles">'+[['To post in ProCare',todo.length,'#e07b00'],['Bank payments on the way',L.pending.filter(function(p){return p.status==='pending';}).length,'#1d7fd1'],['Need a look',rev.length+L.pending.filter(function(p){return p.status!=='pending';}).length,'#c62828'],['Posted (last 45 days)',done.length,'#2e8b57']].map(function(t){return '<div class="tile" style="background:'+t[2]+'"><b>'+t[1]+'</b>'+t[0]+'</div>';}).join('')+'</div></div>';
+  if(rev.length)h+='<div class="sec"><h2>⚠️ Need a look</h2>'+rev.map(function(r){return '<div class="card"><div class="nm">'+esc(r.kids)+' · '+money(r.amount)+'</div><div class="sub">'+esc(r.review)+'</div></div>';}).join('')+'</div>';
+  h+='<div class="sec"><h2>To post in ProCare</h2>'+(todo.length?table(todo,true):'<div class="sub">All caught up. 🎉</div>')+'</div>';
+  if(L.pending.length)h+='<div class="sec"><h2>Bank payments on the way (do not post yet)</h2><div class="sub">These are not in the Bear Line balance yet. They move up to “To post” on their own once the bank sends the money (3 to 5 business days). A failed one never posts.</div><table><tr><th>Started</th><th>Family</th><th>Amount</th><th>Status</th></tr>'+L.pending.map(function(p){return '<tr><td>'+esc(p.date)+'</td><td>'+esc(p.kids)+'</td><td>'+money(p.amount)+'</td><td>'+(p.status==='pending'?'<span class="pill" style="background:#1d7fd1">On the way</span>':p.status==='failed'?'<span class="pill" style="background:#8a7566">Failed, nothing taken</span>':'<span class="pill" style="background:#c62828">'+esc(p.problem||'Needs a look')+'</span>')+'</td></tr>';}).join('')+'</table></div>';
+  if(done.length)h+='<div class="sec"><h2>Already posted (last 45 days)</h2>'+table(done,false)+'</div>';
+  $('out').innerHTML=h;
+}
+function table(rows,todo){return '<table><tr><th>Date</th><th>Family</th><th>Amount to post</th><th>How</th><th></th></tr>'+rows.map(function(r){
+  var act=r.undone?'<span class="sub">Reversed in Bear’s Den '+esc(r.undone.at)+(r.undone.why?': '+esc(r.undone.why):'')+'</span>':(todo?'<button class="b" onclick="mark(\''+esc(r.id)+'\',false)">Posted in ProCare</button>':'<span class="sub">✅ '+esc(r.posted.by)+', '+esc(r.posted.at)+'</span> <button class="b sec" onclick="mark(\''+esc(r.id)+'\',true)">Undo</button>');
+  return '<tr class="'+(r.undone?'rev':(todo?'':'done'))+'"><td>'+esc(r.date)+'</td><td><b>'+esc(r.kids)+'</b>'+(r.note?'<div class="sub">'+esc(r.note)+'</div>':'')+'</td><td><b>'+money(r.amount)+'</b></td><td>'+esc(r.how)+(r.online?' <span class="pill" style="background:#635bff">Stripe</span>':'')+'</td><td>'+act+'</td></tr>';}).join('')+'</table>';}
+async function mark(id,undo){var n=who();if(!n)return;try{await api('pp_mark',{id:id,by:n,undo:undo});await load();}catch(e){alert(e.message);}}
+try{$('me').value=sessionStorage.getItem('ppMe')||'';}catch(e){}
+load();
+</script>
+</body></html>
