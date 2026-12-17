@@ -42,6 +42,9 @@ function okpass($sk, $p){ global $SECRET; $x = explode('.', (string)$p); if (cou
 /* ---- director login: the school's director code (or the owner's) opens everything for 4 hours, from anywhere ---- */
 function mkdtok($sk, $e){ global $SECRET; return hash_hmac('sha256', 'dir|'.$sk.'|'.$e, $SECRET); }
 function okdtok($sk, $t){ $x = explode('.', (string)$t); if (count($x) !== 2 || !ctype_digit($x[0]) || (int)$x[0] < time()) return false; return hash_equals(mkdtok($sk, $x[0]), $x[1]); }
+/* 12/17/26: kitchen-only sign-in (staff on $SP_KITCHEN_NAMES in staff-pin.inc.php, e.g. Miss Angelina at DeLand 2). Opens the Kitchen Pack only. */
+function mkktok($sk, $e){ global $SECRET; return hash_hmac('sha256', 'kit|'.$sk.'|'.$e, $SECRET); }
+function okktok($sk, $t){ $x = explode('.', (string)$t); if (count($x) !== 2 || !ctype_digit($x[0]) || (int)$x[0] < time()) return false; return hash_equals(mkktok($sk, $x[0]), $x[1]); }
 if ($act === 'dirlogin'){
   $pin = (string)($in['pin'] ?? ''); if ($pin === '' || strlen($pin) > 40) fail('Type your director code.');
   $lk = sys_get_temp_dir().'/packdir_'.md5($_SERVER['REMOTE_ADDR'] ?? 'x'); $n = (int)@file_get_contents($lk);
@@ -52,6 +55,8 @@ if ($act === 'dirlogin'){
   $pr = at('GET', 'Portal Access', ['maxRecords'=>20]); $ok = false; $want = 'director-'.$sk; $pu = strtoupper(trim($pin));
   foreach (($pr['records'] ?? []) as $x){ $role = strtolower(trim($x['fields']['Role'] ?? '')); $pp = strtoupper(trim($x['fields']['PIN'] ?? '')); if ($pp !== '' && hash_equals($pp, $pu) && ($role === 'owner' || $role === $want)) { $ok = true; break; } }
   if (!$ok && preg_match('/^\d{4}$/', trim($pin))){ require_once __DIR__.'/staff-pin.inc.php'; $ok = sp_owner_pin($pin); }
+  if (!$ok && ($in['p'] ?? '') === 'kitchen' && preg_match('/^\d{4}$/', trim($pin))){ require_once __DIR__.'/staff-pin.inc.php';
+    if (sp_kitchen_pin($SCHOOLS[$sk], $pin) !== ''){ @unlink($lk); $e = time() + 14400; echo json_encode(['ok'=>true, 'pass'=>$e.'.'.hash_hmac('sha256', $sk.'|'.$e, $SECRET), 'dtok'=>$e.'.'.mkktok($sk, $e), 'exp'=>$e, 'kitchen'=>true]); exit; } }
   if (!$ok){ @file_put_contents($lk, (string)($n + 1)); fail('That code did not work.', 403); }
   @unlink($lk);
   $e = time() + 14400; $x = $e.'.'.hash_hmac('sha256', $sk.'|'.$e, $SECRET);
@@ -77,7 +82,7 @@ if ($IPASS) $in['p'] = 'classroom';
 if (!$IPASS && !okpass($sk, $in['pass'] ?? '')) fail('need_location', 403);
 /* 12/4/26 Mrs. Bear: Front Office and Kitchen packs need the director PIN; the visitor pack can only sign visitors in/out */
 $pk = (string)($in['p'] ?? '');
-if (in_array($pk, ['office','kitchen'], true) && !okdtok($sk, $in['dtok'] ?? '')) fail('need_director', 403);
+if (in_array($pk, ['office','kitchen'], true) && !okdtok($sk, $in['dtok'] ?? '') && !($pk === 'kitchen' && okktok($sk, $in['dtok'] ?? ''))) fail('need_director', 403);
 if ($pk === 'visitor' && !in_array($act, ['info','visitor_in','visitor_out'], true)) fail('Not available here.', 403);
 
 /* ---- fixed forms (match the Director Portal official forms) ---- */
@@ -584,7 +589,7 @@ if ($act === 'roster_get'){
    They live in the Reporting vault (Food Program section, outside public_html, same folders reporting-api.php uses); this only LISTS and OPENS
    the ones whose name says Site Review / Inspection / Monitoring. Director code needed (Kitchen, Office, Director packs). Read-only. */
 if ($act === 'rev_list' || $act === 'rev_get'){
-  if (!in_array($pk, ['kitchen','office','director'], true) || !okdtok($sk, $in['dtok'] ?? '')) fail('need_director', 403);
+  if (!in_array($pk, ['kitchen','office','director'], true) || (!okdtok($sk, $in['dtok'] ?? '') && !($pk === 'kitchen' && okktok($sk, $in['dtok'] ?? '')))) fail('need_director', 403);
   $vb = null; foreach ([dirname(__DIR__, 2).'/hive-vault', dirname(__DIR__).'/hive-vault'] as $c){ if (is_dir($c)){ $vb = $c; break; } }
   $sd = $vb ? $vb.'/'.preg_replace('/[^a-z0-9]+/', '-', strtolower($school)) : null;
   $RX = '/site review|inspection|monitor/i';

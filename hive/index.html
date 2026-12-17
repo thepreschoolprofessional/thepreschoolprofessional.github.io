@@ -120,6 +120,7 @@ footer{margin-top:34px;font-size:.8rem;color:#c9bcae;}
   </form>
   <footer>Bear’s Den · SanDelando Command Center · PINs change regularly — ask Mrs. Bear if yours stops working 💛</footer>
 </div>
+<script src="staff-sso.js?v=1"></script>
 <script>
 let role = null;
 const TITLES = {director:'Director PIN, please 👑', teacher:'Your clock-in PIN, please 🍎', parent:'Parent PIN, please 🏠'};
@@ -150,7 +151,9 @@ function pick(r){ role = r; document.getElementById('gate').classList.add('show'
   try{ localStorage.removeItem('hiveKeep_director'); }catch(e){}
   const kp=document.querySelector('.keep'); if(kp) kp.style.display = (r==='director') ? 'none' : '';
   let saved=null; if(r!=='director'){ try{ saved = JSON.parse(localStorage.getItem('hiveKeep_'+r)||'null'); }catch(e){} }
-  if(r==='teacher'){ if(saved && saved.pass && saved.school && (!LOCK_SCHOOL || saved.school===LOCK_SCHOOL)){ teacherEnter(saved); return; } if(saved && LOCK_SCHOOL && saved.school!==LOCK_SCHOOL) saved = null; if(saved) try{ localStorage.removeItem('hiveKeep_teacher'); }catch(e){} }
+  if(r==='teacher'){ if(saved && saved.pass && saved.school && (!LOCK_SCHOOL || saved.school===LOCK_SCHOOL)){ teacherEnter(saved); return; } if(saved && LOCK_SCHOOL && saved.school!==LOCK_SCHOOL) saved = null; if(saved) try{ localStorage.removeItem('hiveKeep_teacher'); }catch(e){}
+    /* 12/17/26: already signed in today on this device (Classroom Pack pass or Owner Portal) -> straight in, no PIN again. */
+    const sc = LOCK_SCHOOL || tSchool; if(sc && window.HiveSSO){ document.getElementById('err').textContent='Signing you in…'; HiveSSO.enter(sc).then(function(ok){ if(ok && role==='teacher'){ location.href = nextDest() || DEST.teacher; } else if(role==='teacher'){ document.getElementById('err').textContent=''; } }); } }
   else if(saved && saved.pin){ p.value = saved.pin; enter(true); return; }
   if(!pad) p.focus(); }
 function paint(){ const n=document.getElementById('pin').value.length; document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('on',i<n)); }
