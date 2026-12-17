@@ -93,20 +93,23 @@ button:focus-visible{outline:3px solid var(--hive);outline-offset:2px}
  .lane{height:100px!important}
  .blk{font-size:15px!important;padding:4px 6px!important;border-radius:8px}
  .blk.sm{font-size:11px!important;padding:2px 2px!important}
- .bt{font-size:14px}.bt th,.bt td{padding:3px 8px!important}.bt th{font-size:11px}
+ .bt{font-size:17px}.bt th,.bt td{padding:7px 10px!important}.bt th{font-size:13px}
  .key{font-size:12px;margin-top:8px}
  .hint{display:none}
  .gantt+*{}
  .day>.wrap>h2:nth-of-type(2){margin-top:8px!important}
  .rooms{grid-template-columns:repeat(4,1fr)!important;gap:6px!important;margin-top:4px!important}
  .room{border-radius:8px;break-inside:avoid}
- .room h3{font-size:14px!important;padding:4px 7px!important}
- .room li{grid-template-columns:50px 1fr!important;padding:1px 5px!important;font-size:11px!important;gap:4px!important;line-height:1.15}
+ .room h3{font-size:17px!important;padding:5px 8px!important}
+ .room li{grid-template-columns:62px 1fr!important;padding:2px 6px!important;font-size:13.5px!important;gap:5px!important;line-height:1.2}
  .room li>div{display:block}
- .room time{font-size:10px!important;padding:0!important}
+ .room time{font-size:12px!important;padding:0!important}
  .chips{display:inline-flex!important;margin:0 0 0 3px!important;gap:2px!important}
- .chip{font-size:9.5px!important;padding:0 5px!important;line-height:1.35}
- .nb,.notes{display:none!important}
+ .chip{font-size:11.5px!important;padding:0 6px!important;line-height:1.35}
+ .notes{grid-template-columns:1fr 1fr!important;gap:10px!important}
+ .note{padding:8px 12px!important}.note h3{font-size:17px!important}.note li{font-size:14px;margin:2px 0}
+ .nb{font-size:18px!important;margin-top:12px!important}
+ .ch{margin-top:0!important}
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -119,7 +122,7 @@ button:focus-visible{outline:3px solid var(--hive);outline-offset:2px}
 <button id="d1" aria-pressed="true">Mon, Tue, Thu, Fri</button>
 <button id="d3" aria-pressed="false">Wednesday</button>
 </div>
-<div class="bar"><a id="back" href="sop.html#color">‹ Back to Schedules</a><button class="pb" onclick="window.print()">🖨 Print both days (4 pages)</button></div>
+<div class="bar"><a id="back" href="sop.html#color">‹ Back to Schedules</a><button class="pb" onclick="window.print()">🖨 Print both days (6 pages)</button></div>
 </div></header>
 <div id="one"></div>
 <div id="all"></div>
@@ -194,7 +197,7 @@ function draw(day,R){
  $('notes').innerHTML=N.map(n=>`<div class="note ${n[2]?'flag':''}"><h3>${esc(n[0])}</h3><ul>${n[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
 }
 
-const TPL='<section class="band day" data-day="DAY"><div class="wrap">\n<div class="pthead"><b>Kid City USA DeLand 2</b> · Staff and classroom schedule · <span>DAYNAME</span></div>\n<h2>Who is where, all day</h2>\n<div class="scroll"><div class="gantt" data-k="gantt"></div></div>\n<div class="pthead p2"><b>Kid City USA DeLand 2</b> · Breaks and classroom schedules · <span>DAYNAME</span></div><h3 class="h3">Breaks and who covers</h3>\n<div class="scroll"><table class="bt" data-k="brks"></table></div>\n<div class="key"><span><i></i>In her own room</span><span><i class="c"></i>Covering another room</span><span><i class="b"></i>Break</span></div>\n<h2 style="margin-top:22px">Classroom schedules</h2>\n<p class="hint">The colored names show who is in the room at that time.</p>\n<div class="rooms" data-k="rooms"></div>\n<h2 class="nb" style="margin-top:22px">Break chain</h2>\n<div class="notes" data-k="notes"></div>\n</div></section>';
+const TPL='<section class="band day" data-day="DAY"><div class="wrap">\n<div class="pthead"><b>Kid City USA DeLand 2</b> · Staff and classroom schedule · <span>DAYNAME</span></div>\n<h2>Who is where, all day</h2>\n<div class="scroll"><div class="gantt" data-k="gantt"></div></div>\n<div class="pthead p2"><b>Kid City USA DeLand 2</b> · Breaks and who covers · <span>DAYNAME</span></div><h3 class="h3">Breaks and who covers</h3>\n<div class="scroll"><table class="bt" data-k="brks"></table></div>\n<div class="key"><span><i></i>In her own room</span><span><i class="c"></i>Covering another room</span><span><i class="b"></i>Break</span></div>\n<h2 class="nb" style="margin-top:22px">Break chain</h2>\n<div class="notes" data-k="notes"></div>\n\n<div class="pthead p2"><b>Kid City USA DeLand 2</b> · Classroom schedules · <span>DAYNAME</span></div><h2 class="ch" style="margin-top:22px">Classroom schedules</h2>\n<p class="hint">The colored names show who is in the room at that time.</p>\n<div class="rooms" data-k="rooms"></div>\n</div></section>';
 const NAMES={1:'Monday, Tuesday, Thursday, Friday',3:'Wednesday'};
 const mk=d=>{const w=document.createElement('div');w.innerHTML=TPL.replace('DAY',d).split('DAYNAME').join(NAMES[d]);const el=w.firstElementChild;draw(d,el);return el;};
 let day=1;
