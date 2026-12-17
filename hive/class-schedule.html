@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Staff &amp; Classroom Schedule - Kid City USA DeLand 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#1a140d);--card:light-dark(#ffffff,#251d14);--ink:light-dark(#2b2117,#f6ecdd);--mute:light-dark(#7a6a55,#bba98f);--line:light-dark(#eadcc3,#3d3022);--honey:#e8a317;--hive:light-dark(#4a3420,#f3c35a);--brk:light-dark(#efe7da,#3a3026)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,"Trebuchet MS",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.5vw,46px);color:var(--hive)}
+h2{font-size:clamp(22px,3vw,30px);color:var(--hive);margin-bottom:6px}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}
+.top{background:var(--honey);color:#2b2117}
+.top h1{color:#2b2117}
+.top p{margin:6px 0 0;max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto}
+.draft{display:inline-block;background:#2b2117;color:#ffd979;font-weight:800;border-radius:999px;padding:3px 12px;font-size:14px;margin-bottom:10px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.tabs button{font:700 16px "Nunito Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid #2b2117;background:transparent;color:#2b2117;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#2b2117;color:#ffd979}
+button:focus-visible{outline:3px solid var(--hive);outline-offset:2px}
+.scroll{overflow-x:auto}
+.gantt{min-width:760px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.axis,.row{display:grid;grid-template-columns:170px 1fr;align-items:center;gap:10px}
+.axis{font-size:13px;color:var(--mute);font-weight:700}
+.ticks{position:relative;height:22px}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.row{padding:7px 0;border-top:1px solid var(--line)}
+.who b{display:block;font-family:Fredoka,sans-serif;font-size:18px;font-weight:600}
+.who small{color:var(--mute);font-size:13px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.lane{position:relative;height:70px;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/11 - 1px),var(--line) calc(100%/11 - 1px) calc(100%/11))}
+.blk{position:absolute;top:3px;bottom:3px;border-radius:8px;color:#fff;font-size:13px;font-weight:800;line-height:1.15;padding:3px 6px;overflow:hidden;display:flex;align-items:center}
+.blk.cov{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.28) 0 6px,transparent 6px 12px)}
+.blk.brk{background:var(--brk)!important;color:var(--mute);border:2px dashed var(--mute)}
+.blk.open{opacity:.55}
+.blk.sm{font-size:10.5px;padding:2px 3px;line-height:1.1}
+.blk em{display:block;font-style:normal;font-weight:700;opacity:.9}
+.hrs{font-family:Fredoka,sans-serif;font-size:20px;font-weight:600;text-align:right}
+.hrs small{display:block;font-family:"Nunito Sans";font-size:12px;color:var(--mute);font-weight:700}
+.key{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0 0;font-size:14px;color:var(--mute)}
+.key i{display:inline-block;width:28px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;background:#888}
+.key .c{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.4) 0 5px,transparent 5px 10px)}
+.key .b{background:var(--brk);border:2px dashed var(--mute)}
+.bt{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:16px}
+.bt th,.bt td{text-align:left;padding:10px 12px;border-top:1px solid var(--line)}
+.bt th{font-size:13px;color:var(--mute);border-top:0}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px;margin-top:14px}
+.room{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.room h3{font-size:20px;padding:12px 14px;background:var(--hive);color:var(--bg)}
+.room ol{list-style:none;margin:0;padding:0}
+.room li{display:grid;grid-template-columns:86px 1fr;gap:8px;padding:8px 14px;border-top:1px solid var(--line);font-size:15px}
+.room li.out{background:light-dark(#fff6df,#2e2414)}
+.room time{font-weight:800;color:var(--mute);font-size:13px;padding-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.chip{font-size:12px;font-weight:800;color:#fff;border-radius:999px;padding:1px 8px}
+.chip.none{background:#c2372f}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:12px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.note h3{font-size:19px;color:var(--hive);margin-bottom:6px}
+.note ul{margin:0;padding-left:18px}
+.flag{border-color:#c2372f}
+.flag h3{color:#c2372f}
+
+.h3{font-size:22px;color:var(--hive);margin:22px 0 8px}
+.hint{margin:0;color:var(--mute)}
+.pthead{display:none}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.bar a,.bar .pb{font:700 16px "Nunito Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid #2b2117;background:#fffaf0;color:#2b2117;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+#all{display:none}
+@media print{
+ @page{size:letter landscape;margin:.3in}
+ :root{color-scheme:light}
+ html,body{background:#fff!important;font-size:10px}
+ header.top,#one{display:none!important}
+ #all{display:block!important}
+ .band{padding:0!important}
+ .day{break-after:page;page-break-after:always}
+ .day:last-child{break-after:auto;page-break-after:auto}
+ .pthead{display:block;font:600 15px Fredoka,sans-serif;color:#4a3420;border-bottom:3px solid #e8a317;padding-bottom:3px;margin-bottom:4px}
+ .pthead span{color:#c65a1e}
+ h2{font-size:14px!important;margin:4px 0 3px!important}
+ .h3{font-size:12px!important;margin:5px 0 2px!important}
+ .scroll{overflow:visible}
+ .gantt{min-width:0!important;padding:3px 8px!important;border-radius:8px}
+ .axis,.row{grid-template-columns:110px 1fr!important}
+ .axis{font-size:9px}.ticks{height:14px}
+ .row{padding:1px 0!important}
+ .who b{font-size:11px!important}.who small{font-size:7.5px!important;line-height:1.05;display:block}
+ .lane{height:29px!important}
+ .blk{font-size:8.5px!important;padding:1px 3px!important;border-radius:5px}
+ .blk.sm{font-size:7px!important;padding:1px 2px!important}
+ .bt{font-size:9px}.bt th,.bt td{padding:1px 6px!important}.bt th{font-size:8px}
+ .key{display:none}
+ .hint{display:none}
+ .rooms{grid-template-columns:repeat(4,1fr)!important;gap:5px!important;margin-top:3px!important}
+ .room{border-radius:8px}
+ .room h3{font-size:11px!important;padding:2px 6px!important}
+ .room li{grid-template-columns:38px 1fr!important;padding:0 4px!important;font-size:7.6px!important;gap:3px!important;line-height:1.12}
+ .room li>div{display:block}
+ .room time{font-size:7.5px!important;padding:0!important}
+ .chips{display:inline-flex!important;margin:0 0 0 3px!important;gap:2px!important}
+ .chip{font-size:6.5px!important;padding:0 3px!important;line-height:1.3}
+ .nb,.notes{display:none!important}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<script src="print-lock.js?v=20261207"></script>
+</head><body>
+<header class="band top"><div class="wrap">
+<h1>DeLand 2 staff &amp; classroom schedule</h1>
+<p>Starts December 17, 2026. Each teacher keeps her portal color. Striped blocks show covering another room, and dashed grey blocks are breaks.</p>
+<div class="tabs" role="group" aria-label="Day">
+<button id="d1" aria-pressed="true">Mon, Tue, Thu, Fri</button>
+<button id="d3" aria-pressed="false">Wednesday</button>
+</div>
+<div class="bar"><a id="back" href="sop.html#color">‹ Back to Schedules</a><button class="pb" onclick="window.print()">🖨 Print both days (2 pages)</button></div>
+</div></header>
+<div id="one"></div>
+<div id="all"></div>
+<script>
+/* 12/17/26 Mrs. Bear: new DeLand 2 staff and classroom schedule (approved in chat). Staff-facing: never show weekly hours.
+   Data here matches DEF['DeLand 2'] in sop-data.js; change both together. */
+(function(){
+if(!sessionStorage.getItem('hivePin')){location.href='index.html?s=deland#teacher';return;}
+if(/embed=1/.test(location.search)){const t=document.querySelector('header.top');t.querySelector('h1').remove();t.querySelector('p').remove();document.getElementById('back').remove();}
+
+const C={bear:'#c0392b',dam:'#1565c0',gul:'#2e7d32',ril:'#b8860b',ang:'#6a1b9a',arl:'#ad1457'};
+const RN={inf:'Infant/Toddler',tod:'Toddler Front',thr:"Three's",fou:"Four's",rest:"3's + 4's rest room",lun:"3's + 4's lunch",flo:'Floater, helps where needed',snk:'Prepares snack',opn:'Opens the school'};
+const S=6*60+30,E=17*60+30;
+const m=t=>{const[h,n]=t.split(':').map(Number);return h*60+n};
+const f=t=>{let[h,n]=t.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(n).padStart(2,'0')+' '+ap};
+// segments: [start,end,kind,room,label]  kind: r=own room, c=covering, b=break, o=open
+const STAFF=[
+ {k:'bear',n:'Mrs. Bear',r:'Owner, opener',hide:1,d:{1:[['06:30','07:00','o','opn','Opens']],3:[['06:30','07:00','o','opn','Opens']]}},
+ {k:'dam',n:'Miss Damary',r:'Infant/Toddler',d:{
+  1:[['07:00','11:00','r','inf'],['11:00','13:30','b','','Break','Gul covers Infant/Toddler'],['13:30','17:30','r','inf']],
+  3:[['07:00','11:00','r','inf'],['11:00','13:30','b','','Break','Gul covers Infant/Toddler'],['13:30','17:30','r','inf']]}},
+ {k:'arl',n:'Miss Arlene',r:'Toddler Front',d:{
+  1:[['08:00','12:00','r','tod'],['12:00','13:30','b','','Break','Angelina covers the Toddler room'],['13:30','17:30','r','tod']],
+  3:[['08:00','11:30','r','tod'],['11:30','13:00','b','','Break','Angelina covers the Toddler room'],['13:00','17:30','r','tod']]}},
+ {k:'ang',n:'Miss Angelina',r:"Three's",d:{
+  1:[['08:30','09:30','r','tf',"3's + 4's"],['09:30','12:00','r','thr'],['12:00','13:30','c','tod','Covers Arlene'],['13:30','14:00','b','','Break',"Gul has the Three's in the rest room (Rilah preps snack)"],['14:00','14:30','r','rest','Rest room'],['14:30','15:00','b','','Child pickup',"Gul has the Three's in the rest room"],['15:00','17:30','r','thr']],
+  3:[['08:30','09:30','r','tf',"3's + 4's"],['09:30','11:30','r','thr'],['11:30','13:00','c','tod','Covers Arlene'],['13:00','13:30','r','rest','Rest room'],['13:30','14:00','b','','Child pickup',"Gul has the Three's in the rest room"],['14:00','14:30','r','rest','Rest room'],['14:30','15:00','b','','Break',"Gul and Rilah have the Three's in the rest room"],['15:00','17:30','r','thr']]}},
+ {k:'gul',n:'Miss Gul',r:"Four's, no break",d:{
+  1:[['09:30','11:00','r','fou'],['11:00','13:30','c','inf','Covers Damary'],['13:30','15:00','r','rest','Rest room'],['15:00','17:30','r','fou']],
+  3:[['09:30','11:00','r','fou'],['11:00','13:30','c','inf','Covers Damary'],['13:30','15:00','r','rest','Rest room'],['15:00','17:30','r','fou']]}},
+ {k:'ril',n:'Miss Rilah',r:'Floater, part-time',d:{
+  1:[['11:00','12:00','r','fou',"Four's lunch"],['12:00','13:30','r','rest','Rest room'],['13:30','14:00','r','snk','Snack prep'],['14:00','15:00','b','','Break','Angelina and Gul cover the rest room'],['15:00','17:30','r','flo','Floater']],
+  3:[['11:00','11:30','r','fou',"Four's lunch"],['11:30','12:00','r','lun',"3's + 4's lunch"],['12:00','13:00','r','rest','Rest room'],['13:00','14:00','b','','Break','Angelina covers the rest room, Gul joins at 1:30'],['14:00','14:30','r','snk','Snack prep'],['14:30','15:00','r','rest','Rest room'],['15:00','17:30','r','flo','Floater']]}}
+];
+// routines from the portal SOP (hive/sop-data.js)
+const T=(s,e,t,o)=>({s,e,t,o});
+const ROUT={
+ inf:{n:'Infant/Toddler',b:[T('07:00','08:30','Early arrivals, simple bite'),T('08:30','09:00','Arrival, health check and feeding'),T('09:00','09:15','Tummy time, sensory, sign'),T('09:15','09:30','Outside play',1),T('09:30','09:45','Diaper rotation and wash up'),T('09:45','10:15','Individual nap or floor play'),T('10:15','10:45','Table food or bottle window'),T('10:45','14:00','Individual nap rotation'),T('14:00','14:30','Afternoon bottle or snack'),T('14:30','15:15','Sensory play and music'),T('15:15','15:45','Outside play',1),T('15:45','16:30','Individual feeding and story'),T('16:30','17:15','Free floor play'),T('17:15','17:30','Wind-down and goodbye')]},
+ tod:{n:'Toddler Front (Honey Bees)',b:[T('08:30','08:40','Arrival'),T('08:40','08:50','Greeting and morning meeting'),T('08:50','09:00','Music and movement'),T('09:00','09:10','Circle time'),T('09:10','09:15','Cleanup'),T('09:15','09:30','Outside play',1),T('09:30','09:45','Wash up'),T('09:45','11:00','Centers, craft'),T('11:00','12:00','Lunch and diaper changes',1),T('12:00','14:30','Quiet time, nap',1),T('14:30','15:00','Diaper changes and potty'),T('15:00','15:30','Snack'),T('15:30','16:00','Outside play',1),T('16:00','16:45','Centers #1'),T('16:45','17:15','Centers #2'),T('17:15','17:30','Wind-down and goodbye')]},
+ thr:{n:"Three's (Honey Combs)",b:[T('08:30','09:00','Centers and morning work'),T('09:00','09:15','School parade, arrival and affirmation'),T('09:15','09:35','Morning meeting, circle, math circle'),T('09:35','09:50','Music and movement'),T('09:50','10:00','Cleanup'),T('10:00','11:00','Playroom or outside (combined)',1),T('11:00','11:15','Come inside, wash up'),T('11:15','12:00','Lunch',1),T('12:00','14:30','Quiet time in the 3/4 rest room',1),T('14:30','15:00','Diaper changes and potty'),T('15:00','15:30','Snack'),T('15:30','16:00','Centers #1, craft'),T('16:00','17:00','Outside or playroom',1),T('17:00','17:15','Centers #2, reading and STREAM'),T('17:15','17:30','Class meeting, wind-down')]},
+ fou:{n:"Four's (Honey Combs)",b:[T('08:30','08:50','Morning work'),T('08:50','09:00','Clean up'),T('09:00','09:45','Learn and Play Room'),T('09:45','10:30','Circle, morning meeting, music and movement'),T('10:30','11:00','Outside play',1),T('11:00','12:00','Lunch and bathroom',1),T('12:00','14:30','Quiet time in the 3/4 rest room',1),T('14:30','15:00','Wake up, bathroom, pull-ups'),T('15:00','15:30','Snack'),T('15:30','16:30','Outside or playroom',1),T('16:30','17:00','Table tops, crafts, STREAM'),T('17:00','17:30','Wind-down and goodbyes, reading')]}
+};
+const inRoom=(seg,room,s,e)=>{if(seg[2]==='b'||seg[2]==='o')return false;const r=seg[3];const ok=r===room||((r==='rest'||r==='lun'||r==='tf')&&(room==='thr'||room==='fou'))||(r==='flo'&&false);return ok&&m(seg[0])<e&&m(seg[1])>s};
+const pct=t=>((m(t)-S)/(E-S)*100).toFixed(2)+'%';
+const hrs=L=>L.filter(x=>x[2]!=='b').reduce((a,x)=>a+m(x[1])-m(x[0]),0)/60;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function draw(day,R){
+ const $=id=>R.querySelector('[data-k="'+id+'"]');
+ const ticks=[];for(let t=S;t<=E;t+=60){const h=Math.floor(t/60),n=t%60;ticks.push(`<span style="left:${((t-S)/(E-S)*100).toFixed(2)}%">${(h%12||12)}${n?':30':''}</span>`)}
+ let g=`<div class="axis"><span>Teacher</span><div class="ticks">${ticks.join('')}</div></div>`;
+ g+=STAFF.map(p=>{const L=p.d[day]||[];const wk=day===3?null:(hrs(p.d[1])*4+hrs(p.d[3]));
+  const bl=L.map(x=>{const cls=(x[2]==='c'?'cov':x[2]==='b'?'brk':x[2]==='o'?'open':'')+(m(x[1])-m(x[0])<=30?' sm':'');const lab=x[4]||RN[x[3]];const ft2=t=>{const[h,n]=t.split(':').map(Number);return (h%12||12)+(n?':'+String(n).padStart(2,'0'):'')};const sub=ft2(x[0])+'-'+ft2(x[1])+(x[2]==='b'&&x[5]&&m(x[1])-m(x[0])>=90?' · '+x[5]:'');return `<div class="blk ${cls}" style="left:${pct(x[0])};width:calc(${pct(x[1])} - ${pct(x[0])});background:${C[p.k]}" title="${esc(f(x[0])+' to '+f(x[1])+': '+lab+(x[5]?', '+x[5]:''))}"><span>${esc(lab)}${sub?`<em>${esc(sub)}</em>`:''}</span></div>`}).join('');
+  
+  return `<div class="row"><div class="who"><b><span class="dot" style="background:${C[p.k]}"></span>${esc(p.n)}</b><small>${esc(p.r)}${L.length&&!p.hide?' · '+f(L[0][0])+' to '+f(L[L.length-1][1]):''}</small></div><div class="lane">${bl}</div></div>`}).join('');
+ $('gantt').innerHTML=g;
+ const br=[];STAFF.forEach(p=>(p.d[day]||[]).forEach(x=>{if(x[2]==='b')br.push([x[0],p,x])}));br.sort((a,b)=>m(a[0])-m(b[0]));
+ $('brks').innerHTML='<tr><th>Time</th><th>Who is out</th><th>Why</th><th>Who covers</th></tr>'+br.map(([t,p,x])=>`<tr><td><b>${f(x[0])} to ${f(x[1])}</b></td><td><span class="dot" style="background:${C[p.k]}"></span>${esc(p.n)}</td><td>${esc(x[4])}</td><td>${esc(x[5]||'')}</td></tr>`).join('');
+ const split=(k,list)=>{const cut=new Set();STAFF.forEach(p=>(p.d[day]||[]).forEach(x=>{for(const t of[m(x[0]),m(x[1])])if(list.some(b=>t>m(b.s)&&t<m(b.e))&&['b','c','r'].includes(x[2])&&((p.d[day]||[]).some(y=>inRoom(y,k,t-1,t+1))))cut.add(t)}));
+  const out=[];list.forEach(b=>{let pts=[m(b.s),...[...cut].filter(t=>t>m(b.s)&&t<m(b.e)).sort((x,y)=>x-y),m(b.e)];const key=(a,z)=>STAFF.filter(p=>!p.hide&&(p.d[day]||[]).some(x=>inRoom(x,k,a,z))).map(p=>p.k+((p.d[day]||[]).some(x=>x[2]==='c'&&inRoom(x,k,a,z))?'c':'')).join();
+   let first=true;for(let i=0;i<pts.length-1;i++){const kk=key(pts[i],pts[i+1]),L=out[out.length-1];if(!first&&L&&L.kk===kk){L.e=pts[i+1];continue}out.push({s:pts[i],e:pts[i+1],t:b.t+(first?'':', continued'),o:b.o,kk});first=false}});return out};
+ const hm=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
+ $('rooms').innerHTML=Object.entries(ROUT).map(([k,r])=>`<article class="room"><h3>${esc(r.n)}</h3><ol>${split(k,r.b).map(b=>{const s=b.s,e=b.e;const who=STAFF.filter(p=>!p.hide&&(p.d[day]||[]).some(x=>inRoom(x,k,s,e)));
+   const chips=who.length?who.map(p=>{const cv=(p.d[day]||[]).some(x=>x[2]==='c'&&inRoom(x,k,s,e));return `<span class="chip" style="background:${C[p.k]}">${esc(p.n.replace('Miss ','')+(cv?' (covering)':''))}</span>`}).join(''):'<span class="chip none">Check who is in</span>';
+   return `<li class="${b.o?'out':''}"><time>${f(hm(b.s)).replace(' ','\u00a0')}</time><div>${esc(b.t)}<div class="chips">${chips}</div></div></li>`}).join('')}</ol></article>`).join('');
+ const N=day===3?[
+  ['Who breaks who (Wednesday)',["Gul covers Damary in Infant/Toddler, 11:00 to 1:30","Angelina covers Arlene in the Toddler room, 11:30 to 1:00","Rilah has the 3's and 4's together for lunch at 11:30, then the rest room","Angelina comes back to the rest room at 1:00 so Rilah can break 1:00 to 2:00","Gul joins the rest room at 1:30 when Damary is back, so Angelina can get her child 1:30 to 2:00","Rilah prepares snack 2:00 to 2:30, then she and Gul hold the rest room while Angelina takes her second break 2:30 to 3:00"]],
+  ['Watch',["11:30 to 1:00: Rilah has the Three's and Four's alone. If more than 20 are here, Mrs. Bear or the director steps in.","8:30 to 9:30: Angelina has the Three's and Four's together until Gul arrives."],1]
+ ]:[
+  ['Who breaks who',["Gul covers Damary in Infant/Toddler, 11:00 to 1:30","Rilah takes the Four's for lunch at 11:00, then runs the 3/4 rest room from 12:00","Angelina covers Arlene in the Toddler room, 12:00 to 1:30","At 1:30 Gul walks from the Infant room into the rest room, Angelina goes on break from the Toddler room, and Rilah prepares snack","Angelina is back in the rest room at 2:00 so Rilah can break 2:00 to 3:00","Gul holds the rest room while Angelina gets her child, 2:30 to 3:00","3:00: everyone is back and the rooms split for snack"]],
+  ['Watch',["12:00 to 1:30: Rilah is alone in the rest room. If more than 20 Three's and Four's are here, Mrs. Bear or the director steps in.","8:30 to 9:30: Angelina has the Three's and Four's together until Gul arrives."],1]
+ ];
+ $('notes').innerHTML=N.map(n=>`<div class="note ${n[2]?'flag':''}"><h3>${esc(n[0])}</h3><ul>${n[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+}
+
+const TPL='<section class="band day" data-day="DAY"><div class="wrap">\n<div class="pthead"><b>Kid City USA DeLand 2</b> · Staff and classroom schedule · <span>DAYNAME</span></div>\n<h2>Who is where, all day</h2>\n<div class="scroll"><div class="gantt" data-k="gantt"></div></div>\n<h3 class="h3">Breaks and who covers</h3>\n<div class="scroll"><table class="bt" data-k="brks"></table></div>\n<div class="key"><span><i></i>In her own room</span><span><i class="c"></i>Covering another room</span><span><i class="b"></i>Break</span></div>\n<h2 style="margin-top:22px">Classroom schedules</h2>\n<p class="hint">The colored names show who is in the room at that time.</p>\n<div class="rooms" data-k="rooms"></div>\n<h2 class="nb" style="margin-top:22px">Break chain</h2>\n<div class="notes" data-k="notes"></div>\n</div></section>';
+const NAMES={1:'Monday, Tuesday, Thursday, Friday',3:'Wednesday'};
+const mk=d=>{const w=document.createElement('div');w.innerHTML=TPL.replace('DAY',d).replace('DAYNAME',NAMES[d]);const el=w.firstElementChild;draw(d,el);return el;};
+let day=1;
+function show(){const one=document.getElementById('one');one.innerHTML='';one.appendChild(mk(day));for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',String(b.id==='d'+day));}
+document.getElementById('d1').onclick=()=>{day=1;show()};
+document.getElementById('d3').onclick=()=>{day=3;show()};
+if(new Date().getDay()===3)day=3;
+show();
+const all=document.getElementById('all');all.appendChild(mk(1));all.appendChild(mk(3));
+})();
+</script>
+</body></html>
