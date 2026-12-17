@@ -590,8 +590,9 @@ if ($action === 'mysig_get' || $action === 'mysig_save'){
 /* ---- Medication Administration Log (12/11/26, Mrs. Bear, both schools): behind the DCF-C (children's files) poster code and the director portal.
    Directors see every medicine order and every dose (with staff + parent signatures) for the last 12 months, and can enter an order from the parent's
    signed form (active right away). Same Airtable tables the classroom / Rooms board / Bear Line use. ---- */
-if ($action === 'ml_list' || $action === 'ml_add' || $action === 'ml_stop' || $action === 'ml_details'){
+if ($action === 'ml_list' || $action === 'ml_add' || $action === 'ml_stop' || $action === 'ml_details' || $action === 'ml_supply'){
   if (!$isDir) fail('Directors only.', 403);
+  require_once __DIR__.'/med-supply.inc.php';
   $sv = function($v){ return is_array($v) ? (string)($v['name'] ?? '') : (string)$v; };
   $cl = function($s, $n){ return mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags((string)$s))), 0, $n); };
   $fl = function($s){ $p = preg_split('/\s+/', trim((string)$s)); if (!$p || $p[0] === '') return ''; $f = mb_convert_case(mb_substr($p[0], 0, 30), MB_CASE_TITLE); return count($p) > 1 ? $f.' '.mb_strtoupper(mb_substr(end($p), 0, 1)).'.' : $f; };
@@ -606,6 +607,16 @@ if ($action === 'ml_list' || $action === 'ml_add' || $action === 'ml_stop' || $a
     $id = (string)($input['id'] ?? ''); if (!preg_match('/^rec[A-Za-z0-9]{14}$/', $id)) fail('Bad request');
     $r = at_request('GET', ['Medication Orders', $id]); if ($sv($r['fields']['School'] ?? '') !== $school) fail('Not found', 404);
     $u = at_request('PATCH', ['Medication Orders', $id], null, ['fields'=>['Form Details'=>json_encode($det($input['details'] ?? []))], 'typecast'=>true]); if (empty($u['id'])) fail('Did not save.', 502);
+    echo json_encode(['ok'=>true]); exit;
+  }
+  if ($action === 'ml_supply'){ /* 12/17/26: director counts what is left (after a refill or a recount). "after" = the count is after today's dose. */
+    $id = (string)($input['id'] ?? ''); if (!preg_match('/^rec[A-Za-z0-9]{14}$/', $id)) fail('Bad request');
+    $r = at_request('GET', ['Medication Orders', $id]); if ($sv($r['fields']['School'] ?? '') !== $school) fail('Not found', 404);
+    $n = $input['count'] ?? ''; $unit = $cl($input['unit'] ?? '', 20);
+    if ($n === '' || $n === null){ $u = at_request('PATCH', ['Medication Orders', $id], null, ['fields'=>['Supply Count'=>null, 'Supply As Of'=>null]]); if (empty($u['id'])) fail('Did not save.', 502); echo json_encode(['ok'=>true]); exit; }
+    if (!is_numeric($n) || $n < 0 || $n > 9999) fail('Type how many are left (a number).');
+    $asof = !empty($input['after']) ? $today : (new DateTime('yesterday', new DateTimeZone('America/New_York')))->format('Y-m-d');
+    $u = at_request('PATCH', ['Medication Orders', $id], null, ['fields'=>['Supply Count'=>(float)$n, 'Supply As Of'=>$asof, 'Supply Unit'=>($unit !== '' ? $unit : 'tablets')], 'typecast'=>true]); if (empty($u['id'])) fail('Did not save.', 502);
     echo json_encode(['ok'=>true]); exit;
   }
   if ($action === 'ml_stop'){
@@ -630,7 +641,7 @@ if ($action === 'ml_list' || $action === 'ml_add' || $action === 'ml_stop' || $a
   }
   $since = date('Y-m-d', strtotime('-366 days'));
   $mo = at_request('GET', ['Medication Orders'], ['maxRecords'=>500, 'filterByFormula'=>"{School}='".$school."'", 'sort[0][field]'=>'Start Date', 'sort[0][direction]'=>'desc']); $O = [];
-  foreach (($mo['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $O[] = ['id'=>$r['id'], 'oid'=>(string)($f['Order ID'] ?? ''), 'child'=>(string)($f['Child'] ?? ''), 'room'=>(string)($f['Room'] ?? ''), 'med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose'] ?? ''), 'how'=>(string)($f['How Given'] ?? ''), 'times'=>(string)($f['Times'] ?? ''), 'reason'=>(string)($f['Reason'] ?? ''), 'notes'=>(string)($f['Notes'] ?? ''), 'start'=>(string)($f['Start Date'] ?? ''), 'end'=>(string)($f['End Date'] ?? ''), 'auth'=>(string)($f['Parent Authorized By'] ?? ''), 'status'=>$sv($f['Status'] ?? ''), 'by'=>(string)($f['Entered By'] ?? ''), 'details'=>(json_decode((string)($f['Form Details'] ?? ''), true) ?: (object)[])]; }
+  foreach (($mo['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $O[] = ['id'=>$r['id'], 'oid'=>(string)($f['Order ID'] ?? ''), 'child'=>(string)($f['Child'] ?? ''), 'room'=>(string)($f['Room'] ?? ''), 'med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose'] ?? ''), 'how'=>(string)($f['How Given'] ?? ''), 'times'=>(string)($f['Times'] ?? ''), 'reason'=>(string)($f['Reason'] ?? ''), 'notes'=>(string)($f['Notes'] ?? ''), 'start'=>(string)($f['Start Date'] ?? ''), 'end'=>(string)($f['End Date'] ?? ''), 'auth'=>(string)($f['Parent Authorized By'] ?? ''), 'status'=>$sv($f['Status'] ?? ''), 'by'=>(string)($f['Entered By'] ?? ''), 'details'=>(json_decode((string)($f['Form Details'] ?? ''), true) ?: (object)[]), 'supply'=>($sv($f['Status'] ?? '') === 'Active' ? med_supply($f, $school) : null)]; }
   $md = at_request('GET', ['Medication Doses'], ['maxRecords'=>1000, 'filterByFormula'=>"AND({School}='".$school."',IS_AFTER({Date},'".$since."'))", 'sort[0][field]'=>'Date', 'sort[0][direction]'=>'desc']);
   $D = []; $pages = 0;
   while (true){ foreach (($md['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $D[] = ['oid'=>(string)($f['Order'] ?? ''), 'child'=>(string)($f['Child'] ?? ''), 'med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose Given'] ?? ''), 'date'=>(string)($f['Date'] ?? ''), 'time'=>(string)($f['Time'] ?? ''), 'by'=>(string)($f['Given By'] ?? ''), 'note'=>(string)($f['Note'] ?? ''), 'status'=>$sv($f['Status'] ?? ''), 'parent'=>(string)($f['Parent Name'] ?? ''), 'staffSig'=>(string)($f['Staff Signature'] ?? ''), 'parentSig'=>(string)($f['Parent Signature'] ?? '')]; }

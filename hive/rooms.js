@@ -119,6 +119,8 @@ function medLine(o){ var s=medState(o), last=s.g[s.g.length-1];
     : (s.st==='late'?'LATE: ':'DUE NOW: ')+'medicine at '+fmt(s.next)+': '+what;
   if(isToday() && (s.st==='due'||s.st==='late')){ var kk=kidByName(o.child), aa=kk?attOf(kk.name):{}; if(!aa.Arrival){ s.st='later'; txt='Medicine at '+fmt(s.next)+': '+what+' &middot; not signed in yet'; } }
   var can=(isToday() || (S.role==='director' && S.date<todayISO())) && s.st!=='done';
+  /* 12/17/26: how much medicine is left at school (Medication Log count minus doses given since); red at 5 or fewer */
+  var sp=o.supply; if(sp && sp.left!=null) txt+=' <span class="sup'+(sp.low?' low':'')+'">'+(sp.low?'&#9888;&#65039; ':'')+esc(String(sp.left))+' '+esc(sp.unit||'')+' left'+(sp.low?(+sp.left<=0?' &middot; OUT: call the parent':' &middot; ask the parent for more'):'')+'</span>';
   return '<div class="med '+s.st+'">&#128138; '+txt+(can?' <button class="btn sm '+(s.st==='due'||s.st==='late'?'org':'sec')+'" data-act="medgive" data-id="'+esc(o.id)+'">Give &amp; sign</button>':'')+'</div>'; }
 function medHTML(n){ return medsOf(n).map(medLine).join(''); }
 function roomMeds(roomName){ var ks={}; roomKids(roomName).forEach(function(c){ ks[nameKey(c.name)]=1; }); return S.health.meds.filter(function(o){ return ks[nameKey(o.child)]; }); }

@@ -75,6 +75,17 @@ function sp_owner_pin($pin){
   return false;
 }
 
+/* 12/17/26 Mrs. Bear: staff who are learning the kitchen open the KITCHEN PACK ONLY with their own 4-digit clock-in PIN (not the
+   Front Office or Director packs, not director-only actions). Name match is on the Bear Line staff name, per school. */
+$SP_KITCHEN_NAMES = ['DeLand 2' => ['angelina'], 'Sanford' => []];
+function sp_kitchen_pin($school, $pin){
+  global $SP_KITCHEN_NAMES; $pin = preg_replace('/\D/', '', (string)$pin); if (strlen($pin) !== 4 || empty($SP_KITCHEN_NAMES[$school])) return '';
+  $j = sp_bearline_pin($school, $pin); if (empty($j['ok'])) return '';
+  $n = sp_norm($j['name'] ?? ''); if ($n === '' || sp_blocked($school, (string)$j['name'])) return '';
+  foreach ($SP_KITCHEN_NAMES[$school] as $w){ if (preg_match('/\b'.preg_quote(sp_norm($w), '/').'\b/', $n)) return (string)$j['name']; }
+  return '';
+}
+
 /* Signed staff pass (Classroom Pack + "keep me signed in"): school + name + expiry, HMAC'd with a key made from the server token. */
 function sp_secret(){ return hash('sha256', 'staff-pin-pass|'.sp_token()); }
 function sp_pass_make($school, $name, $secs){ $p = rtrim(strtr(base64_encode(json_encode(['s'=>$school, 'n'=>$name, 'e'=>time() + $secs])), '+/', '-_'), '='); return $p.'.'.hash_hmac('sha256', $p, sp_secret()); }
