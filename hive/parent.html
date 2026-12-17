@@ -236,7 +236,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <script src="install-prompt.js?v=1"></script>
 <script>
 const PIN = sessionStorage.getItem('hivePin');
-var DOOR=sessionStorage.getItem('hiveDoor')||''; var DOORPAGE=DOOR?('parent-'+DOOR+'.html'):'index.html'; try{var el=document.getElementById('exitLink'); if(el) el.href=DOORPAGE;}catch(e){}
+var DOOR=sessionStorage.getItem('hiveDoor')||''; /* 12/17/26: no door yet (staff) -> that school's door, which lets signed-in staff straight back in */ if(!DOOR&&!sessionStorage.getItem('hivePin')){try{var _s=sessionStorage.getItem('hiveSchool')||localStorage.getItem('hiveTeacherSchool')||'';DOOR=_s==='Sanford'?'sanford':(_s==='DeLand 2'?'deland':'');}catch(e){}} var DOORPAGE=DOOR?('parent-'+DOOR+'.html'):'index.html'; try{var el=document.getElementById('exitLink'); if(el) el.href=DOORPAGE;}catch(e){}
 if(!PIN) location.href=DOORPAGE;
 const esc = s => (s??'').toString().replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function api(payload){ const r = await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:PIN,...payload})}); return r.json(); }

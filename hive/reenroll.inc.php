@@ -279,6 +279,7 @@ if ($action === 'mc_contacts' || $action === 'mc_pickup_add' || $action === 'mc_
 if ($action === 'mc_meds'){ /* 12/11/26 Mrs. Bear (both schools): My Child > Medicine. The parent sees the medicine orders for their own children and every dose
      the school gave (date, time, dose, who gave it, whether they signed for it), from the same Airtable Medication Orders / Medication Doses the classroom writes. Read only. */
   if ($NEW) fail('Medicine shows after your child is enrolled.', 403);
+  require_once __DIR__.'/med-supply.inc.php';
   $fl = function($s){ $p = preg_split('/\s+/', trim(preg_replace('/[^\p{L}\'’\s.-]/u', '', (string)$s))); if (!$p || $p[0] === '') return ''; return mb_strtolower($p[0].(count($p) > 1 ? ' '.mb_substr(end($p), 0, 1) : '')); };
   $sv = function($v){ return is_array($v) ? (string)($v['name'] ?? '') : (string)$v; };
   $want = []; foreach ($names as $k => $nm) if (stripos($nm, 'testy') !== 0) $want[$fl($nm)] = $k;
@@ -287,7 +288,7 @@ if ($action === 'mc_meds'){ /* 12/11/26 Mrs. Bear (both schools): My Child > Med
     $since = date('Y-m-d', strtotime('-60 days'));
     $mo = at_request('GET', ['Medication Orders'], ['maxRecords'=>300, 'filterByFormula'=>"AND({School}='".$school."',{Status}!='Stopped')"]);
     foreach (($mo['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $kk = $want[$fl($f['Child'] ?? '')] ?? null; if ($kk === null) continue; $e = (string)($f['End Date'] ?? ''); if ($e !== '' && $e < $since) continue;
-      $out[$kk]['orders'][] = ['med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose'] ?? ''), 'how'=>(string)($f['How Given'] ?? ''), 'times'=>(string)($f['Times'] ?? ''), 'reason'=>(string)($f['Reason'] ?? ''), 'start'=>(string)($f['Start Date'] ?? ''), 'end'=>$e, 'status'=>$sv($f['Status'] ?? '')]; }
+      $out[$kk]['orders'][] = ['med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose'] ?? ''), 'how'=>(string)($f['How Given'] ?? ''), 'times'=>(string)($f['Times'] ?? ''), 'reason'=>(string)($f['Reason'] ?? ''), 'start'=>(string)($f['Start Date'] ?? ''), 'end'=>$e, 'status'=>$sv($f['Status'] ?? ''), 'supply'=>($sv($f['Status'] ?? '') === 'Active' ? med_supply($f, $school) : null)]; }
     $md = at_request('GET', ['Medication Doses'], ['maxRecords'=>500, 'filterByFormula'=>"AND({School}='".$school."',IS_AFTER({Date},'".$since."'))", 'sort[0][field]'=>'Date', 'sort[0][direction]'=>'desc']);
     foreach (($md['records'] ?? []) as $r){ $f = $r['fields'] ?? []; $kk = $want[$fl($f['Child'] ?? '')] ?? null; if ($kk === null) continue;
       $out[$kk]['doses'][] = ['date'=>(string)($f['Date'] ?? ''), 'time'=>(string)($f['Time'] ?? ''), 'med'=>(string)($f['Medication'] ?? ''), 'dose'=>(string)($f['Dose Given'] ?? ''), 'by'=>(string)($f['Given By'] ?? ''), 'note'=>(string)($f['Note'] ?? ''), 'signed'=>$sv($f['Status'] ?? '') === 'Signed']; }
