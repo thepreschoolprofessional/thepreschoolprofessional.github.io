@@ -290,6 +290,15 @@ function bl_post($school, $payload){
   if (!is_array($j)) return ['ok'=>false, 'error'=>'unreachable', 'message'=>'Could not reach Bear Line right now.'];
   return $j;
 }
+function bl_stripe($school, $payload){ /* 12/16/26 online tuition payments: server-to-server call to the Bear Line's bearline-stripe.php (same private sync code). Card and bank details never pass through here. */
+  foreach ([dirname(__DIR__, 2), dirname(__DIR__), __DIR__] as $d0){ if (file_exists($d0.'/elc-sync-code.php')) include_once $d0.'/elc-sync-code.php'; }
+  if (!defined('ELC_SYNC_CODE')) return ['ok'=>false, 'error'=>'not_connected'];
+  $u = ($school === 'Sanford') ? 'https://bearphonicsacademy.com/elc-94f077be04/bearline-stripe.php' : (($school === 'DeLand 2') ? 'https://bearphonicsacademy.com/elc-1ce53ee46c/bearline-stripe.php' : '');
+  if ($u === '') return ['ok'=>false, 'error'=>'bad_school'];
+  $payload['code'] = ELC_SYNC_CODE;
+  $ctx = stream_context_create(['http'=>['method'=>'POST', 'header'=>"Content-Type: application/json\r\n", 'content'=>json_encode($payload), 'timeout'=>30, 'ignore_errors'=>true]]);
+  $j = json_decode((string)@file_get_contents($u, false, $ctx), true); return is_array($j) ? $j : ['ok'=>false, 'error'=>'unreachable'];
+}
 function bl_family_from_packet($pk, $room){
   $D = $pk['data'] ?? []; $ps = [];
   foreach ([1, 2] as $k){ $nm = trim((string)($D['p'.$k.'name'] ?? '')); if ($nm === '') continue; $ps[] = ['name'=>$nm, 'rel'=>(string)($D['p'.$k.'rel'] ?? ''), 'phone'=>(string)($D['p'.$k.'cell'] ?? ''), 'email'=>(string)($D['p'.$k.'email'] ?? '')]; }
@@ -1187,6 +1196,13 @@ if ($action === 'pp_vpkb_send'){
     at_request('POST', ['Portal Alerts'], null, ['records'=>[['fields'=>['Alert'=>'DeLand 2: new VPK winter break sign-up ('.short_child($child).', '.$wl.'). Approve it in the DeLand 2 Director Portal > VPK Winter Break.', 'School'=>'Owner', 'Status'=>'Open', 'Source'=>'VPK winter break', 'Link'=>'https://thepreschoolprofessional.net/hive/vpk-break.html', 'Created'=>date('Y-m-d')]]], 'typecast'=>true]);
   } else hive_notify($school, 'VPK winter break sign-up: '.short_child($child), ['A family signed up for the VPK winter break.', 'Child: '.short_child($child), 'Weeks: '.$wl, 'Approve or decline it in the Director Portal > VPK Winter Break.']);
   echo json_encode(['ok'=>true]); exit; /* nothing about the child is sent back: the portal PIN is shared */
+}
+if ($action === 'pp_list' || $action === 'pp_mark'){ /* 12/16/26 Payments to post in ProCare (payments.html): every payment taken in the Bear Line (online with Stripe, or money orders etc. in Bear's Den) that still has to be typed into ProCare, so both balances match. */
+  if (!$isDir) fail('Only a director can see payments.', 403);
+  if ($action === 'pp_mark'){ $by = mb_substr(trim(strip_tags((string)($input['by'] ?? ''))), 0, 50); if (mb_strlen($by) < 2) fail('Type your name at the top first.');
+    $j = bl_stripe($school, ['action'=>'pay_mark', 'id'=>(string)($input['id'] ?? ''), 'by'=>$by, 'undo'=>!empty($input['undo'])]); if (empty($j['ok'])) fail('Could not save that. Please try again.', 502); echo json_encode(['ok'=>true]); exit; }
+  $j = bl_stripe($school, ['action'=>'pay_list']); if (empty($j['ok'])) fail(($j['error'] ?? '') === 'unreachable' ? 'Could not reach the Bear Line right now. Try again in a minute.' : 'Online payments are not set up on the Bear Line yet.', 502);
+  echo json_encode(['school'=>$school, 'rows'=>$j['rows'] ?? [], 'pending'=>$j['pending'] ?? [], 'autopay'=>$j['autopay'] ?? [], 'ready'=>!empty($j['ready']), 'test'=>!empty($j['test'])]); exit;
 }
 if (strpos($action, 'vb_') === 0){
   if (!$isDir) fail('Only a director can review VPK winter break sign-ups.', 403);
