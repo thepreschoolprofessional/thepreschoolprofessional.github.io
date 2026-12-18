@@ -134,7 +134,7 @@ if($act==="pay_start"){
   $md=["school"=>$SCHOOL,"fam"=>$f["id"],"kids"=>mb_substr($kids,0,200),"method"=>$method];
   $p=["mode"=>"payment","client_reference_id"=>$f["id"],"metadata"=>$md,"payment_intent_data"=>["metadata"=>$md,"description"=>"Tuition, ".$SCHOOL.": ".$kids],
       "line_items"=>[["quantity"=>1,"price_data"=>["currency"=>"usd","unit_amount"=>(int)round($amt*100),"product_data"=>["name"=>"Tuition payment, Kid City USA ".$SCHOOL,"description"=>"For ".$kids]]]],
-      "payment_method_types"=>[$method==="card"?"card":"us_bank_account"],
+      "allowed_payment_method_types"=>[$method==="card"?"card":"us_bank_account"],
       "success_url"=>$ret.$sep."paid={CHECKOUT_SESSION_ID}","cancel_url"=>$ret.$sep."paycancel=1"];
   if($method==="ach"){ $p["payment_method_options"]=["us_bank_account"=>["verification_method"=>"automatic"]];
     $p["custom_text"]=["submit"=>["message"=>"Bank payments wait for your bank to confirm them. Your Kid City USA balance updates within 3 to 5 business days."]]; }
@@ -156,7 +156,7 @@ if($act==="autopay_start"||$act==="autopay_info"||$act==="autopay_off"){ // My C
   $kids=implode(", ",array_slice($f["kids"],0,4)); $cus=(string)($A[$f["id"]]["customer"]??"");
   if($cus===""){ $c=stripe_api("POST","customers",["name"=>mb_substr($f["who"]!==""?$f["who"]:"Family of ".$kids,0,120),"description"=>"Kid City USA ".$SCHOOL.": ".$kids,"metadata"=>["school"=>$SCHOOL,"fam"=>$f["id"]]]); $cus=(string)($c["id"]??""); if($cus==="")so(["ok"=>false,"error"=>"stripe","message"=>(string)($c["error"]["message"]??"")]); }
   $md=["school"=>$SCHOOL,"fam"=>$f["id"],"kids"=>mb_substr($kids,0,200),"autopay"=>"1","who"=>$who];
-  $s=stripe_api("POST","checkout/sessions",["mode"=>"setup","currency"=>"usd","customer"=>$cus,"payment_method_types"=>["us_bank_account"],"payment_method_options"=>["us_bank_account"=>["verification_method"=>"automatic"]],
+  $s=stripe_api("POST","checkout/sessions",["mode"=>"setup","currency"=>"usd","customer"=>$cus,"allowed_payment_method_types"=>["us_bank_account"],"payment_method_options"=>["us_bank_account"=>["verification_method"=>"automatic"]],
     "setup_intent_data"=>["metadata"=>$md,"description"=>"Weekly tuition autopay, ".$SCHOOL.": ".$kids],"metadata"=>$md,
     "custom_text"=>["submit"=>["message"=>"Autopay: after each weekly bill, Kid City USA charges your balance due (at most 2 weeks of tuition) from this bank account. No fee. You can stop it any time in My Child."]],
     "success_url"=>$ret."?autopay=1","cancel_url"=>$ret."?paycancel=1"]);

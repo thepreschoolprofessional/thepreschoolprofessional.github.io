@@ -74,6 +74,8 @@ var NEWM=/[?&]new=1/.test(location.search), TK=NEWM?'neTok':'mcTok';
 var PROMTXT=NEWM?'I will bring it before the first day':'I will upload by Dec 18', NEEDTXT=NEWM?'Needed before your child’s first day · Antes del primer día':'Needed by Fri Dec 18 · Antes del 18 de dic.';
 /* 12/1/26 Mrs. Bear: ask for the PIN (or packet code) EVERY time My Child opens. Never reuse an earlier sign-in. */
 try{sessionStorage.removeItem('mcTok');sessionStorage.removeItem('neTok');}catch(e){}
+/* 12/18/26 Mrs. Bear: coming back from Stripe, show the payment result right away (before the PIN). Only the payment status is shown; the PIN is still asked to open My Child. */
+var PAYTOK='';try{if(/[?&](paid=cs_|paycancel=1|autopay=1)/.test(location.search))PAYTOK=sessionStorage.getItem('mcPayTok')||'';sessionStorage.removeItem('mcPayTok');}catch(e){}
 var BLPIN='';/* kept in memory only while My Child is open, so End of Month Reconciliation opens without typing the PIN again (12/2/26) */
 var TOK='', SCHOOL=sessionStorage.getItem('hiveSchool')||DOORS[sessionStorage.getItem('hiveDoor')||'']||'', WHO='', KIDS=[], DUE='2026-12-18';
 var K=null, D={}, SIGS={}, DATES={}, PROM={}, PHOTO=null, STEP=0, LOCKED=false, SR=false;
@@ -295,7 +297,7 @@ function payOn(){return !!PAY_ON[SCHOOL]||PAYTEST;}
 function apBox(fi){var a=((BILL&&BILL.autopay)||[]).filter(function(x){return x.fam===fi;})[0];
   if(a&&a.on)return '<div class="apbox on"><b>✅ '+bi('Weekly bank autopay is on|El pago automático semanal está activado')+'</b><p class="note">'+bi((a.bank||'Bank')+(a.last4?' ending '+a.last4:'')+'. After each weekly bill, we take your balance due (at most 2 weeks of tuition) from this account. No fee.|'+(a.bank||'Banco')+(a.last4?' terminada en '+a.last4:'')+'. Después de cada factura semanal, cobramos su saldo (máximo 2 semanas de colegiatura). Sin cargo.')+'</p><button class="go sec" onclick="apOff('+fi+')">'+bi('Stop autopay|Detener pago automático')+'</button><div class="err" id="apErr'+fi+'"></div></div>';
   return '<div class="apbox"><b>🔁 '+bi('Never miss a payment: weekly bank autopay (free)|Nunca olvide un pago: pago automático semanal (gratis)')+'</b><p class="note">'+bi('Save your bank account once. After each weekly bill, we take your balance due (at most 2 weeks of tuition). No fee. Stop it any time here.|Guarde su cuenta bancaria una vez. Después de cada factura semanal, cobramos su saldo (máximo 2 semanas). Sin cargo. Puede detenerlo aquí.')+'</p><button class="go blue" onclick="apGo('+fi+')">'+bi('Turn on bank autopay|Activar pago automático')+'</button><div class="err" id="apErr'+fi+'"></div></div>';}
-async function apGo(fi){var el=$('apErr'+fi);el.textContent='Opening Stripe\u2019s secure bank page…';try{var j=await api('mc_autopay',{blpin:BLPIN,fam:fi});location.href=j.url;}catch(e){el.textContent=e.message;}}
+async function apGo(fi){var el=$('apErr'+fi);el.textContent='Opening Stripe\u2019s secure bank page…';try{var j=await api('mc_autopay',{blpin:BLPIN,fam:fi});try{sessionStorage.setItem('mcPayTok',TOK);}catch(e){}location.href=j.url;}catch(e){el.textContent=e.message;}}
 async function apOff(fi){if(!confirm('Stop weekly autopay? You can turn it on again any time.'))return;var el=$('apErr'+fi);try{await api('mc_autopay_off',{blpin:BLPIN,fam:fi});loadBill();}catch(e){el.textContent=e.message;}}
 function payBox(F,fi){var bal=Number(F.balance)||0,def=bal>0.004?bal:(Number(F.weekly)||0);
   return apBox(fi)+'<div class="paybox"><h3>'+bi('Pay now|Pagar ahora')+'</h3>'
@@ -308,7 +310,7 @@ function payBox(F,fi){var bal=Number(F.balance)||0,def=bal>0.004?bal:(Number(F.w
 async function payGo(fi,method){var el=$('payErr'+fi),a=parseFloat(($('payAmt'+fi)||{}).value);
   if(!(a>=1&&a<=5000)){el.textContent='Please type an amount between $1 and $5,000.';return;}
   el.textContent=method==='card'?'Opening the secure card page…':'Opening the secure bank payment page…';
-  try{var j=await api('mc_pay',{blpin:BLPIN,fam:fi,amount:Math.round(a*100)/100,method:method});location.href=j.url;}catch(e){el.textContent=e.message;}}
+  try{var j=await api('mc_pay',{blpin:BLPIN,fam:fi,amount:Math.round(a*100)/100,method:method});try{sessionStorage.setItem('mcPayTok',TOK);}catch(e){}location.href=j.url;}catch(e){el.textContent=e.message;}}
 async function payReturn(){var m=/[?&]paid=(cs_[A-Za-z0-9_]+)/.exec(location.search),c=/[?&]paycancel=1/.test(location.search),ap=/[?&]autopay=1/.test(location.search);if(!m&&!c&&!ap)return;
   try{history.replaceState(null,'',location.pathname);}catch(e){}
   var box=document.createElement('div');box.className='card';box.id='payMsg';
@@ -316,7 +318,7 @@ async function payReturn(){var m=/[?&]paid=(cs_[A-Za-z0-9_]+)/.exec(location.sea
   if(c){box.innerHTML='<p class="note">'+bi('Cancelled. Nothing was charged.|Cancelado. No se cobró nada.')+'</p>';return;}
   if(ap){box.innerHTML='<h2>🔁 '+bi('Thank you! Your bank account is saved for weekly autopay.|¡Gracias! Su cuenta bancaria quedó guardada para el pago automático semanal.')+'</h2><p class="note">'+bi('Nothing was charged today. After the next weekly bill, we take your balance due from this account. If your bank needs two small test deposits, Stripe will email you to confirm them in 1 to 2 days, and autopay starts after that.|Hoy no se cobró nada. Después de la próxima factura semanal, cobramos su saldo de esta cuenta. Si su banco necesita dos pequeños depósitos de prueba, Stripe le enviará un correo para confirmarlos en 1 a 2 días.')+'</p>';return;}
   box.innerHTML='<p class="note">'+bi('Checking your payment…|Revisando su pago…')+'</p>';
-  for(var i=0;i<5;i++){var s=null;try{s=await api('mc_pay_status',{session:m[1]});}catch(e){}
+  for(var i=0;i<5;i++){var s=null;try{s=await api('mc_pay_status',{session:m[1],token:TOK||PAYTOK});}catch(e){}
     if(s&&s.status==='paid'){box.innerHTML='<h2>✅ '+bi('Thank you! Your payment went through.|¡Gracias! Su pago se realizó.')+'</h2><p class="note">'+bi('$'+Number(s.tuition).toFixed(2)+' was added to your account. Stripe emails you a receipt.|Se agregó $'+Number(s.tuition).toFixed(2)+' a su cuenta. Stripe le enviará un recibo.')+'</p>';return;}
     if(s&&s.status==='pending'){box.innerHTML='<h2>🏦 '+bi('Thank you! We are waiting for your bank to confirm your payment.|¡Gracias! Estamos esperando que su banco confirme su pago.')+'</h2><p class="note">'+bi('Bank account payments can take 3 to 5 business days to confirm. Your balance will update once your bank confirms it. You do not need to pay again.|Los pagos de cuenta bancaria pueden tardar de 3 a 5 días hábiles en confirmarse. Su saldo se actualizará cuando su banco lo confirme. No necesita pagar otra vez.')+'</p>';return;}
     if(s&&s.status==='failed'){box.innerHTML='<h2>⚠️ '+bi('The payment did not go through.|El pago no se realizó.')+'</h2><p class="note">'+bi('Nothing was taken. Please try again or see the front office.|No se cobró nada. Intente otra vez o hable con la oficina.')+'</p>';return;}
@@ -601,7 +603,7 @@ async function submitPk(){collect();var sl=slots(),miss=sl.filter(function(s){re
 /* start */
 if(NEWM){$('htitle').firstChild.nodeValue='New Family Enrollment';document.title='New Family Enrollment';}
 if(PUB){var bk=$('back');bk.href='welcome.html?school='+(SCHOOL==='Sanford'?'sanford':'deland')+'&packet=kidcity';bk.textContent='← Welcome';}
-if(TOK)home();else loginView('');
+if(TOK)home();else{loginView('');if(!NEWM&&PAYTOK)payReturn();}
 </script>
 </body>
 </html>
