@@ -171,7 +171,8 @@ function pk_clean($v, $n){ return mb_substr(trim(preg_replace('/\s+/', ' ', stri
 if (defined('RE_LIB_ONLY')) return;
 /* ---------------- Parent side (Parent Portal PIN + their own Bear Line PIN) ---------------- */
 if (strpos($action, 'mc_') === 0){
-if (!$isParent && !$isDir) fail('Please open My Child from the Parent Portal.', 403);
+/* 12/18/26 Mrs. Bear: staff signed in from Bear's Den (teacher/director/owner) may open My Child too; the family's own PIN is still asked every time. */
+if (!$isParent && !$isDir && !$isTeacher) fail('Please open My Child from the Parent Portal.', 403);
 if ($action === 'mc_login'){
   $bp = preg_replace('/\D/', '', (string)($input['blpin'] ?? '')); if (strlen($bp) !== 4) fail('Type the 4-digit PIN you use on the sign-in tablet.');
   list($rf, $ra, $over) = re_rate('mc', 10); if ($over) fail('Too many tries. Please wait 10 minutes, or ask the front office for your PIN.', 429);
