@@ -218,7 +218,8 @@ if ($action === 'mc_billing'){ /* 12/4/26: My Child > Billing. Balance + payment
   $j = re_bl($school, ['action'=>'fam_billing', 'pin'=>$bp]);
   if (empty($j['ok'])){ if (($j['error'] ?? '') === 'wrong_pin'){ $ra[] = time(); file_put_contents($rf, json_encode($ra)); fail('Please sign out of My Child and type your PIN again.', 401); } fail('Billing is not available right now. Please try again later or ask the front office.', 502); }
   /* The Bear Line answers only for the families on that PIN (it checks the PIN against its own roster). */
-  echo json_encode(['families'=>array_values((array)($j['families'] ?? [])), 'asOf'=>(string)($j['asOf'] ?? ''), 'lastWeeklyBill'=>(string)($j['lastWeeklyBill'] ?? '')]); exit;
+  $pend = []; $pj = bl_stripe($school, ['action'=>'pay_pending', 'pin'=>$bp]); if (!empty($pj['ok'])) $pend = array_values((array)($pj['pending'] ?? [])); /* 12/17/26 bank payments waiting on the bank */
+  echo json_encode(['families'=>array_values((array)($j['families'] ?? [])), 'pending'=>$pend, 'asOf'=>(string)($j['asOf'] ?? ''), 'lastWeeklyBill'=>(string)($j['lastWeeklyBill'] ?? '')]); exit;
 }
 if ($action === 'mc_pay' || $action === 'mc_pay_status'){ /* 12/16/26: My Child > Billing > Pay now. The Bear Line makes a Stripe checkout page for the family on this PIN;
      the parent types card or bank details only on Stripe's page. The payment is added to the balance by Stripe's message to the Bear Line, never by this page. */

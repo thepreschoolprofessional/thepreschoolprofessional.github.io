@@ -12,7 +12,7 @@
 //  3. pay_list / pay_mark (Hive director page, sync code): every payment taken in the Bear Line that still has to be
 //     typed into ProCare (online payments AND office payments like money orders), and a "Posted in ProCare" check-off,
 //     so Bear Line and ProCare balances always match.
-//  4. pay_status (Hive return page): paid / pending / failed for one checkout.
+//  4. pay_status (Hive return page): paid / pending / failed for one checkout. pay_pending: a family's bank payments still waiting on the bank.
 //
 // Only the TUITION amount is posted to the balance. The card fee a parent pays on a credit card is kept separately
 // (it is not tuition), so the balance matches ProCare.
@@ -113,7 +113,8 @@ if($act==="pay_start"){
       "line_items"=>[["quantity"=>1,"price_data"=>["currency"=>"usd","unit_amount"=>(int)round($amt*100),"product_data"=>["name"=>"Tuition payment, Kid City USA ".$SCHOOL,"description"=>"For ".$kids]]]],
       "payment_method_types"=>[$method==="card"?"card":"us_bank_account"],
       "success_url"=>$ret.$sep."paid={CHECKOUT_SESSION_ID}","cancel_url"=>$ret.$sep."paycancel=1"];
-  if($method==="ach")$p["payment_method_options"]=["us_bank_account"=>["verification_method"=>"automatic"]];
+  if($method==="ach"){ $p["payment_method_options"]=["us_bank_account"=>["verification_method"=>"automatic"]];
+    $p["custom_text"]=["submit"=>["message"=>"Bank payments wait for your bank to confirm them. Your Kid City USA balance updates within 3 to 5 business days."]]; }
   if($method==="card"&&$CARDFEE==="auto"){ $p["automatic_surcharge"]=["enabled"=>"true"]; $p["custom_text"]=["submit"=>["message"=>"Credit cards have a 3% card fee, shown above before you pay. Debit and prepaid cards have no fee. Bank payments (ACH) are free."]]; }
   $s=stripe_api("POST","checkout/sessions",$p,$method==="card"&&$CARDFEE==="auto");
   if(empty($s["url"]))so(["ok"=>false,"error"=>"stripe","message"=>(string)($s["error"]["message"]??"")]);
@@ -121,6 +122,11 @@ if($act==="pay_start"){
     foreach($P as $k=>$r){ if(($r["status"]??"")==="started"&&($r["created"]??"")<date("Y-m-d",strtotime("-3 days")))unset($P[$k]); } ss($PAYF,$P); flock($lk,LOCK_UN); }
   so(["ok"=>true,"url"=>$s["url"]]);
 }
+if($act==="pay_pending"){ // 12/17/26 Mrs. Bear: parents see their bank payments that are still waiting for the bank to confirm (My Child > Billing)
+  $pin=preg_replace('/\D/','',(string)($in["pin"]??"")); if(strlen($pin)!==4)so(["ok"=>false,"error"=>"wrong_pin"]);
+  $fams=pin_families($pin); if($fams===null)so(["ok"=>false,"error"=>"wrong_pin"]); $P=sj($PAYF,[]); $o=[];
+  foreach($fams as $i=>$f){ foreach($P as $r){ if(($r["fam"]??"")===$f["id"]&&($r["status"]??"")==="pending")$o[]=["fam"=>$i,"amount"=>(float)($r["tuition"]??0),"date"=>substr((string)($r["created"]??""),0,10)]; } }
+  so(["ok"=>true,"pending"=>$o]); }
 if($act==="pay_status"){ $sid=(string)($in["session"]??""); $P=sj($PAYF,[]); $r=$P[$sid]??null; if(!$r)so(["ok"=>true,"status"=>"unknown"]);
   so(["ok"=>true,"status"=>(string)($r["status"]??"started"),"method"=>(string)($r["method"]??""),"tuition"=>(float)($r["tuition"]??0),"fee"=>(float)($r["fee"]??0)]); }
 
