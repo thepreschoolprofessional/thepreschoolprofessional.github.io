@@ -145,7 +145,7 @@ function room_names($slug){ global $ROOMMAP, $sk; $m = $ROOMMAP[$sk]; if ($slug 
 function room_filter($names){ return 'OR('.implode(',', array_map(function($n){ return "{Room}='".esc_q($n)."'"; }, $names)).')'; }
 function roster($names){ global $school;
   $r = at('GET', 'Room Children', ['maxRecords'=>200, 'filterByFormula'=>"AND({School}='".$school."',{Status}='Active',".room_filter($names).")"]); $o = [];
-  foreach (($r['records'] ?? []) as $x){ $f = $x['fields']; if (!empty($f['Child'])) $o[] = ['n'=>trim($f['Child']), 'dob'=>$f['DOB'] ?? '', 'room'=>$f['Room'] ?? '', 'o'=>$f['Order'] ?? 0]; }
+  foreach (($r['records'] ?? []) as $x){ $f = $x['fields']; if (!empty($f['Child'])) $o[] = ['id'=>$x['id'], 'n'=>trim($f['Child']), 'dob'=>$f['DOB'] ?? '', 'room'=>$f['Room'] ?? '', 'o'=>$f['Order'] ?? 0]; }
   usort($o, function($a, $b){ return strcasecmp($a['n'], $b['n']); }); return $o; }
 function age_str($dob, $asof){ if (!$dob) return ''; $a = explode('-', $dob); $b = explode('-', $asof); if (count($a) < 3) return ''; $m = ((int)$b[0] - (int)$a[0]) * 12 + ((int)$b[1] - (int)$a[1]); if ((int)$b[2] < (int)$a[2]) $m--; if ($m < 0) return ''; return floor($m / 12).'y '.($m % 12).'m'; }
 if ($act === 'rooms'){ $o = []; foreach ($ROOMMAP[$sk] as $slug => $ns) foreach ($ns as $n) $o[] = ['slug'=>$slug, 'name'=>$n]; echo json_encode(['ok'=>true,'rooms'=>$o]); exit; }
@@ -378,10 +378,10 @@ if ($act === 'ph_kids'){ $o = []; foreach (roster(room_names((string)($in['r'] ?
 if ($act === 'ph_send'){
   $who = nm($in['name'] ?? '', 60); if ($who === '') fail('Type your name.');
   $kind = (string)($in['kind'] ?? ''); if (!isset($PH_T[$kind])) fail('Pick what you are sending.');
-  $c = child_fl($in['child'] ?? ''); $ok = []; foreach (roster(room_names((string)($in['r'] ?? ''))) as $k) $ok[strtolower(child_fl($k['n']))] = 1;
+  $c = child_fl($in['child'] ?? ''); $ok = []; foreach (roster(room_names((string)($in['r'] ?? ''))) as $k) $ok[strtolower(child_fl($k['n']))] = $k['id'];
   if ($c === '' || !isset($ok[strtolower($c)])) fail('Pick the child from the list.');
   $raw = base64_decode((string)($in['b64'] ?? ''), true); if ($raw === false || strlen($raw) < 500) fail('Take the picture first.');
-  if (strlen($raw) > 6 * 1024 * 1024) fail('That picture is too large. Take it again.');
+  if (strlen($raw) > 6 * 1024 * 1024 || (($in['kind'] ?? '') === 'face' && strlen($raw) > 2 * 1024 * 1024)) fail('That picture is too large. Take it again.');
   if (substr($raw, 0, 3) !== "\xFF\xD8\xFF") fail('The picture must be a JPG. Try taking it again.');
   $root = null; foreach ([dirname(__DIR__, 2).'/hive-vault', dirname(__DIR__).'/hive-vault'] as $cd){ if (!is_dir($cd)) @mkdir($cd, 0750, true); if (is_dir($cd) && is_writable($cd)){ $root = $cd; break; } }
   if (!$root) fail('The server could not save this. Tell the office.', 500);
@@ -389,6 +389,17 @@ if ($act === 'ph_send'){
   if (!is_dir($ud) || !is_writable($ud)) fail('The server could not save this. Tell the office.', 500);
   $recent = 0; foreach (glob($ud.'/up*.json') ?: [] as $jf){ $x = json_decode(@file_get_contents($jf), true); if (is_array($x) && ($x['via'] ?? '') === 'staff' && strtotime((string)($x['at'] ?? '')) > time() - 3600) $recent++; }
   if ($recent >= 60) fail('That is a lot of pictures at once. Please wait a little while.', 429);
+  /* 12/18/26 Mrs. Bear (both schools): any staff member can add a child's photo. It goes straight into the child's Student File as the cubby photo
+     (shows on the Rooms board) with no director step, unless the parent said NO photos on the signed packet. */
+  if ($kind === 'face'){
+    require_once __DIR__.'/photo-perm.inc.php'; $cid = (string)$ok[strtolower($c)];
+    if (photo_perm_lookup(photo_perm_map_dir($sd), $cid, $c) === 'no') fail('Photo permission: NOT allowed. The parent said no photos for '.$c.' on the signed packet.', 403);
+    if (!preg_match('/^rec[A-Za-z0-9]{10,20}$/', $cid)) fail('Pick the child from the list.');
+    $pd = $sd.'/people/student/'.$cid; if (!is_dir($pd)) @mkdir($pd, 0750, true); if (!is_dir($pd)) fail('The server could not save this. Tell the office.', 500);
+    if (is_file($pd.'/face.jpg')){ $rd = $pd.'/_removed'; if (!is_dir($rd)) @mkdir($rd, 0750, true); @rename($pd.'/face.jpg', $rd.'/'.date('Ymd-His').'_face.jpg'); }
+    if (file_put_contents($pd.'/face.jpg', $raw) === false) fail('Could not save the picture', 500);
+    echo json_encode(['ok'=>true, 'filed'=>true]); exit;
+  }
   $id = 'up'.substr(md5(uniqid('', true)), 0, 10);
   if (file_put_contents($ud.'/'.$id.'.jpg', $raw) === false) fail('Could not save the picture', 500);
   file_put_contents($ud.'/'.$id.'.json', json_encode(['id'=>$id, 'at'=>gmdate('c'), 'parent'=>'Staff: '.$who, 'child'=>$c, 'doc'=>$kind, 'other'=>'', 'file'=>$id.'.jpg', 'ext'=>'jpg', 'size'=>strlen($raw), 'orig'=>'phone-photo.jpg', 'status'=>'new', 'ip'=>md5(($_SERVER['REMOTE_ADDR'] ?? '').'hive'), 'via'=>'staff']), LOCK_EX);

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/photo-perm.inc.php';
 /* ============================================================
 THE HIVE — Staff Files & Student Files API, built 11/5/26.
 Directors (and the owner, who enters through the same director door) work on their OWN school only.
@@ -658,25 +659,9 @@ function up_all($school){ $d = up_dir($school); $o = []; if (!$d) return $o; for
 function up_find($school, $id){ $id = preg_replace('/[^a-z0-9]/', '', strtolower((string)$id)); if ($id === '') return [null, null]; $d = up_dir($school); if (!$d) return [null, null]; $f = $d.'/'.$id.'.json'; if (!is_file($f)) return [null, null]; $x = json_decode(file_get_contents($f), true); return is_array($x) ? [$x, $f] : [null, null]; }
 function up_path($school, $x){ $d = up_dir($school); if (!empty($x['pend'])) return $d.'/pending/'.preg_replace('/[^a-z0-9-]/', '', (string)$x['pend']).'/'.basename((string)$x['file']); return $d.'/'.basename((string)$x['file']); }
 function up_sniff($raw){ if (substr($raw, 0, 4) === "%PDF") return 'pdf'; if (substr($raw, 0, 3) === "\xFF\xD8\xFF") return 'jpg'; if (substr($raw, 0, 8) === "\x89PNG\r\n\x1a\n") return 'png'; return ''; }
-/* Photo permission from the parents' signed packets (12/17/26 Mrs. Bear, both schools). The newest signed answer wins:
-   the 2026-27 re-enrollment packet (data.photo Yes/No, once the parent signed) over the online registration packet (data.photo yes/class/no).
-   Returns ['id'=>[recId=>'yes'|'no'], 'name'=>[first-l=>'yes'|'no']]. */
-function photo_name_key($n){ $n = strtolower(trim(preg_replace('/\(.*?\)/', ' ', (string)$n))); $n = trim(preg_replace('/[^a-z ]+/', ' ', $n)); $p = array_values(array_filter(preg_split('/\s+/', $n), 'strlen')); if (!$p) return ''; return $p[0].(count($p) > 1 ? '-'.substr(end($p), 0, 1) : ''); }
-function photo_perm_map($school){
-  static $memo = []; if (isset($memo[$school])) return $memo[$school];
-  $o = ['id'=>[], 'name'=>[]]; $sd = school_dir($school); if (!$sd){ return $memo[$school] = $o; }
-  $put = function($id, $nm, $v, $at) use (&$o){ $v = strtolower(trim((string)$v)); if ($v === '') return; $v = ($v === 'no') ? 'no' : 'yes';
-    if ($id !== '' && (!isset($o['id'][$id]) || $o['id'][$id][1] < $at)) $o['id'][$id] = [$v, $at];
-    $k = photo_name_key($nm); if ($k !== '' && (!isset($o['name'][$k]) || $o['name'][$k][1] < $at)) $o['name'][$k] = [$v, $at]; };
-  foreach (glob($sd.'/enroll/en*.json') ?: [] as $f){ $x = json_decode((string)file_get_contents($f), true); if (!is_array($x) || ($x['status'] ?? '') === 'rejected') continue;
-    $put('', ($x['child']['first'] ?? '').' '.($x['child']['last'] ?? ''), $x['data']['photo'] ?? '', '1-'.($x['at'] ?? '')); }
-  foreach (glob($sd.'/reenroll/kids/*.json') ?: [] as $f){ $x = json_decode((string)file_get_contents($f), true); if (!is_array($x) || !in_array($x['status'] ?? '', ['parent', 'done'], true)) continue;
-    $key = basename($f, '.json'); $nm = strpos($key, 'n-') === 0 ? ($x['data']['cname'] ?? '') : str_replace('-', ' ', $key);
-    $put((string)($x['recId'] ?? ''), $nm, $x['data']['photo'] ?? '', '2-'.($x['parentAt'] ?? '')); }
-  foreach (['id', 'name'] as $t) foreach ($o[$t] as $k => $v) $o[$t][$k] = $v[0];
-  return $memo[$school] = $o;
-}
-function photo_perm($school, $id, $name){ $m = photo_perm_map($school); if (isset($m['id'][$id])) return $m['id'][$id]; return $m['name'][photo_name_key($name)] ?? ''; }
+/* Photo permission from the parents' signed packets: shared with pack-api.php (photo-perm.inc.php). */
+function photo_perm_map($school){ static $memo = []; if (!isset($memo[$school])) $memo[$school] = photo_perm_map_dir(school_dir($school)); return $memo[$school]; }
+function photo_perm($school, $id, $name){ return photo_perm_lookup(photo_perm_map($school), $id, $name); }
 /* ---- Document requests (11/11/26): a director asks for a document for one child; the family sees it when they sign in, uploads it, the director files it and the notice goes away. ---- */
 function rq_all($school){ $d = up_dir($school); $o = []; if (!$d) return $o; foreach (glob($d.'/rq*.json') ?: [] as $f){ $x = json_decode(file_get_contents($f), true); if (is_array($x) && !empty($x['id'])) $o[] = $x; } usort($o, function($a, $b){ return strcmp((string)$b['at'], (string)$a['at']); }); return $o; }
 function rq_find($school, $id){ $id = preg_replace('/[^a-z0-9]/', '', strtolower((string)$id)); if ($id === '' || strpos($id, 'rq') !== 0) return [null, null]; $d = up_dir($school); if (!$d) return [null, null]; $f = $d.'/'.$id.'.json'; if (!is_file($f)) return [null, null]; $x = json_decode(file_get_contents($f), true); return is_array($x) ? [$x, $f] : [null, null]; }
@@ -2168,7 +2153,7 @@ foreach ($r as $p0){
 if (strpos($p0['id'], 'recTEST') === 0) continue;
 $v = person_view($school, 'student', $p0['id'], $p0);
 $fp = pdir($school, 'student', $p0['id']).'/face.jpg';
-if (!$v['photoOk']){ $norelease++; continue; }
+if (($v['photoPerm'] ?? '') === 'no'){ $norelease++; continue; }
 if (!is_file($fp)){ $nophoto++; continue; }
 $list[] = ['id'=>$p0['id'], 'name'=>$p0['name'], 'room'=>$p0['sub'], 'b64'=>base64_encode(file_get_contents($fp))];
 }
@@ -2288,7 +2273,7 @@ $b['updatedAt'] = gmdate('c'); jwrite($bf, $b);
 echo json_encode(['ok'=>true, 'approved'=>$b['approved']]); exit;
 }
 if ($action === 'face_set'){
-if ($kind === 'student'){ $v0 = person_view($school, $kind, $id, $p); if (!$v0['photoOk']) fail('There is no photo release on file for this child yet. Add the Photo / video release first (or tap Mark on file), then add the cubby photo.'); }
+if ($kind === 'student' && photo_perm($school, $id, $p['name'] ?? '') === 'no') fail('Photo permission: NOT allowed. The parent said no photos on the signed packet.'); /* 12/18/26: no photo release needed for the cubby photo, only a parent NO blocks it */
 $raw = base64_decode($input['b64'] ?? '', true);
 if ($raw === false || strlen($raw) < 200 || strlen($raw) > 2 * 1024 * 1024) fail('That picture is missing or too large.');
 if (substr($raw, 0, 3) !== "\xFF\xD8\xFF") fail('Please use a JPG photo (the Take photo button makes one).');
