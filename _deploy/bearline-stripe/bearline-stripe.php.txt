@@ -23,7 +23,8 @@
 // (it is not tuition), so the balance matches ProCare.
 //
 // Settings: bearline_data/<school>/stripe.json, ABOVE public_html, never in GitHub:
-//   {"secret_key":"sk_test_...","webhook_secret":"whsec_...","card_fee":"auto"}
+//   {"secret_key":"sk_test_...","webhook_secret":"whsec_...","cards":"off","card_fee":"auto"}
+//   cards "off" (default) = bank (ACH) payments and autopay only; "on" = card payments allowed too.
 //   card_fee "auto" = Stripe adds the card fee on CREDIT cards only (never debit/prepaid); "off" = no fee on cards.
 // Undo: delete this file. Nothing else in the Bear Line depends on it.
 header("Content-Type: application/json"); header("Cache-Control: no-store"); header("X-Robots-Tag: noindex");
@@ -33,7 +34,7 @@ $slug=basename(__DIR__)==="elc-94f077be04"?"sanford":(basename(__DIR__)==="elc-1
 $SCHOOL=$slug==="sanford"?"Sanford":($slug==="deland"?"DeLand 2":"");
 $ROOT=dirname($_SERVER["DOCUMENT_ROOT"])."/bearline_data/".$slug; if($slug===""||!is_dir($ROOT))so(["ok"=>false,"error"=>"no_school"],500);
 $CFG=json_decode((string)@file_get_contents($ROOT."/stripe.json"),true); if(!is_array($CFG))$CFG=[];
-$SK=(string)($CFG["secret_key"]??""); $WH=(string)($CFG["webhook_secret"]??""); $CARDFEE=(($CFG["card_fee"]??"auto")==="off")?"off":"auto";
+$SK=(string)($CFG["secret_key"]??""); $WH=(string)($CFG["webhook_secret"]??""); $CARDFEE=(($CFG["card_fee"]??"auto")==="off")?"off":"auto"; $CARDS=(($CFG["cards"]??"off")==="on");
 $body=(string)file_get_contents("php://input"); if(strlen($body)>500000)so(["ok"=>false,"error"=>"too_big"],413);
 
 function sj($f,$d){ if(!file_exists($f))return $d; $j=json_decode((string)file_get_contents($f),true); return is_array($j)?$j:$d; }
@@ -127,6 +128,7 @@ if($act==="pay_start"){
   $i=(int)($in["fam"]??0); if(!isset($fams[$i]))so(["ok"=>false,"error"=>"no_family"]);
   $f=$fams[$i]; $amt=round((float)($in["amount"]??0),2); if($amt<1||$amt>5000)so(["ok"=>false,"error"=>"bad_amount"]);
   $method=($in["method"]??"")==="card"?"card":"ach";
+  if($method==="card"&&!$CARDS)so(["ok"=>false,"error"=>"cards_off"]);
   $ret=(string)($in["ret"]??""); if(!preg_match('#^https://(www\.)?thepreschoolprofessional\.net/hive/[A-Za-z0-9._/-]+\.html(\?[A-Za-z0-9=&._-]*)?$#',$ret))so(["ok"=>false,"error"=>"bad_return"]);
   $sep=strpos($ret,"?")===false?"?":"&"; $kids=implode(", ",array_slice($f["kids"],0,4));
   $md=["school"=>$SCHOOL,"fam"=>$f["id"],"kids"=>mb_substr($kids,0,200),"method"=>$method];
