@@ -219,7 +219,20 @@ if ($action === 'mc_billing'){ /* 12/4/26: My Child > Billing. Balance + payment
   if (empty($j['ok'])){ if (($j['error'] ?? '') === 'wrong_pin'){ $ra[] = time(); file_put_contents($rf, json_encode($ra)); fail('Please sign out of My Child and type your PIN again.', 401); } fail('Billing is not available right now. Please try again later or ask the front office.', 502); }
   /* The Bear Line answers only for the families on that PIN (it checks the PIN against its own roster). */
   $pend = []; $pj = bl_stripe($school, ['action'=>'pay_pending', 'pin'=>$bp]); if (!empty($pj['ok'])) $pend = array_values((array)($pj['pending'] ?? [])); /* 12/17/26 bank payments waiting on the bank */
-  echo json_encode(['families'=>array_values((array)($j['families'] ?? [])), 'pending'=>$pend, 'asOf'=>(string)($j['asOf'] ?? ''), 'lastWeeklyBill'=>(string)($j['lastWeeklyBill'] ?? '')]); exit;
+  $ap = []; $aj = bl_stripe($school, ['action'=>'autopay_info', 'pin'=>$bp]); if (!empty($aj['ok'])) $ap = array_values((array)($aj['autopay'] ?? [])); /* 12/18/26 weekly bank autopay */
+  echo json_encode(['families'=>array_values((array)($j['families'] ?? [])), 'pending'=>$pend, 'autopay'=>$ap, 'asOf'=>(string)($j['asOf'] ?? ''), 'lastWeeklyBill'=>(string)($j['lastWeeklyBill'] ?? '')]); exit;
+}
+if ($action === 'mc_autopay' || $action === 'mc_autopay_off'){ /* 12/18/26 weekly bank autopay: the parent saves a bank account on Stripe's page (no charge now).
+     After each Bear Line weekly bill, the Bear Line charges the balance due (at most 2 weeks of tuition). Bank only, so no fee for the family. */
+  if ($NEW) fail('Autopay starts after your child is enrolled.', 403);
+  $bp = preg_replace('/\D/', '', (string)($input['blpin'] ?? '')); if (strlen($bp) !== 4) fail('Please sign out of My Child and type your PIN again.', 401);
+  list($rf, $ra, $over) = re_rate('mca', 15); if ($over) fail('Too many tries. Please wait 10 minutes.', 429);
+  $j = bl_stripe($school, ['action'=>$action === 'mc_autopay' ? 'autopay_start' : 'autopay_off', 'pin'=>$bp, 'fam'=>(int)($input['fam'] ?? 0), 'who'=>mb_substr((string)$tk['w'], 0, 60), 'ret'=>'https://thepreschoolprofessional.net/hive/my-child.html']);
+  if (empty($j['ok'])){ $e = (string)($j['error'] ?? '');
+    if ($e === 'wrong_pin'){ $ra[] = time(); file_put_contents($rf, json_encode($ra)); fail('Please sign out of My Child and type your PIN again.', 401); }
+    if ($e === 'not_ready' || $e === 'bad_action' || $e === 'not_configured') fail('Autopay is not turned on yet. Please check back soon.', 503);
+    fail('Autopay could not open right now. Please try again in a minute or ask the front office.', 502); }
+  echo json_encode($action === 'mc_autopay' ? ['url'=>(string)$j['url']] : ['ok'=>true]); exit;
 }
 if ($action === 'mc_pay' || $action === 'mc_pay_status'){ /* 12/16/26: My Child > Billing > Pay now. The Bear Line makes a Stripe checkout page for the family on this PIN;
      the parent types card or bank details only on Stripe's page. The payment is added to the balance by Stripe's message to the Bear Line, never by this page. */

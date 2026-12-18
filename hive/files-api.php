@@ -1117,7 +1117,7 @@ if ($action === 'pp_list' || $action === 'pp_mark'){ /* 12/16/26 Payments to pos
   if ($action === 'pp_mark'){ $by = mb_substr(trim(strip_tags((string)($input['by'] ?? ''))), 0, 50); if (mb_strlen($by) < 2) fail('Type your name at the top first.');
     $j = bl_stripe($school, ['action'=>'pay_mark', 'id'=>(string)($input['id'] ?? ''), 'by'=>$by, 'undo'=>!empty($input['undo'])]); if (empty($j['ok'])) fail('Could not save that. Please try again.', 502); echo json_encode(['ok'=>true]); exit; }
   $j = bl_stripe($school, ['action'=>'pay_list']); if (empty($j['ok'])) fail(($j['error'] ?? '') === 'unreachable' ? 'Could not reach the Bear Line right now. Try again in a minute.' : 'Online payments are not set up on the Bear Line yet.', 502);
-  echo json_encode(['school'=>$school, 'rows'=>$j['rows'] ?? [], 'pending'=>$j['pending'] ?? [], 'ready'=>!empty($j['ready']), 'test'=>!empty($j['test'])]); exit;
+  echo json_encode(['school'=>$school, 'rows'=>$j['rows'] ?? [], 'pending'=>$j['pending'] ?? [], 'autopay'=>$j['autopay'] ?? [], 'ready'=>!empty($j['ready']), 'test'=>!empty($j['test'])]); exit;
 }
 if (strpos($action, 'vb_') === 0){
   if (!$isDir) fail('Only a director can review VPK winter break sign-ups.', 403);
