@@ -289,7 +289,7 @@ function logout(){TOK='';BLPIN='';sessionStorage.removeItem(TK);sessionStorage.r
 var BILL=null;
 /* Pay now (12/16/26): online tuition payments with Stripe. Card and bank details are typed only on Stripe's own page.
    Turn a school on here once its Stripe account is live. ?paytest=1 shows the button for testing before then. */
-var PAY_ON={'Sanford':false,'DeLand 2':true}, PAYTEST=/[?&]paytest=1/.test(location.search);
+var PAY_ON={'Sanford':false,'DeLand 2':false}, PAYTEST=/[?&]paytest=1/.test(location.search);
 /* Cards stay off until a surcharge app is set up in Stripe (Mrs. Bear, 12/18: bank payments first). Must match "cards" in stripe.json. */
 var CARD_ON={'Sanford':false,'DeLand 2':false};
 try{if(PAYTEST)sessionStorage.setItem('payTest','1');PAYTEST=PAYTEST||sessionStorage.getItem('payTest')==='1';}catch(e){}
