@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="print-lock.js?v=20261207"></script>
-<script src="bl-brand.js?v=20261221e"></script>
+<script src="bl-brand.js?v=20261221f"></script>
 <!-- Bear Line app (Mrs. Bear 12/21/26): one sign-in, then colorful tabs across the top like ProCare's "Family Data & Accounting".
      Every Director Portal card, the Front Office / Kitchen / Director QR packs, the Enrollment automation emails and the
      Teacher, Parent and Welcome portals live under a tab. Cards that did the same job are merged into one tile with small
@@ -182,7 +182,7 @@ const TABS=[
   ['Talk with families',[
    ['📞','Emergency Contacts','Call or email a family, by classroom','p:contacts.html'],
    ['📇','Contacts & Pick-Ups','Approve new pick-up people','p:pickups.html'],
-   ['💬','Parent Messages','Bear Line messages and the front-screen board','b:bearline.html|staff',[['📬 Parent Replies (email)','p:inbox.html'],['💬 Bear Chat Answers','p:inbox.html?tab=bc'],['📣 Email every parent','p:parent-blast.html?s={S}']]],
+   ['💬','Parent Messages','Messages parents send from the Bear Line, and the front-screen board','b:bearline.html|staff',[['📬 Parent Replies (email)','p:inbox.html'],['💬 Bear Chat Answers','p:inbox.html?tab=bc']]],
    ['📥','Parent Uploads','Documents families sent','p:uploads.html',[['📤 Director Uploads','p:director-uploads.html']]]
   ]],
   ['Events & fundraising',[
@@ -200,20 +200,30 @@ const TABS=[
    ['🔁','Autopay','Card or bank draft each week','']
   ]]
  ]},
- {k:'enroll',t:'🧸 Enrollment',c:'#2e8b57',s:'New families, re-enrollment and the automation emails',g:[
+ {k:'enroll',t:'🧸 Enrollment',c:'#2e8b57',s:'New families, re-enrollment and student files',g:[
   ['Enroll',[
    ['🧸','New Enrollments','Registrations from the Welcome page','p:enroll.html'],
    ['🧸','Re-Enrollment 2026-27','Who has re-signed, who still needs to','p:reenroll.html',[['📋 Paperwork Board · Students','p:paperwork.html']]],
    ['🧒','Student Files','Registration, shots, physicals, releases','p:student-files.html'],
    ['👋','Welcome Portal (new families)','Free page for families touring or calling','w:']
+  ]]
+ ]},
+ {k:'auto',t:'✉️ Automations',c:'#1d4e89',s:'Every email from the Automations card: tap one, it opens in your office Gmail ready to send',g:[
+  ['Families',[
+   ['📣','Send parents an email','Write your own email; every current parent goes in BCC','p:parent-blast.html?s={S}'],
+   ['💌','Inquiry','Thank a family for asking about us, with tour and enroll links','p:email-automations.html?s={S}#inquiry'],
+   ['🏫','Tour','Invite a family to book a school tour','p:email-automations.html?s={S}#tour'],
+   ['📝','Registration','Send the online registration link','p:email-automations.html?s={S}#registration'],
+   ['🎒','Enrolled','Welcome and first-day checklist for a new family','p:email-automations.html?s={S}#enrolled']
   ]],
-  ['Automation emails',[
-   ['✉️','Automations / CRM','Every email, contact cards and follow-ups','p:email-automations.html?s={S}'],
-   ['💌','Inquiry email','Thank a family who asked about us','p:email-automations.html?s={S}#inquiry'],
-   ['🏫','Tour email','Invite a family to book a tour','p:email-automations.html?s={S}#tour'],
-   ['📝','Registration email','Send the online registration link','p:email-automations.html?s={S}#registration'],
-   ['🎒','Enrolled email','Welcome and first-day checklist','p:email-automations.html?s={S}#enrolled'],
-   ['📣','Email every parent','One email, every current parent in BCC','p:parent-blast.html?s={S}']
+  ['Staff',[
+   ['🌟','Onboarding','Welcome a new teacher: required trainings step by step','p:email-automations.html?s={S}#onboard'],
+   ['📚','Teacher Hub','Training, classroom resources and staff updates','p:email-automations.html?s={S}#teacher%20hub'],
+   ['📂','Management Hub','Leadership training and operations folder','p:email-automations.html?s={S}#management%20hub'],
+   ['📦','Sam’s Club Order','Monthly supply list for the Sam’s order','p:email-automations.html?s={S}#sams']
+  ]],
+  ['Contacts & history',[
+   ['✉️','Automations / CRM','All emails, contact cards, calls and follow-ups, and emails already sent','p:email-automations.html?s={S}']
   ]]
  ]},
  {k:'rooms',t:'🏫 Classrooms',c:'#e8573f',s:'Ratios, lessons and each classroom pack',g:[
