@@ -66,7 +66,7 @@ function staff_roster($school){
      - the list: hive-vault/<school>/staff-meetings/virtual-<YYYY-MM>.json (never deleted)
    The record shows when they started and finished and how many slides they viewed. ---------------- */
 function deck_months($school){ $pre = ($school === 'DeLand 2') ? 'deland' : 'sanford'; $o = [];
-  foreach (glob(__DIR__.'/smdeck/'.$pre.'-*.php') ?: [] as $f){ if (preg_match('/-(\d{4}-\d{2})\.php$/', $f, $mm)) $o[] = $mm[1]; } rsort($o); return $o; }
+  foreach (glob(__DIR__.'/smdeck/'.$pre.'-*.php') ?: [] as $f){ if (filesize($f) > 2000 && preg_match('/-(\d{4}-\d{2})\.php$/', $f, $mm)) $o[] = $mm[1]; } rsort($o); return $o; }
 function vfile($school, $month){ return mdir($school).'/virtual-'.$month.'.json'; }
 if ($act === 'v_status' || $act === 'v_sign'){
   $school = (string)($in['school'] ?? ''); if (!in_array($school, ['Sanford', 'DeLand 2'], true)) fail('Pick your school first.');
