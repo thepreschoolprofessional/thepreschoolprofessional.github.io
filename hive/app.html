@@ -22,7 +22,7 @@ button{font-family:inherit}
 /* sign-in */
 #signin{min-height:100%;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#3b2a20,#6a4630 55%,#b8691e)}
 .box{background:#fff;border-radius:24px;max-width:380px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35)}
-.box img{height:70px}
+.box img{height:96px;width:auto}
 .box h1{margin:8px 0 2px;font-size:1.7rem}
 .box p{margin:0 0 14px;color:var(--soft);font-weight:600}
 #pin{width:100%;font-size:1.6rem;text-align:center;letter-spacing:6px;padding:10px;border:2px solid var(--line);border-radius:14px}
@@ -37,11 +37,12 @@ button{font-family:inherit}
 #app{display:none;flex-direction:column;height:100%}
 #app.show{display:flex}
 .top{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#3b2a20;color:#fff}
-.top img{height:34px;background:#fff;border-radius:8px;padding:2px}
+.top img{height:40px;width:auto}
 .top .name{font-weight:900;font-size:1.15rem;letter-spacing:.3px}
 .top .sch{background:#2e8b57;border-radius:999px;padding:4px 12px;font-weight:800;font-size:.85rem}
 .top .sch.san{background:#1d4e89}
 .top .sp{flex:1}
+.top select{border:0;border-radius:10px;padding:7px 10px;font-weight:900;font-size:.95rem;background:#fff;color:#3b2a20;cursor:pointer}
 .top button{border:0;border-radius:10px;padding:7px 12px;font-weight:800;cursor:pointer;background:#fff;color:#3b2a20;font-size:.85rem}
 .tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 8px 0;background:#5b4232}
 .tabs button{position:relative;flex:0 0 auto;border:0;border-radius:12px 12px 0 0;padding:9px 12px 8px;color:#fff;font-weight:900;font-size:.9rem;cursor:pointer;opacity:.82;white-space:nowrap}
@@ -85,15 +86,15 @@ iframe{border:0;width:100%;flex:1;background:var(--bg)}
 
 <div id="signin">
  <form class="box" id="gate" onsubmit="event.preventDefault();signIn();" autocomplete="on">
-  <img src="kc-logo.png" alt="">
+  <img src="bp-logo.png" alt="Bear Line">
   <h1>Bear Line</h1>
   <p>School office sign-in</p>
   <input type="text" name="username" value="Bear Line Office" autocomplete="username" readonly tabindex="-1" style="display:none">
-  <input id="pin" name="password" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Director PIN" maxlength="20">
+  <input id="pin" name="password" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Director or owner PIN" maxlength="20">
   <div class="keys" id="keys"></div>
   <button class="go" type="submit">Sign in</button>
   <div class="pickschool" id="pickSchool">
-   <button type="button" style="background:#0a6b4f" onclick="ownerSchool('DeLand 2')">DeLand 2</button>
+   <button type="button" style="background:#0a6b4f" onclick="ownerSchool('DeLand 2')">DeLand</button>
    <button type="button" style="background:#1d4e89" onclick="ownerSchool('Sanford')">Sanford</button>
   </div>
   <div class="err" id="err"></div>
@@ -102,11 +103,11 @@ iframe{border:0;width:100%;flex:1;background:var(--bg)}
 
 <div id="app">
  <div class="top">
-  <img src="kc-logo.png" alt="">
+  <img src="bp-logo.png" alt="Bear Line">
   <span class="name">Bear Line</span>
   <span class="sch" id="schBadge"></span>
   <span class="sp"></span>
-  <button type="button" id="swapBtn" style="display:none" onclick="swapSchool()">Switch school</button>
+  <select id="schPick" style="display:none" onchange="ownerSchool(this.value)" aria-label="School"><option value="Sanford">Sanford</option><option value="DeLand 2">DeLand</option></select>
   <button type="button" onclick="signOut()">Sign out</button>
  </div>
  <div class="tabs" id="tabs"></div>
@@ -353,27 +354,29 @@ async function signIn(auto){
   if(d.role==='director'){ss.set('hivePin',pin);ss.set('hiveRole','director');ss.set('hiveSchool',d.school||'');ss.del('hiveOwner');start();return;}
   if(d.role){$('err').textContent='This sign-in is for directors. Use the '+d.role+' door on the Bear’s Den page.';return;}
   const o=await post('owner-api.php',{pin,action:'whoami'});
-  if(o.role==='owner'){ss.set('hiveOwnerPin',pin);ss.set('hiveOwner','1');$('err').textContent='Pick a school.';$('pickSchool').classList.add('show');return;}
+  if(o.role==='owner'){ss.set('hiveOwnerPin',pin);ss.set('hiveOwner','1');$('err').textContent='Pick a school.';$('err').textContent='Pick a school.';$('pickSchool').classList.add('show');return;}
   if(auto&&pin.length===6){$('pin').value='';}
   $('err').textContent=d.error||'That PIN didn’t work.';
  }catch(e){$('err').textContent='Connection hiccup. Try again.';}
 }
 async function ownerSchool(s){
- $('err').textContent='Opening '+s+'…';
+ $('err').textContent='Opening '+SNAME(s)+'…';
  const d=await post('owner-api.php',{pin:ss.get('hiveOwnerPin'),action:'door',door:s==='Sanford'?'director-sanford':'director-deland'});
  if(!d.pin){$('err').textContent=d.error||'Could not open that school.';return;}
  ss.set('hivePin',d.pin);ss.set('hiveRole','director');ss.set('hiveSchool',s);ss.set('hiveOwner','1');
  $('pickSchool').classList.remove('show');start(true);
 }
-function swapSchool(){ownerSchool(SCH()==='Sanford'?'DeLand 2':'Sanford');}
+const SNAME=s=>s==='DeLand 2'?'DeLand':s; /* Mrs. Bear 12/21/26: Sanford is Sanford, DeLand is DeLand */
 function signOut(){['hivePin','hiveRole','hiveSchool','hiveOwner','hiveOwnerPin','appTab'].forEach(ss.del);location.reload();}
 
 /* ---------- app ---------- */
 let CUR=null, DIRLIST=[];
 function start(reload){
  $('signin').style.display='none';$('app').classList.add('show');
- const b=$('schBadge');b.textContent='🏫 '+SCH()+(isOwner()?' · Owner':'');b.classList.toggle('san',SCH()==='Sanford');
- $('swapBtn').style.display=isOwner()?'':'none';
+ const b=$('schBadge'),sp=$('schPick');b.textContent=SNAME(SCH())+(isOwner()?' · Owner':'');b.classList.toggle('san',SCH()==='Sanford');
+ /* owner: pick the school from a drop-down, like ADP. Directors only ever see their own school (their PIN decides it). */
+ sp.style.display=isOwner()?'':'none';sp.value=SCH();b.style.display=isOwner()?'none':'';
+ if(reload){$('pageFrame').src='about:blank';}
  $('tabs').innerHTML=TABS.map(T=>'<button type="button" data-k="'+T.k+'" style="background:'+T.c+'">'+esc(T.t)+'</button>').join('');
  [...$('tabs').children].forEach(b=>b.onclick=()=>pickTab(b.dataset.k));
  /* the Director Portal runs in a hidden frame so its cards open instantly and its red marks show on the tiles */
@@ -422,6 +425,7 @@ function run(act,title){
   const w=frame();let ok=false;try{ok=/director\.html$/.test(w.location.pathname)&&w.HiveCards&&w.HiveCards.open(arg);}catch(e){}
   if(!ok)$('dirFrame').src='director.html?app=1&card='+encodeURIComponent(arg);return;}
  let url=arg;
+ if(kind==='k'||kind==='kk'){showFrame(title,false);packOpen().then(()=>{$('pageFrame').src='pack.html?s='+SKEY()+'&p='+(kind==='k'?'director':'kitchen')+'&w='+encodeURIComponent(arg);});return;}
  if(kind==='k')url='pack.html?s='+SKEY()+'&p=director&w='+encodeURIComponent(arg);
  if(kind==='kk')url='pack.html?s='+SKEY()+'&p=kitchen&w='+encodeURIComponent(arg);
  if(kind==='t')url='teacher.html?card='+encodeURIComponent(arg);
@@ -429,6 +433,10 @@ function run(act,title){
  if(kind==='w')url='welcome.html?school='+SKEY()+(arg?'&card='+encodeURIComponent(arg):'');
  showFrame(title,false);$('pageFrame').src=url;
 }
+/* QR pack pages open straight away: the app signs the pack in with this director's PIN (4 hours), no second code to type */
+async function packOpen(){const S=SKEY();try{const x=JSON.parse(localStorage.getItem('dirTok_'+S)||'null');if(x&&x.t&&!x.k&&x.e>Date.now()+600000)return;}catch(e){}
+ try{const r=await post('pack-api.php',{act:'dirlogin',pin:ss.get('hivePin'),pass:'x',s:S,p:'director'});
+  if(r.ok){localStorage.setItem('roomPass_'+S,JSON.stringify({p:r.pass,e:r.exp*1000}));localStorage.setItem('dirTok_'+S,JSON.stringify({t:r.dtok,e:r.exp*1000,k:0}));}}catch(e){}}
 function showFrame(title,dir){$('tiles').style.display='none';const f=$('frameWrap');f.classList.add('show');f.classList.toggle('dir',!!dir);
  $('fTitle').textContent=title;$('backBtn').textContent='← '+CUR.t.replace(/^\S+\s/,'');$('backBtn').style.background=CUR.c;}
 function closeFrame(quiet){$('frameWrap').classList.remove('show');$('tiles').style.display='';if($('pageFrame').src&&$('pageFrame').src!=='about:blank')$('pageFrame').src='about:blank';if(!quiet)marks();}
