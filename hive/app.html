@@ -330,7 +330,7 @@ const TABS=[
    ['📝','My Packet 2026-27','Teacher card','t:My Packet 2026-27'],
    ['🐝','My Bio','Teacher card','t:My Bio'],
    ['🎓','Training','Teacher card','t:Training'],
-   ['📤','Send Something to Parents','Teacher card','t:Send Something to Parents'],
+   ['🕒','My Hours & Time Sheet','Teacher card','t:My Hours & Time Sheet'],
    ['💬','Ask Mrs. Bear & Charles','Teacher card','t:Ask Mrs. Bear'],
    ['💬','Teacher Bear Chat','Teacher card','t:Teacher Bear Chat']
   ]],
@@ -367,6 +367,8 @@ const TABS=[
 
 const $=id=>document.getElementById(id);
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
+/* 12/21/26 (Mrs. Bear): an owner can switch schools from the drop-down without signing out. If the owner PIN was not handed over, use the kept owner sign-in. */
+(function(){try{if(ss.get('hiveOwner')==='1'&&!ss.get('hiveOwnerPin')){const k=JSON.parse(localStorage.getItem('hiveKeep_owner')||'null');if(k&&k.pin)ss.set('hiveOwnerPin',k.pin);}}catch(e){}})();
 const isOwner=()=>ss.get('hiveOwner')==='1'&&!!ss.get('hiveOwnerPin');
 const SCH=()=>ss.get('hiveSchool')||'';
 const SKEY=()=>SCH()==='Sanford'?'sanford':'deland';
