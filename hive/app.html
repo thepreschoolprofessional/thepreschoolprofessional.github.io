@@ -8,6 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="print-lock.js?v=20261207"></script>
+<script src="bl-brand.js?v=20261221e"></script>
 <!-- Bear Line app (Mrs. Bear 12/21/26): one sign-in, then colorful tabs across the top like ProCare's "Family Data & Accounting".
      Every Director Portal card, the Front Office / Kitchen / Director QR packs, the Enrollment automation emails and the
      Teacher, Parent and Welcome portals live under a tab. Cards that did the same job are merged into one tile with small
@@ -65,6 +66,7 @@ button{font-family:inherit}
 .tile .bdg{position:absolute;top:-9px;right:-6px;background:#e53935;color:#fff;border-radius:14px;padding:3px 10px;font-size:.78rem;font-weight:900;box-shadow:0 0 0 2px #fff}
 .tile.soon{background:#fff!important;color:#6b5a4c;border:2px dashed #cdb9a4;box-shadow:none;cursor:default}
 .tile.soon .tt:after{content:" · coming";font-weight:700;color:#b8691e;font-size:.8rem}
+.blx{display:inline-block;vertical-align:middle;line-height:0}.blx svg{display:block}.tile .ic .blx{margin:0 auto}.tabs .blx,.grp .blx,.pill .blx,.tabtitle .blx{margin-right:5px;vertical-align:-5px}
 .note{margin:18px 0 0;color:var(--soft);font-size:.85rem;font-weight:600}
 /* opened card */
 #frameWrap{display:none;flex-direction:column;height:100%}
@@ -397,10 +399,20 @@ function pickTab(k){
   const grp=CUR.g.find(g=>g[0]===b.dataset.g),x=grp[1][+b.dataset.i];
   b.onclick=e=>{const p=e.target.closest('.pill');if(p){e.stopPropagation();const q=x[4][+p.dataset.p];run(q[1],q[0].replace(/^\S+\s/,''));}else if(x[3])run(x[3],x[1]);};
  });
- marks();$('view').scrollTop=0;
+ brand();marks();$('view').scrollTop=0;
 }
 function tileColor(t,def){const d=DIRLIST.find(c=>norm(c.title)===norm(t));return (d&&d.color&&!/^rgba?\(0, 0, 0/.test(d.color))?d.color:def;}
 
+/* Mrs. Bear 12/21/26: every emoji shows as her own Bear Line icon (logo icons from bl-brand.js, same as the portals). */
+const EMO=/^\s*(\p{Extended_Pictographic}(?:\uFE0F)?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F)?)*)\uFE0F?\s*/u;
+function icon(e,size){const M=window.BL_MAP||{},I=window.BL_ICONS||{};let k=M[String(e).replace(/\uFE0F/g,'')];if(k==='H')k=SCH()==='Sanford'?'house_s':'house_d';
+ if(!k||!I[k])return null;const sp=document.createElement('span');sp.className='blx';sp.innerHTML='<svg viewBox="0 0 64 64" width="'+size+'" height="'+size+'" aria-hidden="true">'+I[k]+'</svg>';return sp;}
+function brandText(el,size){const n=[...el.childNodes].find(x=>x.nodeType===3&&x.nodeValue.trim());if(!n)return;const m=n.nodeValue.match(EMO);if(!m)return;
+ const ic=icon(m[1],size);if(!ic)return;n.nodeValue=n.nodeValue.slice(m[0].length);el.insertBefore(ic,n);}
+function brand(){
+ document.querySelectorAll('.tile .ic').forEach(el=>{if(el.querySelector('svg'))return;const ic=icon(el.textContent.trim(),46);if(ic){el.textContent='';el.appendChild(ic);}});
+ document.querySelectorAll('.tile .pill,.grp,.tabtitle h2').forEach(el=>{if(!el.querySelector('svg'))brandText(el,20);});
+ document.querySelectorAll('#tabs button').forEach(el=>{if(!el.querySelector('svg'))brandText(el,22);});}
 function frame(){return $('dirFrame').contentWindow;}
 function run(act,title){
  const i=act.indexOf(':'),kind=act.slice(0,i),arg=act.slice(i+1).replace(/\{S\}/g,SKEY());
