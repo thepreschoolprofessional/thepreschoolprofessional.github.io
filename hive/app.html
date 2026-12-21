@@ -120,7 +120,7 @@ iframe{border:0;width:100%;flex:1;background:var(--bg)}
  <div id="view">
   <div id="tiles"></div>
   <div id="frameWrap">
-   <div class="fbar"><button type="button" id="backBtn" onclick="closeFrame()">← Back</button><b id="fTitle"></b></div>
+   <div class="fbar"><button type="button" id="backBtn" onclick="goBack()">← Back</button><b id="fTitle"></b></div>
    <iframe id="dirFrame" title="Director Portal"></iframe>
    <iframe id="pageFrame" title="Page"></iframe>
   </div>
@@ -440,10 +440,10 @@ function frame(){return $('dirFrame').contentWindow;}
 function run(act,title){
  const i=act.indexOf(':'),kind=act.slice(0,i),arg=act.slice(i+1).replace(/\{S\}/g,SKEY());
  if(kind==='x'){window.open(arg,'_blank','noopener');return;}
- if(kind==='b'){const [pg,mode,go]=arg.split('|');openBL(pg,mode,go);return;}
+ if(kind==='b'){const [pg,mode,go]=arg.split('|');openBL(pg,mode,go==='time'?{week:thisMonday()}:null,title);return;}
  if(kind==='c'){showFrame(title,true);
   const w=frame();let ok=false;try{ok=/director\.html$/.test(w.location.pathname)&&w.HiveCards&&w.HiveCards.open(arg);}catch(e){}
-  if(!ok)$('dirFrame').src='director.html?app=1&card='+encodeURIComponent(arg);return;}
+  if(ok)NAV.depth=1;else $('dirFrame').src='director.html?app=1&card='+encodeURIComponent(arg);return;}
  let url=arg;
  if(kind==='k'||kind==='kk'){showFrame(title,false);packOpen().then(()=>{$('pageFrame').src='pack.html?s='+SKEY()+'&p='+(kind==='k'?'director':'kitchen')+'&w='+encodeURIComponent(arg);});return;}
  if(kind==='k')url='pack.html?s='+SKEY()+'&p=director&w='+encodeURIComponent(arg);
@@ -457,17 +457,43 @@ function run(act,title){
 async function packOpen(){const S=SKEY();try{const x=JSON.parse(localStorage.getItem('dirTok_'+S)||'null');if(x&&x.t&&!x.k&&x.e>Date.now()+600000)return;}catch(e){}
  try{const r=await post('pack-api.php',{act:'dirlogin',pin:ss.get('hivePin'),pass:'x',s:S,p:'director'});
   if(r.ok){localStorage.setItem('roomPass_'+S,JSON.stringify({p:r.pass,e:r.exp*1000}));localStorage.setItem('dirTok_'+S,JSON.stringify({t:r.dtok,e:r.exp*1000,k:0}));}}catch(e){}}
+/* 12/21 Mrs. Bear: everything opens INSIDE the Bear Line software (no new tabs) with a back arrow in the top bar.
+   The arrow lives only here in the app's bar; the front tablet itself is unchanged. */
+const NAV={depth:0,back:false,fromDir:null,blPost:null};
 function showFrame(title,dir){$('tiles').style.display='none';const f=$('frameWrap');f.classList.add('show');f.classList.toggle('dir',!!dir);
- $('fTitle').textContent=title;$('backBtn').textContent='← '+CUR.t.replace(/^\S+\s/,'');$('backBtn').style.background=CUR.c;}
-function closeFrame(quiet){$('frameWrap').classList.remove('show');$('tiles').style.display='';if($('pageFrame').src&&$('pageFrame').src!=='about:blank')$('pageFrame').src='about:blank';if(!quiet)marks();}
-/* the Director Portal calls this when it is back on its own home screen inside the app (e.g. a page's own "back" link) */
-window.HiveApp={frameHome:function(){if($('frameWrap').classList.contains('dir'))closeFrame();}};
-
-/* Bear Line pages open in their own tab, already signed in with this director PIN (same hand-off the Director Portal uses) */
-function openBL(page,mode,goTo){const origin='https://bearphonicsacademy.com';
- const w=window.open(origin+(SCH()==='Sanford'?'/elc-94f077be04/':'/elc-1ce53ee46c/')+page,'_blank');const pin=ss.get('hivePin');
- function h(e){if(e.origin!==origin||e.source!==w||e.data!=='bearline-ready')return;window.removeEventListener('message',h);try{w.postMessage(Object.assign({type:'hive-login',pin:pin,mode:mode},goTo==='time'?{sign:{week:thisMonday()}}:{}),origin)}catch(x){}}
- window.addEventListener('message',h);setTimeout(()=>window.removeEventListener('message',h),60000);}
+ $('fTitle').textContent=title||'';$('backBtn').textContent='← Back';$('backBtn').style.background=CUR.c;NAV.depth=0;NAV.back=false;if(dir)NAV.fromDir=null;}
+function closeFrame(quiet){$('frameWrap').classList.remove('show');$('tiles').style.display='';NAV.fromDir=null;NAV.blPost=null;if($('pageFrame').src&&$('pageFrame').src!=='about:blank')$('pageFrame').src='about:blank';if(!quiet)marks();}
+function viewFrame(){return $('frameWrap').classList.contains('dir')?$('dirFrame'):$('pageFrame');}
+/* back: one step back inside the screen you are on; at its first page, back to the Director card you came from, or to the tab */
+function goBack(){
+ if(NAV.depth>1){try{const w=viewFrame().contentWindow;NAV.back=true;w.history.back();return;}catch(e){NAV.back=false;}}
+ if(NAV.fromDir){const t=NAV.fromDir;NAV.fromDir=null;NAV.blPost=null;$('pageFrame').src='about:blank';showFrame(t,true);NAV.depth=1;return;}
+ closeFrame();}
+/* open one of our own pages inside the app */
+function showPage(url,title){const fromDir=$('frameWrap').classList.contains('show')&&$('frameWrap').classList.contains('dir')?$('fTitle').textContent:null;
+ showFrame(title||'',false);NAV.fromDir=fromDir;$('pageFrame').src=url;}
+/* Bear Line pages open inside the app, already signed in with this director PIN */
+function openBL(page,mode,sign,title){const origin='https://bearphonicsacademy.com';
+ const url=origin+(SCH()==='Sanford'?'/elc-94f077be04/':'/elc-1ce53ee46c/')+page;
+ const fromDir=$('frameWrap').classList.contains('show')&&$('frameWrap').classList.contains('dir')?$('fTitle').textContent:null;
+ showFrame(title||'Bear Line',false);NAV.fromDir=fromDir;
+ NAV.blPost=Object.assign({type:'hive-login',pin:ss.get('hivePin'),mode:mode||'staff'},sign?{sign:sign}:{});
+ $('pageFrame').src=url;}
+function sameSite(u){try{const x=new URL(u,location.href);return x.origin===location.origin&&/\/hive\//.test(x.pathname)?x.href:null;}catch(e){return null;}}
+/* each time a screen loads: count it for the back arrow, hand the Bear Line its sign-in, and keep our own links inside the app */
+function onFrameLoad(fr){
+ const visible=$('frameWrap').classList.contains('show')&&fr===viewFrame();
+ if(visible&&!(fr.id==='pageFrame'&&fr.src==='about:blank')){if(NAV.back){NAV.back=false;NAV.depth=Math.max(1,NAV.depth-1);}else NAV.depth++;}
+ if(fr.id==='pageFrame'&&NAV.blPost){const m=NAV.blPost;NAV.blPost=null;try{fr.contentWindow.postMessage(m,'https://bearphonicsacademy.com');}catch(e){}}
+ let w;try{w=fr.contentWindow;void w.document;}catch(e){return;}
+ if(visible&&fr.id==='pageFrame'&&!$('fTitle').textContent){try{$('fTitle').textContent=(w.document.title||'').replace(/\s*[·|–-].*$/,'').slice(0,50);}catch(e){}}
+ try{const op=w.open;w.open=function(u,t,f){const s=u&&sameSite(String(u));if(s&&!/\.(pdf|jpe?g|png|csv|json)(\?|$)/i.test(s)){showPage(s,'');return $('pageFrame').contentWindow;}return op.apply(w,arguments);};
+  w.document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('a[target="_blank"],a[target="_new"]');if(!a||a.hasAttribute('download'))return;const s=sameSite(a.getAttribute('href')||'');
+   if(s&&!/\.(pdf|jpe?g|png|csv|json)(\?|$)/i.test(s)){e.preventDefault();showPage(s,(a.textContent||'').trim().slice(0,40));}},true);}catch(e){}}
+['dirFrame','pageFrame'].forEach(id=>$(id).addEventListener('load',()=>onFrameLoad($(id))));
+/* the Director Portal calls frameHome when it is back on its own home screen inside the app (e.g. a page's own "back" link) */
+window.HiveApp={frameHome:function(){if($('frameWrap').classList.contains('dir'))closeFrame();},
+ openBL:function(page,mode,sign,title){openBL(page,mode,sign,title);},show:function(url,title){showPage(url,title);}};
 
 /* goTo 'time' lands on the Bear Line Staff hours tab for this week, where the director fixes a punch directly (not the old request form) */
 function thisMonday(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()-((n.getDay()+6)%7));return m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0')+'-'+String(m.getDate()).padStart(2,'0');}

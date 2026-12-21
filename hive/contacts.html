@@ -72,7 +72,7 @@ function draw(){
  let h='<div class="top"><div><h1>&#128222; Emergency Contacts</h1><div class="sub">'+esc(D.school)+'</div></div>'
   +'<div class="noprint"><button class="btn sec sm" onclick="print()">Print</button> <a class="btn sec" href="'+(sessionStorage.getItem('hiveOwner')?'owner.html':'director.html')+'">&lsaquo; Back to portal</a></div></div>'
   +'<input class="fi noprint" id="q" placeholder="Search a child or a parent" value="'+esc($('q')?$('q').value:'')+'">'
-  +'<div class="note noprint">Tap a phone number to call. Tap an email to write to that person; it opens Gmail in your school office inbox ('+OFFICE()+'), so the email comes from the office address. Same rooms and same order as the Rooms board. Source: ProCare'+(D.updated?' (copied '+esc(D.updated)+')':'')+'. Keep this private: names and numbers are for emergencies and for reaching a family.</div>';
+  +'<div class="note noprint">Tap a phone number to call. Tap an email to write to that person; it opens Gmail in your school office inbox ('+OFFICE()+'), so the email comes from the office address. Same rooms and same order as the Rooms board. Source: Bear Line'+(D.updated?' (updated '+esc(D.updated)+')':'')+'. Keep this private: names and numbers are for emergencies and for reaching a family.</div>';
  const issues=[];
  D.rooms.forEach(r=>D.kids.filter(k=>k.room===r.name).forEach(k=>{
   const key=keyFor(k.name), c=findContact(k.name);
@@ -99,7 +99,7 @@ function draw(){
     +'</div>';});
   h+='</div>';});
  if(!shown) h+='<div class="note">Nothing matches.</div>';
- h+='<div class="note noprint"><b>Add or fix a number:</b> tap Edit next to a name, or + Add under a child. Charles can also reload the whole list from ProCare: choose that .json file here (it replaces this school\'s list). <input type="file" id="imp" accept=".json,application/json"> <span id="impm"></span></div>';
+ h+='<div class="note noprint"><b>Add or fix a number:</b> tap Edit next to a name, or + Add under a child. To replace this school\'s whole list from a saved list file, choose it here. <input type="file" id="imp" accept=".json,application/json"> <span id="impm"></span></div>';
  const keep=$('q')&&document.activeElement===$('q'); $('app').innerHTML=h;
  $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{let j=JSON.parse(await f.text());if(j.contacts)j=j.contacts;const r=await api('cx_save',{contacts:j});D=await api('cx_get');draw();$('impm').textContent='Saved '+r.count+' children.';}catch(er){$('impm').textContent=er.message;}};
  document.querySelectorAll('[data-iss]').forEach(b=>b.onclick=()=>{const x=window.__issues[+b.dataset.iss]; if(x.add) openEd(x.key,'new'); else openEd(...x.ed.split('|'));});
