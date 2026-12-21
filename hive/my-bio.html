@@ -27,7 +27,7 @@ function qt(q){var e=LANG!=='en'&&(window.BIOQ_L||{})[LANG]&&BIOQ_L[LANG][q.k];r
 async function boot(){bioStyle();
  try{var w=await api('whoami');SCHOOL=w.school;if(!SCHOOL)throw new Error('Please log in with your school\'s teacher PIN.');STAFF=(await api('staff_names')).staff.filter(function(p){return !/practice/i.test(p.name);});}
  catch(e){$('app').innerHTML='<div class="card"><b>'+esc(e.message)+'</b><p><a class="btn" href="index.html">Back to sign in</a></p></div>';return;}
- try{var sv=localStorage.getItem('hiveBioLang');if(sv==='es'||sv==='en'||sv==='fa'){LANG=sv;LANG_SET=true;}}catch(e){}
+ try{var sv=localStorage.getItem('hiveBioLang');if(sv==='es'||sv==='en'||sv==='fa'){LANG=sv;LANG_SET=true;}else{var hl=localStorage.getItem('hiveLang');if(hl==='es'||hl==='fa'){LANG=hl;LANG_SET=true;}}}catch(e){}
  render();preWho();}
 function render(){var keep=null;if($('who')){keep={who:$('who').value,nn:($('nn')||{}).value||'',a:answers()};}
  document.documentElement.lang=LANG;document.documentElement.dir=LANG==='fa'?'rtl':'ltr';

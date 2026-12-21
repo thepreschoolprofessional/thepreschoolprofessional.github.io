@@ -29,7 +29,7 @@
   document.body.classList.add('home');
 
   var tabs=[].slice.call(nav.querySelectorAll('.tab'));
-  function label(t){return (t.textContent||'').replace(/\s+/g,' ').trim();}
+  function label(t){return ((window.HiveLang&&window.HiveLang.lang)?window.HiveLang.text(t):(t.textContent||'')).replace(/\s+/g,' ').trim();}
   function bg(t){
     var cs=getComputedStyle(t);
     if(cs.backgroundImage&&cs.backgroundImage!=='none') return cs.backgroundImage;
