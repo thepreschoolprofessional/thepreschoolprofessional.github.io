@@ -104,7 +104,7 @@ function leftRows(){return L.rows.concat(L.newRows||[]).filter(function(r){retur
  .sort(function(a,b){return String(a.room).localeCompare(String(b.room))||String(a.name).localeCompare(String(b.name));});}
 function printLeft(){var rows=leftRows(),E=window.RB?RB.E:esc,d=new Date(),ds=(d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear();
  if(!rows.length){alert('Everyone is done. Nothing to print.');return;}
- var cards=rows.map(function(r){var c=reCells(r),todo=[];c.forEach(function(b){if(b.s!=='red'&&b.s!=='or'&&b.s!=='yel')return;var t=TODO[b.l];if(t===undefined)t=b.l+(b.t==='Expired'?' (expired)':b.t==='Promised'?' (promised, not sent)':b.t==='Sent · check it'?' (sent, office checks it)':'');if(t&&todo.indexOf(t)<0)todo.push(t);});
+ var cards=rows.map(function(r){var c=reCells(r),todo=[];c.forEach(function(b){if(b.s!=='red'&&b.s!=='or'&&b.s!=='yel')return;if(b.l==='2026-27 Packet'&&b.s==='or')return;var t=TODO[b.l];if(t===undefined)t=b.l+(b.t==='Expired'?' (expired)':b.t==='Promised'?' (promised, not sent)':b.t==='Sent · check it'?' (sent, office checks it)':'');if(t&&todo.indexOf(t)<0)todo.push(t);});
   var fam=c.filter(function(b){return b.s==='red'||b.s==='yel';}).length;
   return '<div class="pc"><h3><span>'+E(r.name)+'<small>'+E(r.room||'')+'</small></span><em>'+(fam?'Family: '+fam+' to do':'Office to finish')+'</em></h3>'
   +'<div class="rb-cal">'+c.map(function(b){return '<div class="rb-dy '+b.s+'"><b>'+E(b.l)+'</b><span class="tg">'+E(b.t)+'</span></div>';}).join('')+'</div>'
