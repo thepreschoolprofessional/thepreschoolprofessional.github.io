@@ -46,7 +46,9 @@ function re_needs($school, $p){
 global $RE_UPK;
 if (!$p) return [];
 $v = person_view($school, 'student', $p['id'], $p); $o = [];
-foreach ($v['docs'] as $d){ if (!in_array($d['key'], $RE_UPK, true)) continue; if ($d['key'] === 'cust') continue; if (in_array($d['status'], ['missing', 'expired', 'soon', 'needdate'], true)) $o[$d['key']] = $d['status']; }
+/* 12/21/26 Mrs. Bear (both schools): school-agers never need a shot record or physical. */
+$sa = stripos((string)($p['sub'] ?? ''), 'schoolager') !== false || stripos((string)($p['sub'] ?? ''), 'school age') !== false;
+foreach ($v['docs'] as $d){ if (!in_array($d['key'], $RE_UPK, true)) continue; if ($d['key'] === 'cust') continue; if ($sa && in_array($d['key'], ['imm', 'phys'], true)) continue; if (in_array($d['status'], ['missing', 'expired', 'soon', 'needdate'], true)) $o[$d['key']] = $d['status']; }
 return $o;
 }
 function re_pending_uploads($school, $name){ $k = re_key($name); $o = []; foreach (up_all($school) as $x){ if (($x['status'] ?? '') === 'new' && re_key($x['child'] ?? '') === $k) $o[$x['doc']] = $x['at']; } return $o; }
