@@ -33,7 +33,7 @@ define('SMDECK', 1);
    the end through staff-meeting-api.php (v_status / v_sign). */
 $pre = ($school === 'DeLand 2') ? 'deland' : 'sanford';
 $months = [];
-foreach (glob(__DIR__.'/smdeck/'.$pre.'-*.php') ?: [] as $f){ if (preg_match('/-(\d{4}-\d{2})\.php$/', $f, $mm)) $months[] = $mm[1]; }
+foreach (glob(__DIR__.'/smdeck/'.$pre.'-*.php') ?: [] as $f){ if (filesize($f) > 2000 && preg_match('/-(\d{4}-\d{2})\.php$/', $f, $mm)) $months[] = $mm[1]; }
 rsort($months);
 /* A month opens on the 1st of that month (Mrs. Bear 12/21). Directors and the owner can preview it early. */
 date_default_timezone_set('America/New_York');
