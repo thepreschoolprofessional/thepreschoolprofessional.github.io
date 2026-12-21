@@ -29,7 +29,7 @@ footer .n{min-width:90px;text-align:center;font-weight:700}
 .months{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .mo{border-radius:16px;padding:14px;color:#2B2340;cursor:pointer;border:0;text-align:left;font-family:inherit;display:flex;flex-direction:column;gap:6px;min-height:140px}
 .mo b{font-size:20px}.mo .tp{font-weight:700;font-size:15px;flex:1}.mo .go{font-weight:900;font-size:14px}
-.mo.soon{opacity:.55;cursor:default}
+.mo.soon{opacity:.85;cursor:default}
 .msg{padding:40px;text-align:center;color:#ddd;font-size:18px}
 #signbox{position:fixed;inset:0;background:rgba(20,15,35,.7);display:none;align-items:center;justify-content:center;padding:14px;z-index:9}
 #signbox.show{display:flex}
@@ -127,11 +127,14 @@ function year(){
  if(!PIN){view('grid');document.getElementById('grid').innerHTML='<div class="msg">Please open this from your Teacher Portal or the Bear Line app.</div>';return}
  fetch('staff-meeting-slides-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:PIN,school:SCHOOL,list:1})}).then(function(r){return r.json()}).then(function(d){
   var g=document.getElementById('grid');view('grid');if(d.error&&!d.months){g.innerHTML='<div class="msg">'+esc(d.error)+'</div>';return}
-  ownerSwitch(d.school);var ms=d.months||[],now=new Date(),Y=now.getFullYear();
-  if(ms.length){var ny=+ms[0].slice(0,4);if(ny>Y)Y=ny}
-  var T=window.SM_TOPICS||[],h='<h2>'+esc(d.school)+' · '+Y+'</h2><p class="sub">One staff meeting a month. Go through the slides, then sign at the end for your DCF training hour.</p><div class="months">';
-  for(var m=1;m<=12;m++){var k=Y+'-'+String(m).padStart(2,'0'),has=ms.indexOf(k)>-1,tp=T.filter(function(t){return +t.m===m})[0]||{};
-   h+='<button class="mo'+(has?'':' soon')+'" style="background:'+COLORS[(m-1)%COLORS.length]+'"'+(has?' data-m="'+k+'"':' disabled')+'><b>'+esc(mlabel(k).split(' ')[0])+'</b><span class="tp">'+esc(tp.title||'')+'</span><span class="go">'+(has?'▶ Start the meeting':'Coming soon')+'</span></button>'}
+  ownerSwitch(d.school);var ms=d.months||[],tps=d.topics||{},cur=d.current||'',T=window.SM_TOPICS||[];
+  /* cards: from the first posted month (or this month) through December of next year when we are in December, else this year */
+  var start=ms.length?ms[ms.length-1]:cur;if(cur&&cur<start)start=cur;var sy=+start.slice(0,4),sm=+start.slice(5,7),cy=+cur.slice(0,4),cm=+cur.slice(5,7);
+  var endY=cm===12?cy+1:cy,list=[];for(var y=sy,m=sm;y<endY||(y===endY&&m<=12);){list.push(y+'-'+String(m).padStart(2,'0'));m++;if(m>12){m=1;y++}}
+  var h='<h2>'+esc(d.school)+' · Virtual Staff Meetings</h2><p class="sub">One staff meeting a month, each with its own DCF training topic. Each month opens on the 1st. Go through the slides, then sign at the end.</p><div class="months">';
+  list.forEach(function(k,ix){var has=ms.indexOf(k)>-1,open=has&&(k<=cur||d.preview),mn=+k.slice(5,7),tid=tps[k],tp=(tid&&T.filter(function(t){return t.id===tid})[0])||T.filter(function(t){return +t.m===mn})[0]||{};
+   var go=open?(k>cur?'👀 Preview (opens '+mlabel(k).split(' ')[0]+' 1)':'▶ Start the meeting'):(k>cur?'Opens '+mlabel(k).split(' ')[0]+' 1':'Coming soon');
+   h+='<button class="mo'+(open?'':' soon')+'" style="background:'+COLORS[mn%COLORS.length]+'"'+(open?' data-m="'+k+'"':' disabled')+'><b>'+esc(mlabel(k))+'</b><span class="tp">'+esc(tp.title||'')+'</span><span class="go">'+go+'</span></button>'});
   g.innerHTML=h+'</div>';
   g.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){load(b.getAttribute('data-m'))}});
   if(qs.get('m')&&ms.indexOf(qs.get('m'))>-1){var q=qs.get('m');qs.delete('m');load(q)}

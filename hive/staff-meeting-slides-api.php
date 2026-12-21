@@ -35,10 +35,17 @@ $pre = ($school === 'DeLand 2') ? 'deland' : 'sanford';
 $months = [];
 foreach (glob(__DIR__.'/smdeck/'.$pre.'-*.php') ?: [] as $f){ if (preg_match('/-(\d{4}-\d{2})\.php$/', $f, $mm)) $months[] = $mm[1]; }
 rsort($months);
-if (!empty($in['list'])) ok(['school'=>$school, 'months'=>$months]);
+/* A month opens on the 1st of that month (Mrs. Bear 12/21). Directors and the owner can preview it early. */
+date_default_timezone_set('America/New_York');
+$isDir = ($role === 'owner' || strpos($role, 'director') === 0);
+$cur = date('Y-m');
+$topics = []; foreach ($months as $mo){ $dk = include __DIR__.'/smdeck/'.$pre.'-'.$mo.'.php'; $topics[$mo] = is_array($dk) ? ($dk['topicId'] ?? '') : ''; }
+if (!empty($in['list'])) ok(['school'=>$school, 'months'=>$months, 'topics'=>$topics, 'current'=>$cur, 'preview'=>$isDir]);
 if (!$months) fail('No staff meeting slides are posted yet.', 404);
 $want = (string)($in['month'] ?? '');
-$month = in_array($want, $months, true) ? $want : $months[0];
+$open = array_values(array_filter($months, function($m) use ($cur){ return $m <= $cur; }));
+if (in_array($want, $months, true)){ if ($want > $cur && !$isDir) fail('This staff meeting opens on '.date('F j', strtotime($want.'-01')).'.', 403); $month = $want; }
+else { if (!$open && !$isDir) fail('No staff meeting is open yet.', 404); $month = $open ? $open[0] : $months[count($months) - 1]; }
 $deck = include __DIR__.'/smdeck/'.$pre.'-'.$month.'.php';
 if (!is_array($deck)) fail('The slides could not be read.', 500);
 $deck['school'] = $school; $deck['month'] = $month; $deck['months'] = $months;
