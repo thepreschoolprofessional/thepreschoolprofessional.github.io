@@ -71,6 +71,7 @@ function vfile($school, $month){ return mdir($school).'/virtual-'.$month.'.json'
 if ($act === 'v_status' || $act === 'v_sign'){
   $school = (string)($in['school'] ?? ''); if (!in_array($school, ['Sanford', 'DeLand 2'], true)) fail('Pick your school first.');
   $month = (string)($in['month'] ?? ''); if (!in_array($month, deck_months($school), true)) fail('That staff meeting was not found.');
+  if ($month > date('Y-m')) fail('This staff meeting opens on '.date('F j', strtotime($month.'-01')).'.');
   if (sp_rate_limited()) fail('Too many wrong tries. Please wait 10 minutes or ask your director.', 429);
   $pin = preg_replace('/\D/', '', (string)($in['bpin'] ?? '')); if (strlen($pin) !== 4) fail('Type the 4-digit PIN you use to clock in and out.');
   $j = sp_bearline_pin($school, $pin);
