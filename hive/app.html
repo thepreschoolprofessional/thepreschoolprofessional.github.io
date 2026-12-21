@@ -50,7 +50,8 @@ button{font-family:inherit}
 .tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 8px 0;background:#5b4232}
 .tabs button{position:relative;flex:0 0 auto;border:0;border-radius:12px 12px 0 0;padding:9px 12px 8px;color:#fff;font-weight:900;font-size:.9rem;cursor:pointer;opacity:.82;white-space:nowrap}
 .tabs button.on{opacity:1;transform:translateY(1px);box-shadow:0 -3px 0 #fff inset}
-.tabs button .n{position:absolute;top:-2px;right:-2px;background:#e53935;color:#fff;border-radius:999px;font-size:.72rem;min-width:20px;padding:1px 6px;box-shadow:0 0 0 2px #fff}
+.tabs button .n{position:absolute;top:-7px;right:-5px;background:#e53935;color:#fff;border-radius:50%;width:22px;height:22px;line-height:22px;text-align:center;font-size:1rem;font-weight:900;box-shadow:0 0 0 2px #fff;animation:bang 1.6s ease-in-out infinite}
+@keyframes bang{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 .band{height:6px}
 #view{flex:1;overflow:auto}
 #tiles{max-width:1180px;margin:0 auto;padding:14px 14px 40px}
@@ -67,7 +68,8 @@ button{font-family:inherit}
 .tile .pills{display:block;margin-top:8px}
 .tile .pill{display:block;margin:4px 0 0;background:rgba(255,255,255,.93);color:#4a3a30;border-radius:999px;padding:5px 8px;font-size:.74rem;font-weight:800}
 .tile.alert{box-shadow:0 0 0 4px #e53935,0 5px 14px rgba(74,58,48,.25)}
-.tile .bdg{position:absolute;top:-9px;right:-6px;background:#e53935;color:#fff;border-radius:14px;padding:3px 10px;font-size:.78rem;font-weight:900;box-shadow:0 0 0 2px #fff}
+.tile .bdg{position:absolute;top:-11px;right:-6px;background:#e53935;color:#fff;border-radius:14px;padding:3px 10px 3px 4px;font-size:.78rem;font-weight:900;box-shadow:0 0 0 2px #fff;display:flex;align-items:center;gap:5px}
+.tile .bdg i{font-style:normal;background:#fff;color:#e53935;border-radius:50%;width:19px;height:19px;line-height:19px;text-align:center;font-size:.95rem}
 .tile.soon{background:#fff!important;color:#6b5a4c;border:2px dashed #cdb9a4;box-shadow:none;cursor:default}
 .tile.soon .tt:after{content:" · coming";font-weight:700;color:#b8691e;font-size:.8rem}
 .blx{display:inline-block;vertical-align:middle;line-height:0}.blx svg{display:block}.tile .ic .blx{margin:0 auto}.tabs .blx,.grp .blx,.pill .blx,.tabtitle .blx{margin-right:5px;vertical-align:-5px}
@@ -415,6 +417,7 @@ function start(reload){
  /* the Director Portal runs in a hidden frame so its cards open instantly and its red marks show on the tiles */
  if(reload||!$('dirFrame').src)$('dirFrame').src='director.html?app=1';
  pickTab(ss.get('appTab')||'home');
+ EXTRA={};setTimeout(extraMarks,800);
 }
 function pickTab(k){
  CUR=TABS.find(T=>T.k===k)||TABS[0];ss.set('appTab',CUR.k);closeFrame(true);
@@ -433,7 +436,7 @@ function pickTab(k){
  $('tiles').innerHTML=h;
  $('tiles').querySelectorAll('.tile').forEach(b=>{
   const grp=CUR.g.find(g=>g[0]===b.dataset.g),x=grp[1][+b.dataset.i];
-  b.onclick=e=>{const p=e.target.closest('.pill');if(p){e.stopPropagation();const q=x[4][+p.dataset.p];run(q[1],q[0].replace(/^\S+\s/,''));}else if(x[3])run(x[3],x[1]);};
+  b.onclick=e=>{const p=e.target.closest('.pill');if(p){e.stopPropagation();const q=x[4][+p.dataset.p];run(q[1],q[0].replace(/^\S+\s/,''));}else if(x[3]){const e2=EXTRA[x[3]];run(e2&&e2.go?e2.go:x[3],x[1]);}};
  });
  brand();marks();$('view').scrollTop=0;
 }
@@ -459,7 +462,7 @@ function run(act,title){
   const w=frame();let ok=false;try{ok=/director\.html$/.test(w.location.pathname)&&w.HiveCards&&w.HiveCards.open(arg);}catch(e){}
   if(ok)NAV.depth=1;else $('dirFrame').src='director.html?app=1&card='+encodeURIComponent(arg);return;}
  let url=arg;
- if(kind==='k'||kind==='kk'){showFrame(title,false);packOpen().then(()=>{$('pageFrame').src='pack.html?s='+SKEY()+'&p='+(kind==='k'?'director':'kitchen')+'&w='+encodeURIComponent(arg);});return;}
+ if(kind==='k'||kind==='kk'){const [w,f]=arg.split('|');showFrame(title,false);packOpen().then(()=>{$('pageFrame').src='pack.html?s='+SKEY()+'&p='+(kind==='k'?'director':'kitchen')+'&w='+encodeURIComponent(w)+(f?'&f='+encodeURIComponent(f):'');});return;}
  if(kind==='k')url='pack.html?s='+SKEY()+'&p=director&w='+encodeURIComponent(arg);
  if(kind==='kk')url='pack.html?s='+SKEY()+'&p=kitchen&w='+encodeURIComponent(arg);
  if(kind==='t')url='teacher.html?card='+encodeURIComponent(arg);
@@ -515,15 +518,49 @@ function thisMonday(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth()
 function marks(){
  try{const w=frame();if(w&&w.HiveCards&&w.HiveCards.list)DIRLIST=w.HiveCards.list();}catch(e){}
  const B={};DIRLIST.forEach(c=>{if(c.badge)B[norm(c.title)]=c.badge;});
- const badgeFor=x=>{const keys=[x[1]].concat((x[4]||[]).map(p=>p[0].replace(/^\S+\s/,'')));for(const k of keys){const n=norm(k);if(B[n])return B[n];}return '';};
+ const badgeFor=x=>{if(x[3]&&EXTRA[x[3]])return EXTRA[x[3]].t;const keys=[x[1]].concat((x[4]||[]).map(p=>p[0].replace(/^\S+\s/,'')));for(const k of keys){const n=norm(k);if(B[n])return B[n];}return '';};
  $('tiles').querySelectorAll('.tile').forEach(b=>{const grp=CUR.g.find(g=>g[0]===b.dataset.g),x=grp[1][+b.dataset.i],t=badgeFor(x);
   const d=DIRLIST.find(c=>norm(c.title)===norm(x[1]));if(d&&d.color&&x[3])b.style.background=d.color;
-  const o=b.querySelector('.bdg');if(o)o.remove();b.classList.toggle('alert',!!t);if(t){const s=document.createElement('span');s.className='bdg';s.textContent=t;b.appendChild(s);}});
+  const o=b.querySelector('.bdg');if(o)o.remove();b.classList.toggle('alert',!!t);if(t){const s=document.createElement('span');s.className='bdg';s.innerHTML='<i>!</i>';s.appendChild(document.createTextNode(t));b.appendChild(s);}});
  [...$('tabs').children].forEach(btn=>{const T=TABS.find(z=>z.k===btn.dataset.k);let n=0;
   T.g.forEach(([,tiles,flag])=>{if(flag==='owner'&&!isOwner())return;tiles.forEach(x=>{if((x[5]!=='owner'||isOwner())&&badgeFor(x))n++;});});
-  const o=btn.querySelector('.n');if(o)o.remove();if(n){const s=document.createElement('span');s.className='n';s.textContent=n;btn.appendChild(s);}});
+  const o=btn.querySelector('.n');if(o)o.remove();btn.title=n?n+(n>1?' things need':' thing needs')+' attention in this tab':'';if(n){const s=document.createElement('span');s.className='n';s.textContent='!';btn.appendChild(s);}});
 }
 $('dirFrame').addEventListener('load',()=>{setTimeout(marks,1500);setTimeout(marks,6000);});
+
+/* 12/21/26 Mrs. Bear: a red ! on every tab that has something not done, and on the tile inside that needs it.
+   Besides the Director Portal card marks above, the app checks the Director Pack itself: today's daily charts,
+   incident reports to sign, medicine orders and allergies to approve. Tapping a marked tile opens the exact spot
+   (today's chart form, the "Needs your signature" list, the order waiting for approval). Same for both schools. */
+let EXTRA={};
+const CLOSED=['2026-07-03','2026-07-31','2026-09-07','2026-11-11','2026-11-26','2026-11-27','2026-12-23','2026-12-24','2026-12-25','2027-01-01','2027-01-18','2027-03-26','2027-05-31','2027-06-18']; /* same list as pack.html */
+const CHARTS={play:'Playground Inspection',san:'Sanitation & Safety',sec:'Security & Sign-in',bath:'Staff / Common Bathrooms',eod:'End of Day Sweep',tmp:'Kitchen Temperatures',ksan:'Kitchen Sanitation'};
+function packPost(o){const S=SKEY();let pass='',dt='';try{pass=JSON.parse(localStorage.getItem('roomPass_'+S)||'{}').p||'';dt=JSON.parse(localStorage.getItem('dirTok_'+S)||'{}').t||'';}catch(e){}
+ return post('pack-api.php',Object.assign({s:S,p:'director',pass:pass,dtok:dt},o));}
+let extraBusy=false;
+async function extraMarks(){
+ if(extraBusy||!$('app').classList.contains('show')||!ss.get('hivePin'))return;extraBusy=true;const S=SKEY();
+ try{
+  await packOpen();
+  const [info,nd,al]=await Promise.all([packPost({act:'info'}),packPost({act:'nd_counts'}),packPost({act:'allergies',r:''})]);
+  if(SKEY()!==S)return;
+  const E={};let total=0;
+  if(info&&info.forms&&info.today){const t=info.today,g=new Date(t+'T12:00:00').getDay();
+   const open=g>0&&g<6&&!(CLOSED.includes(t)&&!(t==='2026-12-23'&&info.school==='Sanford'));
+   if(open)Object.keys(CHARTS).forEach(k=>{const f=info.forms[k];if(!f)return;const done=(info.days||[]).some(x=>x.t===f.type&&x.r===f.room&&x.d===t);
+    if(!done){E['k:'+k]={t:'Not done today',go:'k:'+k+'|today'};total++;}});}
+  const c=(nd&&nd.c)||{};
+  if(c.inc){E['p:incidents.html?s={S}']={t:c.inc+' to sign',go:'p:incidents.html?s={S}&f=sign'};total+=c.inc;}
+  else if(c.inc_parent){E['p:incidents.html?s={S}']={t:c.inc_parent+' waiting for parent',go:'p:incidents.html?s={S}&f=parent'};}
+  total+=c.inc_parent||0;
+  if(c.med){E['p:med-log.html']={t:c.med+' to approve',go:'k:med|wait'};total+=c.med;}
+  const pend=((al&&al.list)||[]).filter(x=>x.status==='Pending').length;
+  if(pend){E['k:allergy']={t:pend+' to approve',go:'k:allergy|allergy'};total+=pend;}
+  if(total)E['k:nd']={t:total+' not done'};
+  EXTRA=E;marks();
+ }catch(e){}finally{extraBusy=false;}
+}
+setInterval(extraMarks,120000);
 setInterval(()=>{if($('app').classList.contains('show'))marks();},20000);
 
 /* already signed in on this tab (or the owner kept her sign-in) */
