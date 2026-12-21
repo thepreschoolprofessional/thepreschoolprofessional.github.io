@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Billing reports - Bear Line</title>
+<!-- 12/21/26 (Mrs. Bear): ProCare billing reports brought over to Bear Line: daily deposit, family statements, aging, agency billing split.
+     Read-only. Numbers come from this school's Bear Line families.json + ledger.json + billing.json (files-api bill_report ->
+     bearphonicsacademy.com/<school>/bearline-billing.php). Payments are still recorded in Bear's Den. Directors only, both schools. -->
+<style>
+:root{--ink:#222;--bg:#fbf6ea;--line:#e6dcc3}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);padding:12px 16px 60px}
+h1{margin:4px 0 2px;font-size:1.45rem}.sub{color:#666;font-size:.9rem;margin-bottom:10px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.tabs button{background:#fff;color:#333;border:2px solid var(--line);border-radius:20px;padding:8px 14px;font-weight:800;cursor:pointer;font-size:.92rem}
+.tabs button.on{background:#2e7d32;border-color:#2e7d32;color:#fff}
+.sec{background:#fff;border:2px solid var(--line);border-radius:16px;margin:10px 0;padding:12px 14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:10px}.bar label{font-weight:700;font-size:.82rem;display:flex;flex-direction:column;gap:2px}
+input,select{padding:8px 10px;border-radius:10px;border:1px solid #ccc;font-size:.95rem;font-family:inherit}
+button.b{border:0;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;background:#222;color:#fff;font-size:.9rem}button.x{background:#2e7d32}button.p{background:#6a1b9a}
+table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{border-bottom:1px solid #eee;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f4efe2}
+td.n,th.n{text-align:right}tr.tot td{font-weight:800;background:#f4efe2}.muted{color:#888}.red{color:#c62828;font-weight:800}.grn{color:#2e7d32;font-weight:800}
+.err{background:#fde8e8;color:#b71c1c;border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700}.note{font-size:.84rem;color:#555;margin:6px 0}
+.stmt{border:1px solid #ddd;border-radius:12px;padding:14px;margin:12px 0;background:#fff}.stmt h3{margin:0 0 4px}.stmt .hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}.card{background:#f9f5ea;border-radius:12px;padding:10px 14px;min-width:130px}.card b{display:block;font-size:1.25rem}
+.wrap{overflow:auto;max-height:70vh}
+@media print{.tabs,.bar,.noprint{display:none!important}body{background:#fff;padding:0}.wrap{max-height:none}.sec{border:0;padding:0}.stmt{page-break-after:always;border:0}}
+</style><script src="bl-brand.js?v=20261221i" defer></script>
+<script src="print-lock.js?v=20261207"></script>
+</head><body>
+<h1>💵 Billing reports</h1><div class="sub" id="sub">Loading from Bear Line…</div>
+<div class="tabs" id="tabs">
+ <button data-t="dep">🏦 Daily deposit</button>
+ <button data-t="stmt">📨 Family statements</button>
+ <button data-t="aging">⏳ Aging</button>
+ <button data-t="split">➗ Agency billing split</button>
+</div>
+<div id="err"></div>
+<div class="sec" id="v-dep" hidden>
+ <div class="bar"><label>From<input type="date" id="dFrom"></label><label>To<input type="date" id="dTo"></label><button class="b" id="dGo">Show</button>
+  <button class="b x" data-csv="dTbl" data-name="deposit">⬇ Excel</button><button class="b p" onclick="print()">🖨 Print</button></div>
+ <div class="note">Every payment recorded in Bear’s Den (and brought over from ProCare), by day and by how it was paid. Undone payments are left out.</div>
+ <div class="cards" id="dCards"></div><div class="wrap"><table id="dTbl"></table></div>
+</div>
+<div class="sec" id="v-stmt" hidden>
+ <div class="bar"><label>Month<input type="month" id="sMonth"></label><label>Family<select id="sFam"></select></label><button class="b" id="sGo">Show</button><button class="b p" onclick="print()">🖨 Print</button></div>
+ <div class="note">Starting balance, charges, payments and ending balance for the month. Agency parts (ELC, VPK, Step Up) are not billed to the family and are not shown.</div>
+ <div id="sOut"></div>
+</div>
+<div class="sec" id="v-aging" hidden>
+ <div class="bar"><button class="b x" data-csv="aTbl" data-name="aging">⬇ Excel</button><button class="b p" onclick="print()">🖨 Print</button></div>
+ <div class="note">Who owes, and for how long. The balance is matched to the newest charges first, so the oldest unpaid charges show in the older columns.</div>
+ <div class="cards" id="aCards"></div><div class="wrap"><table id="aTbl"></table></div>
+</div>
+<div class="sec" id="v-split" hidden>
+ <div class="bar"><button class="b x" data-csv="pTbl" data-name="agency-split">⬇ Excel</button><button class="b p" onclick="print()">🖨 Print</button></div>
+ <div class="note">From each child’s billing box in Bear’s Den: the parent part is billed weekly, and the ELC and VPK parts are billed by the day.</div>
+ <div class="cards" id="pCards"></div><div class="wrap"><table id="pTbl"></table></div>
+</div>
+<script>
+var PIN=sessionStorage.getItem('hivePin'),SCHOOL=sessionStorage.getItem('hiveSchool')||'';
+if(!PIN||sessionStorage.getItem('hiveRole')!=='director')location.href='index.html';
+function $(i){return document.getElementById(i);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function err(m){$('err').innerHTML=m?'<div class="err">'+esc(m)+'</div>':'';}
+function money(n){n=Math.round((+n||0)*100)/100;return (n<0?'-':'')+'$'+Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function etToday(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+function nice(d){return new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});}
+function ymd(s){s=String(s||'');if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);return m?m[3]+'-'+('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2):'';}
+function agency(t){return /\b(sufs|step\s*up|scholarship|agency|elc\s*portion|vpk\s*portion|elc\s*fee)\b/i.test(String(t||''));}
+var D=null,FAM=[];
+/* Every family's transactions, same rules as the parent's My Child billing card (bearline-family.php fam_billing). */
+function build(){var F=(D.families&&D.families.families)||[],L=(D.ledger&&D.ledger.fam)||{};
+ FAM=F.map(function(f){var fid=String(f.id||''),tx=[],undone={};
+  var kids=(f.children||[]).map(function(c){return c.name||'';}).filter(Boolean);
+  (f.charges||[]).forEach(function(c){var d=ymd(c.date),a=Math.round((+c.amount||0)*100)/100;if(!d||agency(c.what))return;tx.push({date:d,kind:a<0?'credit':'charge',what:c.what||'Tuition',amount:Math.abs(a),from:'ProCare'});});
+  (f.payments||[]).forEach(function(p){var d=ymd(p.date),how=String(p.how||'');if(!d||how.indexOf('(Bear Line)')>=0)return;tx.push({date:d,kind:'payment',what:'Payment',how:agency(how)?'Step Up for Students':(how||'ProCare'),agency:agency(how),amount:Math.abs(+p.amount||0),from:'ProCare'});});
+  (L[fid]||[]).forEach(function(e){if(e.kind==='undo'&&e.undoes)undone[String(e.undoes)]=1;});
+  (L[fid]||[]).forEach(function(e){var d=ymd(e.at),a=Math.round((+e.amount||0)*100)/100;if(!d||undone[String(e.id||'')])return;
+   if(e.kind==='bill')tx.push({date:d,kind:'charge',what:e.note||'Weekly tuition',amount:a,from:'Bear Line'});
+   else if(e.kind==='payment')tx.push({date:d,kind:'payment',what:'Payment',how:e.how||'',amount:Math.abs(a),from:'Bear Line'});
+   else if(e.kind==='owed'&&Math.abs(a)>=0.005)tx.push({date:d,kind:a<0?'credit':'charge',what:'Balance updated by the office',amount:Math.abs(a),from:'Bear Line'});});
+  tx.sort(function(a,b){return a.date.localeCompare(b.date);});
+  return {id:fid,payer:f.payer||f.key||kids.join(', '),kids:kids,balance:Math.round((+f.balance||0)*100)/100,weekly:+f.weekly||0,tx:tx};
+ }).sort(function(a,b){return a.payer.localeCompare(b.payer);});
+ $('sFam').innerHTML='<option value="">All families</option>'+FAM.map(function(f){return '<option value="'+esc(f.id)+'">'+esc(f.payer)+(f.kids.length?' ('+esc(f.kids.join(', '))+')':'')+'</option>';}).join('');
+ var asOf=D.families&&D.families.asOf;$('sub').textContent=(SCHOOL==='DeLand 2'?'DeLand':SCHOOL)+' · '+FAM.length+' families'+(asOf?' · ProCare numbers brought over '+nice(asOf):'');}
+var ready=fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:PIN,school:SCHOOL,action:'bill_report'})}).then(function(r){return r.json();}).then(function(j){if(j.error||!j.ok)throw new Error(j.error||'Could not reach Bear Line right now.');D=j;build();}).catch(function(e){err(e.message);$('sub').textContent='';throw e;});
+
+/* ---- deposit ---- */
+function dep(){var f=$('dFrom').value,t=$('dTo').value,rows=[],by={},tot=0;
+ FAM.forEach(function(x){x.tx.forEach(function(e){if(e.kind==='payment'&&e.date>=f&&e.date<=t)rows.push({date:e.date,payer:x.payer,kids:x.kids.join(', '),how:e.how||'',amount:e.amount,from:e.from});});});
+ rows.sort(function(a,b){return a.date.localeCompare(b.date)||a.payer.localeCompare(b.payer);});
+ rows.forEach(function(r){var k=(r.how||'Other').replace(/\s*\(.*\)$/,'')||'Other';by[k]=(by[k]||0)+r.amount;tot+=r.amount;});
+ $('dCards').innerHTML='<div class="card">Total<b>'+money(tot)+'</b>'+rows.length+' payments</div>'+Object.keys(by).sort().map(function(k){return '<div class="card">'+esc(k)+'<b>'+money(by[k])+'</b></div>';}).join('');
+ var h='<tr><th>Date</th><th>Family</th><th>Children</th><th>Paid by</th><th class="n">Amount</th><th>Recorded in</th></tr>',last='',day=0;
+ rows.forEach(function(r,i){if(last&&r.date!==last){h+='<tr class="tot"><td colspan="4">'+nice(last)+' total</td><td class="n">'+money(day)+'</td><td></td></tr>';day=0;}last=r.date;day+=r.amount;
+  h+='<tr><td>'+nice(r.date)+'</td><td>'+esc(r.payer)+'</td><td class="muted">'+esc(r.kids)+'</td><td>'+esc(r.how)+'</td><td class="n">'+money(r.amount)+'</td><td class="muted">'+esc(r.from)+'</td></tr>';});
+ if(last)h+='<tr class="tot"><td colspan="4">'+nice(last)+' total</td><td class="n">'+money(day)+'</td><td></td></tr>';
+ if(!rows.length)h+='<tr><td colspan="6" class="muted">No payments recorded for these dates.</td></tr>';
+ $('dTbl').innerHTML=h;}
+$('dGo').onclick=function(){ready.then(dep);};
+
+/* ---- statements ---- */
+function stmtOf(x,ym){var s=ym+'-01',e=ym+'-31',after=0,inM=[],ch=0,pd=0;
+ x.tx.forEach(function(t){var sign=t.kind==='charge'?1:-1;if(t.date>=s)after+=sign*t.amount;if(t.date>=s&&t.date<=e){inM.push(t);if(sign>0)ch+=t.amount;else pd+=t.amount;}});
+ var start=Math.round((x.balance-after)*100)/100,end=Math.round((start+ch-pd)*100)/100;return {start:start,end:end,ch:ch,pd:pd,tx:inM};}
+function stmt(){var ym=$('sMonth').value,fid=$('sFam').value,mName=new Date(ym+'-15T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+ var list=FAM.filter(function(f){return fid?f.id===fid:true;}),h='';
+ list.forEach(function(x){var s=stmtOf(x,ym);if(!fid&&!s.tx.length&&Math.abs(s.end)<0.005)return;var run=s.start;
+  h+='<div class="stmt"><div class="hd"><div><img src="bp-logo.png" alt="" style="height:44px;vertical-align:middle"> <b>Kid City USA '+(SCHOOL==='DeLand 2'?'DeLand':esc(SCHOOL))+'</b></div><div><b>Statement for '+esc(mName)+'</b></div></div>'+
+   '<h3>'+esc(x.payer)+'</h3><div class="muted">'+esc(x.kids.join(', '))+'</div>'+
+   '<table style="margin-top:8px"><tr><th>Date</th><th>What</th><th class="n">Charges</th><th class="n">Payments</th><th class="n">Balance</th></tr><tr><td></td><td><b>Starting balance</b></td><td></td><td></td><td class="n">'+money(s.start)+'</td></tr>'+
+   s.tx.map(function(t){var c=t.kind==='charge';run+=c?t.amount:-t.amount;return '<tr><td>'+nice(t.date)+'</td><td>'+esc(t.kind==='payment'?'Payment'+(t.how?' ('+t.how+')':''):t.what)+'</td><td class="n">'+(c?money(t.amount):'')+'</td><td class="n">'+(c?'':money(t.amount))+'</td><td class="n">'+money(run)+'</td></tr>';}).join('')+
+   '<tr class="tot"><td></td><td>Ending balance</td><td class="n">'+money(s.ch)+'</td><td class="n">'+money(s.pd)+'</td><td class="n">'+money(s.end)+'</td></tr></table>'+
+   '<div class="note">'+(s.end>0.005?'Amount due: <b>'+money(s.end)+'</b>.':s.end<-0.005?'Credit on the account: <b>'+money(-s.end)+'</b>.':'Paid in full. Thank you!')+(x.weekly?' Weekly tuition: '+money(x.weekly)+'.':'')+'</div></div>';});
+ $('sOut').innerHTML=h||'<p class="muted">No activity this month.</p>';}
+$('sGo').onclick=function(){ready.then(stmt);};
+
+/* ---- aging ---- */
+function days(d){return Math.floor((new Date(etToday()+'T12:00:00')-new Date(d+'T12:00:00'))/864e5);}
+function aging(){var rows=[],T=[0,0,0,0,0];
+ FAM.forEach(function(x){if(x.balance<=0.005)return;var left=x.balance,b=[0,0,0,0],ch=x.tx.filter(function(t){return t.kind==='charge';}).reverse();
+  ch.forEach(function(t){if(left<=0.005)return;var a=Math.min(left,t.amount),d=days(t.date);b[d<=30?0:d<=60?1:d<=90?2:3]+=a;left-=a;});if(left>0.005)b[3]+=left;
+  var lp=null;for(var i=x.tx.length-1;i>=0;i--){if(x.tx[i].kind==='payment'){lp=x.tx[i];break;}}
+  rows.push({x:x,b:b,lp:lp});T[0]+=b[0];T[1]+=b[1];T[2]+=b[2];T[3]+=b[3];T[4]+=x.balance;});
+ rows.sort(function(a,b){return (b.b[3]-a.b[3])||(b.x.balance-a.x.balance);});
+ $('aCards').innerHTML='<div class="card">Total owed<b>'+money(T[4])+'</b>'+rows.length+' families</div><div class="card">0-30 days<b>'+money(T[0])+'</b></div><div class="card">31-60<b>'+money(T[1])+'</b></div><div class="card">61-90<b>'+money(T[2])+'</b></div><div class="card">Over 90<b class="'+(T[3]>0?'red':'')+'">'+money(T[3])+'</b></div>';
+ $('aTbl').innerHTML='<tr><th>Family</th><th>Children</th><th class="n">0-30</th><th class="n">31-60</th><th class="n">61-90</th><th class="n">Over 90</th><th class="n">Balance</th><th>Last payment</th></tr>'+
+  rows.map(function(r){return '<tr><td>'+esc(r.x.payer)+'</td><td class="muted">'+esc(r.x.kids.join(', '))+'</td>'+r.b.map(function(v,i){return '<td class="n'+(i>=2&&v>0?' red':'')+'">'+(v>0.005?money(v):'')+'</td>';}).join('')+'<td class="n"><b>'+money(r.x.balance)+'</b></td><td>'+(r.lp?nice(r.lp.date)+' · '+money(r.lp.amount):'<span class="red">none on file</span>')+'</td></tr>';}).join('')+
+  '<tr class="tot"><td colspan="2">Total</td><td class="n">'+money(T[0])+'</td><td class="n">'+money(T[1])+'</td><td class="n">'+money(T[2])+'</td><td class="n">'+money(T[3])+'</td><td class="n">'+money(T[4])+'</td><td></td></tr>';}
+
+/* ---- agency split ---- */
+function split(){var B=(D.billing&&D.billing.boxes)||{},whoT={},rows=[];
+ Object.keys(B).forEach(function(k){var x=B[k]||{};if(x.status&&!/enrolled|active/i.test(x.status))return;var r={name:x.name||k,room:x.room||'',prog:x.prog||'',parent:0,elc:0,vpk:0,other:0,notes:[]};
+  (x.lines||[]).forEach(function(l){var who=String(l.who||'Parent'),cyc=String(l.cycle||'Weekly'),a=+l.amount||0,wk=/daily/i.test(cyc)?a*5:a;
+   var key=who+' · '+cyc;whoT[key]=(whoT[key]||0)+a;
+   if(/parent/i.test(who))r.parent+=wk;else if(/elc|school\s*readiness/i.test(who))r.elc+=a;else if(/vpk/i.test(who))r.vpk+=a;else{r.other+=wk;r.notes.push(who);}});
+  rows.push(r);});
+ rows.sort(function(a,b){return a.room.localeCompare(b.room)||a.name.localeCompare(b.name);});
+ $('pCards').innerHTML=Object.keys(whoT).sort().map(function(k){return '<div class="card">'+esc(k)+'<b>'+money(whoT[k])+'</b>'+(/daily/i.test(k)?'a day':'a week')+'</div>';}).join('');
+ var t={p:0,e:0,v:0,o:0};rows.forEach(function(r){t.p+=r.parent;t.e+=r.elc;t.v+=r.vpk;t.o+=r.other;});
+ $('pTbl').innerHTML='<tr><th>Child</th><th>Room</th><th>Program</th><th class="n">Parent (weekly)</th><th class="n">ELC (daily)</th><th class="n">VPK (daily)</th><th class="n">Other (weekly)</th></tr>'+
+  rows.map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.room)+'</td><td>'+esc(r.prog)+'</td><td class="n">'+(r.parent?money(r.parent):'')+'</td><td class="n">'+(r.elc?money(r.elc):'')+'</td><td class="n">'+(r.vpk?money(r.vpk):'')+'</td><td class="n">'+(r.other?money(r.other)+' <small class="muted">'+esc(r.notes.join(', '))+'</small>':'')+'</td></tr>';}).join('')+
+  '<tr class="tot"><td colspan="3">Total ('+rows.length+' children)</td><td class="n">'+money(t.p)+'</td><td class="n">'+money(t.e)+'</td><td class="n">'+money(t.v)+'</td><td class="n">'+money(t.o)+'</td></tr>';}
+
+/* ---- Excel ---- */
+function csvCell(v){v=String(v==null?'':v).replace(/\s+/g,' ').trim();return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+[].forEach.call(document.querySelectorAll('[data-csv]'),function(b){b.onclick=function(){var rows=[].map.call(document.querySelectorAll('#'+b.dataset.csv+' tr'),function(tr){return [].map.call(tr.children,function(c){return csvCell(c.innerText);}).join(',');});
+ if(rows.length<2){err('Nothing to export yet.');return;}var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=b.dataset.name+'-'+(SCHOOL==='DeLand 2'?'deland':'sanford')+'-'+etToday()+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},500);};});
+
+/* ---- tabs ---- */
+(function(){var t=etToday();$('dFrom').value=t;$('dTo').value=t;$('sMonth').value=t.slice(0,7);})();
+function show(t){[].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.dataset.t===t);});['dep','stmt','aging','split'].forEach(function(k){$('v-'+k).hidden=k!==t;});
+ try{history.replaceState(null,'','?tab='+t);}catch(e){}ready.then(function(){({dep:dep,stmt:stmt,aging:aging,split:split})[t]();}).catch(function(){});}
+[].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.onclick=function(){show(b.dataset.t);};});
+show((/[?&]tab=(\w+)/.exec(location.search)||[])[1]||'dep');
+</script>
+</body></html>

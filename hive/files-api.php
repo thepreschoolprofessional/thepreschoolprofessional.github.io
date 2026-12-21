@@ -2074,6 +2074,19 @@ if (date('Y-m-d') <= '2027-01-15' && (function_exists('litespeed_finish_request'
 exit;
 }
 
+/* 12/21/26 (Mrs. Bear, Families & Billing tab): billing reports (daily deposit, family statements, aging, agency split). Read-only copy of
+   this school's Bear Line families.json / ledger.json / billing.json from bearline-billing.php. Directors and the owner only. Moves no money. */
+if ($action === 'bill_report'){
+if (!$isDir) fail('Directors only.', 403);
+foreach ([dirname(__DIR__, 2), dirname(__DIR__), __DIR__] as $d0){ if (file_exists($d0.'/elc-sync-code.php')) include_once $d0.'/elc-sync-code.php'; }
+if (!defined('ELC_SYNC_CODE')) fail('Bear Line is not connected from here yet.', 500);
+$u = ($school === 'Sanford') ? 'https://bearphonicsacademy.com/elc-94f077be04/bearline-billing.php' : (($school === 'DeLand 2') ? 'https://bearphonicsacademy.com/elc-1ce53ee46c/bearline-billing.php' : '');
+if ($u === '') fail('Pick a school first.');
+$ctx = stream_context_create(['http'=>['method'=>'POST', 'header'=>"Content-Type: application/json\r\n", 'content'=>json_encode(['action'=>'hive_billing', 'code'=>ELC_SYNC_CODE]), 'timeout'=>25, 'ignore_errors'=>true]]);
+$raw = (string)@file_get_contents($u, false, $ctx); $j = json_decode($raw, true);
+if (!is_array($j) || empty($j['ok'])) fail('Could not reach this school\'s Bear Line right now.', 502);
+header('Cache-Control: no-store'); echo $raw; exit;
+}
 /* 12/21/26 (Mrs. Bear, Settings tab): School settings. Room seats (for the Openings forecast), room ages, rate sheet, notes. Directors and the owner. */
 if ($action === 'ss_get' || $action === 'ss_set'){
 if (!$isDir) fail('Directors only.', 403);
