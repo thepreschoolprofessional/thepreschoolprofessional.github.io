@@ -42,7 +42,7 @@ function okpass($sk, $p){ global $SECRET; $x = explode('.', (string)$p); if (cou
 /* ---- director login: the school's director code (or the owner's) opens everything for 4 hours, from anywhere ---- */
 function mkdtok($sk, $e){ global $SECRET; return hash_hmac('sha256', 'dir|'.$sk.'|'.$e, $SECRET); }
 function okdtok($sk, $t){ $x = explode('.', (string)$t); if (count($x) !== 2 || !ctype_digit($x[0]) || (int)$x[0] < time()) return false; return hash_equals(mkdtok($sk, $x[0]), $x[1]); }
-/* 12/17/26: kitchen-only sign-in (staff on $SP_KITCHEN_NAMES in staff-pin.inc.php, e.g. Miss Angelina at DeLand 2). Opens the Kitchen Pack only. */
+/* Kitchen-only sign-in: since 12/21/26 any staff member's own clock-in PIN (sp_kitchen_pin in staff-pin.inc.php). Opens the Kitchen Pack only, minus $KSTAFF_NO. */
 function mkktok($sk, $e){ global $SECRET; return hash_hmac('sha256', 'kit|'.$sk.'|'.$e, $SECRET); }
 function okktok($sk, $t){ $x = explode('.', (string)$t); if (count($x) !== 2 || !ctype_digit($x[0]) || (int)$x[0] < time()) return false; return hash_equals(mkktok($sk, $x[0]), $x[1]); }
 if ($act === 'dirlogin'){
@@ -84,6 +84,11 @@ if (!$IPASS && !okpass($sk, $in['pass'] ?? '')) fail('need_location', 403);
 $pk = (string)($in['p'] ?? '');
 if (in_array($pk, ['office','kitchen'], true) && !okdtok($sk, $in['dtok'] ?? '') && !($pk === 'kitchen' && okktok($sk, $in['dtok'] ?? ''))) fail('need_director', 403);
 if ($pk === 'visitor' && !in_array($act, ['info','visitor_in','visitor_out'], true)) fail('Not available here.', 403);
+/* 12/21/26 Mrs. Bear: staff signed in to the Kitchen Pack with their own PIN get everything except Food Program Attendance (food),
+   Official Forms (subs) and Site Reviews & Inspections (rev_list, rev_get). Those stay director-only. */
+$KSTAFF = ($pk === 'kitchen' && !okdtok($sk, $in['dtok'] ?? '') && okktok($sk, $in['dtok'] ?? ''));
+$KSTAFF_NO = ['food','subs','rev_list','rev_get'];
+if ($KSTAFF && in_array($act, $KSTAFF_NO, true)) fail('Directors only. Ask the director to open this.', 403);
 
 /* ---- fixed forms (match the Director Portal official forms) ---- */
 $BLDG = 'Whole Building / Common Areas';
