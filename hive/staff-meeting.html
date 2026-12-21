@@ -46,9 +46,9 @@ textarea{min-height:120px}
    staff member's Staff File. Director view = portal director PIN. Staff view = anyone, with their own Bear Line PIN. */
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var ss=function(k){try{return sessionStorage.getItem(k)||''}catch(e){return ''}};
-var PIN=ss('hivePin'),ROLE=ss('hiveRole'),OWNER=ss('hiveOwner')==='1',Q=new URLSearchParams(location.search);
+var PIN=ss('hivePin')||(ss('hiveOwner')==='1'?ss('hiveOwnerPin'):''),ROLE=ss('hiveRole'),OWNER=ss('hiveOwner')==='1',Q=new URLSearchParams(location.search);
 var SCHOOL=/deland/i.test(Q.get('s')||'')?'DeLand 2':/sanford/i.test(Q.get('s')||'')?'Sanford':(ss('hiveSchool')||(/deland/.test(ROLE)?'DeLand 2':/sanford/.test(ROLE)?'Sanford':''));
-try{var b=document.getElementById('back');if(ROLE.indexOf('director')===0)b.href='director.html';if(OWNER&&!ROLE)b.href='owner.html';if(!PIN)b.href='index.html'}catch(e){}
+try{var b=document.getElementById('back');if(ROLE.indexOf('director')===0||(OWNER&&!ROLE))b.href='app.html';if(!PIN)b.href='index.html'}catch(e){}
 var app=document.getElementById('app'),D=null,CUR=null;
 function api(o){o.school=o.school||SCHOOL;return fetch('staff-meeting-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(function(r){return r.json()})}
 function dapi(o){o.pin=PIN;return api(o)}
@@ -108,11 +108,19 @@ function staffView(opt){
 function topicOpts(sel){return SM_TOPICS.map(function(t){return'<option value="'+t.id+'"'+(t.id===sel?' selected':'')+'>'+esc(t.title)+'</option>'}).join('')}
 function dirView(){
  var ms=D.meetings||[],h='<div class="card"><h2>'+esc(D.school)+' staff meetings</h2><div class="sub">Set up the meeting, have every staff member sign on screen, then tap <b>Finish and file</b>. The signed record goes to the DCF Vault (kept 5 years) and into each person’s Staff File as 1 hour of in-service training.</div><div class="row" style="margin-top:10px"><select id="pick" style="flex:1"><option value="">+ New meeting</option>'+ms.map(function(m){return'<option value="'+m.date+'">'+esc(usd(m.date))+' · '+esc(m.topic)+' · '+m.n+' signed'+(m.filed?' · filed':'')+'</option>'}).join('')+'</select><button id="pk">Open</button></div></div><div id="ed"></div>';
- app.innerHTML=h;
+ app.innerHTML=h+'<div class="card" id="vm"><h2>🎬 Virtual staff meeting: who finished</h2><div class="sub">Staff watch the month’s slides on their own and sign at the end. Each record is filed in the DCF Vault and their Staff File.</div><div id="vml" class="sub">Loading…</div></div>';
+ virtualList();
  app.querySelector('#pk').onclick=function(){var d=app.querySelector('#pick').value;if(!d){edit(null);return}dapi({action:'d_get',date:d}).then(function(j){if(j.error){alert(j.error);return}edit(j.meeting)})};
  var today=ymd(new Date()),t=ms.filter(function(m){return m.date>=today&&!m.filed}).pop();
  if(t){app.querySelector('#pick').value=t.date;app.querySelector('#pk').onclick()}else edit(null);
 }
+function mlab(m){var p=String(m).split('-');return new Date(+p[0],+p[1]-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}
+function virtualList(){dapi({action:'dv_list'}).then(function(j){var el=document.getElementById('vml');if(!el)return;if(j.error){el.innerHTML='<div class="err">'+esc(j.error)+'</div>';return}
+ el.innerHTML=(j.months||[]).map(function(m){return '<div style="margin-top:10px"><b>'+esc(mlab(m.month))+'</b> · '+m.signers.length+' signed'+
+  (m.signers.length?'<div>'+m.signers.map(function(x){return '<div class="sig"><div><b>'+esc(x.name)+'</b><div class="sub">'+esc(usd(x.date))+' · '+x.mins+' min · '+x.viewed+' of '+x.total+' slides'+(x.staffFile?' · in Staff File':'')+'</div></div><button class="ghost" data-vm="'+esc(m.month)+'" data-vi="'+x.i+'">Open record</button></div>'}).join('')+'</div>':'')+
+  (m.notYet.length?'<div class="sub">Not yet: '+esc(m.notYet.join(', '))+'</div>':'')+'</div>'}).join('')||'No virtual meetings posted yet.';
+ el.querySelectorAll('[data-vm]').forEach(function(b){b.onclick=function(){dapi({action:'dv_pdf',month:b.getAttribute('data-vm'),i:+b.getAttribute('data-vi')}).then(function(k){if(k.error){alert(k.error);return}var s2=atob(k.b64),a=new Uint8Array(s2.length);for(var q=0;q<s2.length;q++)a[q]=s2.charCodeAt(q);window.open(URL.createObjectURL(new Blob([a],{type:'application/pdf'})),'_blank')})}});
+}).catch(function(){})}
 function edit(m){
  var nd=nextMeeting(),tp=m?m.topic:SM_TOPIC_FOR(nd);
  m=m||{school:D.school,date:nd,start:'17:30',end:'18:30',ledBy:ss('hiveDirName')||'',review:'',topic:tp,sigs:[]};CUR=m;
@@ -141,7 +149,8 @@ function edit(m){
    CUR.filed=j.filed;$('#fm').innerHTML='<div class="ok">✅ Filed in the DCF Vault and in the Staff Files of '+esc((j.filed.staff||[]).join(', '))+'.</div>'+((j.filed.notFound||[]).length?'<div class="err">Not on the staff list (file by hand in Staff Files): '+esc(j.filed.notFound.join(', '))+'</div>':'');sigs()}).catch(function(e){me.disabled=false;$('#fm').innerHTML='<div class="err">'+esc(e.message||'Could not file. Try again.')+'</div>'})};
  if($('#op'))$('#op').onclick=function(){dapi({action:'d_pdf',date:CUR.date}).then(function(j){if(j.error){alert(j.error);return}var b=atob(j.b64),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);window.open(URL.createObjectURL(new Blob([a],{type:'application/pdf'})),'_blank')})};
 }
-if(PIN&&(ROLE.indexOf('director')===0||OWNER)&&Q.get('staff')!=='1'){
+/* Setting up a meeting is for directors and the owner only (Mrs. Bear 12/21): a teacher session never sees it. */
+if(PIN&&(ROLE.indexOf('director')===0||(OWNER&&!ROLE))&&Q.get('staff')!=='1'&&document.referrer.indexOf('teacher.html')<0){
  dapi({action:'d_list'}).then(function(j){if(j.error){staffView();return}D=j;SCHOOL=j.school;dirView()}).catch(function(){staffView()});
 }else staffView();
 </script></body></html>
