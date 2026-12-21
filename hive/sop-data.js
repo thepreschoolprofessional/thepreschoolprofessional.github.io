@@ -29,11 +29,11 @@ function COMB(){return [T('08:30','09:00','Centers & Morning Work'),T('09:00','0
 function FOURS(){return [T('08:30','08:50','Morning Work'),T('08:50','09:00','Clean Up'),T('09:00','09:45','Learn and Play Room'),T('09:45','10:30','Circle Time, Morning Meeting, Music & Movement'),T('10:30','11:00','Outside Play',1),T('11:00','12:00','Lunch & Bathroom',1),T('12:00','14:30','Quiet Time in the 3/4 rest room (Three\'s and Four\'s together)',1),T('14:30','15:00','Wake Up / Bathroom / Pull-Ups'),T('15:00','15:30','Snack'),T('15:30','16:30','Outside or Playroom',1),T('16:30','17:00','Come Inside: Table Tops (Crafts / STREAM)'),T('17:00','17:30','Wind-Down & Goodbyes (Reading)')];}
 function TODD(){return [T('08:30','08:40','Arrival'),T('08:40','08:45','Greeting'),T('08:45','08:50','Morning Meeting'),T('08:50','09:00','Music & Movement'),T('09:00','09:10','Circle Time'),T('09:10','09:15','Cleanup'),T('09:15','09:30','Outside Play',1),T('09:30','09:45','Wash Up'),T('09:45','11:00','Centers - Craft'),T('11:00','12:00','Lunch & Diaper Changes (lunch served at 11:00)',1),T('12:00','14:30','Quiet Time / Nap',1),T('14:30','15:00','Diaper Changes & Potty'),T('15:00','15:30','Snack'),T('15:30','16:00','Outside Play',1),T('16:00','16:45','Centers #1'),T('16:45','17:15','Centers #2'),T('17:15','17:30','Wind-Down & Goodbye')];}
 
-/* Sanford rooms, built from SOP-27. Miss Sheena is the Sanford director / VPK lead / opener. Miss Ashyia left; Miss Juliana took her afterschool slot. */
-function SAN_TODD(){return [T('07:45','08:30','Miss Bri runs the Before-School bus, then opens the Toddler room and takes toddlers from the opener'),T('09:00','09:30','Morning Meeting (circle in the Toddler room)'),T('09:30','10:00','Outside time',1),T('10:15','11:15','Lunch and diaper change (Bri; Sheena helps at 10:15 and takes over at 11:00)',1),T('11:00','12:30','Bri\'s break: Miss Sheena covers the Toddler room'),T('11:15','13:30','Quiet time / nap (lights low, music on)',1),T('12:30','13:30','Bri back in the room'),T('13:30','14:30','Wake up. Snack is brought TO the Toddler room, then table time'),T('14:30','15:30','Miss Juliana takes the Toddler room while Bri starts the bus (idles 15 min) and runs the 2:45 afterschool pickup'),T('15:00','15:15','Outside time (2nd), with Juliana'),T('15:30','17:15','Bri back in the Toddler room (centers, table time, tidy from 4:30)'),T('17:15','17:30','Bri\'s shift ends. Toddlers still here combine into VPK if ratio allows')];}
-function SAN_TODD_WED(){return [T('07:45','08:30','Miss Bri runs the Before-School bus, then opens the Toddler room'),T('09:00','09:30','Morning Meeting (circle in the Toddler room)'),T('09:30','10:00','Outside time',1),T('10:15','11:15','Lunch and diaper change (Bri; Sheena helps at 10:15 and takes over at 11:00)',1),T('11:00','12:30','Bri\'s break: Miss Sheena covers the Toddler room'),T('11:15','13:30','Quiet time / nap (lights low, music on)',1),T('12:30','13:30','Bri back in the room'),T('13:30','14:30','WEDNESDAY: Miss Juliana takes the Toddler room at 1:30. Bri starts the bus at 1:30 and leaves for the 1:45 pickup. Toddlers wake, snack is brought to the room, then table time'),T('14:00','14:15','Outside time (2nd), with Juliana'),T('14:30','17:15','Bus returns at 2:30: Bri back in the Toddler room (centers, table time, tidy from 4:30)'),T('17:15','17:30','Bri\'s shift ends. Toddlers still here combine into VPK if ratio allows')];}
-function SAN_VPK(){return [T('06:30','07:45','Miss Sheena (opener) has VPK early arrivals and Before-School children in the VPK room until the 7:45 bus'),T('08:30','09:00','Miss Madiha arrives and joins VPK'),T('09:00','09:30','Morning Meeting'),T('09:30','10:15','Centers and learning time'),T('10:15','11:00','Miss Sheena helps Bri serve toddler lunch, then preps the VPK lunch'),T('11:00','11:30','Outside (Madiha takes VPK out; weather bad = a back empty classroom)',1),T('11:30','12:30','Lunch',1),T('12:30','14:30','Quiet time / nap. Cleaning charts done on the teacher portal in this window (walk the room)',1),T('14:30','15:00','Wake up. Mats away, 4 afterschool tables set out. Snack on the cafeteria side of the VPK room',1),T('15:00','15:30','Cafeteria-side tabletop activities. Afterschool snack is set out on the classroom side'),T('15:30','16:15','VPK outside with Miss Juliana (weather bad = back empty classroom)'),T('16:15','17:15','Cafeteria-side tabletop (Madiha) while the classroom side is reset'),T('17:15','17:30','All classrooms combine on the carpet: book, video or phonics until pickup'),T('17:30','','Closing: lights off except the front, AC off, thermostat 79 F')];}
-function SAN_VPK_WED(){return [T('06:30','07:45','Miss Sheena (opener) has VPK early arrivals and Before-School children in the VPK room until the 7:45 bus'),T('08:30','09:00','Miss Madiha arrives and joins VPK'),T('09:00','09:30','Morning Meeting'),T('09:30','10:15','Centers and learning time'),T('10:15','11:00','Miss Sheena helps Bri serve toddler lunch, then preps the VPK lunch'),T('11:00','11:30','Outside (Madiha takes VPK out)',1),T('11:30','12:30','Lunch',1),T('12:30','13:30','Quiet time / nap (Wednesday nap ends at 1:30)',1),T('13:30','14:00','WEDNESDAY: wake up at 1:30, mats away, 4 afterschool tables set out. Snack on the cafeteria side of the VPK room',1),T('14:00','14:30','Cafeteria-side tabletop. Afterschool snack set out on the classroom side'),T('14:30','15:15','VPK outside with Miss Juliana. Afterschoolers arrive 2:30 for snack and homework with Madiha'),T('15:15','16:15','Cafeteria-side tabletop (Madiha resets the classroom side)'),T('16:15','17:30','All classrooms combine on the carpet until pickup'),T('17:30','','Closing: lights off except the front, AC off, thermostat 79 F')];}
+/* Sanford rooms, built from SOP-27. Mrs. Sheena is the Sanford director / VPK lead / opener. Miss Ashyia left; Miss Juliana took her afterschool slot. */
+function SAN_TODD(){return [T('07:45','08:30','Miss Bri runs the Before-School bus, then opens the Toddler room and takes toddlers from the opener'),T('09:00','09:30','Morning Meeting (circle in the Toddler room)'),T('09:30','10:00','Outside time',1),T('10:15','11:15','Lunch and diaper change (Bri; Sheena helps at 10:15 and takes over at 11:00)',1),T('11:00','12:30','Bri\'s break: Mrs. Sheena covers the Toddler room'),T('11:15','13:30','Quiet time / nap (lights low, music on)',1),T('12:30','13:30','Bri back in the room'),T('13:30','14:30','Wake up. Snack is brought TO the Toddler room, then table time'),T('14:30','15:30','Miss Juliana takes the Toddler room while Bri starts the bus (idles 15 min) and runs the 2:45 afterschool pickup'),T('15:00','15:15','Outside time (2nd), with Juliana'),T('15:30','17:15','Bri back in the Toddler room (centers, table time, tidy from 4:30)'),T('17:15','17:30','Bri\'s shift ends. Toddlers still here combine into VPK if ratio allows')];}
+function SAN_TODD_WED(){return [T('07:45','08:30','Miss Bri runs the Before-School bus, then opens the Toddler room'),T('09:00','09:30','Morning Meeting (circle in the Toddler room)'),T('09:30','10:00','Outside time',1),T('10:15','11:15','Lunch and diaper change (Bri; Sheena helps at 10:15 and takes over at 11:00)',1),T('11:00','12:30','Bri\'s break: Mrs. Sheena covers the Toddler room'),T('11:15','13:30','Quiet time / nap (lights low, music on)',1),T('12:30','13:30','Bri back in the room'),T('13:30','14:30','WEDNESDAY: Miss Juliana takes the Toddler room at 1:30. Bri starts the bus at 1:30 and leaves for the 1:45 pickup. Toddlers wake, snack is brought to the room, then table time'),T('14:00','14:15','Outside time (2nd), with Juliana'),T('14:30','17:15','Bus returns at 2:30: Bri back in the Toddler room (centers, table time, tidy from 4:30)'),T('17:15','17:30','Bri\'s shift ends. Toddlers still here combine into VPK if ratio allows')];}
+function SAN_VPK(){return [T('06:30','07:45','Mrs. Sheena (opener) has VPK early arrivals and Before-School children in the VPK room until the 7:45 bus'),T('08:30','09:00','Miss Madiha arrives and joins VPK'),T('09:00','09:30','Morning Meeting'),T('09:30','10:15','Centers and learning time'),T('10:15','11:00','Mrs. Sheena helps Bri serve toddler lunch, then preps the VPK lunch'),T('11:00','11:30','Outside (Madiha takes VPK out; weather bad = a back empty classroom)',1),T('11:30','12:30','Lunch',1),T('12:30','14:30','Quiet time / nap. Cleaning charts done on the teacher portal in this window (walk the room)',1),T('14:30','15:00','Wake up. Mats away, 4 afterschool tables set out. Snack on the cafeteria side of the VPK room',1),T('15:00','15:30','Cafeteria-side tabletop activities. Afterschool snack is set out on the classroom side'),T('15:30','16:15','VPK outside with Miss Juliana (weather bad = back empty classroom)'),T('16:15','17:15','Cafeteria-side tabletop (Madiha) while the classroom side is reset'),T('17:15','17:30','All classrooms combine on the carpet: book, video or phonics until pickup'),T('17:30','','Closing: lights off except the front, AC off, thermostat 79 F')];}
+function SAN_VPK_WED(){return [T('06:30','07:45','Mrs. Sheena (opener) has VPK early arrivals and Before-School children in the VPK room until the 7:45 bus'),T('08:30','09:00','Miss Madiha arrives and joins VPK'),T('09:00','09:30','Morning Meeting'),T('09:30','10:15','Centers and learning time'),T('10:15','11:00','Mrs. Sheena helps Bri serve toddler lunch, then preps the VPK lunch'),T('11:00','11:30','Outside (Madiha takes VPK out)',1),T('11:30','12:30','Lunch',1),T('12:30','13:30','Quiet time / nap (Wednesday nap ends at 1:30)',1),T('13:30','14:00','WEDNESDAY: wake up at 1:30, mats away, 4 afterschool tables set out. Snack on the cafeteria side of the VPK room',1),T('14:00','14:30','Cafeteria-side tabletop. Afterschool snack set out on the classroom side'),T('14:30','15:15','VPK outside with Miss Juliana. Afterschoolers arrive 2:30 for snack and homework with Madiha'),T('15:15','16:15','Cafeteria-side tabletop (Madiha resets the classroom side)'),T('16:15','17:30','All classrooms combine on the carpet until pickup'),T('17:30','','Closing: lights off except the front, AC off, thermostat 79 F')];}
 function SAN_AFT(){return [T('06:30','07:45','Before-School group sits in the VPK room with the opener until the 7:45 bus'),T('14:45','15:30','Miss Bri picks up the afterschoolers from their elementary schools'),T('15:30','16:15','Book bags down, then snack (already set out in the VPK classroom) and homework help with Madiha'),T('16:15','17:15','Outside with Miss Juliana (weather bad = back empty classroom; too hot = swap with Madiha or Bri)'),T('17:15','17:30','Carpet time with VPK until pickup')];}
 function SAN_AFT_WED(){return [T('06:30','07:45','Before-School group sits in the VPK room with the opener until the 7:45 bus'),T('13:45','14:30','WEDNESDAY: Miss Bri picks up the afterschoolers at 1:45'),T('14:30','15:15','Book bags down, then snack and homework help with Madiha'),T('15:15','16:15','Outside with Miss Juliana'),T('16:15','17:30','Carpet time with VPK until pickup')];}
 var DEF={
@@ -79,32 +79,32 @@ var DEF={
   signedBy:'your director',
   rooms:{'Honeybees - Tod./Inf.':{tpl:'ones',blocks:SAN_TODD(),wed:SAN_TODD_WED(),lunch:['11:00','12:30']},'VPK/Pre-School (Pollen-Jocks)':{tpl:'fours',blocks:SAN_VPK(),wed:SAN_VPK_WED(),lunch:['12:30','13:30']},'Schoolagers (Worker Bees)':{tpl:'fours',blocks:SAN_AFT(),wed:SAN_AFT_WED(),lunch:['','']}},
   staff:[
-   {name:'Miss Sheena',role:'Director / VPK lead / opener',room:'VPK/Pre-School (Pollen-Jocks)',week:{1:{in:'06:30',out:'15:30'},2:{in:'06:30',out:'15:00'},3:{in:'06:30',out:'14:00'},4:{in:'06:30',out:'15:30'},5:{in:'06:30',out:'15:30'}},brk:{s:'08:30',e:'09:00'},note:'Morning break 8:30-9:00 daily; afternoon break 1:30-2:00 Mon/Thu/Fri'},
+   {name:'Mrs. Sheena',role:'Director / VPK lead / opener',room:'VPK/Pre-School (Pollen-Jocks)',week:{1:{in:'06:30',out:'15:30'},2:{in:'06:30',out:'15:00'},3:{in:'06:30',out:'14:00'},4:{in:'06:30',out:'15:30'},5:{in:'06:30',out:'15:30'}},brk:{s:'08:30',e:'09:00'},note:'Morning break 8:30-9:00 daily; afternoon break 1:30-2:00 Mon/Thu/Fri'},
    {name:'Miss Madiha',role:'VPK teacher',room:'VPK/Pre-School (Pollen-Jocks)',week:W('08:30','17:30'),brk:{s:'12:30',e:'13:30'}},
    {name:'Miss Bri',role:'Toddler teacher / bus',room:'Honeybees - Tod./Inf.',week:W('07:45','17:15'),brk:{s:'11:00',e:'12:30'},note:'Before-school bus 7:45; starts afternoon bus 2:30 (1:30 Wed); pickup 2:45 (1:45 Wed)'},
    {name:'Miss Juliana',role:'Afterschool teacher',room:'Schoolagers (Worker Bees)',week:{1:{in:'14:30',out:'17:30'},2:{in:'14:30',out:'17:30'},3:{in:'13:30',out:'17:30'},4:{in:'14:30',out:'17:30'},5:{in:'14:30',out:'17:30'}},brk:null}
   ],
   timeline:[
-   ['06:30','','Miss Sheena (opener)','Unlock and open. Sign in on the tablet, open the Attendance Board (Rooms board) and take a walkie-talkie from the front office. Lights on, soft music. Greet every parent and child by name. The opener has the VPK room alone for early arrivals and Before-School children until the 7:45 bus.'],
+   ['06:30','','Mrs. Sheena (opener)','Unlock and open. Sign in on the tablet, open the Attendance Board (Rooms board) and take a walkie-talkie from the front office. Lights on, soft music. Greet every parent and child by name. The opener has the VPK room alone for early arrivals and Before-School children until the 7:45 bus.'],
    ['07:45','','Miss Bri','Signs in, takes a walkie-talkie. Runs the Before-School bus to the elementary school, then opens the Toddler room and takes any toddlers from the opener.'],
    ['08:30','','Miss Madiha','Signs in, takes a walkie-talkie, joins VPK.'],
-   ['08:30','09:00','Miss Sheena (morning break)','Every day. Madiha covers VPK alone while Sheena is on break.'],
+   ['08:30','09:00','Mrs. Sheena (morning break)','Every day. Madiha covers VPK alone while Sheena is on break.'],
    ['09:00','','Morning Meeting','VPK and Toddler circle up in their own rooms.'],
    ['09:30','10:00','Toddler (Bri)','Outside time.'],
-   ['10:00','','Miss Sheena','Headcount of every age group in every room (Ones, Twos, Threes, Fours, Fives), checked against the ratio chart BEFORE any break starts.'],
-   ['10:15','11:15','Toddler (Bri)','Lunch and diaper change. Miss Sheena helps Bri serve toddler lunch, then preps the VPK lunch.'],
-   ['11:00','12:30','Miss Bri (break)','Break. Miss Sheena gives Bri her break and covers the Toddler room for lunch wrap-up, quiet-time settle and nap.'],
+   ['10:00','','Mrs. Sheena','Headcount of every age group in every room (Ones, Twos, Threes, Fours, Fives), checked against the ratio chart BEFORE any break starts.'],
+   ['10:15','11:15','Toddler (Bri)','Lunch and diaper change. Mrs. Sheena helps Bri serve toddler lunch, then preps the VPK lunch.'],
+   ['11:00','12:30','Miss Bri (break)','Break. Mrs. Sheena gives Bri her break and covers the Toddler room for lunch wrap-up, quiet-time settle and nap.'],
    ['11:00','11:30','VPK (Madiha)','Madiha takes VPK outside alone.'],
    ['11:15','','Toddler','Quiet time begins: lights low, music on.'],
    ['11:30','12:30','VPK','Lunch.'],
-   ['12:30','','Miss Bri returns','Bri resumes the Toddler room. VPK quiet time begins. Miss Sheena comes over and relieves Madiha for her lunch break, and covers the VPK nap room.'],
+   ['12:30','','Miss Bri returns','Bri resumes the Toddler room. VPK quiet time begins. Mrs. Sheena comes over and relieves Madiha for her lunch break, and covers the VPK nap room.'],
    ['12:30','14:30','VPK','Quiet time / nap. Cleaning charts are done on the teacher portal in this window. Walk the room; do not just click submit. Good time for lesson plans and prepping tomorrow.'],
-   ['12:30','13:30','Miss Madiha (break)','Lunch break. Miss Sheena covers VPK.'],
+   ['12:30','13:30','Miss Madiha (break)','Lunch break. Mrs. Sheena covers VPK.'],
    ['13:30','','Toddler','Quiet time ends. Snack is brought to the Toddler room, then table time.'],
-   ['13:30','14:00','Miss Sheena (afternoon break)','Mon/Thu/Fri only (not Wednesday). Madiha covers the VPK nap room.'],
-   ['14:00','','Miss Sheena returns','Back in VPK.'],
-   ['15:00','','Miss Sheena (Tuesday)','Tuesday her shift ends at 3:00; Madiha covers VPK alone from 3:00 to 3:30.'],
-   ['15:30','','Miss Sheena (Mon/Thu/Fri)','Shift ends. From here Madiha runs VPK until close.'],
+   ['13:30','14:00','Mrs. Sheena (afternoon break)','Mon/Thu/Fri only (not Wednesday). Madiha covers the VPK nap room.'],
+   ['14:00','','Mrs. Sheena returns','Back in VPK.'],
+   ['15:00','','Mrs. Sheena (Tuesday)','Tuesday her shift ends at 3:00; Madiha covers VPK alone from 3:00 to 3:30.'],
+   ['15:30','','Mrs. Sheena (Mon/Thu/Fri)','Shift ends. From here Madiha runs VPK until close.'],
    ['14:30','','Miss Juliana','Signs in, takes a walkie-talkie, takes over the Toddler room from Bri.'],
    ['14:30','','Miss Bri','Starts the bus and lets it idle about 15 minutes so the AC cools it down.'],
    ['14:30','15:00','VPK','Wake up: mats and blankets away at once, four afterschool tables set out (8 chairs each, two on the classroom side and two on the cafeteria side). Snack on the cafeteria side of the VPK room. It is the same room, so ratio never changes.'],
@@ -117,14 +117,14 @@ var DEF={
    ['17:15','','Miss Bri','Shift ends. Toddlers still here combine into VPK if ratio allows, otherwise split appropriately.'],
    ['17:15','17:30','All classrooms','Afterschool comes in; everyone sits together on the carpet for a book, video or phonics until pickup.'],
    ['17:30','','Closing','Madiha verifies the end-of-day inspection is done on the teacher portal. Carts restocked outside each door, rooms tidy, staff bathroom wiped, mop bucket emptied. Lights off except the front, AC off, thermostat 79 F (72 F at opening if hot).'],
-   ['13:30','','WED ONLY: early release','Miss Sheena works 6:30 AM to 2:00 PM on Wednesday (morning break only). Everything from 1:30 PM runs about an hour earlier on Wednesday: VPK wakes 1:30 and has snack on the cafeteria side 1:30-2:00. Juliana starts at 1:30. Bri starts the bus at 1:30 and runs the pickup at 1:45. Afterschoolers are back at 2:30 (snack, homework with Madiha). VPK goes outside 2:30-3:15, rotation at 3:15, afterschool outside 3:15-4:15, and everyone is together on the carpet 4:15-5:30. See each room\'s schedule for the Wednesday times.']
+   ['13:30','','WED ONLY: early release','Mrs. Sheena works 6:30 AM to 2:00 PM on Wednesday (morning break only). Everything from 1:30 PM runs about an hour earlier on Wednesday: VPK wakes 1:30 and has snack on the cafeteria side 1:30-2:00. Juliana starts at 1:30. Bri starts the bus at 1:30 and runs the pickup at 1:45. Afterschoolers are back at 2:30 (snack, homework with Madiha). VPK goes outside 2:30-3:15, rotation at 3:15, afterschool outside 3:15-4:15, and everyone is together on the carpet 4:15-5:30. See each room\'s schedule for the Wednesday times.']
   ]
  }
 };
 
 /* Opening and Closing Procedures (12/8/26). Each step: [time, who, what]. Directors can change them on the page; saved copies replace these. */
 var PROC={
- 'DeLand 2':{
+ 'DeLand 2':{ver:'20261221a',/* 12/21/26 Mrs. Bear: staff order matches the 12/17 schedule; replaces older saved copies */
   opening:[
    ['06:30','Opener (Mrs. Bear)','Unlock the front door and turn on the lights. Soft music on. If it is hot, set the thermostat to 72 F.'],
    ['06:30','Opener','Clock in on the front tablet with your own Bear Line PIN. Open the Attendance Board (Rooms board). Take a walkie-talkie from the front office.'],
@@ -133,14 +133,15 @@ var PROC={
    ['06:30','Opener','Greet every parent and child by name ("Good morning"). Sign each child in on the Attendance Board. If no children yet, start breakfast prep (menu on the fridge).'],
    ['07:00','Miss Demari','Clock in with your own PIN, take a walkie, open the Infant/Toddler room (up to 4 infants, or up to 6 toddlers if no infants). Early arrivals can have a simple in-room bite.'],
    ['07:30','Opener / Miss Demari','Check the Attendance Board: every child who arrived is in the right room and the ratio checks out.'],
-   ['08:00','Miss Gul','Clock in, take a walkie, open the Toddler classroom (Honey Bees). Breakfast service starts.'],
-   ['08:30','Miss Rilah','Clock in with your own PIN, take a walkie, take the Four\'s classroom. Check your teacher cart is stocked outside your door.'],
-   ['09:00','Miss Angelina','Clock in, take a walkie, take the Three\'s classroom.'],
+   ['08:00','Miss April','Clock in with your own PIN, take a walkie, open the Toddler Front classroom (Honey Bees - Tod. Front). Breakfast service starts.'],
+   ['08:30','Miss Angelina','Clock in with your own PIN, take a walkie. Take the Three\'s and Four\'s together until Miss Gul arrives at 9:30. Check your teacher cart is stocked outside your door.'],
+   ['09:30','Miss Gul','Clock in with your own PIN, take a walkie, take the Four\'s classroom (Four\'s - Honey Combs).'],
    ['Before 1st outside','Director or opener','Playground Inspection (button below) before any child goes outside. Surface clear of glass, trash and animal waste; no broken or loose equipment.'],
-   ['By 10:00','Director','Security & Sign-in check (button below): doors locked and secured, every child here is signed in.']
+   ['By 10:00','Director','Security & Sign-in check (button below): doors locked and secured, every child here is signed in.'],
+   ['11:00','Miss Rilah (floater)','Clock in with your own PIN, take a walkie, take the Four\'s to lunch at 11:00 (Wednesday: Four\'s lunch 11:00, then the 3\'s and 4\'s together at 11:30). Runs the 3\'s + 4\'s rest room from 12:00.']
   ],
   closing:[
-   ['16:30','Before the director leaves','Confirm Miss Demari, Miss Gul, Miss Rilah and Miss Angelina are on the floor and the ratio checks out. Combine rooms as headcounts drop.'],
+   ['16:30','Before the director leaves','Confirm the closers are on the floor (Miss Demari, Miss April, Miss Angelina, Miss Gul and Miss Rilah, all until 5:30) and the ratio checks out. Combine rooms as headcounts drop.'],
    ['16:30','Each closer in their room','Start closing down your room: tidy, leave 2-3 centers out, the rest put away.'],
    ['16:30','Each closer','Restock your teacher cart (spoons, bowls, plates, paper towels, trash bags, gloves) and stage it outside your door.'],
    ['16:30','Each closer','Cleaning chart finished on the teacher portal (cleaning can be done any time; if it was not done earlier it should have been done at quiet time). Walk the room first; do not just hit submit.'],
@@ -152,20 +153,22 @@ var PROC={
    ['17:30','Every staff member','Walkie-talkie back in the front office. Clock out on the front tablet with your own PIN.']
   ]
  },
- 'Sanford':{
+ 'Sanford':{ver:'20261221a',
   opening:[
-   ['06:30','Opener (Miss Sheena)','Unlock the front door and turn on the lights. Soft music on. If it is hot, set the thermostat to 72 F.'],
+   ['06:30','Opener (Mrs. Sheena)','Unlock the front door and turn on the lights. Soft music on. If it is hot, set the thermostat to 72 F.'],
    ['06:30','Opener','Clock in on the front tablet with your own Bear Line PIN. Open the Attendance Board (Rooms board). Take a walkie-talkie from the front office.'],
    ['06:30','Opener','Walk the building: doors and gates secured, no hazards in the rooms or halls, staff bathroom and common bathrooms stocked.'],
    ['06:30','Opener','Check the fridge, freezer and sink water temperatures and log them (button below).'],
    ['06:30','Opener','Greet every parent and child by name ("Good morning"). Sign each child in on the Attendance Board. Early VPK and Before-School children stay with you in the VPK room until the 7:45 bus.'],
    ['07:45','Miss Bri','Clock in with your own PIN, take a walkie. Run the Before-School bus, then open the Toddler room and take any toddlers from the opener.'],
-   ['08:30','Miss Madiha','Clock in, take a walkie, join VPK. Covers VPK while Miss Sheena takes her 8:30 break.'],
+   ['08:30','Miss Madiha','Clock in, take a walkie, join VPK. Covers VPK while Mrs. Sheena takes her 8:30 break.'],
    ['08:30','Opener','Check the Attendance Board: every child is in the right room and the ratio checks out. Teacher carts stocked outside each door.'],
-   ['Before 1st outside','Miss Sheena','Playground Inspection (button below) before any child goes outside (Toddlers go out at 9:30). Surface clear of glass, trash and animal waste; no broken or loose equipment.'],
-   ['10:00','Miss Sheena','Headcount of every age group in every room, checked against the ratio chart, before any break starts. Security & Sign-in check (button below).']
+   ['Before 1st outside','Mrs. Sheena','Playground Inspection (button below) before any child goes outside (Toddlers go out at 9:30). Surface clear of glass, trash and animal waste; no broken or loose equipment.'],
+   ['10:00','Mrs. Sheena','Headcount of every age group in every room, checked against the ratio chart, before any break starts. Security & Sign-in check (button below).']
   ],
   closing:[
+   ['14:30','Miss Juliana','Clock in with your own PIN (Wednesday 1:30), take a walkie, take the Schoolagers (Worker Bees) room.'],
+   ['15:30','Before Mrs. Sheena leaves','Mrs. Sheena leaves at 3:30 (Tuesday 3:00, Wednesday 2:00). Confirm Miss Madiha, Miss Bri and Miss Juliana are on the floor and the ratio checks out.'],
    ['16:30','Every room','Start closing down: tidy, leave 2-3 centers out, the rest put away. Sign children out on the Attendance Board as they leave.'],
    ['16:30','Each teacher','Restock your teacher cart (spoons, bowls, plates, paper towels, trash bags, gloves) and stage it outside your door.'],
    ['17:00','Miss Bri','Toddler room tidy and cleaning chart done before your 5:15 clock-out. Toddlers still here combine into VPK if the ratio allows.'],
@@ -197,7 +200,7 @@ SOP.merge=function(school,saved){
  var d=JSON.parse(JSON.stringify(SOP.DEF[school]||{rooms:{},staff:[],timeline:[]}));saved=saved||{};
  var stale=d.ver&&(saved.ver||'')<d.ver;if(stale){saved=JSON.parse(JSON.stringify(saved));delete saved.staff;delete saved.timeline;delete saved.rooms;}
  var out={ver:d.ver||'',school:school,rooms:d.rooms,staff:d.staff,timeline:d.timeline.map(function(r,i){return {id:'t'+i,s:r[0],e:r[1],who:r[2],what:r[3]};}),days:{},signedBy:d.signedBy,standing:d.standing||[]};
- var pr=PROC[school]||{opening:[],closing:[]};['opening','closing'].forEach(function(k){out[k]=(Array.isArray(saved[k])&&saved[k].length)?saved[k]:(pr[k]||[]).map(function(r,i){return {id:k[0]+i,s:r[0],who:r[1],what:r[2]};});});
+ var pr=PROC[school]||{opening:[],closing:[]},pstale=pr.ver&&(saved.procVer||'')<pr.ver;out.procVer=pr.ver||'';['opening','closing'].forEach(function(k){out[k]=(!pstale&&Array.isArray(saved[k])&&saved[k].length)?saved[k]:(pr[k]||[]).map(function(r,i){return {id:k[0]+i,s:r[0],who:r[1],what:r[2]};});});
  SOP.addCoffee(out.closing);
  ['rooms','staff','timeline','days'].forEach(function(k){if(saved[k]!==undefined&&saved[k]!==null&&!(Array.isArray(saved[k])&&k==='rooms'))out[k]=saved[k];});
  if(Array.isArray(out.days))out.days={};
