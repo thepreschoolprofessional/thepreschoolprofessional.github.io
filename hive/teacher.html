@@ -67,7 +67,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="tab" style="background:#e91e63" onclick="location.href='parent.html'">🏡 Parent Portal</div>
 <div class="tab" style="background:#1565c0" onclick="(function(){var s=(typeof SCHOOL!=='undefined'&&SCHOOL)||window.HIVE_SCHOOL||'';try{s=s||sessionStorage.getItem('hiveSchool')||'';}catch(e){}window.open('welcome.html'+(s==='Sanford'?'?school=sanford':(s==='DeLand 2'?'?school=deland':'')),'_blank');})()">👋 Welcome Portal (new families)</div>
 <div class="tab" style="background:#6a1b9a" onclick="location.href='my-packet.html'">📝 My Packet 2026-27</div>
-<div class="tab t-send" style="background:#00897b" onclick="show('send',this);sendInit()">📤 Send Something to Parents</div>
+<div class="tab" style="background:#6a3fb5" onclick="show('hours',this);hoursInit()">🕒 My Hours &amp; Time Sheet</div>
   <div class="tab" style="background:#e8573f" onclick="show('daily',this)">📅 Daily Plans</div>
 <div class="tab" style="background:#1565c0" onclick="window.open('https://childcaretraining.myflfamilies.com/studentsite/admin/signin','_blank','noopener')">🎓 DCF Login</div>
 <div class="tab t-forms" onclick="show('ask',this)">💬 Ask Mrs. Bear & Charles</div>
@@ -102,6 +102,19 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 <div class="viewer" id="bkViewer"><div class="vbar"><b id="bkTitle"></b><a class="vbtn" id="bkFull" href="#" target="_blank" rel="noopener">⛶ Full screen</a><button class="vbtn alt" onclick="closeBook()">✕ Back to all books</button></div><iframe id="bkFrame" allow="autoplay; fullscreen" allowfullscreen></iframe></div>
 <div id="bkList" class="bkrows"><div class="empty">Loading books… 📚</div></div>
 </div>
+</div>
+<div class="panel" id="p-hours">
+<style>#p-hours .hsteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0 14px}#p-hours .hstep{background:#f4effc;border:2px solid #d9cdf2;border-radius:14px;padding:10px 12px;font-weight:700;color:#3d2a6b}#p-hours .hstep b{display:block;font-size:1.3rem;color:#6a3fb5}#p-hours .hbtns{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}#p-hours .hbtn{background:#6a3fb5;color:#fff;border:0;border-radius:14px;padding:12px 18px;font-weight:800;font-size:1rem;cursor:pointer;text-decoration:none}#p-hours .hbtn.alt{background:#fff;color:#6a3fb5;border:2px solid #6a3fb5}#p-hours iframe{width:100%;height:80vh;min-height:620px;border:3px solid #6a3fb5;border-radius:16px;background:#fff}</style>
+<div class="step">🕒 My Hours &amp; Time Sheet: check your hours on the Bear Line and sign for them</div>
+<div class="note">This is the same Bear Line time clock as the front tablet. Here you can <b>see your hours and sign your time sheet</b>. You cannot clock in or out from here; use the tablet at the front desk for that.</div>
+<div class="hsteps">
+<div class="hstep"><b>1</b>Type your own 4-digit clock-in PIN on the Bear Line below.</div>
+<div class="hstep"><b>2</b>Tap <b style="display:inline;font-size:1em">🕒 My time card</b>.</div>
+<div class="hstep"><b>3</b>Check every day. If a time is wrong, tap <b style="display:inline;font-size:1em">Fix</b> to ask your director.</div>
+<div class="hstep"><b>4</b>Tap <b style="display:inline;font-size:1em">I confirm my hours</b> and sign with your finger.</div>
+</div>
+<div class="hbtns" id="hrsPick"></div>
+<iframe id="hrsFrame" title="Bear Line time card" allow="fullscreen"></iframe>
 </div>
 <div class="panel" id="p-daily">
 <div class="step">📅 Daily Plans: pick your room, then the month, the week, and today</div>
@@ -196,6 +209,17 @@ document.getElementById('p-'+id).classList.add('show');
 document.querySelectorAll('nav .tab').forEach(t=>t.classList.remove('active')); el.classList.add('active'); }
 
 
+// ---- MY HOURS & TIME SHEET (Mrs. Bear 12/21/26, both schools): the school's own Bear Line inside the Teacher Portal.
+// Staff type their own clock-in PIN, open "My time card", check the week and sign. Bear Line only lets the front-desk
+// tablet clock in or out (clockOk), so nobody can punch from here. ----
+var BL_URL={'DeLand 2':'https://bearphonicsacademy.com/elc-1ce53ee46c/bearline.html','Sanford':'https://bearphonicsacademy.com/elc-94f077be04/bearline.html'};
+window.hoursInit=function(pick){
+  var sc=pick||window.HIVE_SCHOOL||'';try{sc=sc||sessionStorage.getItem('hiveSchool')||'';}catch(e){}
+  var box=document.getElementById('hrsPick'),fr=document.getElementById('hrsFrame');
+  if(!BL_URL[sc]){box.innerHTML='<b style="align-self:center">Pick your school:</b> <button class="hbtn" onclick="hoursInit(\'DeLand 2\')">DeLand 2</button><button class="hbtn" onclick="hoursInit(\'Sanford\')">Sanford</button>';fr.style.display='none';return;}
+  box.innerHTML='<a class="hbtn alt" href="'+BL_URL[sc]+'" target="_blank" rel="noopener">⛶ Open the Bear Line full screen</a><button class="hbtn alt" onclick="document.getElementById(\'hrsFrame\').src=\''+BL_URL[sc]+'?t=\'+Date.now()">↻ Start over</button>';
+  fr.style.display='';if(fr.getAttribute('data-s')!==sc){fr.setAttribute('data-s',sc);fr.src=BL_URL[sc];}
+};
 // ---- SEND SOMETHING TO PARENTS (staff flyers -> director approval -> Parent Portal card), added 12/1/26 ----
 function sdSchool(){ var s=window.HIVE_SCHOOL||sessionStorage.getItem('hiveSchool')||localStorage.getItem('hiveSchool')||''; if(!s){ var el=document.getElementById('sdSchool'); s=el?el.value:''; } return s; }
 async function fapi(payload){ const r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:PIN,school:sdSchool(),...payload})}); let j={}; try{ j=await r.json(); }catch(e){ throw new Error('The server did not answer. Try again in a minute.'); } if(!r.ok||j.error) throw new Error(j.error||'Something went wrong.'); return j; }
@@ -373,7 +397,7 @@ window.HIVE_CARDS={prompt:'What do you want to open?',order:[
  {k:'My Packet 2026-27',l:['Re-sign the Kid City USA employee packet on screen by Fri Dec 18','Open it with the same 4-digit PIN you clock in with on the Bear Line','Sign each form with your finger, then upload your CPR, First Aid, license and other papers','Your director signs her lines and it goes into your Staff File'],s:'Your 2026-27 employee packet',c:'#6a1b9a'},
  {k:'Welcome Portal',s:'Free page for new families, no PIN. Share it with anyone touring or calling',c:'#1565c0'},
  {k:'Parent Portal',s:'See what parents see (view only)',c:'#e91e63'},
- {k:'Send Something to Parents',l:['Upload a newsletter, flyer or note for families (PDF or picture)','Pick where it goes: Tutor, Newsletter, Message Board or Lesson Plans','Your director approves it first, then parents see it','See if yours is waiting, posted or not posted'],s:'Newsletters and flyers for families',c:'#00897b'},
+ {k:'My Hours & Time Sheet',l:['See your hours from the Bear Line time clock','Type the same 4-digit PIN you clock in with','Check each day, ask to fix a wrong time','Sign your time sheet with your finger'],s:'Check and sign your hours',c:'#6a3fb5'},
  {k:'Lesson Plan Wizard',s:'Monthly plans, workbooks, take-homes',c:'#2e8b57'},
  {k:'Daily Plans',s:'Pick a day, the whole day is planned',c:'#e8573f'},
  {k:'Facility Checklists',t:[['Daily facility checklists','lessons.html#B1'],['Incident reports','lessons.html#B2']],s:'Cleaning charts and inspections',c:'#00838f'},
@@ -394,9 +418,9 @@ window.HIVE_CARDS={prompt:'What do you want to open?',order:[
 /* Sections named after the school QR packs, like the Director Portal (Mrs. Bear 12/12/26). Same at both schools.
    Tap a section button at the top to see only its cards. A card not listed here shows under "More". */
 sections:[
- {t:'🏫 Classroom Pack · My Room',c:'#e8573f',k:['Classroom Attendance','Daily Plans','Lesson Plan Wizard','Bear Phonics Academy Online','Facility Checklists','Transportation','Send Something to Parents']},
+ {t:'🏫 Classroom Pack · My Room',c:'#e8573f',k:['Classroom Attendance','Daily Plans','Lesson Plan Wizard','Bear Phonics Academy Online','Facility Checklists','Transportation']},
  {t:'💬 Messages & Chat',c:'#d81b60',k:['Staff Family','DeLand Staff Family','Sanford Staff Family','BM · My Messages','Teacher Bear Chat','Ask Mrs. Bear & Charles']},
- {t:'👩‍🏫 Staff & Bear Line · My Job',c:'#e07b00',k:['The Buzz Board','Schedules & Requests','Closures','My Packet 2026-27','My Bio','Staff Meeting','Monthly Staff Meeting Agenda','Staff Meeting Sign-In']},
+ {t:'👩‍🏫 Staff & Bear Line · My Job',c:'#e07b00',k:['The Buzz Board','My Hours & Time Sheet','Schedules & Requests','Closures','My Packet 2026-27','My Bio','Staff Meeting','Monthly Staff Meeting Agenda','Staff Meeting Sign-In']},
  {t:'🎓 Training',c:'#6a1b9a',k:['Training','Employee Handbook Training','CLASS Observation Training','DCF Login']},
  {t:'👨‍👩‍👧 Families',c:'#2e7d32',k:['Parent Portal','Welcome Portal (new families)','Year-Round Book Fair','Fundraiser']}
 ]};
