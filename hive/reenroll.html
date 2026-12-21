@@ -28,6 +28,18 @@ label.q{display:block;font-weight:800;margin:10px 0 4px}
 #sgp{border:2px dashed #999;border-radius:12px;width:100%;height:150px;touch-action:none;background:#fff}
 .msg{font-weight:800;margin-top:8px}.msg.err{color:var(--red)}.msg.ok{color:var(--green)}
 pre.copy{white-space:pre-wrap;background:#f6f2ee;border-radius:12px;padding:12px;font-size:.9rem;font-family:inherit}
+#prt{display:none}
+@media print{@page{size:letter portrait;margin:.35in}body{background:#fff;padding:0}.wrap{display:none!important}#prt{display:block!important}
+ #prt .pg{page-break-after:always;break-after:page;height:10.2in;display:flex;flex-direction:column}#prt .pg:last-child{page-break-after:auto;break-after:auto}
+ #prt *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #prt .ph{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #4a3a30;padding-bottom:3px;font-size:11pt;gap:10px}#prt .ph span{font-size:9pt;color:#6d5d50}
+ #prt .pl{display:flex;gap:12px;font-size:8pt;margin:3px 0 5px}#prt .pl span{display:inline-flex;gap:4px;align-items:center}#prt .k{display:inline-block;width:10px;height:10px;border-radius:3px;border:1.5px solid}
+ #prt .k.ok{background:#e8f5e9;border-color:#a5d6a7}#prt .k.red{background:#ffebee;border-color:#c62828}#prt .k.yel{background:#fffde7;border-color:#f9a825}#prt .k.or{background:#fff3e0;border-color:#ef6c00}
+ #prt .g6{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:8px}
+ #prt .pc{border:2px solid #cdbfa8;border-radius:12px;padding:8px;overflow:hidden;display:flex;flex-direction:column}
+ #prt .pc h3{display:flex;justify-content:space-between;gap:6px;font-size:12pt;margin:0}#prt .pc h3 small{display:block;font-size:8pt;font-weight:400;color:#6d5d50}#prt .pc h3 em{font-style:normal;font-size:8pt;background:#ffebee;color:#b71c1c;border-radius:999px;padding:2px 7px;height:fit-content;white-space:nowrap}
+ #prt .rb-cal{grid-template-columns:repeat(4,1fr)!important;gap:4px;margin-top:6px}#prt .rb-dy{min-height:44px;font-size:7.5pt;cursor:default}#prt .rb-dy b{font-size:8pt}
+ #prt .td{margin-top:auto;padding-top:5px;font-size:9pt;line-height:1.25}#prt .pf{font-size:8pt;color:#8a7566;text-align:center;margin-top:4px}}
 </style>
 <script src="print-lock.js?v=20261207"></script>
 </head>
@@ -45,7 +57,9 @@ var PIN=sessionStorage.getItem('hivePin');if(!PIN||sessionStorage.getItem('hiveR
 var L=null,FILTER='all',CUR=null,ST=null,PHOTO=null,SG={drawn:false};
 var $=function(i){return document.getElementById(i);};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-async function api(action,extra){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:action},extra||{}))});var j=await r.json();if(j.error)throw new Error(j.error);return j;}
+/* 12/21/26 Mrs. Bear: owner PIN can switch schools here (directors always get their own school from the server). */
+var SCHOOL=(new URLSearchParams(location.search).get('school')||'').toLowerCase();SCHOOL=SCHOOL==='sanford'?'Sanford':SCHOOL==='deland'?'DeLand 2':(sessionStorage.getItem('hiveSchool')||'DeLand 2');
+async function api(action,extra){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:action,school:SCHOOL},extra||{}))});var j=await r.json();if(j.error)throw new Error(j.error);return j;}
 var COL={new:'#c62828',draft:'#e07b00',parent:'#1d7fd1',done:'#2e8b57'},LBL={new:'Not started',draft:'Started',parent:'Needs your signature',done:'Complete'};
 var DOC={imm:'Shot record',phys:'Physical',pid:'Parent ID',elcpay:'ELC certificate',cust:'Custody'};
 async function load(){try{L=await api('re_list');}catch(e){$('out').innerHTML='<div class="sec msg err">'+esc(e.message)+'</div>';return;}draw();}
@@ -70,6 +84,7 @@ function reBoard(rows){if(!window.RB)return '';var E=RB.E,rooms=[];L.rows.forEac
   +'<div class="rb-cal">'+c.map(function(b){return '<button type="button" class="rb-dy '+b.s+'" onclick="openKid(\''+r.key+'\')"><b>'+E(b.l)+'</b><span class="tg">'+E(b.t)+'</span></button>';}).join('')+'</div></div>';}).join('')+'</div>';}
 function draw(){var c=L.counts;$('sch').textContent='· '+L.school;
   var h='<div class="sec"><div class="tiles">'+[['parent','Needs your signature',c.parent,COL.parent],['new','Not started',c.new,COL.new],['draft','Started',c.draft,COL.draft],['done','Complete',c.done,COL.done],['docs','Missing papers',c.docs,'#8d5a00'],['all','All children',c.total,'#455a64'],['newe','New enrollments'+(L.newCounts&&L.newCounts.parent?' ('+L.newCounts.parent+' to sign)':''),(L.newCounts||{}).total||0,'#6a1b9a']].map(function(t){return '<button class="tile'+(FILTER===t[0]?' on':'')+'" style="background:'+t[3]+'" onclick="FILTER=\''+t[0]+'\';draw()"><b>'+t[2]+'</b>'+t[1]+'</button>';}).join('')+'</div>'
+   +'<div style="margin-top:10px"><button class="b pur" onclick="printLeft()">🖨️ Print who is not done (6 per page)</button>'+(L.owner?'<button class="b sec" onclick="location.href=\'reenroll.html?school='+(L.school==='Sanford'?'deland':'sanford')+'\'">Switch to '+(L.school==='Sanford'?'DeLand 2':'Sanford')+'</button>':'')+'</div>'
    +'<div class="sub" style="margin-top:8px">'+c.done+' of '+c.total+' complete · '+(c.parent+c.done)+' families have signed.'+(L.notes?' Tablet reminders last updated '+new Date(L.notes.at).toLocaleString()+(L.notes.added?' ('+L.notes.added+' new)':'')+'.':'')+'</div></div>';
   var rows=FILTER==='newe'?(L.newRows||[]):L.rows.filter(function(r){return FILTER==='all'||(FILTER==='docs'?r.miss.length:r.status===FILTER);});
   rows=rows.filter(function(r){return (!RF.room||r.room===RF.room)&&(!RF.q||r.name.toLowerCase().indexOf(RF.q.toLowerCase())>-1);});
@@ -82,6 +97,24 @@ function draw(){var c=L.counts;$('sch').textContent='· '+L.school;
   $('out').innerHTML=h;
   $('inv').textContent='Hello Kid City USA families! It is time to update your child’s enrollment packet for 2026-27. Please complete it by Friday, December 18.\n\n1. Open the '+L.school+' Parent Portal:\nhttps://thepreschoolprofessional.net/hive/parent-'+(L.school==='Sanford'?'sanford':'deland')+'.html\n\n2. Tap My Child and type the same 4-digit PIN you use on the sign-in tablet.\n\n3. Check the answers we filled in, sign each page with your finger, and upload your child’s shot record and physical if we ask for them. If you do not have a paper yet, tap “I will upload by Dec 18”.\n\nIt takes about 15 minutes. You can stop and finish later. Thank you!\n\nHola familias: por favor actualicen el paquete de inscripción 2026-27 antes del viernes 18 de diciembre en el Portal de Padres > Mi Hijo, con su PIN de la tableta.';
 }
+/* 12/21/26 Mrs. Bear (both schools): printout of every child who still has something to do, in the same board-card look, 6 cards per page,
+   with a plain "Still to do" line so she can point out to each family what they did not do. Only directors can print (print-lock.js). */
+var TODO={'2026-27 Packet':'Sign the 2026-27 packet','Family signed':'','Director signed':'Director signs Emergency Data','Filed':'Add to Rooms board, then file'};
+function leftRows(){return L.rows.concat(L.newRows||[]).filter(function(r){return r.status!=='done'||r.miss.length||r.needsFile;})
+ .sort(function(a,b){return String(a.room).localeCompare(String(b.room))||String(a.name).localeCompare(String(b.name));});}
+function printLeft(){var rows=leftRows(),E=window.RB?RB.E:esc,d=new Date(),ds=(d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear();
+ if(!rows.length){alert('Everyone is done. Nothing to print.');return;}
+ var cards=rows.map(function(r){var c=reCells(r),todo=[];c.forEach(function(b){if(b.s!=='red'&&b.s!=='or'&&b.s!=='yel')return;var t=TODO[b.l];if(t===undefined)t=b.l+(b.t==='Expired'?' (expired)':b.t==='Promised'?' (promised, not sent)':b.t==='Sent · check it'?' (sent, office checks it)':'');if(t&&todo.indexOf(t)<0)todo.push(t);});
+  var fam=c.filter(function(b){return b.s==='red'||b.s==='yel';}).length;
+  return '<div class="pc"><h3><span>'+E(r.name)+'<small>'+E(r.room||'')+'</small></span><em>'+(fam?'Family: '+fam+' to do':'Office to finish')+'</em></h3>'
+  +'<div class="rb-cal">'+c.map(function(b){return '<div class="rb-dy '+b.s+'"><b>'+E(b.l)+'</b><span class="tg">'+E(b.t)+'</span></div>';}).join('')+'</div>'
+  +'<div class="td"><b>Still to do:</b> '+E(todo.join(' · ')||'Nothing for the family')+'</div></div>';});
+ var pages=[];for(var i=0;i<cards.length;i+=6)pages.push(cards.slice(i,i+6));
+ var head='<div class="ph"><b>Kid City USA '+E(L.school)+' · 2026-27 Re-Enrollment · Not finished</b><span>As of '+ds+' · '+rows.length+' children · '+L.counts.done+' of '+L.counts.total+' complete</span></div>'
+  +'<div class="pl"><span><i class="k ok"></i>Done</span><span><i class="k red"></i>Not done</span><span><i class="k yel"></i>Started / promised</span><span><i class="k or"></i>Office / check it</span></div>';
+ var el=$('prt');if(!el){el=document.createElement('div');el.id='prt';document.body.appendChild(el);}
+ el.innerHTML=pages.map(function(p,n){return '<div class="pg">'+head+'<div class="g6">'+p.join('')+'</div><div class="pf">Page '+(n+1)+' of '+pages.length+' · Parent Portal → My Child → Bear Line PIN</div></div>';}).join('');
+ window.print();}
 async function remind(b){b.disabled=true;b.textContent='Updating…';try{var j=await api('re_remind');var r=j.result||{};b.textContent=r.skipped?'Already up to date ✓':('Done ✓ '+(r.added||0)+' reminders posted'+(r.partial?' (more on the next refresh)':''));}catch(e){b.textContent=e.message;}}
 function prefill(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=async function(){try{var j=await api('re_prefill_set',{json:r.result});$('pfm').className='msg ok';$('pfm').textContent=j.n+' children loaded ✓';load();}catch(e){$('pfm').className='msg err';$('pfm').textContent=e.message;}};r.readAsText(f);}
 
