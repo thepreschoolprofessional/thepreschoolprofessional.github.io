@@ -16,6 +16,7 @@ main{max-width:860px;margin:0 auto;padding:14px}.msg{padding:30px;text-align:cen
 <script src="print-lock.js?v=20261207"></script>
 <script src="pdf-lib.min.js?v=117"></script>
 <script src="incident-ui.js?v=5"></script>
+<script src="spot.js?v=1"></script>
 </head><body>
 <header><button class="hb" onclick="location.href='director.html'">← Director portal</button><h1 id="ttl">🩹 Accident / Incident Reports</h1></header>
 <main><div id="app"><div class="msg">Loading…</div></div></main>
@@ -32,7 +33,9 @@ function raw(o){return fetch('pack-api.php',{method:'POST',headers:{'Content-Typ
 function post(o){o.s=SK;o.p='director';o.pass=PASS;if(!o.dtok)o.dtok=DTOK;return raw(o).then(function(x){if(x&&(x.error==='need_location'||x.error==='need_director')){try{sessionStorage.removeItem(KEY)}catch(e){}ask('Your director sign-in ran out. Type the director PIN again.')}return x})}
 function keep(r){PASS=r.pass;DTOK=r.dtok;try{sessionStorage.setItem(KEY,JSON.stringify({p:r.pass,t:r.dtok,e:r.exp*1000}))}catch(e){}}
 function login(pin){return raw({act:'dirlogin',s:SK,pin:pin,pass:'x'})}
-function mount(){IncidentUI.mount($('app'),{post:post,room:'',roomLabel:'Whole school',today:today(),dtok:function(){return DTOK},school:SCHOOL})}
+function mount(){IncidentUI.mount($('app'),{post:post,room:'',roomLabel:'Whole school',today:today(),dtok:function(){return DTOK},school:SCHOOL});
+  /* 12/21/26: ?f=sign or ?f=parent (from a red mark or Not Done Today) scrolls straight to that list */
+  var f=new URLSearchParams(location.search).get('f');if(f&&window.BLSpot)BLSpot(f)}
 function ask(m){
   $('app').innerHTML='<div class="pinbox"><h2 style="margin:0 0 6px">🔑 Director PIN</h2><div>'+esc(m||'Type the director PIN to open the reports.')+'</div><input id="dp" type="password" autocomplete="off" placeholder="Director PIN"><button id="dg">Open</button><div id="de" class="err"></div></div>';
   var go=function(){var v=$('dp').value.trim();if(!v)return;$('dg').disabled=true;$('de').textContent='';
