@@ -20,7 +20,7 @@ input,select,textarea{font:inherit;padding:5px 7px;border:2px solid #e0cfb8;bord
 <script src="print-lock.js?v=20261207"></script>
 </head><body><div class="w" id="app"><div class="sub">Loading…</div></div>
 <div id="mod"><div id="modb"></div></div>
-<script src="sop-data.js?v=18"></script><script src="sop-run.js?v=5"></script>
+<script src="sop-data.js?v=19"></script><script src="sop-run.js?v=5"></script>
 <script src="training-who.js?v=2"></script>
 <script src="train-data.js?v=3"></script>
 <script>
@@ -33,7 +33,7 @@ var SCHOOL='',ROLE='',D=null,DIRPIN='',DIRUNTIL=0,TAB='plan0',ROOM='',DATE=new D
 async function api(action,x){var r=await fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,action:action},x||{}))});var j=await r.json().catch(function(){return {error:'Server error. Try again in a minute.'};});if(j.error)throw new Error(j.error);return j;}
 function canEdit(){return ROLE==='director';}
 function say(t,bad){var m=$('msg');if(m){m.textContent=t||'';m.className='msg '+(bad?'bad':'ok');}}
-async function save(what){try{await api('sop_save',{data:{ver:D.ver||'',rooms:D.rooms,staff:D.staff,timeline:D.timeline,days:D.days,opening:D.opening,closing:D.closing},dirpin:DIRPIN,what:what||''});say('Saved.');}catch(e){say(e.message,1);if(/PIN/.test(e.message)){DIRPIN='';DIRUNTIL=0;EDIT=false;draw();}}}
+async function save(what){try{await api('sop_save',{data:{ver:D.ver||'',procVer:D.procVer||'',rooms:D.rooms,staff:D.staff,timeline:D.timeline,days:D.days,opening:D.opening,closing:D.closing},dirpin:DIRPIN,what:what||''});say('Saved.');}catch(e){say(e.message,1);if(/PIN/.test(e.message)){DIRPIN='';DIRUNTIL=0;EDIT=false;draw();}}}
 function askPin(then){$('modb').innerHTML='<h2 style="margin-top:0">A director needs to do this</h2><p class="sub">Only directors can change times. Call your director over. They type their own PIN here, then make the change.</p><input id="dp" type="password" inputmode="numeric" placeholder="Director PIN" style="width:100%;font-size:1.2rem"><div class="msg bad" id="dpm"></div><button class="btn" id="dpgo">Unlock</button> <button class="btn sec" id="dpx">Cancel</button>';$('mod').style.display='flex';$('dp').focus();
  $('dpx').onclick=function(){$('mod').style.display='none';};
  $('dpgo').onclick=async function(){var v=$('dp').value;try{var j=await api('sop_auth',{dirpin:v});if(j.ok){DIRPIN=v;DIRUNTIL=Date.now()+10*60000;EDIT=true;$('mod').style.display='none';draw();if(then)then();}else $('dpm').textContent='That is not a director PIN for '+SCHOOL+'.';}catch(e){$('dpm').textContent=e.message;}};}
