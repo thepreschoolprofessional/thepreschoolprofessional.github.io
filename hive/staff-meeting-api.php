@@ -14,7 +14,8 @@ training topic and each person's printed name, signature and date. So:
  - Meetings (and every signature) are kept in hive-vault/<school>/staff-meetings/<YYYY-MM-DD>.json. Never deleted.
 Files live OUTSIDE public_html, never in GitHub.
 DIRECTOR actions (portal PIN, director-<school> or owner + school): d_list, d_save, d_get, d_unsign, d_file, d_pdf
-STAFF actions (school + own Bear Line PIN): s_open, s_sign
+STAFF actions (school + own Bear Line PIN): s_open, s_sign, v_status, v_sign (virtual meeting)
+DIRECTOR virtual-meeting actions: dv_list, dv_pdf
 ============================================================ */
 $__t = 'PASTE_YOUR_AIRTABLE_TOKEN_HERE';
 foreach ([dirname(__DIR__, 2), dirname(__DIR__), __DIR__] as $__d){
@@ -55,6 +56,56 @@ function staff_roster($school){
        foreach (($r['records'] ?? []) as $x){ $n = trim((string)($x['fields']['Name'] ?? '')); if ($n !== '') $o[] = ['id'=>$x['id'], 'name'=>$n, 'role'=>(string)($x['fields']['Role'] ?? '')]; }
        $off = $r['offset'] ?? null; } while ($off && ++$g < 10);
   return $o;
+}
+
+/* ---------------- VIRTUAL STAFF MEETING (12/21/26, Mrs. Bear): staff watch the month's slides
+   (staff-meeting-slides.html, one deck per month in smdeck/) and sign at the end with their own Bear Line PIN.
+   Each completion is saved as that person's own one-page training record PDF:
+     - DCF Vault: hive-vault/<school>/<YYYY-MM meeting month>/dcf/Virtual Staff Meeting <YYYY-MM> - <name>.pdf
+     - their Staff File, document "inserv"
+     - the list: hive-vault/<school>/staff-meetings/virtual-<YYYY-MM>.json (never deleted)
+   The record shows when they started and finished and how many slides they viewed. ---------------- */
+function deck_months($school){ $pre = ($school === 'DeLand 2') ? 'deland' : 'sanford'; $o = [];
+  foreach (glob(__DIR__.'/smdeck/'.$pre.'-*.php') ?: [] as $f){ if (preg_match('/-(\d{4}-\d{2})\.php$/', $f, $mm)) $o[] = $mm[1]; } rsort($o); return $o; }
+function vfile($school, $month){ return mdir($school).'/virtual-'.$month.'.json'; }
+if ($act === 'v_status' || $act === 'v_sign'){
+  $school = (string)($in['school'] ?? ''); if (!in_array($school, ['Sanford', 'DeLand 2'], true)) fail('Pick your school first.');
+  $month = (string)($in['month'] ?? ''); if (!in_array($month, deck_months($school), true)) fail('That staff meeting was not found.');
+  if (sp_rate_limited()) fail('Too many wrong tries. Please wait 10 minutes or ask your director.', 429);
+  $pin = preg_replace('/\D/', '', (string)($in['bpin'] ?? '')); if (strlen($pin) !== 4) fail('Type the 4-digit PIN you use to clock in and out.');
+  $j = sp_bearline_pin($school, $pin);
+  if (empty($j['ok'])){ if (($j['error'] ?? '') === 'wrong_pin'){ sp_rate_hit(); usleep(400000); fail('That PIN did not match. Use the same 4-digit PIN you clock in with at '.$school.'.', 401); } fail('The Bear Line did not answer. Please try again in a minute.', 502); }
+  $me = trim((string)($j['name'] ?? '')); if ($me === '') fail('That PIN did not match.', 401);
+  if (sp_blocked($school, $me)) fail('This PIN cannot sign. Please see Mrs. Bear.', 403);
+  $vf = vfile($school, $month); $v = jread($vf, ['school'=>$school, 'month'=>$month, 'signers'=>[]]);
+  $mine = null; foreach ($v['signers'] as $x){ if (same_person($x['blName'] ?? $x['name'], $me)) $mine = $x; }
+  if ($act === 'v_status') out(['name'=>$me, 'signed'=>$mine ? $mine['date'] : '']);
+  if ($mine) fail('You already signed this staff meeting on '.date('n/j/Y', strtotime($mine['date'])).'. Thank you!');
+  $nm = txt($in['name'] ?? '', 80); if ($nm === '') fail('Print your name.');
+  if (!same_person($nm, $me)) fail('Print your own name (the Bear Line knows this PIN as '.$me.').');
+  if (!png_ok($in['sig'] ?? '')) fail('Please sign in the box first.');
+  $total = (int)($in['total'] ?? 0); $seen = (int)($in['viewed'] ?? 0);
+  if ($total < 1 || $seen < $total) fail('Please go through every slide before you sign.');
+  $st = strtotime((string)($in['startedAt'] ?? '')); if (!$st || $st > time() + 60 || $st < time() - 40 * 86400) $st = time();
+  $pdf = base64_decode((string)($in['pdf'] ?? ''), true);
+  if ($pdf === false || substr($pdf, 0, 4) !== '%PDF' || strlen($pdf) > 4 * 1024 * 1024) fail('Your training record could not be made. Please try again.');
+  $safe = trim(preg_replace('/[^A-Za-z0-9 \'-]/', '', $nm)) ?: 'Staff';
+  /* 1. DCF Vault */
+  $vd = school_dir($school).'/'.$month.'/dcf'; if (!is_dir($vd) && !@mkdir($vd, 0750, true)) fail('Could not open the DCF vault folder.', 500);
+  $vn = 'Virtual Staff Meeting '.$month.' - '.substr($safe, 0, 60).'.pdf'; if (is_file($vd.'/'.$vn)) $vn = 'Virtual Staff Meeting '.$month.' - '.substr($safe, 0, 60).' (v'.date('mdHi').').pdf';
+  if (file_put_contents($vd.'/'.$vn, $pdf) === false) fail('Could not save to the DCF vault. Please try again.', 500);
+  $copy = mdir($school).'/virtual-'.$month.'-'.date('YmdHis').'-'.substr(md5($me), 0, 6).'.pdf'; @file_put_contents($copy, $pdf);
+  /* 2. Their own Staff File (In-service training record) */
+  $staffFile = ''; $ro = staff_roster($school);
+  foreach (($ro ?: []) as $p){ if (same_person($p['name'], $me) || same_person($p['name'], $nm)){
+    $d = school_dir($school).'/people/staff/'.$p['id']; if (!is_dir($d)) @mkdir($d, 0750, true);
+    if (is_dir($d)){ $mf = $d.'/meta.json'; $meta = jread($mf, ['docs'=>[], 'files'=>[]]); if (!isset($meta['files']) || !is_array($meta['files'])) $meta['files'] = [];
+      $fn = date('Ymd-His').'_inserv_p1_Virtual-Staff-Meeting-'.$month.'.pdf';
+      if (file_put_contents($d.'/'.$fn, $pdf) !== false){ $meta['files'][] = ['doc'=>'inserv', 'name'=>$fn, 'at'=>gmdate('c'), 'size'=>strlen($pdf), 'note'=>'Virtual staff meeting '.$month.' (self-paced, '.max(1, round((time() - $st) / 60)).' min)']; jwrite($mf, $meta); $staffFile = $p['name']; } }
+    break; } }
+  $v['signers'][] = ['name'=>$nm, 'blName'=>$me, 'date'=>date('Y-m-d'), 'at'=>gmdate('c'), 'startedAt'=>gmdate('c', $st), 'mins'=>max(1, (int)round((time() - $st) / 60)), 'viewed'=>$seen, 'total'=>$total, 'sig'=>$in['sig'], 'vault'=>$month.'/dcf/'.$vn, 'pdf'=>basename($copy), 'staffFile'=>$staffFile];
+  if (!jwrite($vf, $v)) fail('Could not save. Please try again.', 500);
+  out(['ok'=>true, 'staffFile'=>$staffFile !== '', 'vault'=>true]);
 }
 
 /* ---------------- STAFF: sign with your own Bear Line clock-in PIN ---------------- */
@@ -145,6 +196,21 @@ if ($act === 'd_file'){
   $m['filed'] = ['at'=>gmdate('c'), 'vault'=>substr($m['date'], 0, 7).'/dcf/'.$vn, 'staff'=>$filed, 'notFound'=>$missing, 'n'=>count($m['sigs'])];
   jwrite($f, $m);
   out(['ok'=>true, 'filed'=>$m['filed']]);
+}
+if ($act === 'dv_list'){   /* who finished each month's virtual staff meeting */
+  $ms = deck_months($school); $ro = staff_roster($school); $names = $ro ? array_map(function($p){ return $p['name']; }, $ro) : [];
+  $o = [];
+  foreach ($ms as $mo){ $v = jread(vfile($school, $mo), ['signers'=>[]]); $sg = [];
+    foreach ($v['signers'] as $i => $x){ $sg[] = ['i'=>$i, 'name'=>$x['name'], 'date'=>$x['date'], 'mins'=>$x['mins'] ?? 0, 'viewed'=>$x['viewed'] ?? 0, 'total'=>$x['total'] ?? 0, 'staffFile'=>!empty($x['staffFile'])]; }
+    $left = []; foreach ($names as $n){ $hit = false; foreach ($v['signers'] as $x){ if (same_person($n, $x['blName'] ?? $x['name'])){ $hit = true; break; } } if (!$hit) $left[] = $n; }
+    $o[] = ['month'=>$mo, 'signers'=>$sg, 'notYet'=>$left]; }
+  out(['school'=>$school, 'months'=>$o]);
+}
+if ($act === 'dv_pdf'){
+  $mo = (string)($in['month'] ?? ''); if (!preg_match('/^\d{4}-\d{2}$/', $mo)) fail('Bad month');
+  $v = jread(vfile($school, $mo), ['signers'=>[]]); $x = $v['signers'][(int)($in['i'] ?? -1)] ?? null; if (!$x) fail('Not found.', 404);
+  $p = mdir($school).'/'.basename($x['pdf'] ?? ''); if (!is_file($p)) fail('Not found.', 404);
+  out(['b64'=>base64_encode(file_get_contents($p))]);
 }
 if ($act === 'd_pdf'){
   if (!okdate($in['date'] ?? '')) fail('Bad date'); $p = mdir($school).'/'.$in['date'].'.pdf'; if (!is_file($p)) fail('Not filed yet.', 404);

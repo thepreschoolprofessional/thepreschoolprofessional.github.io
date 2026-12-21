@@ -65,4 +65,43 @@
     footer();
     return doc;
   };
+
+  /* Virtual (self-paced) staff meeting: one person's own training record (12/21/26).
+     r = {school, month:'YYYY-MM', title, topic:{title, cite, area, points[]}, name, blName, sig, date, startedAt, finishedAt, mins, viewed, total} */
+  window.SM_VPDF = function(r){
+    var J = window.jspdf.jsPDF, doc = new J({unit:'pt', format:'letter'});
+    var W = 612, L = 54, R = W - 54, y = 52, tp = r.topic || {}, ink = [43, 33, 24], acc = [93, 64, 55];
+    var mp = String(r.month || '').split('-'), mlabel = mp.length === 2 ? new Date(+mp[0], +mp[1] - 1, 1).toLocaleDateString('en-US', {month:'long', year:'numeric'}) : r.month;
+    function ts(t){ var d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('en-US', {month:'numeric', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'}); }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor.apply(doc, acc); doc.text(String(r.school || ''), W / 2, y, {align:'center'}); y += 24;
+    doc.setFontSize(22); doc.setTextColor.apply(doc, ink); doc.text('VIRTUAL STAFF MEETING', W / 2, y, {align:'center'}); y += 20;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(12.5); doc.text(mlabel + ' staff meeting  |  self-paced slides', W / 2, y, {align:'center'}); y += 16;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(46, 125, 50); doc.text('DCF in-service training record  |  Training: ' + (tp.title || ''), W / 2, y, {align:'center'}); y += 8;
+    doc.setDrawColor.apply(doc, acc); doc.setLineWidth(1.2); doc.line(L, y, R, y); y += 20; doc.setTextColor.apply(doc, ink);
+    function item(n, head, lines, bullets){
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text(n + '.', L, y); doc.text(head, L + 20, y); y += 14;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5);
+      (lines || []).forEach(function(s){ if (!s) return; var w = doc.splitTextToSize(s, R - L - 20); doc.text(w, L + 20, y); y += w.length * 12.5; });
+      (bullets || []).forEach(function(s){ var w = doc.splitTextToSize(s, R - L - 36); doc.text('•', L + 22, y); doc.text(w, L + 32, y); y += w.length * 12.5 + 1.5; });
+      y += 8;
+    }
+    item(1, 'Welcome and shout-outs', ['Staff recognition and this month’s Star.']);
+    item(2, 'Review the Monthly Staff Report', [(r.title ? r.title + ': ' : '') + 'the month at a glance, the Star Chart, attendance and the time clock, cleaning charts and classroom checklists, and building checks.']);
+    item(3, 'Training: ' + (tp.title || ''), [(tp.cite ? 'From the Florida DCF Child Care Facility Handbook: ' + String(tp.cite).replace(/^DCF Handbook /, '') + '.' : '') + (tp.area ? ' In-service area: ' + tp.area + '.' : '')], tp.points || []);
+    item(4, 'Practice, quick check and sign', ['Classroom situations to think through, a true-or-false check, then the staff member signs below.']);
+    y += 4; doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.text('Completion record', L, y); y += 8;
+    var c2 = L + 200, c3 = R - 100, rh = 40;
+    doc.setFillColor(55, 45, 38); doc.rect(L, y, R - L, 18, 'F'); doc.setTextColor(255, 255, 255); doc.setFontSize(10.5);
+    doc.text('Print name', L + 6, y + 12.5); doc.text('Signature', c2 + 6, y + 12.5); doc.text('Date', c3 + 6, y + 12.5); doc.setTextColor.apply(doc, ink); y += 18;
+    doc.setDrawColor(180, 165, 140); doc.setLineWidth(.6); doc.rect(L, y, R - L, rh); doc.line(c2, y, c2, y + rh); doc.line(c3, y, c3, y + rh);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(11.5); doc.text(String(r.name || ''), L + 6, y + 24, {maxWidth:c2 - L - 10});
+    if (r.sig){ try { var ip = doc.getImageProperties(r.sig), mw = c3 - c2 - 10, mh = rh - 6, k = Math.min(mw / ip.width, mh / ip.height); doc.addImage(r.sig, 'PNG', c2 + 5, y + 3 + (mh - ip.height * k) / 2, ip.width * k, ip.height * k); } catch(e){} }
+    var dp = String(r.date || '').split('-'); doc.text(dp.length === 3 ? (+dp[1]) + '/' + (+dp[2]) + '/' + dp[0] : '', c3 + 6, y + 24); y += rh + 18;
+    doc.setFontSize(10.5);
+    [['Started', ts(r.startedAt)], ['Finished and signed', ts(r.finishedAt)], ['Time spent', (r.mins || 1) + ((r.mins || 1) === 1 ? ' minute' : ' minutes')], ['Slides viewed', (r.viewed || 0) + ' of ' + (r.total || 0)], ['Identity', 'Signed with their own Bear Line clock-in PIN (' + (r.blName || r.name || '') + ')']].forEach(function(a){
+      doc.setFont('helvetica', 'bold'); doc.text(a[0] + ':', L, y); doc.setFont('helvetica', 'normal'); doc.text(String(a[1]), L + 130, y); y += 15; });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(120, 106, 85);
+    doc.text((r.school || '') + ' | Virtual Staff Meeting ' + mlabel + ' | Training: ' + (tp.title || '') + ' | Filed in the DCF Vault (kept 5 years) and in this staff member’s Staff File', W / 2, 770, {align:'center', maxWidth:R - L});
+    return doc;
+  };
 })();

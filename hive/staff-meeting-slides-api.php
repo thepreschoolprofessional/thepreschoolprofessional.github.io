@@ -29,9 +29,17 @@ elseif (isset($MAP[$role])){ $school = $MAP[$role]; }
 else { usleep(300000); fail('This page is for Sanford and DeLand 2 staff. Please open it from your Teacher or Director Portal.', 401); }
 
 define('SMDECK', 1);
-$f = __DIR__.'/smdeck/'.(($school === 'DeLand 2') ? 'deland' : 'sanford').'.php';
-if (!is_file($f)) fail('No staff meeting slides are posted yet.', 404);
-$deck = include $f;
+/* One deck per meeting month: smdeck/<sanford|deland>-<YYYY-MM>.php. Staff watch it (a virtual staff meeting) and sign at
+   the end through staff-meeting-api.php (v_status / v_sign). */
+$pre = ($school === 'DeLand 2') ? 'deland' : 'sanford';
+$months = [];
+foreach (glob(__DIR__.'/smdeck/'.$pre.'-*.php') ?: [] as $f){ if (preg_match('/-(\d{4}-\d{2})\.php$/', $f, $mm)) $months[] = $mm[1]; }
+rsort($months);
+if (!empty($in['list'])) ok(['school'=>$school, 'months'=>$months]);
+if (!$months) fail('No staff meeting slides are posted yet.', 404);
+$want = (string)($in['month'] ?? '');
+$month = in_array($want, $months, true) ? $want : $months[0];
+$deck = include __DIR__.'/smdeck/'.$pre.'-'.$month.'.php';
 if (!is_array($deck)) fail('The slides could not be read.', 500);
-$deck['school'] = $school;
+$deck['school'] = $school; $deck['month'] = $month; $deck['months'] = $months;
 ok($deck);
