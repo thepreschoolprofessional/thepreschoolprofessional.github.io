@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="print-lock.js?v=20261207"></script>
-<script src="bl-brand.js?v=20261221f"></script>
+<script src="bl-brand.js?v=20261221g"></script>
 <!-- Bear Line app (Mrs. Bear 12/21/26): one sign-in, then colorful tabs across the top like ProCare's "Family Data & Accounting".
      Every Director Portal card, the Front Office / Kitchen / Director QR packs, the Enrollment automation emails and the
      Teacher, Parent and Welcome portals live under a tab. Cards that did the same job are merged into one tile with small
@@ -147,7 +147,8 @@ const TABS=[
    ['⚠️','Not Done Today','Daily charts nobody has filled in yet','k:nd'],
    ['💬','Bear Line Director Chat','Chat with the Bear Line about anything at school','p:director-chat.html'],
    ['🗣','Bear Line Director Talk','Ask out loud and hear the answer (voice)','p:talk.html'],
-   ['📬','BM · My Messages','Messages from Mrs. Bear and the team','p:bm.html']
+   ['📬','BM · My Messages','Messages from Mrs. Bear and the team','p:bm.html'],
+   ['🔔','Bear Line Alerts','Every alert for your school; tap Open to go fix it','p:alerts.html']
   ]],
   ['Plan ahead',[
    ['📖','Schedules & Requests','Time off, staff and classroom schedules','p:sop.html'],
@@ -157,6 +158,10 @@ const TABS=[
   ]]
  ]},
  {k:'office',t:'🏢 Front Office',c:'#1565c0',s:'Sign-ins, safety and the daily charts (Front Office Pack)',g:[
+  ['Opening & closing',[
+   ['☀️','Opening Checklist','Open the building: every step, who did it and when','p:sop.html?s={S}#open'],
+   ['🌙','Closing Checklist','Close the building: shows how many steps are still missing','p:sop.html?s={S}#close',[['📊 Opening & Closing History','p:sop.html?s={S}#hist']]]
+  ]],
   ['Sign-ins & safety',[
    ['🏫','Attendance Board','Rooms board: sign children in and out, live headcounts and ratios','p:rooms.html'],
    ['📲','Bear Line Tablet','Who signed in today, absence notes, month sheets','b:bearline.html|staff'],
@@ -272,6 +277,7 @@ const TABS=[
    ['🗂️','Staff Files','Certificates, IDs, CPR, signatures','p:staff-files.html',[['🎓 Training status','p:training-status.html'],['📅 Due dates','p:due-dates.html']]],
    ['📝','Staff Packets 2026-27','Employee packets signed on screen','p:staffpkt.html',[['📋 Paperwork Board · Staff','p:paperwork.html?kind=staff']]],
    ['🧑‍🏫','New Hires','New hires and interns','p:newhires.html',[['🌟 Onboarding','c:Onboarding']]],
+   ['📝','Written Notices','Staff write-ups and their signatures','p:writeup.html'],
    ['🔢','Staff Sign-In Codes + Add a Sub or New Staff','Clock-in PINs, add a sub','p:staff-codes.html?s={S}'],
    ['👥','Staff Contacts','Call or email staff','p:staff-contacts.html'],
    ['📋','Staff Items','Send staff something to do or read','p:staff-items.html']
@@ -343,7 +349,7 @@ const TABS=[
  {k:'set',t:'⚙️ Settings',c:'#455a64',s:'PINs, QR codes, tablets and links',g:[
   ['',[
    ['🔑','Family and Staff PINs','Every adult’s PIN, by classroom','b:family-pins.html|pins',[['🔐 My PINs and Bear’s Den Portal PINs','p:director-pins.html']]],
-   ['🏫','School QR Packs (Director, Office, Kitchen, Visitor)','Every poster to print','p:school-packs.html?s={S}'],
+   ['🏫','School QR Packs (Director, Office, Kitchen, Visitor)','Every poster to print','p:school-packs.html?s={S}',[['🚪 Classroom QR Cards','p:room-setup.html?s={S}']]],
    ['📲','Door QR and School Tablet Setup','Set up a door or tablet','b:qr-setup.html|admin'],
    ['🔗','School Links','Enrollment, tour, ProCare, ELC, KidKare links','c:School Links'],
    ['✅','System Check','Is everything connected?','p:system.html'],
