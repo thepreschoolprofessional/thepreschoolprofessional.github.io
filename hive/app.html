@@ -395,9 +395,10 @@ async function signIn(auto){
  }catch(e){$('err').textContent='Connection hiccup. Try again.';}
 }
 async function ownerSchool(s){
+ const inApp=$('app').classList.contains('show');
  $('err').textContent='Opening '+SNAME(s)+'…';
- const d=await post('owner-api.php',{pin:ss.get('hiveOwnerPin'),action:'door',door:s==='Sanford'?'director-sanford':'director-deland'});
- if(!d.pin){$('err').textContent=d.error||'Could not open that school.';return;}
+ let d={};try{d=await post('owner-api.php',{pin:ss.get('hiveOwnerPin'),action:'door',door:s==='Sanford'?'director-sanford':'director-deland'});}catch(e){d={error:'Connection hiccup. Try again.'};}
+ if(!d.pin){$('err').textContent=d.error||'Could not open that school.';if(inApp){$('schPick').value=SCH();alert('Could not switch to '+SNAME(s)+': '+(d.error||'try again.'));}return;}
  ss.set('hivePin',d.pin);ss.set('hiveRole','director');ss.set('hiveSchool',s);ss.set('hiveOwner','1');
  $('pickSchool').classList.remove('show');start(true);
 }
@@ -406,7 +407,15 @@ function signOut(){['hivePin','hiveRole','hiveSchool','hiveOwner','hiveOwnerPin'
 
 /* ---------- app ---------- */
 let CUR=null, DIRLIST=[];
+/* 12/21/26 Mrs. Bear: after the owner switches schools EVERY tab must show the picked school. Some pages keep their own
+   sign-in from the last school (Rooms/Attendance board keeps hiveRoomsPin + hiveRoomsSchool, director name, cleaning pass...),
+   so on a school change those are cleared and the Rooms board gets this school's director sign-in. */
+function syncSchool(){const sc=SCH(),pin=ss.get('hivePin')||'';if(!sc)return;
+ if(ss.get('appSchool')!==sc){['hiveDirName','hiveRec','cleanPass','cleanDirect','bmPass','hiveWho','hiveDoor','incDir_deland','incDir_sanford'].forEach(ss.del);ss.set('appSchool',sc);}
+ if(pin&&(ss.get('hiveRoomsSchool')!==sc||ss.get('hiveRoomsPin')!==pin)){ss.set('hiveRoomsPin',pin);ss.set('hiveRoomsSchool',sc);}
+ try{if(localStorage.getItem('hiveRoomsSchool')&&localStorage.getItem('hiveRoomsSchool')!==sc){localStorage.removeItem('hiveRoomsPin');localStorage.removeItem('hiveRoomsSchool');}}catch(e){}}
 function start(reload){
+ syncSchool();
  $('signin').style.display='none';$('app').classList.add('show');
  const b=$('schBadge'),sp=$('schPick');b.textContent=SNAME(SCH())+(isOwner()?' · Owner':'');b.classList.toggle('san',SCH()==='Sanford');
  /* owner: pick the school from a drop-down, like ADP. Directors only ever see their own school (their PIN decides it). */
@@ -415,7 +424,7 @@ function start(reload){
  $('tabs').innerHTML=TABS.map(T=>'<button type="button" data-k="'+T.k+'" style="background:'+T.c+'">'+esc(T.t)+'</button>').join('');
  [...$('tabs').children].forEach(b=>b.onclick=()=>pickTab(b.dataset.k));
  /* the Director Portal runs in a hidden frame so its cards open instantly and its red marks show on the tiles */
- if(reload||!$('dirFrame').src)$('dirFrame').src='director.html?app=1';
+ if(reload||!$('dirFrame').src){DIRLIST=[];$('dirFrame').src='director.html?app=1&sch='+SKEY();}
  pickTab(ss.get('appTab')||'home');
  EXTRA={};setTimeout(extraMarks,800);
 }
@@ -537,9 +546,9 @@ const CLOSED=['2026-07-03','2026-07-31','2026-09-07','2026-11-11','2026-11-26','
 const CHARTS={play:'Playground Inspection',san:'Sanitation & Safety',sec:'Security & Sign-in',bath:'Staff / Common Bathrooms',eod:'End of Day Sweep',tmp:'Kitchen Temperatures',ksan:'Kitchen Sanitation'};
 function packPost(o){const S=SKEY();let pass='',dt='';try{pass=JSON.parse(localStorage.getItem('roomPass_'+S)||'{}').p||'';dt=JSON.parse(localStorage.getItem('dirTok_'+S)||'{}').t||'';}catch(e){}
  return post('pack-api.php',Object.assign({s:S,p:'director',pass:pass,dtok:dt},o));}
-let extraBusy=false;
+let extraBusy=false,extraAgain=false;
 async function extraMarks(){
- if(extraBusy||!$('app').classList.contains('show')||!ss.get('hivePin'))return;extraBusy=true;const S=SKEY();
+ if(!$('app').classList.contains('show')||!ss.get('hivePin'))return;if(extraBusy){extraAgain=true;return;}extraBusy=true;const S=SKEY();
  try{
   await packOpen();
   const [info,nd,al]=await Promise.all([packPost({act:'info'}),packPost({act:'nd_counts'}),packPost({act:'allergies',r:''})]);
@@ -558,7 +567,7 @@ async function extraMarks(){
   if(pend){E['k:allergy']={t:pend+' to approve',go:'k:allergy|allergy'};total+=pend;}
   if(total)E['k:nd']={t:total+' not done'};
   EXTRA=E;marks();
- }catch(e){}finally{extraBusy=false;}
+ }catch(e){}finally{extraBusy=false;if(extraAgain){extraAgain=false;setTimeout(extraMarks,0);}}
 }
 setInterval(extraMarks,120000);
 setInterval(()=>{if($('app').classList.contains('show'))marks();},20000);
