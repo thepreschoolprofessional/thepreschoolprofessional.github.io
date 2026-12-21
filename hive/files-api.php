@@ -1740,11 +1740,15 @@ $all = is_file($f) ? jread($f, []) : []; if (!is_array($all)) $all = [];
 $tz = new DateTimeZone('America/New_York'); $today = (new DateTime('now', $tz))->format('Y-m-d');
 $day = (string)($input['date'] ?? $today); if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) $day = $today;
 if ($action === 'sop_chk_set'){
-  if ($day !== $today) fail('Only today\'s checklist can be checked off.');
+  /* 12/21/26 (Mrs. Bear): directors can fill in a missed day from the 2-month calendar (Checklist History). Staff: today only. */
+  $late = false;
+  if ($day !== $today){ $lim = (new DateTime('now', $tz))->modify('-62 days')->format('Y-m-d');
+    if (!$isDir) fail('Only today\'s checklist can be checked off. A director can fill in an earlier day.');
+    if ($day > $today || $day < $lim) fail('Pick a day in the last 2 months.'); $late = true; }
   $list = (string)($input['list'] ?? ''); if (!in_array($list, ['opening', 'closing'], true)) fail('Pick opening or closing.');
   $key = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($input['key'] ?? '')); if ($key === '' || strlen($key) > 40) fail('Bad step.');
   $by = mb_substr(trim(preg_replace('/\s+/', ' ', (string)($input['by'] ?? ''))), 0, 40); if ($by === '') $by = $isDir ? 'Director' : 'Staff';
-  if (!empty($input['on'])) $all[$day][$list][$key] = ['by'=>$by, 'at'=>gmdate('c')]; else unset($all[$day][$list][$key]);
+  if (!empty($input['on'])) $all[$day][$list][$key] = $late ? ['by'=>$by, 'at'=>gmdate('c'), 'late'=>true] : ['by'=>$by, 'at'=>gmdate('c')]; else unset($all[$day][$list][$key]);
   $cut = (new DateTime('now', $tz))->modify('-70 days')->format('Y-m-d'); foreach (array_keys($all) as $d0){ if ($d0 < $cut) unset($all[$d0]); }
   jwrite($f, $all);
 }

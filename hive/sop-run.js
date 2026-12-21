@@ -128,18 +128,48 @@ function hDay(day,k){var L=D[k]||[],ck=((H.days[day]||{})[k])||{},subs=H.subs[da
 function hCell(x){var col=x.done>=x.tot?'#2e7d32':x.done?'#b26a00':'#c62828';
  return '<b style="color:'+col+'">'+x.done+' of '+x.tot+'</b>'+(x.done>=x.tot?' ✅':' <span class="sub">('+(x.tot-x.done)+' missed)</span>')+(x.who.length?'<div class="sub">'+esc(x.who.join(', '))+'</div>':'<div class="sub">nobody checked it</div>');}
 function hNice(d){return new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});}
+/* 12/21/26 (Mrs. Bear): the 2 months show as a CALENDAR, one box per school day (not a list). Tap a box to open that day's
+   Opening and Closing steps and check off what was done. Directors can fill in a missed day (saved as "filled in late"). */
+function hSteps(day,k){var L=D[k]||[],ck=((H.days[day]||{})[k])||{},subs=H.subs[day]||[];
+ return L.map(function(r,i){if(/^note$/i.test(String(r.who||'').trim()))return null;var key=r.id||(k[0]+i),dk=doOf(r),c=ck[key],fd=dk&&dk!=='board'&&dk!=='cls'?formDone(dk,k,subs):null;
+  var cl=dk==='cls'?(CROOMS[SCHOOL]||[]).every(function(cr){return roomDone(cr,subs);}):false;
+  return {key:key,what:String(r.what||''),who:r.who||'',s:r.s||'',c:c,auto:fd?('Done by form: '+(fd.by||'')):(cl?'All classroom charts saved':'')};}).filter(Boolean);}
+function hBox(d,to){var dw=SOP.dow(d),day=+d.slice(8,10);if(dw===0||dw===6)return null;
+ if(d>to)return '<div class="hcal-b fut"><div class="hcal-n">'+day+'</div></div>';
+ var cl=SOP.closure(d,SCHOOL);if(cl&&cl.type==='all')return '<div class="hcal-b cls"><div class="hcal-n">'+day+'</div><small>Closed</small></div>';
+ var o=hDay(d,'opening'),c=hDay(d,'closing'),full=o.done>=o.tot&&c.done>=c.tot,none=!o.done&&!c.done,col=full?'ok':none?'no':'part';
+ var pc=function(x){return '<span style="color:'+(x.done>=x.tot?'#2e7d32':x.done?'#b26a00':'#c62828')+'">'+x.done+'/'+x.tot+'</span>';};
+ return '<div class="hcal-b '+col+(d===to?' tod':'')+(H.sel===d?' sel':'')+'" onclick="runHistPick(\''+d+'\')"><div class="hcal-n">'+day+'</div><div>🌅 '+pc(o)+'</div><div>🌙 '+pc(c)+'</div></div>';}
+function hMonth(y,m,to,from){var first=new Date(Date.UTC(y,m,1,12)),last=new Date(Date.UTC(y,m+1,0,12)).getUTCDate(),cells=[],lead=(first.getUTCDay()+6)%7;
+ if(lead<5)for(var i=0;i<lead;i++)cells.push('<div class="hcal-e"></div>');
+ for(var dd=1;dd<=last;dd++){var d=y+'-'+('0'+(m+1)).slice(-2)+'-'+('0'+dd).slice(-2);if(d<from){var dw=SOP.dow(d);if(dw>0&&dw<6)cells.push('<div class="hcal-b old"><div class="hcal-n">'+dd+'</div></div>');continue;}var b=hBox(d,to);if(b)cells.push(b);}
+ return '<div class="card"><h2 style="margin-top:0">'+first.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'})+'</h2><div class="hcal">'+['Mon','Tue','Wed','Thu','Fri'].map(function(w){return '<div class="hcal-h">'+w+'</div>';}).join('')+cells.join('')+'</div></div>';}
+function hPanel(d){var to=ymd(),canEdit=d===to||ROLE==='director';
+ var part=function(k){var st=hSteps(d,k),dn=st.filter(function(x){return x.c||x.auto;}).length;
+  return '<h3 style="margin:10px 0 4px">'+(k==='opening'?'🌅 Opening':'🌙 Closing')+' <span class="sub">'+dn+' of '+st.length+' done</span></h3>'+st.map(function(x){var ok=!!(x.c||x.auto);
+   return '<label style="display:flex;gap:10px;align-items:flex-start;padding:7px 4px;border-top:1px solid #efe0cc;cursor:'+(canEdit&&!x.auto?'pointer':'default')+';background:'+(ok?'#eef8ef':'#fff6f6')+'">'
+    +'<input type="checkbox" style="width:24px;height:24px;flex:none" '+(ok?'checked ':'')+(x.auto||!canEdit?'disabled ':'')+'onchange="runHistCheck(\''+d+'\',\''+k+'\',\''+x.key+'\',this.checked)">'
+    +'<span><b>'+esc(ptime(x.s))+'</b> · '+esc(x.who)+'<br>'+esc(x.what)+(x.c?'<br><span class="sub">✓ '+esc(x.c.by)+(x.c.late?' (filled in late)':'')+'</span>':'')+(x.auto?'<br><span class="sub">✓ '+esc(x.auto)+'</span>':'')+'</span></label>';}).join('');};
+ return '<div class="card" id="hpanel" style="border:3px solid #1565c0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">'+esc(new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}))+'</h2><button class="btn sm noprint" onclick="runHistPick(\'\')">Close</button></div>'
+  +(canEdit?(d!==to?'<div class="sub">Check off what was really done that day. It is saved as "filled in late" with your name.</div>':''):'<div class="sub">Only a director can fill in an earlier day.</div>')+part('opening')+part('closing')+'</div>';}
+window.runHistPick=function(d){H.sel=d||'';draw();if(d)setTimeout(function(){var e=document.getElementById('hpanel');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},50);};
+window.runHistCheck=function(d,list,key,on){var by=me();if(on&&!by){by=(prompt('Your name?')||'').trim();if(by)keepMe(by);}
+ api('sop_chk_set',{date:d,list:list,key:key,on:on?1:0,by:by}).then(function(j){H.days[d]=j.checks||{};if(d===ymd())R.chk=j.checks||{};draw();}).catch(function(e){say(e.message,1);draw();});};
 window.runHistory=function(){
  if(H.days===null||H.subs===null){hLoad();return '<div class="card">Loading 2 months of checklists… 🐝</div>';}
- var to=ymd(),from=addD(to,-61),keys=Object.keys(H.days).filter(function(d){var o=H.days[d]||{};return Object.keys(o.opening||{}).length||Object.keys(o.closing||{}).length;}).sort(),start=keys[0]||null,rows=[],sum={opening:{full:0,n:0,mc:{}},closing:{full:0,n:0,mc:{}}};
- for(var d=to;d>=from;d=addD(d,-1)){var dw=SOP.dow(d);if(dw===0||dw===6)continue;if(!start||d<start)continue;var cl=SOP.closure(d,SCHOOL);if(cl&&cl.type==='all'){rows.push('<tr><td>'+esc(hNice(d))+'</td><td colspan="2" class="sub">Closed: '+esc(cl.name)+'</td></tr>');continue;}
-  var o=hDay(d,'opening'),c=hDay(d,'closing'),today=d===to;
-  if(!today){[['opening',o],['closing',c]].forEach(function(p){var s=sum[p[0]];s.n++;if(p[1].done>=p[1].tot)s.full++;p[1].miss.forEach(function(m){s.mc[m]=(s.mc[m]||0)+1;});});}
-  var det=(o.miss.length||c.miss.length)?'<tr class="hm"><td></td><td colspan="2"><details><summary class="sub" style="cursor:pointer">See what was missed</summary>'+(o.miss.length?'<div style="margin-top:4px"><b>🌅 Opening missed:</b><ul style="margin:2px 0 6px 18px;padding:0">'+o.miss.map(function(m){return '<li>'+esc(m)+'</li>';}).join('')+'</ul></div>':'')+(c.miss.length?'<div><b>🌙 Closing missed:</b><ul style="margin:2px 0 6px 18px;padding:0">'+c.miss.map(function(m){return '<li>'+esc(m)+'</li>';}).join('')+'</ul></div>':'')+'</details></td></tr>':'';
-  rows.push('<tr><td><b>'+esc(hNice(d))+'</b>'+(today?'<div class="sub">today, still going</div>':'')+'</td><td>'+hCell(o)+'</td><td>'+hCell(c)+'</td></tr>'+det);}
+ var to=ymd(),from=addD(to,-61),start=Object.keys(H.days).filter(function(d){var o=H.days[d]||{};return Object.keys(o.opening||{}).length||Object.keys(o.closing||{}).length;}).sort()[0]||to,sum={opening:{full:0,n:0,mc:{}},closing:{full:0,n:0,mc:{}}};
+ for(var d=to;d>=from;d=addD(d,-1)){var dw=SOP.dow(d);if(dw===0||dw===6||d===to||d<start)continue;var cl=SOP.closure(d,SCHOOL);if(cl&&cl.type==='all')continue;
+  [['opening',hDay(d,'opening')],['closing',hDay(d,'closing')]].forEach(function(p){var s=sum[p[0]];s.n++;if(p[1].done>=p[1].tot)s.full++;p[1].miss.forEach(function(m){s.mc[m]=(s.mc[m]||0)+1;});});}
  function top(k){var mc=sum[k].mc,L=Object.keys(mc).sort(function(a,b){return mc[b]-mc[a];}).slice(0,5);return L.length?'<ul style="margin:4px 0 0 18px;padding:0">'+L.map(function(m){return '<li>'+esc(m)+' <span class="sub">(missed '+mc[m]+' day'+(mc[m]===1?'':'s')+')</span></li>';}).join('')+'</ul>':'<div class="sub">Nothing missed.</div>';}
- var h='<div class="card"><h2 style="margin-top:0">📊 Opening &amp; Closing History &middot; '+esc(SCHOOL)+'</h2><div class="sub">The last 2 months, newest first. A step counts as done when someone checked it off, or when its form (temps, playground, End of Day Sweep, cleaning charts) was saved that day. Names are who checked the steps. Tap "See what was missed" under a day for the list.</div>'+(H.err?'<div class="bad" style="font-weight:700">'+esc(H.err)+'</div>':'')+'<p class="noprint" style="margin:8px 0 0"><button class="btn sm sec" onclick="runHistReload()">↻ Refresh</button></p></div>';
- if(!start)return h+'<div class="card">No one has checked off an Opening or Closing step at '+esc(SCHOOL)+' yet, so there is no history to show. Days show up here as soon as staff start checking off steps.</div>';
- h+='<div class="card"><h2 style="margin-top:0">Since '+esc(hNice(start))+'</h2><div class="two" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"><div><b>🌅 Opening:</b> every step done on '+sum.opening.full+' of '+sum.opening.n+' days'+top('opening')+'</div><div><b>🌙 Closing:</b> every step done on '+sum.closing.full+' of '+sum.closing.n+' days'+top('closing')+'</div></div>'
-  +'<div class="sub" style="margin-top:8px">Check-off boxes were first used at '+esc(SCHOOL)+' on '+esc(hNice(start))+', so there are no checklist records before that day.</div></div>';
- return h+'<div class="card"><table><tr><th style="width:130px">Day</th><th>🌅 Opening</th><th>🌙 Closing</th></tr>'+rows.join('')+'</table></div>';};
+ var css='<style>.hcal{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.hcal-h{font-weight:800;text-align:center;font-size:.85rem;color:#666}.hcal-e{min-height:10px}'
+  +'.hcal-b{border:2px solid #ddd;border-radius:10px;padding:5px 6px;min-height:68px;font-size:.8rem;font-weight:700;cursor:pointer;background:#fff}.hcal-n{font-size:1rem;font-weight:900}'
+  +'.hcal-b.ok{background:#e7f6e9;border-color:#7cc488}.hcal-b.part{background:#fff4dd;border-color:#f0b400}.hcal-b.no{background:#fde8e8;border-color:#e6a1a1}'
+  +'.hcal-b.cls,.hcal-b.fut,.hcal-b.old{cursor:default;opacity:.5;background:#f4f4f4}.hcal-b.tod{box-shadow:0 0 0 3px #1565c0 inset}.hcal-b.sel{outline:4px solid #1565c0}'
+  +'@media print{.hcal-b{min-height:54px}}</style>';
+ var y=+to.slice(0,4),m=+to.slice(5,7)-1,py=m?y:y-1,pm=m?m-1:11;
+ var h=css+'<div class="card"><h2 style="margin-top:0">📊 Opening &amp; Closing History &middot; '+esc(SCHOOL)+'</h2><div class="sub">The last 2 months as a calendar. Each box shows 🌅 Opening and 🌙 Closing steps done. <b style="color:#2e7d32">Green</b> = everything done, <b style="color:#b26a00">yellow</b> = some missed, <b style="color:#c62828">red</b> = nothing checked. <b>Tap a box</b> to see that day and check off steps.</div>'+(H.err?'<div class="bad" style="font-weight:700">'+esc(H.err)+'</div>':'')
+  +'<p class="noprint" style="margin:8px 0 0"><button class="btn sm" onclick="runHistReload()">↻ Refresh</button> <button class="btn sm" onclick="print()">🖨 Print</button></p></div>';
+ if(H.sel)h+=hPanel(H.sel);
+ return h+hMonth(py,pm,to,from)+hMonth(y,m,to,from)+'<div class="card"><h2 style="margin-top:0">Since '+esc(hNice(start))+' (first check-off)</h2>'+'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:8px"><div><b>🌅 Opening:</b> every step done on '+sum.opening.full+' of '+sum.opening.n+' days'+top('opening')+'</div><div><b>🌙 Closing:</b> every step done on '+sum.closing.full+' of '+sum.closing.n+' days'+top('closing')+'</div></div>'
+  +'</div>';};
 })();
