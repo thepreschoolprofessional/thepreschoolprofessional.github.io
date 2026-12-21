@@ -151,7 +151,7 @@ const TABS=[
  ]},
  {k:'office',t:'🏢 Front Office',c:'#1565c0',s:'Sign-ins, safety and the daily charts (Front Office Pack)',g:[
   ['Sign-ins & safety',[
-   ['🏫','Attendance Board','Rooms board: sign children in and out, headcounts','p:rooms.html',[['🏫 Teacher Attendance','c:Teacher Attendance']]],
+   ['🏫','Attendance Board','Rooms board: sign children in and out, live headcounts and ratios','p:rooms.html'],
    ['📲','Bear Line Tablet','Who signed in today, absence notes, month sheets','b:bearline.html|staff'],
    ['🖊️','Admin Sign-In','Sign a child in or out with your signature','b:bearline.html|admin'],
    ['🚐',"Visitor's Registry",'Visitors and transportation sign-ins','p:visitor-log.html',[['📝 Visitor sign-in page','k:visit']]],
@@ -167,7 +167,7 @@ const TABS=[
    ['🔒','Security & Sign-in','Front Office Pack chart','k:sec'],
    ['🚽','Staff / Common Bathrooms','Front Office Pack chart','k:bath'],
    ['🌙','End of Day Sweep','Front Office Pack chart','k:eod'],
-   ['🧹','Cleaning Charts Board','Every chart, every day, in one board','p:reporting.html?tab=c',[['🧹 Facility Checklists','c:Facility Checklists'],['📊 Opening & Closing History','p:sop.html#hist']]],
+   ['🧹','Cleaning Charts Board','Every chart, every day, in one board','p:reporting.html?tab=c'],
    ['🪧','Facility Flyers','Signs to print for the building','p:facility-flyers.html']
   ]]
  ]},
@@ -208,7 +208,7 @@ const TABS=[
    ['👋','Welcome Portal (new families)','Free page for families touring or calling','w:']
   ]],
   ['Automation emails',[
-   ['✉️','Automations / CRM','Every email, contact cards and follow-ups','p:email-automations.html?s={S}',[['📇 Contact History (CRM)','c:Automations / CRM']]],
+   ['✉️','Automations / CRM','Every email, contact cards and follow-ups','p:email-automations.html?s={S}'],
    ['💌','Inquiry email','Thank a family who asked about us','p:email-automations.html?s={S}#inquiry'],
    ['🏫','Tour email','Invite a family to book a tour','p:email-automations.html?s={S}#tour'],
    ['📝','Registration email','Send the online registration link','p:email-automations.html?s={S}#registration'],
@@ -218,7 +218,7 @@ const TABS=[
  ]},
  {k:'rooms',t:'🏫 Classrooms',c:'#e8573f',s:'Ratios, lessons and each classroom pack',g:[
   ['',[
-   ['🧮','Ratios & FTE','Your classrooms, today and this week','c:Ratios & FTE'],
+   ['🧮','Ratios','Live headcounts and ratios on the Rooms board','p:rooms.html',[['📊 FTE Report','p:fte.html']]],
    ['🏫','Classroom Packs','Each room: sign-ins, charts, schedule, allergies','k:rooms'],
    ['📅','Daily Plans',"Today's plan, by room",'c:Daily Plans'],
    ['📚','Lesson Plan Wizard','Monthly plans and workbooks','c:Lesson Plan Wizard'],
@@ -248,7 +248,8 @@ const TABS=[
  ]},
  {k:'staff',t:'👩‍🏫 Staff',c:'#e07b00',s:'Hours, files, hiring and training',g:[
   ['Hours',[
-   ['⏱','Staff Hours','Who is on the clock, punch flags, weekly pace','c:Staff Hours',[['⏰ Time Fix','c:Time Fix'],['⏱ Staff Sign In/Out (Bear Line)','b:bearline.html|staff']]]
+   ['⏰','Time Fix','Change a punch yourself on the Bear Line Staff hours screen (every change is logged)','b:bearline.html|staff|time'],
+   ['⏱','Staff Hours','Who is on the clock, punch flags, weekly pace','c:Staff Hours']
   ]],
   ['People',[
    ['🗂️','Staff Files','Certificates, IDs, CPR, signatures','p:staff-files.html',[['🎓 Training status','p:training-status.html'],['📅 Due dates','p:due-dates.html']]],
@@ -420,7 +421,7 @@ function frame(){return $('dirFrame').contentWindow;}
 function run(act,title){
  const i=act.indexOf(':'),kind=act.slice(0,i),arg=act.slice(i+1).replace(/\{S\}/g,SKEY());
  if(kind==='x'){window.open(arg,'_blank','noopener');return;}
- if(kind==='b'){const [pg,mode]=arg.split('|');openBL(pg,mode);return;}
+ if(kind==='b'){const [pg,mode,go]=arg.split('|');openBL(pg,mode,go);return;}
  if(kind==='c'){showFrame(title,true);
   const w=frame();let ok=false;try{ok=/director\.html$/.test(w.location.pathname)&&w.HiveCards&&w.HiveCards.open(arg);}catch(e){}
   if(!ok)$('dirFrame').src='director.html?app=1&card='+encodeURIComponent(arg);return;}
@@ -444,11 +445,13 @@ function closeFrame(quiet){$('frameWrap').classList.remove('show');$('tiles').st
 window.HiveApp={frameHome:function(){if($('frameWrap').classList.contains('dir'))closeFrame();}};
 
 /* Bear Line pages open in their own tab, already signed in with this director PIN (same hand-off the Director Portal uses) */
-function openBL(page,mode){const origin='https://bearphonicsacademy.com';
+function openBL(page,mode,goTo){const origin='https://bearphonicsacademy.com';
  const w=window.open(origin+(SCH()==='Sanford'?'/elc-94f077be04/':'/elc-1ce53ee46c/')+page,'_blank');const pin=ss.get('hivePin');
- function h(e){if(e.origin!==origin||e.source!==w||e.data!=='bearline-ready')return;window.removeEventListener('message',h);try{w.postMessage({type:'hive-login',pin:pin,mode:mode},origin)}catch(x){}}
+ function h(e){if(e.origin!==origin||e.source!==w||e.data!=='bearline-ready')return;window.removeEventListener('message',h);try{w.postMessage(Object.assign({type:'hive-login',pin:pin,mode:mode},goTo==='time'?{sign:{week:thisMonday()}}:{}),origin)}catch(x){}}
  window.addEventListener('message',h);setTimeout(()=>window.removeEventListener('message',h),60000);}
 
+/* goTo 'time' lands on the Bear Line Staff hours tab for this week, where the director fixes a punch directly (not the old request form) */
+function thisMonday(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()-((n.getDay()+6)%7));return m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0')+'-'+String(m.getDate()).padStart(2,'0');}
 /* red marks: copied from the Director Portal's cards onto the matching tiles and counted on each tab */
 function marks(){
  try{const w=frame();if(w&&w.HiveCards&&w.HiveCards.list)DIRLIST=w.HiveCards.list();}catch(e){}
