@@ -103,7 +103,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 .meet-save{display:flex;align-items:center;gap:10px;margin-top:8px;} .meet-save small{color:var(--soft);font-weight:700;}
 </style>
 <script>/* stale-page guard: if this browser is showing an old saved copy, load the fresh one */
-(function(){var V='20261211nopay';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+'?v='+m[1]);}});}catch(e){}})();</script>
+(function(){var V='20261221app';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+(location.search.replace(/^\?/,'').replace(/(^|&)v=[^&]*/,'')?'&'+location.search.replace(/^\?/,'').replace(/(^|&)v=[^&]*/,'').replace(/^&/,''):''));}});}catch(e){}})();</script>
 <script src="bl-brand.js?v=20261208a" defer></script>
 <script src="print-lock.js?v=20261207"></script>
 <script src="alerts.js?v=20261211c" defer></script>
@@ -1072,7 +1072,7 @@ function openBL(page,mode){ if(typeof SCHOOL==='undefined'||!SCHOOL){alert('Stil
   if(typeof SCHOOL==='undefined'||!SCHOOL){alert('Still loading your school. Tap again in a second.');return;}
   openBL('bearline.html','staff');
 }
-window.HIVE_CARDS={prompt:'What do you want to work on?',order:[
+window.HIVE_CARDS={prompt:'What do you want to work on?',appHome:false,order:[
  {k:'Bear Phonics Academy Online',l:['Opens every lesson with no PIN or payment','Use it on the classroom screen or let children work through it','In beta: some voices may sound robotic. Send feedback to Mrs. Bear'],s:'Reading lessons for the classroom (beta)',c:'#9b6bff'},
  {k:'Director Uploads',l:['Upload any document for a child, a staff member or the school','Pick who it is for and what it is (VPK certificate, VPK long or short form, ELC certificate, and more)','A child\'s document goes straight into that child\'s Student File; a staff document asks first; school documents stay in the library','Search the library to see who filed what, where and when','Use this instead of email or Slack for documents']},
  {k:'VPK Forms',l:['The state VPK long form and short form for every VPK child, each month','Parents sign both at the Bear Line with their PIN at the end of the month; the days attended fill in by themselves','Check each signed form and tap Looks right, file it: it goes into the Student File and Monthly Reporting, ELC','Send it back to the parent if something is wrong','A child shows up here when their VPK paperwork is in Director Uploads']},
@@ -1186,7 +1186,7 @@ sections:[
 })();
 </script>
 <script src="attn-map.js?v=1"></script>
-<script src="hive-cards.js?v=11"></script>
+<script src="hive-cards.js?v=12"></script>
 <script>
 (function(){var P=sessionStorage.getItem('hivePin');if(!P)return;
 function bar(id,bottom,bg,txt,go){var old=document.getElementById(id);if(old)old.remove();if(!txt)return;var b=document.createElement('div');b.id=id;b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:'+bottom+'px;z-index:90;background:'+bg+';color:#fff;border-radius:14px;padding:12px 16px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:92%;cursor:pointer';b.textContent=txt;b.onclick=go;document.body.appendChild(b);}
