@@ -131,6 +131,21 @@ $pages++;
 echo json_encode($out); exit;
 }
 
+/* 12/21/26 (Mrs. Bear, Reports tab): attendance for a date range, directors only. Attendance summary, sign-in/out times, Excel export. Up to 62 days. */
+if ($action === 'range'){
+if (!$isDirector) fail('Only a director can see these reports.', 403);
+$f0 = (string)($input['from'] ?? ''); $t0 = (string)($input['to'] ?? '');
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $f0) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $t0) || $f0 > $t0) fail('Pick a start and end date.');
+if ((strtotime($t0) - strtotime($f0)) / 86400 > 62) fail('Pick 62 days or less.');
+$q = ['pageSize' => 100, 'filterByFormula' => "AND({School}='" . $school . "',NOT(IS_BEFORE({Date},'" . $f0 . "')),NOT(IS_AFTER({Date},'" . $t0 . "')))"];
+$recs = []; $pages = 0;
+do { $out = at_request('GET', ['Room Attendance'], $q); if (isset($out['error'])) fail('Could not read attendance right now.', 502);
+  foreach (($out['records'] ?? []) as $r){ $f1 = $r['fields'] ?? []; $o1 = []; foreach (['Child', 'Date', 'Current Room', 'Arrival', 'Departure', 'Arrival By', 'Departure By', 'School Out', 'School In', 'B', 'L', 'P'] as $k1){ if (isset($f1[$k1])) $o1[$k1] = $f1[$k1]; } $recs[] = $o1; }
+  if (isset($out['offset'])) $q['offset'] = $out['offset']; $pages++;
+} while (isset($out['offset']) && $pages < 60);
+echo json_encode(['ok' => true, 'rows' => $recs, 'more' => isset($out['offset'])]); exit;
+}
+
 if ($action === 'trips'){
 // Transportation Trips for one day (read-only, any signed-in role): used to catch up school-age School Out / School In
 if (empty($input['date']) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $input['date'])) fail('Bad date');

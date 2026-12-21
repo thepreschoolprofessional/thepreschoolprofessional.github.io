@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Bear Line"><meta name="application-name" content="Bear Line"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <script src="print-lock.js?v=20261207"></script>
-<script src="bl-brand.js?v=20261221h"></script>
+<script src="bl-brand.js?v=20261221i"></script>
 <!-- Bear Line app (Mrs. Bear 12/21/26): one sign-in, then colorful tabs across the top like ProCare's "Family Data & Accounting".
      Every Director Portal card, the Front Office / Kitchen / Director QR packs, the Enrollment automation emails and the
      Teacher, Parent and Welcome portals live under a tab. Cards that did the same job are merged into one tile with small
@@ -205,7 +205,7 @@ const TABS=[
    ['💛','Fundraiser','Fundraiser tools','c:Fundraiser',[['📚 Year-Round Book Fair','x:https://bearphonicsacademy.com/bookfair/']]]
   ]],
   ['Coming to Bear Line (so we can leave ProCare)',[
-   ['🧾','Post payments & receipts','Record a payment and print a receipt',''],
+   ['🧾','Post payments','Record a payment in Bear’s Den (Who owes)','b:bears-den.html|staff'],
    ['🏦','Daily deposit report','What came in today, by type',''],
    ['📨','Family statements','Monthly statement for each family',''],
    ['⏳','Aging report','Who owes, and for how long',''],
@@ -316,12 +316,12 @@ const TABS=[
    ['📊','FTE Report','Weekly FTE, 20-week sheet','p:fte.html'],
    ['📊','Opening & Closing History','Who opened and closed, by day','p:sop.html#hist']
   ]],
-  ['Coming next (ProCare reports we are bringing over)',[
-   ['📈','Attendance summary','Days and hours by child, any date range',''],
-   ['🕒','Sign-in / sign-out times','Every in and out time, by child',''],
-   ['🪑','Openings forecast','Open seats by room, coming months',''],
-   ['👀','Name-to-face roll call','Photo roll call by room',''],
-   ['📤','Export to Excel','Any list, one tap','']
+  ['Attendance and enrollment reports (brought over from ProCare)',[
+   ['📈','Attendance summary','Days and hours by child, any date range','p:reports.html?tab=att'],
+   ['🕒','Sign-in / sign-out times','Every in and out time, by child','p:reports.html?tab=times'],
+   ['🪑','Openings forecast','Open seats by room, coming months','p:reports.html?tab=open'],
+   ['👀','Name-to-face roll call','Photo roll call by room','p:reports.html?tab=roll'],
+   ['📤','Export to Excel','Children, attendance, times and openings lists','p:reports.html?tab=x']
   ]]
  ]},
  {k:'portals',t:'🚪 Portals',c:'#6a1b9a',s:'See what teachers, parents and new families see',g:[
@@ -360,7 +360,7 @@ const TABS=[
    ['🔗','School Links','Enrollment, tour, ProCare, ELC, KidKare links','c:School Links'],
    ['✅','System Check','Is everything connected?','p:system.html'],
    ['🗣','Bear Line Voice (tablet greetings)','Record names and pick the greeting the tablet says','b:voice-record.html|staff'],
-   ['🏷️','School settings','Rates, rooms, closed days and staff rules in one place','']
+   ['🏷️','School settings','Rates, rooms and seats, closed days and staff rules in one place','p:school-settings.html']
   ]]
  ]}
 ];

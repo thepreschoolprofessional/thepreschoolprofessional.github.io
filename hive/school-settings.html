@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>School settings - Bear Line</title>
+<!-- 12/21/26 (Mrs. Bear): School settings in one place: rooms and seats, room ages, rate sheet, closed days, ratios, staff rules, license dates.
+     Seats and room ages feed the Openings forecast (reports.html?tab=open). Directors only; each school its own. -->
+<style>
+:root{--ink:#222;--bg:#fbf6ea;--line:#e6dcc3}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);padding:12px 16px 60px}
+h1{margin:4px 0 2px;font-size:1.45rem}.sub{color:#666;font-size:.9rem;margin-bottom:10px}
+.sec{background:#fff;border:2px solid var(--line);border-radius:16px;margin:12px 0;padding:12px 14px}.sec h2{margin:0 0 8px;font-size:1.1rem}
+table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border-bottom:1px solid #eee;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f4efe2}
+input,textarea{padding:7px 9px;border-radius:9px;border:1px solid #ccc;font-size:.95rem;font-family:inherit}input.n{width:80px}textarea{width:100%;min-height:70px}
+button{border:0;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;background:#222;color:#fff;font-size:.9rem;margin:6px 6px 0 0}button.g{background:#2e7d32}button.s{padding:4px 9px;font-size:.78rem;background:#c62828}
+a.lk{display:inline-block;margin:4px 8px 0 0;font-weight:800;color:#1565c0;text-decoration:none}
+.muted{color:#888;font-size:.85rem}.chip{display:inline-block;border-radius:12px;padding:2px 9px;font-size:.78rem;font-weight:800;margin:2px}
+.all{background:#ffcdd2}.vpk{background:#fff3c4}.early{background:#d7ecff}
+.ok{color:#2e7d32;font-weight:800}.err{background:#fde8e8;color:#b71c1c;border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700}
+.rule{margin:6px 0}.rule b{display:block}
+@media print{button,a.lk{display:none}body{background:#fff}}
+</style><script src="bl-brand.js?v=20261221i" defer></script>
+<script src="print-lock.js?v=20261207"></script>
+<script src="sop-data.js?v=19"></script><script src="bear-chat-data.js"></script>
+</head><body>
+<h1>🏷️ School settings</h1><div class="sub" id="sub">Loading…</div><div id="err"></div>
+
+<div class="sec"><h2>🏫 Rooms and seats</h2>
+ <div class="muted">Seats = how many children the room can hold. "Keeps age" = the oldest age the room keeps before a child moves up (for example 3 for the Three's). These run the Openings forecast.</div>
+ <table id="rooms"></table>
+ <button class="g" id="save1">💾 Save rooms</button> <span id="m1"></span>
+ <div><a class="lk" href="reports.html?tab=open">🪑 See the Openings forecast</a></div>
+</div>
+
+<div class="sec"><h2>💵 Rate sheet</h2>
+ <div class="muted">Your weekly tuition and fees, so every director quotes the same price. (Each family's own billing box stays in Bear's Den.)</div>
+ <table id="rates"></table>
+ <button id="addRate">➕ Add a rate</button><button class="g" id="save2">💾 Save rates</button> <span id="m2"></span>
+ <div style="margin-top:10px"><b>Notes</b> <span class="muted">(registration, supply fee, sibling discount, late pickup fee…)</span><textarea id="notes"></textarea></div>
+ <div><a class="lk" href="#" id="denLink">🛖 Open Bear’s Den (family billing boxes)</a></div>
+</div>
+
+<div class="sec"><h2>📅 Closed days (2026-27)</h2>
+ <div class="muted"><span class="chip all">Closed</span> everyone off. <span class="chip vpk">VPK / school-age off</span> preschool open, Break Camp. <span class="chip early">Early close</span></div>
+ <table id="closed"></table>
+ <div class="muted">These are the same dates the Bear Line tablet, Bear Chat and families see. To change one, tell Mrs. Bear.</div>
+</div>
+
+<div class="sec"><h2>⚖️ Ratios</h2><table id="ratios"></table></div>
+
+<div class="sec"><h2>📋 Staff rules</h2><div id="rules"></div>
+ <a class="lk" href="sop.html">🗓 Open Schedules &amp; Requests (staff times, breaks, opening and closing)</a></div>
+
+<div class="sec"><h2>📁 License and inspection dates</h2>
+ <table id="dates"></table><button class="g" id="save3">💾 Save dates</button> <span id="m3"></span></div>
+
+<script>
+var PIN=sessionStorage.getItem('hivePin'),SCHOOL=sessionStorage.getItem('hiveSchool')||'';
+if(!PIN||sessionStorage.getItem('hiveRole')!=='director')location.href='index.html';
+function $(i){return document.getElementById(i);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function post(u,a,x){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,school:SCHOOL,action:a},x||{}))}).then(function(r){return r.json();}).then(function(j){if(j.error)throw new Error(j.error);return j;});}
+function err(m){$('err').innerHTML=m?'<div class="err">'+esc(m)+'</div>':'';}
+function nice(d){return new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});}
+var SET={},ROOMS=[],KIDS=[];
+$('sub').textContent=(SCHOOL==='DeLand 2'?'DeLand':SCHOOL)+' · changes here are for this school only';
+$('denLink').onclick=function(e){e.preventDefault();try{if(top.HiveApp&&top.HiveApp.openBL){top.HiveApp.openBL('bears-den.html','staff');return;}}catch(x){}location.href='app.html';};
+function sv(v){return v&&typeof v==='object'?(v.name||''):(v||'');}
+Promise.all([post('rooms-api.php','list',{table:'Rooms'}),post('rooms-api.php','list',{table:'Room Children'}),post('files-api.php','ss_get').catch(function(){return {settings:{}};}),post('files-api.php','school_dates_get').catch(function(){return {dates:{}};})]).then(function(r){
+ ROOMS=(r[0].records||[]).filter(function(x){return x.fields.Active;}).map(function(x){return {name:x.fields.Room,teachers:x.fields.Teachers||'',order:x.fields.Order||99};}).sort(function(a,b){return a.order-b.order;});
+ KIDS=(r[1].records||[]).map(function(x){return {room:x.fields.Room||'',status:sv(x.fields.Status)||'Active'};}).filter(function(k){return k.status==='Active';});
+ SET=r[2].settings||{};drawRooms();drawRates();drawDates(r[3].dates||{});
+}).catch(function(e){err(e.message);});
+function drawRooms(){var caps=SET.caps||{},ages=SET.ages||{};
+ $('rooms').innerHTML='<tr><th>Room</th><th>Teachers</th><th>Enrolled</th><th>Seats</th><th>Keeps age</th><th>Open now</th></tr>'+ROOMS.map(function(r,i){var n=KIDS.filter(function(k){return k.room===r.name;}).length,c=+caps[r.name]||0;
+  return '<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.teachers)+'</td><td>'+n+'</td><td><input class="n" type="number" min="0" data-cap="'+i+'" value="'+(c||'')+'" placeholder="?"></td><td><input class="n" type="number" min="0" max="99" data-age="'+i+'" value="'+(ages[r.name]!=null?esc(ages[r.name]):'')+'" placeholder="auto"></td><td>'+(c?'<span class="'+(c-n>0?'ok':'')+'">'+(c-n)+'</span>':'<span class="muted">set seats</span>')+'</td></tr>';}).join('');}
+function rates(){return SET.rates&&SET.rates.length?SET.rates:[['Infants','',''],['Toddlers (1s)','',''],['Twos','',''],['Threes','',''],['Fours / VPK wrap-around','',''],['School-age (before and after)','','']];}
+function drawRates(){var R=rates();$('rates').innerHTML='<tr><th>Age group / program</th><th>Weekly $</th><th>Notes</th><th></th></tr>'+R.map(function(r,i){return '<tr><td><input data-r="'+i+'" data-c="0" value="'+esc(r[0])+'" style="width:100%"></td><td><input class="n" data-r="'+i+'" data-c="1" value="'+esc(r[1])+'"></td><td><input data-r="'+i+'" data-c="2" value="'+esc(r[2])+'" style="width:100%"></td><td><button class="s" data-del="'+i+'">✕</button></td></tr>';}).join('');
+ $('notes').value=SET.notes||'';
+ [].forEach.call(document.querySelectorAll('[data-del]'),function(b){b.onclick=function(){SET.rates=readRates();SET.rates.splice(+b.dataset.del,1);drawRates();};});}
+function readRates(){var R=[];[].forEach.call(document.querySelectorAll('#rates [data-r]'),function(el){var i=+el.dataset.r;(R[i]=R[i]||['','',''])[+el.dataset.c]=el.value.trim();});return R.filter(function(r){return r&&(r[0]||r[1]||r[2]);});}
+$('addRate').onclick=function(){SET.rates=readRates();SET.rates.push(['','','']);drawRates();};
+function save(msgId){SET.caps={};SET.ages={};
+ [].forEach.call(document.querySelectorAll('[data-cap]'),function(el){var v=el.value.trim();if(v!=='')SET.caps[ROOMS[+el.dataset.cap].name]=+v;});
+ [].forEach.call(document.querySelectorAll('[data-age]'),function(el){var v=el.value.trim();if(v!=='')SET.ages[ROOMS[+el.dataset.age].name]=+v;});
+ SET.rates=readRates();SET.notes=$('notes').value;$(msgId).textContent='Saving…';
+ post('files-api.php','ss_set',{settings:{caps:SET.caps,ages:SET.ages,rates:SET.rates,notes:SET.notes}}).then(function(){$(msgId).innerHTML='<span class="ok">Saved ✓</span>';drawRooms();}).catch(function(e){$(msgId).textContent='';err(e.message);});}
+$('save1').onclick=function(){save('m1');};$('save2').onclick=function(){save('m2');};
+var DL=[['license','School license runs out'],['fireinsp','Fire inspection'],['healthinsp','Health inspection']];
+function drawDates(d){$('dates').innerHTML=DL.map(function(x){return '<tr><td><b>'+x[1]+'</b></td><td><input type="date" data-d="'+x[0]+'" value="'+esc(d[x[0]]||'')+'"></td></tr>';}).join('');}
+$('save3').onclick=function(){var o={};[].forEach.call(document.querySelectorAll('[data-d]'),function(el){o[el.dataset.d]=el.value;});$('m3').textContent='Saving…';post('files-api.php','school_dates_set',o).then(function(){$('m3').innerHTML='<span class="ok">Saved ✓</span>';}).catch(function(e){$('m3').textContent='';err(e.message);});};
+/* closed days, ratios, staff rules */
+(function(){var C=((window.BC_DATA||{}).closures||{})[SCHOOL]||[],t=new Date().toISOString().slice(0,10),L={all:'Closed',vpk:'VPK / school-age off',early:'Early close'};
+ $('closed').innerHTML='<tr><th>Dates</th><th></th><th>What</th></tr>'+C.filter(function(c){return c[1]>=t;}).map(function(c){return '<tr><td>'+nice(c[0])+(c[1]!==c[0]?' to '+nice(c[1]):'')+'</td><td><span class="chip '+c[2]+'">'+L[c[2]]+'</span></td><td>'+esc(c[3])+'</td></tr>';}).join('');
+ var S=window.SOP||{};$('ratios').innerHTML='<tr><th>Age</th><th>Ratio</th><th>When you need a 2nd teacher</th></tr>'+(S.RATIOS||[]).map(function(r){return '<tr><td>'+esc(r[0])+'</td><td><b>'+esc(r[1])+'</b></td><td>'+esc(r[2])+'</td></tr>';}).join('');
+ $('rules').innerHTML=(S.RULES||[]).map(function(r){return '<div class="rule"><b>'+esc(r[0])+'</b>'+esc(r[1])+'</div>';}).join('');})();
+</script>
+</body></html>

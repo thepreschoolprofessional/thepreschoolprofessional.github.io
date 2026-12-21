@@ -2074,6 +2074,16 @@ if (date('Y-m-d') <= '2027-01-15' && (function_exists('litespeed_finish_request'
 exit;
 }
 
+/* 12/21/26 (Mrs. Bear, Settings tab): School settings. Room seats (for the Openings forecast), room ages, rate sheet, notes. Directors and the owner. */
+if ($action === 'ss_get' || $action === 'ss_set'){
+if (!$isDir) fail('Directors only.', 403);
+$sf = school_dir($school); if (!$sf) fail('Could not open storage.', 500); $sf .= '/_school_settings.json';
+if ($action === 'ss_get'){ echo json_encode(['ok'=>true, 'settings'=>jread($sf, new stdClass)]); exit; }
+$v = $input['settings'] ?? null; if (!is_array($v)) fail('Nothing to save.');
+$keep = []; foreach (['caps', 'ages', 'rates', 'fees', 'notes'] as $k){ if (array_key_exists($k, $v)) $keep[$k] = $v[$k]; }
+$j = json_encode($keep); if ($j === false || strlen($j) > 60000) fail('That is too much to save.');
+$keep['savedAt'] = gmdate('c'); jwrite($sf, $keep); echo json_encode(['ok'=>true]); exit;
+}
 if ($action === 'school_dates_get'){
 echo json_encode(['dates'=>jread(school_dir($school).'/_school_dates.json', new stdClass)]); exit;
 }

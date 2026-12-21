@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Bear Line Reports</title>
+<!-- 12/21/26 (Mrs. Bear): the ProCare reports brought over to Bear Line. Attendance summary, sign-in/out times, name-to-face roll call,
+     openings forecast, and Excel export. Directors only, both schools (each director sees only their own school). -->
+<style>
+:root{--ink:#222;--bg:#fbf6ea;--line:#e6dcc3}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);padding:12px 16px 60px}
+h1{margin:4px 0 2px;font-size:1.45rem}.sub{color:#666;font-size:.9rem;margin-bottom:10px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.tabs button{background:#fff;color:#333;border:2px solid var(--line);border-radius:20px;padding:8px 14px;font-weight:800;cursor:pointer;font-size:.92rem}
+.tabs button.on{background:#1565c0;border-color:#1565c0;color:#fff}
+.sec{background:#fff;border:2px solid var(--line);border-radius:16px;margin:10px 0;padding:12px 14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:10px}.bar label{font-weight:700;font-size:.82rem;display:flex;flex-direction:column;gap:2px}
+input,select{padding:8px 10px;border-radius:10px;border:1px solid #ccc;font-size:.95rem;font-family:inherit}
+button.b{border:0;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;background:#222;color:#fff;font-size:.9rem}button.x{background:#2e7d32}button.p{background:#6a1b9a}
+table{border-collapse:collapse;width:100%;font-size:.88rem}th,td{border-bottom:1px solid #eee;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f4efe2;position:sticky;top:0;cursor:pointer}
+tr.room td{background:#fff3d6;font-weight:800}td.n{text-align:right}.muted{color:#888}.red{color:#c62828;font-weight:800}.grn{color:#2e7d32;font-weight:800}
+.wrap{overflow:auto;max-height:70vh}
+.rc{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}.kid{border:3px solid #ddd;border-radius:14px;padding:8px;text-align:center;cursor:pointer;background:#fff}
+.kid img,.kid .ph{width:92px;height:92px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 6px;background:#eee}.kid .ph{display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:800;color:#777}
+.kid.in{border-color:#2e7d32}.kid.out{border-color:#999;opacity:.7}.kid.none{border-color:#e0e0e0;opacity:.55}.kid.seen{box-shadow:0 0 0 4px #1565c0 inset}
+.kid b{display:block;font-size:.92rem}.kid small{color:#666;font-size:.75rem}
+.chip{display:inline-block;border-radius:12px;padding:2px 9px;font-size:.78rem;font-weight:800;background:#eee;margin:2px}
+.err{background:#fde8e8;color:#b71c1c;border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700}
+.note{font-size:.84rem;color:#555;margin:6px 0}
+@media print{.tabs,.bar,.noprint{display:none!important}body{background:#fff}.wrap{max-height:none}.sec{border:0}}
+</style><script src="bl-brand.js?v=20261221i" defer></script>
+<script src="print-lock.js?v=20261207"></script>
+</head><body>
+<h1>📈 Reports</h1><div class="sub" id="sub">Loading…</div>
+<div class="tabs" id="tabs">
+ <button data-t="att">📈 Attendance summary</button>
+ <button data-t="times">🕒 Sign-in / sign-out times</button>
+ <button data-t="roll">👀 Name-to-face roll call</button>
+ <button data-t="open">🪑 Openings forecast</button>
+ <button data-t="x">📤 Export to Excel</button>
+</div>
+<div id="err"></div>
+<div class="sec" id="v-att" hidden>
+ <div class="bar"><label>From<input type="date" id="aFrom"></label><label>To<input type="date" id="aTo"></label><label>Room<select id="aRoom"></select></label>
+  <button class="b" id="aGo">Show</button><button class="b x" data-csv="aTbl" data-name="attendance-summary">⬇ Excel</button><button class="b p" onclick="print()">🖨 Print</button></div>
+ <div class="note">Days present and hours from the Attendance Board (Bear Line sign-ins). Up to 62 days at a time.</div>
+ <div class="wrap"><table id="aTbl"></table></div>
+</div>
+<div class="sec" id="v-times" hidden>
+ <div class="bar"><label>From<input type="date" id="tFrom"></label><label>To<input type="date" id="tTo"></label><label>Room<select id="tRoom"></select></label><label>Child<input id="tKid" placeholder="Type a name"></label>
+  <button class="b" id="tGo">Show</button><button class="b x" data-csv="tTbl" data-name="sign-in-out-times">⬇ Excel</button><button class="b p" onclick="print()">🖨 Print</button></div>
+ <div class="note">Every in and out time, and who signed the child in or out.</div>
+ <div class="wrap"><table id="tTbl"></table></div>
+</div>
+<div class="sec" id="v-roll" hidden>
+ <div class="bar"><label>Room<select id="rRoom"></select></label><button class="b" id="rGo">↻ Refresh</button><button class="b" id="rClear">Start a new roll call</button><button class="b p" onclick="print()">🖨 Print</button></div>
+ <div class="note">Look at each child, then tap their picture to check them off. Green = signed in now, gray = signed out, faded = not here today.</div>
+ <div id="rOut"></div>
+</div>
+<div class="sec" id="v-open" hidden>
+ <div class="bar"><button class="b x" data-csv="oTbl" data-name="openings-forecast">⬇ Excel</button><button class="b p" onclick="print()">🖨 Print</button><button class="b" onclick="goSettings()">🏷️ Set seats and room ages</button></div>
+ <div class="note" id="oNote"></div>
+ <div class="wrap"><table id="oTbl"></table></div>
+ <div id="oMoves"></div>
+</div>
+<div class="sec" id="v-x" hidden>
+ <div class="note">Pick a list. It downloads as a file that opens in Excel or Google Sheets.</div>
+ <div class="bar"><label>From<input type="date" id="xFrom"></label><label>To<input type="date" id="xTo"></label></div>
+ <div class="bar">
+  <button class="b x" data-x="roster">⬇ Children by classroom</button>
+  <button class="b x" data-x="att">⬇ Attendance summary</button>
+  <button class="b x" data-x="times">⬇ Sign-in / sign-out times</button>
+  <button class="b x" data-x="daily">⬇ Daily attendance grid</button>
+  <button class="b x" data-x="open">⬇ Openings forecast</button>
+ </div>
+ <div class="note" id="xMsg"></div>
+</div>
+<script>
+var PIN=sessionStorage.getItem('hivePin'),SCHOOL=sessionStorage.getItem('hiveSchool')||'';
+if(!PIN||sessionStorage.getItem('hiveRole')!=='director')location.href='index.html';
+var S={kids:[],rooms:[],set:{},faces:{},noPh:{},seen:{}};
+function $(i){return document.getElementById(i);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function sv(v){return v&&typeof v==='object'?(v.name||''):(v||'');}
+function rooms(a,x){return fetch('rooms-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,school:SCHOOL,action:a},x||{}))}).then(function(r){return r.json();}).then(function(j){if(j.error)throw new Error(j.error);return j;});}
+function files(a,x){return fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:PIN,school:SCHOOL,action:a},x||{}))}).then(function(r){return r.json();}).then(function(j){if(j.error)throw new Error(j.error);return j;});}
+function err(m){$('err').innerHTML=m?'<div class="err">'+esc(m)+'</div>':'';}
+function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function etToday(){var p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());return p;}
+function mins(t){var m=/^(\d{1,2}):(\d{2})/.exec(t||'');return m?(+m[1])*60+(+m[2]):null;}
+function f12(t){var m=mins(t);if(m==null)return '';var h=Math.floor(m/60),mm=('0'+m%60).slice(-2);return ((h+11)%12+1)+':'+mm+(h<12?' AM':' PM');}
+function fm(m){return m==null?'':f12(Math.floor(m/60)+':'+('0'+Math.round(m%60)).slice(-2));}
+function hrs(m){return (m/60).toFixed(1);}
+function nice(d){var x=new Date(d+'T12:00:00');return x.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});}
+function ageAt(dob,d){if(!dob)return null;var b=new Date(dob+'T12:00:00'),x=new Date(d+'T12:00:00');var a=x.getFullYear()-b.getFullYear();if(x.getMonth()<b.getMonth()||(x.getMonth()===b.getMonth()&&x.getDate()<b.getDate()))a--;return a;}
+function ageTxt(dob){if(!dob)return '';var b=new Date(dob+'T12:00:00'),n=new Date();var m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();if(n.getDate()<b.getDate())m--;return m<24?m+' mo':Math.floor(m/12)+' yr '+(m%12)+' mo';}
+function roomOpts(sel){sel.innerHTML='<option value="">All rooms</option>'+S.rooms.map(function(r){return '<option>'+esc(r.name)+'</option>';}).join('');}
+function activeKids(){return S.kids.filter(function(k){return k.status==='Active';});}
+
+/* ---- load base data ---- */
+var ready=Promise.all([rooms('list',{table:'Rooms'}),rooms('list',{table:'Room Children'}),files('ss_get').catch(function(){return {settings:{}};})]).then(function(r){
+ S.rooms=(r[0].records||[]).filter(function(x){return x.fields.Active;}).map(function(x){return {name:x.fields.Room,teachers:(x.fields.Teachers||'').split(',').map(function(t){return t.trim();}).filter(Boolean),order:x.fields.Order||99};}).sort(function(a,b){return a.order-b.order;});
+ S.kids=(r[1].records||[]).map(function(x){var f=x.fields;return {id:x.id,name:f.Child||'',dob:f.DOB||'',room:f.Room||'',status:sv(f.Status)||'Active'};}).sort(function(a,b){return a.name.localeCompare(b.name);});
+ S.set=r[2].settings||{};
+ ['aRoom','tRoom','rRoom'].forEach(function(i){roomOpts($(i));});
+ $('sub').textContent=(SCHOOL==='DeLand 2'?'DeLand':SCHOOL)+' · '+activeKids().length+' children enrolled';
+}).catch(function(e){err(e.message);$('sub').textContent='';});
+
+/* ---- tabs ---- */
+function show(t){[].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.dataset.t===t);});
+ ['att','times','roll','open','x'].forEach(function(k){$('v-'+k).hidden=k!==t;});err('');
+ try{history.replaceState(null,'','?tab='+t);}catch(e){}
+ ready.then(function(){if(t==='roll')roll();if(t==='open')openings();if(t==='att'&&!$('aTbl').innerHTML)att();if(t==='times'&&!$('tTbl').innerHTML)times();});}
+[].forEach.call(document.querySelectorAll('#tabs button'),function(b){b.onclick=function(){show(b.dataset.t);};});
+(function(){var t=etToday(),f=t.slice(0,8)+'01';['aFrom','tFrom','xFrom'].forEach(function(i){$(i).value=f;});['aTo','tTo','xTo'].forEach(function(i){$(i).value=t;});})();
+
+/* ---- attendance range ---- */
+var RC={};
+function range(f,t){var k=f+'|'+t;if(RC[k])return Promise.resolve(RC[k]);return rooms('range',{from:f,to:t}).then(function(j){RC[k]=j.rows||[];return RC[k];});}
+function roomOf(name){var k=S.kids.find(function(x){return x.name===name;});return k?k.room:'';}
+function summary(rows){var by={},days={};
+ rows.forEach(function(r){if(!r.Child||!r.Arrival)return;days[r.Date]=1;var o=by[r.Child]||(by[r.Child]={child:r.Child,room:roomOf(r.Child)||r['Current Room']||'',days:0,min:0,ins:[],outs:[],noOut:0,B:0,L:0,P:0});
+  o.days++;var a=mins(r.Arrival),d=mins(r.Departure);o.ins.push(a);if(d!=null&&d>a){o.min+=d-a;o.outs.push(d);}else o.noOut++;if(r.B)o.B++;if(r.L)o.L++;if(r.P)o.P++;});
+ var avg=function(a){return a.length?a.reduce(function(s,x){return s+x;},0)/a.length:null;};
+ var list=Object.keys(by).map(function(k){var o=by[k];o.avgIn=avg(o.ins);o.avgOut=avg(o.outs);return o;});
+ /* children enrolled with no days */
+ activeKids().forEach(function(k){if(!by[k.name])list.push({child:k.name,room:k.room,days:0,min:0,noOut:0,B:0,L:0,P:0,avgIn:null,avgOut:null});});
+ return {list:list,schoolDays:Object.keys(days).length};}
+function att(){var f=$('aFrom').value,t=$('aTo').value,rm=$('aRoom').value;$('aTbl').innerHTML='<tr><td>Loading…</td></tr>';
+ range(f,t).then(function(rows){var s=summary(rows),L=s.list.filter(function(o){return !rm||o.room===rm;});
+  var h='<thead><tr><th>Child</th><th>Room</th><th>Days here</th><th>of '+s.schoolDays+' open days</th><th>Total hours</th><th>Avg. in</th><th>Avg. out</th><th>No sign-out</th><th>B</th><th>L</th><th>P</th></tr></thead><tbody>';
+  var order=S.rooms.map(function(r){return r.name;});
+  L.sort(function(a,b){return (order.indexOf(a.room)-order.indexOf(b.room))||a.child.localeCompare(b.child);});
+  var last=null,tot={d:0,m:0};
+  L.forEach(function(o){if(o.room!==last){h+='<tr class="room"><td colspan="11">'+esc(o.room||'No room')+'</td></tr>';last=o.room;}tot.d+=o.days;tot.m+=o.min;
+   h+='<tr><td>'+esc(o.child)+'</td><td>'+esc(o.room)+'</td><td class="n">'+o.days+'</td><td class="n">'+(s.schoolDays?Math.round(o.days/s.schoolDays*100)+'%':'')+'</td><td class="n">'+hrs(o.min)+'</td><td>'+fm(o.avgIn)+'</td><td>'+fm(o.avgOut)+'</td><td class="n'+(o.noOut?' red':'')+'">'+(o.noOut||'')+'</td><td class="n">'+o.B+'</td><td class="n">'+o.L+'</td><td class="n">'+o.P+'</td></tr>';});
+  h+='<tr class="room"><td colspan="2">Total ('+L.length+' children)</td><td class="n">'+tot.d+'</td><td></td><td class="n">'+hrs(tot.m)+'</td><td colspan="6"></td></tr></tbody>';
+  $('aTbl').innerHTML=h;}).catch(function(e){$('aTbl').innerHTML='';err(e.message);});}
+$('aGo').onclick=att;
+
+/* ---- sign in / out times ---- */
+function timeRows(rows,rm,q){q=(q||'').toLowerCase();return rows.filter(function(r){return r.Child&&(r.Arrival||r.Departure)&&(!rm||(roomOf(r.Child)||r['Current Room'])===rm)&&(!q||r.Child.toLowerCase().indexOf(q)>=0);}).sort(function(a,b){return b.Date.localeCompare(a.Date)||a.Child.localeCompare(b.Child);});}
+function who(s){return String(s||'').replace(/^Bear Line:\s*/,'');}
+function times(){var f=$('tFrom').value,t=$('tTo').value;$('tTbl').innerHTML='<tr><td>Loading…</td></tr>';
+ range(f,t).then(function(rows){var L=timeRows(rows,$('tRoom').value,$('tKid').value);
+  var h='<thead><tr><th>Date</th><th>Child</th><th>Room</th><th>In</th><th>Signed in by</th><th>Out</th><th>Signed out by</th><th>Hours</th></tr></thead><tbody>';
+  L.forEach(function(r){var a=mins(r.Arrival),d=mins(r.Departure);h+='<tr><td>'+nice(r.Date)+'</td><td>'+esc(r.Child)+'</td><td>'+esc(roomOf(r.Child)||r['Current Room']||'')+'</td><td>'+f12(r.Arrival)+'</td><td class="muted">'+esc(who(r['Arrival By']))+'</td><td>'+(r.Departure?f12(r.Departure):'<span class="red">none</span>')+'</td><td class="muted">'+esc(who(r['Departure By']))+'</td><td class="n">'+(a!=null&&d!=null&&d>a?hrs(d-a):'')+'</td></tr>';});
+  if(!L.length)h+='<tr><td colspan="8" class="muted">No sign-ins for these dates.</td></tr>';
+  $('tTbl').innerHTML=h+'</tbody>';}).catch(function(e){$('tTbl').innerHTML='';err(e.message);});}
+$('tGo').onclick=times;$('tKid').oninput=function(){if($('tTbl').innerHTML)times();};
+
+/* ---- name-to-face roll call ---- */
+var facesP=null;
+function roll(){var t=etToday();$('rOut').innerHTML='Loading…';
+ if(!facesP)facesP=files('rbf_list').then(function(j){S.faces=j.faces||{};S.noPh={};(j.noPhoto||[]).forEach(function(id){S.noPh[id]=1;});}).catch(function(){});
+ try{S.seen=JSON.parse(sessionStorage.getItem('rollSeen_'+t)||'{}');}catch(e){S.seen={};}
+ Promise.all([rooms('list',{table:'Room Attendance',date:t}),facesP]).then(function(r){var A={};(r[0].records||[]).forEach(function(x){A[x.fields.Child]=x.fields;});
+  var rm=$('rRoom').value,h='',seen=0,here=0;
+  S.rooms.filter(function(x){return !rm||x.name===rm;}).forEach(function(room){var ks=activeKids().filter(function(k){return k.room===room.name;});if(!ks.length)return;
+   var inN=ks.filter(function(k){var a=A[k.name];return a&&a.Arrival&&!a.Departure;}).length;
+   h+='<h3>'+esc(room.name)+' <span class="chip">'+inN+' here now</span> <span class="chip">'+ks.length+' enrolled</span></h3><div class="rc">';
+   ks.forEach(function(k){var a=A[k.name]||{},st=a.Arrival?(a.Departure?'out':'in'):'none',f=S.faces[k.id],sn=!!S.seen[k.id];if(st==='in'){here++;if(sn)seen++;}
+    var pic=(f&&!S.noPh[k.id])?'<img src="'+esc(f.src||f)+'" alt="">':'<div class="ph">'+esc((k.name||'?').charAt(0))+'</div>';
+    h+='<div class="kid '+st+(sn?' seen':'')+'" data-id="'+esc(k.id)+'">'+pic+'<b>'+(sn?'✅ ':'')+esc(k.name)+'</b><small>'+(st==='in'?'In '+f12(a.Arrival):st==='out'?'Out '+f12(a.Departure):'Not here')+(S.noPh[k.id]?'<br>No photo permission':'')+'</small></div>';});
+   h+='</div>';});
+  $('rOut').innerHTML='<p><span class="chip" style="background:#1565c0;color:#fff">'+seen+' of '+here+' children here checked off</span></p>'+(h||'<p class="muted">No children in this room.</p>');
+  [].forEach.call(document.querySelectorAll('.kid'),function(el){el.onclick=function(){var id=el.dataset.id;if(S.seen[id])delete S.seen[id];else S.seen[id]=Date.now();try{sessionStorage.setItem('rollSeen_'+t,JSON.stringify(S.seen));}catch(e){}roll();};});
+ }).catch(function(e){$('rOut').innerHTML='';err(e.message);});}
+$('rGo').onclick=roll;$('rRoom').onchange=roll;$('rClear').onclick=function(){try{sessionStorage.removeItem('rollSeen_'+etToday());}catch(e){}roll();};
+
+/* ---- openings forecast ---- */
+var RATIO=[[0,4],[1,6],[2,11],[3,15],[4,20],[5,25]];
+function isSchoolAge(n){return /school\s*-?\s*age|schoolager/i.test(n);}
+function median(a){if(!a.length)return null;a=a.slice().sort(function(x,y){return x-y;});return a[Math.floor((a.length-1)/2)];}
+function roomInfo(){var t=etToday();return S.rooms.map(function(r){var ks=activeKids().filter(function(k){return k.room===r.name;});
+  var ages=ks.map(function(k){return ageAt(k.dob,t);}).filter(function(x){return x!=null;});
+  var setAge=(S.set.ages||{})[r.name],to=(setAge!==undefined&&setAge!==''&&setAge!==null)?+setAge:(isSchoolAge(r.name)?99:(median(ages)==null?0:median(ages)));
+  var est=(RATIO[Math.min(Math.max(to,0),5)]||[0,10])[1]*Math.max(1,r.teachers.length);
+  var cap=+((S.set.caps||{})[r.name])||0;return {name:r.name,to:to,cap:cap||est,capSet:!!cap,kids:ks,school:isSchoolAge(r.name)||to>=99};});}
+function leaves(to,dob,d){/* true if, on date d, this child is too old for a room that keeps children up to age "to" */
+ if(!dob||to>=99)return false;var a=ageAt(dob,d);if(to>=4){/* VPK / Fours: leave for kindergarten in August if 5 by Sept 1 */var y=+d.slice(0,4),m=+d.slice(5,7);var kY=m>=8?y:y-1;return ageAt(dob,kY+'-09-01')>=5;}
+ return a>to;}
+function forecast(){var info=roomInfo(),chain=info.filter(function(r){return !r.school;}).sort(function(a,b){return a.to-b.to;});
+ var months=[],n=new Date();for(var i=0;i<7;i++){var e=new Date(n.getFullYear(),n.getMonth()+i+1,0);months.push(ymd(e));}
+ var where=function(k,d){var r=info.find(function(x){return x.name===k.room;});if(!r||r.school)return r?r.name:null;var idx=chain.indexOf(r);
+  while(idx>=0&&idx<chain.length&&leaves(chain[idx].to,k.dob,d))idx++;return idx>=chain.length?'(left for kindergarten)':chain[idx].name;};
+ var grid=info.map(function(r){return {r:r,c:months.map(function(){return 0;})};}),moves=[];
+ activeKids().forEach(function(k){months.forEach(function(d,i){var w=where(k,d);var g=grid.find(function(x){return x.r.name===w;});if(g)g.c[i]++;});
+  var w0=k.room,prev=k.room;months.forEach(function(d,i){var w=where(k,d);if(w!==prev){moves.push({kid:k.name,from:prev,to:w,month:d});prev=w;}});});
+ return {grid:grid,months:months,moves:moves};}
+function openings(){var F=forecast(),M=F.months.map(function(d,i){return i===0?'Now':new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',year:'2-digit'});});
+ var h='<thead><tr><th>Room</th><th>Seats</th>'+M.map(function(m){return '<th>'+m+'</th>';}).join('')+'</tr></thead><tbody>';
+ F.grid.forEach(function(g){h+='<tr><td><b>'+esc(g.r.name)+'</b><br><small class="muted">'+(g.r.school?'School-age':'Keeps age '+g.r.to)+'</small></td><td class="n">'+g.r.cap+(g.r.capSet?'':' <small class="muted">(guess)</small>')+'</td>'+
+  g.c.map(function(c){var o=g.r.cap-c;return '<td class="n"><span class="'+(o>0?'grn':o<0?'red':'')+'">'+(o>0?o+' open':o<0?(-o)+' over':'full')+'</span><br><small class="muted">'+c+' kids</small></td>';}).join('')+'</tr>';});
+ $('oTbl').innerHTML=h+'</tbody>';
+ $('oNote').innerHTML='Open seats by month if every child moves up on their birthday, and Fours / VPK leave for kindergarten in August. '+(F.grid.some(function(g){return !g.r.capSet;})?'<b>Rooms marked (guess) use the ratio times the number of teachers. Set the real seat count in School settings.</b>':'');
+ $('oMoves').innerHTML=F.moves.length?'<h3>Coming moves</h3><table><tr><th>By</th><th>Child</th><th>From</th><th>To</th></tr>'+F.moves.map(function(m){return '<tr><td>'+new Date(m.month+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'})+'</td><td>'+esc(m.kid)+'</td><td>'+esc(m.from)+'</td><td>'+esc(m.to)+'</td></tr>';}).join('')+'</table>':'';}
+function goSettings(){location.href='school-settings.html';}
+
+/* ---- Excel (CSV) ---- */
+function csvCell(v){v=String(v==null?'':v).replace(/\s+/g,' ').trim();return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function download(name,rows){var s='\ufeff'+rows.map(function(r){return r.map(csvCell).join(',');}).join('\r\n');var b=new Blob([s],{type:'text/csv;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name+'-'+(SCHOOL==='DeLand 2'?'deland':'sanford')+'-'+etToday()+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},500);}
+function tableRows(id){return [].map.call(document.querySelectorAll('#'+id+' tr'),function(tr){return [].map.call(tr.children,function(c){return c.innerText;});});}
+[].forEach.call(document.querySelectorAll('[data-csv]'),function(b){b.onclick=function(){var r=tableRows(b.dataset.csv);if(r.length<2){err('Tap Show first.');return;}download(b.dataset.name,r);};});
+[].forEach.call(document.querySelectorAll('[data-x]'),function(b){b.onclick=function(){var k=b.dataset.x,f=$('xFrom').value,t=$('xTo').value;$('xMsg').textContent='Getting the list…';err('');
+ ready.then(function(){
+  if(k==='roster'){download('children-by-classroom',[['Child','Room','Birthday','Age','Status']].concat(S.kids.filter(function(x){return x.status==='Active';}).map(function(x){return [x.name,x.room,x.dob,ageTxt(x.dob),x.status];})));return;}
+  if(k==='open'){var F=forecast();download('openings-forecast',[['Room','Seats'].concat(F.months.map(function(d,i){return i===0?'Now':d.slice(0,7);}))].concat(F.grid.map(function(g){return [g.r.name,g.r.cap].concat(g.c.map(function(c){return g.r.cap-c;}));})));return;}
+  return range(f,t).then(function(rows){
+   if(k==='att'){var s=summary(rows);download('attendance-summary',[['Child','Room','Days here','Open days','Total hours','Avg in','Avg out','No sign-out','Breakfast','Lunch','PM snack']].concat(s.list.map(function(o){return [o.child,o.room,o.days,s.schoolDays,hrs(o.min),fm(o.avgIn),fm(o.avgOut),o.noOut,o.B,o.L,o.P];})));}
+   if(k==='times')download('sign-in-out-times',[['Date','Child','Room','In','Signed in by','Out','Signed out by']].concat(timeRows(rows,'','').map(function(r){return [r.Date,r.Child,roomOf(r.Child)||r['Current Room']||'',f12(r.Arrival),who(r['Arrival By']),f12(r.Departure),who(r['Departure By'])];})));
+   if(k==='daily'){var ds={};rows.forEach(function(r){if(r.Arrival)ds[r.Date]=1;});ds=Object.keys(ds).sort();var P={};rows.forEach(function(r){if(r.Child&&r.Arrival)(P[r.Child]=P[r.Child]||{})[r.Date]=1;});
+    download('daily-attendance-grid',[['Child','Room'].concat(ds).concat(['Days'])].concat(activeKids().map(function(x){var p=P[x.name]||{};return [x.name,x.room].concat(ds.map(function(d){return p[d]?'P':'A';})).concat([Object.keys(p).length]);})));}
+  });
+ }).then(function(){$('xMsg').textContent='Downloaded. Look in your Downloads folder.';}).catch(function(e){$('xMsg').textContent='';err(e.message);});};});
+
+show((/[?&]tab=(\w+)/.exec(location.search)||[])[1]||'att');
+</script>
+</body></html>
