@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Bear Line"><meta name="application-name" content="Bear Line"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <script src="print-lock.js?v=20261207"></script>
-<script src="bl-brand.js?v=20261221g"></script>
+<script src="bl-brand.js?v=20261221h"></script>
 <!-- Bear Line app (Mrs. Bear 12/21/26): one sign-in, then colorful tabs across the top like ProCare's "Family Data & Accounting".
      Every Director Portal card, the Front Office / Kitchen / Director QR packs, the Enrollment automation emails and the
      Teacher, Parent and Welcome portals live under a tab. Cards that did the same job are merged into one tile with small
@@ -144,7 +144,7 @@ const TABS=[
   ['Today',[
    ['📰','Daily Briefing',"Today's to-do list and red alerts",'c:Daily Briefing'],
    ['🤝','Friday Meeting','Answer the items from Mrs. Bear','c:Friday Meeting'],
-   ['📋','Task Board','Who is doing what today','c:Task Board'],
+   ['📋','Task Board','Your day step by step, with live Opening and Closing counts','c:Task Board'],
    ['⚠️','Not Done Today','Daily charts nobody has filled in yet','k:nd'],
    ['💬','Bear Line Director Chat','Chat with the Bear Line about anything at school','p:director-chat.html'],
    ['🗣','Bear Line Director Talk','Ask out loud and hear the answer (voice)','p:talk.html'],
@@ -505,7 +505,7 @@ function onFrameLoad(fr){
 ['dirFrame','pageFrame'].forEach(id=>$(id).addEventListener('load',()=>onFrameLoad($(id))));
 /* the Director Portal calls frameHome when it is back on its own home screen inside the app (e.g. a page's own "back" link) */
 window.HiveApp={frameHome:function(){if($('frameWrap').classList.contains('dir'))closeFrame();},
- openBL:function(page,mode,sign,title){openBL(page,mode,sign,title);},show:function(url,title){showPage(url,title);}};
+ openBL:function(page,mode,sign,title){openBL(page,mode,sign,title);},run:function(a,t){run(a,t);},show:function(url,title){showPage(url,title);}};
 
 /* goTo 'time' lands on the Bear Line Staff hours tab for this week, where the director fixes a punch directly (not the old request form) */
 function thisMonday(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()-((n.getDay()+6)%7));return m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0')+'-'+String(m.getDate()).padStart(2,'0');}

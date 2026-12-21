@@ -104,7 +104,7 @@ a.back{position:absolute;left:14px;top:14px;text-decoration:none;font-weight:800
 </style>
 <script>/* stale-page guard: if this browser is showing an old saved copy, load the fresh one */
 (function(){var V='20261221pm';try{fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/var V='([^']+)'/);if(m&&m[1]!==V&&!sessionStorage.getItem('hiveReloaded'+m[1])){sessionStorage.setItem('hiveReloaded'+m[1],'1');location.replace(location.pathname+'?v='+m[1]+(location.search.replace(/^\?/,'').replace(/(^|&)v=[^&]*/,'')?'&'+location.search.replace(/^\?/,'').replace(/(^|&)v=[^&]*/,'').replace(/^&/,''):''));}});}catch(e){}})();</script>
-<script src="bl-brand.js?v=20261208a" defer></script>
+<script src="bl-brand.js?v=20261221h" defer></script>
 <script src="print-lock.js?v=20261207"></script>
 <script src="alerts.js?v=20261211c" defer></script>
 </head>
@@ -804,28 +804,61 @@ function taskView(v){
   document.getElementById('taskList').style.display = v==='today'?'block':'none';
   document.getElementById('weekList').style.display = v==='week'?'block':'none';
 }
+/* 12/21/26 Mrs. Bear: the Task Board shows the director's real Bear Line day (it used to list the old Charles/Slack/ProCare automations).
+   Each task opens the right place; Opening and Closing show live "X of Y done" from the checklists. Same for both schools. */
+function tbSch(){return SCHOOL==='Sanford'?'sanford':'deland';}
+function tbGo(act,title){act=act.replace(/\{S\}/g,tbSch());try{if(window.top!==window&&window.top.HiveApp&&window.top.HiveApp.run){window.top.HiveApp.run(act,title||'');return;}}catch(e){}
+ var k=act.slice(0,act.indexOf(':')),a=act.slice(act.indexOf(':')+1);
+ if(k==='p')location.href=a;else if(k==='k')location.href='pack.html?s='+tbSch()+'&p=director&w='+a;else if(k==='b'){var b=a.split('|');openBL(b[0],b[1]);}else if(k==='c'){var t=[].slice.call(document.querySelectorAll('nav .tab')).filter(function(x){return x.textContent.indexOf(a)>-1})[0];if(t)t.click();}}
+function tbBrand(box){var M=window.BL_MAP||{},I=window.BL_ICONS||{};box.querySelectorAll('.taskchip b').forEach(function(b){if(b.querySelector('svg'))return;var m=b.textContent.match(/^\s*(\p{Extended_Pictographic})\uFE0F?\s*/u);if(!m)return;var k=M[m[1]];if(k==='H')k=SCHOOL==='Sanford'?'house_s':'house_d';if(!k||!I[k])return;
+ b.innerHTML='<svg viewBox="0 0 64 64" width="22" height="22" style="vertical-align:-5px;margin-right:6px" aria-hidden="true">'+I[k]+'</svg>'+esc(b.textContent.slice(m[0].length));});}
+function tbDaily(){var S=SCHOOL==='Sanford';return [
+ ['6:30 AM','☀️ Opening Checklist','Every opening step checked off, with who and when','p:sop.html?s={S}#open','open'],
+ ['Morning','📰 Daily Briefing','Check off today\'s briefing items','c:Daily Briefing'],
+ ['Before 1st outside','🛝 Playground Inspection','Before any child goes outside','k:play'],
+ ['By 10:00 AM','🔒 Security & Sign-in check','Doors secured, every child signed in','k:sec'],
+ ['9:30 AM','⏱ Staff hours','Fix yesterday\'s punches, flag no-shows','b:bearline.html|staff|time'],
+ ['10:00 AM','🧮 Ratio check','Headcount by age group vs. the ratio chart, before breaks','p:rooms.html'],
+ ['All day','🍽 Meals on the Rooms board','Breakfast, lunch and snack checked off by room (Food Program)','p:rooms.html'],
+ ['All day','⚠️ Not Done Today','Daily charts nobody has filled in yet (sanitation, bathrooms, kitchen temps)','k:nd'],
+ ['3:00 PM','⏱ Punch fixes before close','Stuck or missing punches corrected','b:bearline.html|staff|time'],
+ ['4:30 PM','🌙 Closing Checklist','Every closing step checked off before you leave','p:sop.html?s={S}#close','close'],
+ ['5:15 PM','🌙 End of Day Sweep','Two staff walk the building and sign','k:eod']];}
+function tbWeekly(){var S=SCHOOL==='Sanford';var w={2:[],3:[],4:[],5:[]};
+ if(S)w[2].push(['All morning','🚌 Field trip day','Permission slips, headcount and fees the day before','c:Transportation']);else w[3].push(['All morning','🚌 Field trip day','Permission slips, headcount and fees the day before','c:Transportation']);
+ w[3].push(['Every other Wednesday','💰 Payroll','Staff hours signed and fixed by Tuesday','c:Staff Hours']);
+ w[4].push(['By end of day','📊 Weekly FTE Report','Bill for the upcoming week','p:fte.html']);
+ w[4].push(['Any time','🛒 Review and place the Walmart order','Delivery Friday 12-2 PM','c:Inventory']);
+ w[5].push(['12-2 PM','🚚 Walmart delivery','Put away and check the order','c:Inventory']);return w;}
+function tbMonthly(){return [
+ [1,'📅 License and inspection dates check','p:reporting.html?cat=dcf'],
+ [2,'🎓 SR / VPK attendance sheets ready','p:reporting.html?cat=elc'],
+ [4,'📋 Monthly reports due the 5th (Food Program, SR, VPK)','p:reporting.html'],
+ [21,'🧾 ELC tuition audit','p:reporting.html?cat=elc'],
+ [22,'🏬 Sam\'s Club supply order (place by the 25th)','c:Inventory'],
+ [28,'📝 VPK forms signed and Month-End Reconciliation','p:vpk-forms.html']];}
+function tbChip(t,stat,cls,act,title){return '<div class="taskchip" style="cursor:pointer" onclick="tbGo(\''+act.replace(/'/g,"\\'")+'\',\''+esc(title).replace(/'/g,"\\'")+'\')"><div><b>'+esc(title)+'</b><br><span style="color:var(--soft);font-size:.8rem">'+esc(t)+'</span></div><span class="tstat '+cls+'">'+esc(stat)+'</span></div>';}
 async function loadTasks(){
-  const d = await api({action:'list', table:'Task Board', maxRecords:60});
-  const box = document.getElementById('taskList'); const recs = d.records||[];
-  box.classList.remove('empty');
-  const order = ['✅','🟠','🔴','🔵'];
-  recs.sort((a,b)=>order.findIndex(o=>sel(a.fields.Status).startsWith(o)) - order.findIndex(o=>sel(b.fields.Status).startsWith(o)));
-  box.innerHTML = recs.length ? recs.map(r=>{ const f=r.fields; const st=sel(f.Status);
-    const cls = st.includes('✅')?'s-done':st.includes('🔴')?'s-miss':st.includes('🟠')?'s-pend':'s-up';
-    return `<div class="taskchip"><div><b>${esc(f.Task)}</b><br><span style="color:var(--soft);font-size:.8rem">${esc(f.Schedule||'')}${f.Description?' — '+esc(f.Description):''}</span></div><span class="tstat ${cls}">${esc(st)}</span></div>`; }).join('')
-    : '<div class="empty">No tasks yet</div>';
+ const box=document.getElementById('taskList');box.classList.remove('empty');
+ const now=new Date(),dow=now.getDay(),dom=now.getDate();
+ let cnt={};
+ try{const pin=sessionStorage.getItem('hivePin');const P=b=>fetch('files-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({pin:pin},b))}).then(r=>r.json());
+  const [g,c]=await Promise.all([P({action:'sop_get'}),P({action:'sop_chk_get'})]);
+  if(window.SOP&&g&&!g.error){const D=SOP.merge(SCHOOL,g.data);const ch=(c&&c.checks)||{};['open','close'].forEach(k=>{const L=k==='open'?D.opening:D.closing,K=k==='open'?'opening':'closing';const real=(L||[]).filter(r=>!/^note$/i.test(r.who||''));const done=real.filter(r=>ch[K]&&ch[K][r.id]).length;cnt[k]={d:done,n:real.length};});}
+ }catch(e){}
+ if(dow===0||dow===6){box.innerHTML='<div class="empty">Weekend: no school tasks today. 🐻</div>';return;}
+ let h='<div class="dayhdr" style="background:var(--green)">Every day</div>';
+ h+=tbDaily().map(x=>{let stat=x[0],cls='s-up';if(x[4]&&cnt[x[4]]){const c=cnt[x[4]];stat=c.d+' of '+c.n+' done';cls=c.d>=c.n?'s-done':(c.d?'s-pend':(x[4]==='close'&&now.getHours()<15?'s-up':(x[4]==='open'&&now.getHours()>=9?'s-miss':'s-up')));}return tbChip(x[2],stat,cls,x[3],x[1]);}).join('');
+ const wk=tbWeekly()[dow]||[];if(wk.length)h+='<div class="dayhdr" style="background:var(--orange)">Today only</div>'+wk.map(x=>tbChip(x[2],x[0],'s-up',x[3],x[1])).join('');
+ const mo=tbMonthly().filter(m=>m[0]===dom||(m[0]===28&&dom>=28));if(mo.length)h+='<div class="dayhdr" style="background:#9b8576">This month</div>'+mo.map(m=>tbChip('Due today','Today','s-pend',m[2],m[1])).join('');
+ box.innerHTML=h;tbBrand(box);setTimeout(function(){tbBrand(box)},1500);
 }
 async function loadWeek(){
-  const d = await api({action:'list', table:'Weekly Schedule', sortField:'Order', maxRecords:60});
-  const box = document.getElementById('weekList'); const recs = d.records||[];
-  const dayColors = {'Every weekday':'var(--green)','Hourly (weekdays 7–6)':'var(--teal)','Monday':'var(--blue)','Mon–Wed':'var(--blue)','Tuesday':'var(--purple)','Wednesday':'var(--orange)','Thursday':'#e0b000','Friday':'var(--pink)','Alternate Wednesdays':'var(--orange)','Monthly':'#9b8576'};
-  const dayOrder = ['Every weekday','Hourly (weekdays 7–6)','Monday','Mon–Wed','Tuesday','Wednesday','Alternate Wednesdays','Thursday','Friday','Monthly'];
-  const groups = {};
-  recs.forEach(r=>{ const day = sel(r.fields.Day)||'Other'; (groups[day]=groups[day]||[]).push(r.fields); });
-  box.innerHTML = dayOrder.filter(day=>groups[day]).map(day=>`
-    <div class="dayhdr" style="background:${dayColors[day]||'var(--soft)'}">${esc(day)}</div>
-    ${groups[day].map(f=>`<div class="taskchip"><div><b>${esc(f.Task)}</b><br><span style="color:var(--soft);font-size:.8rem">${esc(sel(f.Category))}${f.Details?' — '+esc(f.Details):''}</span></div><span class="tstat s-up">${esc(f.Time||'')}</span></div>`).join('')}
-  `).join('') || '<div class="empty">Week view loads shortly</div>';
+ const box=document.getElementById('weekList');const W=tbWeekly();const names={1:'Monday',2:'Tuesday',3:'Wednesday',4:'Thursday',5:'Friday'};const col={1:'var(--blue)',2:'var(--purple)',3:'var(--orange)',4:'#e0b000',5:'var(--pink)'};
+ let h='<div class="dayhdr" style="background:var(--green)">Every weekday</div>'+tbDaily().map(x=>tbChip(x[2],x[0],'s-up',x[3],x[1])).join('');
+ [1,2,3,4,5].forEach(d=>{if((W[d]||[]).length)h+='<div class="dayhdr" style="background:'+col[d]+'">'+names[d]+'</div>'+W[d].map(x=>tbChip(x[2],x[0],'s-up',x[3],x[1])).join('');});
+ h+='<div class="dayhdr" style="background:#9b8576">Monthly</div>'+tbMonthly().map(m=>tbChip(m[0]===28?'End of the month':'The '+m[0]+(m[0]===1||m[0]===21?'st':m[0]===2||m[0]===22?'nd':'th'),'Monthly','s-up',m[2],m[1])).join('');
+ box.innerHTML=h;tbBrand(box);setTimeout(function(){tbBrand(box)},1500);
 }
 
 // ---- MESSAGE REQUESTS ----
@@ -1124,7 +1157,7 @@ window.HIVE_CARDS={prompt:'What do you want to work on?',appHome:false,order:[
  {k:'Friday Meeting',l:["Meeting items from Mrs. Bear", "Pick a status, type your update, Save"],s:'Meeting answers',c:'#8d6e63'},
  {k:'Automations / CRM',t:[['Training: send an email','lessons.html#I1'],['Training: contact cards','lessons.html#I2'],['Training: follow-ups','lessons.html#I3'],['Training: log a call','lessons.html#I4']],l:["Pick an email, it opens in your office Gmail", "Save a contact card for the family or staff", "Log calls, events and follow-ups"],s:'Emails, contacts and follow-ups',c:'#1d4e89'},
  {k:'Inventory',l:["On-hand supply counts", "Yellow = below reorder level", "Update on inventory days (Mon-Tue)"],s:'Supplies on hand',c:'#b0722e'},
- {k:'Task Board',l:["Today", "Week at a glance"],s:'Who is doing what',c:'#c95ab0'},
+ {k:'Task Board',l:["Today: your Bear Line day, step by step", "Opening and Closing show how many steps are done", "Week at a glance"],s:'Your day, step by step',c:'#c95ab0'},
  {k:'Onboarding',t:[['State predator look-up','https://offender.fdle.state.fl.us/offender/sops/offenderSearch.jsf'],['National predator look-up','https://www.nsopw.gov/'],['Background screening','https://www.myflfamilies.com/services/background-screening']],l:["Start a parent/child enrollment", "Start a teacher onboarding", "Look up new staff: state and national predator lists, background screening"],s:'New families and staff',c:'#26a69a'},
  {k:'Forms Wizard',l:["Bee System, facility, enrollment, employee and QA forms", "Search or pick a category", "Open and print"],s:'Fill in and print forms',c:'#1aa7a0'},
  {k:'Director Training',t:[['Step-by-step lessons','lessons.html']],l:["How every system works", "Tell us if a step is missing"],s:'How every system works',c:'#6a1b9a'},
@@ -1185,6 +1218,7 @@ sections:[
 })();
 </script>
 <script src="attn-map.js?v=1"></script>
+<script src="sop-data.js?v=19"></script>
 <script src="hive-cards.js?v=13"></script>
 <script>
 (function(){var P=sessionStorage.getItem('hivePin');if(!P)return;
