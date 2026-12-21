@@ -36,13 +36,15 @@ button{font-family:inherit}
 /* app */
 #app{display:none;flex-direction:column;height:100%}
 #app.show{display:flex}
-.top{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#3b2a20;color:#fff}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 14px;background:#3b2a20;color:#fff}
+.top .qk{display:inline-flex;align-items:center;gap:2px}
 .top img{height:40px;width:auto}
-.top .name{font-weight:900;font-size:1.15rem;letter-spacing:.3px}
+.top .name{font-family:Fredoka,"Trebuchet MS",sans-serif;font-weight:700;font-size:1.35rem;letter-spacing:.3px;white-space:nowrap}
 .top .sch{background:#2e8b57;border-radius:999px;padding:4px 12px;font-weight:800;font-size:.85rem}
 .top .sch.san{background:#1d4e89}
 .top .sp{flex:1}
 .top select{border:0;border-radius:10px;padding:7px 10px;font-weight:900;font-size:.95rem;background:#fff;color:#3b2a20;cursor:pointer}
+.top .qk{background:#f2b705;color:#3b2a20}
 .top button{border:0;border-radius:10px;padding:7px 12px;font-weight:800;cursor:pointer;background:#fff;color:#3b2a20;font-size:.85rem}
 .tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 8px 0;background:#5b4232}
 .tabs button{position:relative;flex:0 0 auto;border:0;border-radius:12px 12px 0 0;padding:9px 12px 8px;color:#fff;font-weight:900;font-size:.9rem;cursor:pointer;opacity:.82;white-space:nowrap}
@@ -78,7 +80,7 @@ button{font-family:inherit}
 iframe{border:0;width:100%;flex:1;background:var(--bg)}
 #dirFrame{display:none}
 #frameWrap.dir #dirFrame{display:block}#frameWrap.dir #pageFrame{display:none}
-@media(max-width:600px){.grid{grid-template-columns:1fr 1fr}.tile{min-height:96px;padding:12px 8px}.tile .tt{font-size:.92rem}.top .name{display:none}}
+@media(max-width:600px){.top .qk{padding:6px 8px;font-size:.78rem}.grid{grid-template-columns:1fr 1fr}.tile{min-height:96px;padding:12px 8px}.tile .tt{font-size:.92rem}.top .name{font-size:1.05rem}}
 @media print{.top,.tabs,.fbar{display:none}}
 </style>
 </head>
@@ -107,6 +109,9 @@ iframe{border:0;width:100%;flex:1;background:var(--bg)}
   <span class="name">Bear Line</span>
   <span class="sch" id="schBadge"></span>
   <span class="sp"></span>
+  <button type="button" class="qk" onclick="quick('p:director-chat.html','Bear Line Director Chat')">💬 Chat</button>
+  <button type="button" class="qk" onclick="quick('p:talk.html','Bear Line Director Talk')">🗣 Talk</button>
+  <button type="button" class="qk" onclick="quick('p:bm.html','BM · My Messages')">📬 BM</button>
   <select id="schPick" style="display:none" onchange="ownerSchool(this.value)" aria-label="School"><option value="Sanford">Sanford</option><option value="DeLand 2">DeLand</option></select>
   <button type="button" onclick="signOut()">Sign out</button>
  </div>
@@ -140,7 +145,9 @@ const TABS=[
    ['🤝','Friday Meeting','Answer the items from Mrs. Bear','c:Friday Meeting'],
    ['📋','Task Board','Who is doing what today','c:Task Board'],
    ['⚠️','Not Done Today','Daily charts nobody has filled in yet','k:nd'],
-   ['💬','Bear Line Director Chat','Chat, Director Talk and your messages','p:director-chat.html',[['🗣 Bear Line Director Talk','p:talk.html'],['💬 BM · My Messages','p:bm.html']]]
+   ['💬','Bear Line Director Chat','Chat with the Bear Line about anything at school','p:director-chat.html'],
+   ['🗣','Bear Line Director Talk','Ask out loud and hear the answer (voice)','p:talk.html'],
+   ['📬','BM · My Messages','Messages from Mrs. Bear and the team','p:bm.html']
   ]],
   ['Plan ahead',[
    ['📖','Schedules & Requests','Time off, staff and classroom schedules','p:sop.html'],
@@ -182,7 +189,7 @@ const TABS=[
   ['Talk with families',[
    ['📞','Emergency Contacts','Call or email a family, by classroom','p:contacts.html'],
    ['📇','Contacts & Pick-Ups','Approve new pick-up people','p:pickups.html'],
-   ['💬','Parent Messages','Messages parents send from the Bear Line, and the front-screen board','b:bearline.html|staff',[['📬 Parent Replies (email)','p:inbox.html'],['💬 Bear Chat Answers','p:inbox.html?tab=bc']]],
+   ['📬','Parent Replies (email)','Every parent email and Parent Portal message in one list; reply from the office Gmail','p:inbox.html',[['💬 Bear Chat Answers','p:inbox.html?tab=bc'],['📲 Bear Line tablet messages and board','b:bearline.html|staff']]],
    ['📥','Parent Uploads','Documents families sent','p:uploads.html',[['📤 Director Uploads','p:director-uploads.html']]]
   ]],
   ['Events & fundraising',[
@@ -233,7 +240,7 @@ const TABS=[
    ['📅','Daily Plans',"Today's plan, by room",'c:Daily Plans'],
    ['📚','Lesson Plan Wizard','Monthly plans and workbooks','c:Lesson Plan Wizard'],
    ['🎓','Bear Phonics Academy Online','Reading lessons for the classroom screen','x:https://bearphonicsacademy.com/online/demo.html?teach=bpa-classroom-26'],
-   ['📖','BOOK IT','Reading program','c:BOOK IT'],
+   ['📖','BOOK IT! Reading Program','Pizza Hut reading program (opens the parents’ BOOK IT card)','q:BOOK IT'],
    ['🥜','Allergies','Approve and see every allergy','k:allergy'],
    ['🪪','Photo & Allergy Card','Child photo cards','k:ph']
   ]]
@@ -340,6 +347,7 @@ const TABS=[
    ['📲','Door QR and School Tablet Setup','Set up a door or tablet','b:qr-setup.html|admin'],
    ['🔗','School Links','Enrollment, tour, ProCare, ELC, KidKare links','c:School Links'],
    ['✅','System Check','Is everything connected?','p:system.html'],
+   ['🗣','Bear Line Voice (tablet greetings)','Record names and pick the greeting the tablet says','b:voice-record.html|staff'],
    ['🏷️','School settings','Rates, rooms, closed days and staff rules in one place','']
   ]]
  ]}
@@ -426,7 +434,8 @@ function brandText(el,size){const n=[...el.childNodes].find(x=>x.nodeType===3&&x
 function brand(){
  document.querySelectorAll('.tile .ic').forEach(el=>{if(el.querySelector('svg'))return;const ic=icon(el.textContent.trim(),46);if(ic){el.textContent='';el.appendChild(ic);}});
  document.querySelectorAll('.tile .pill,.grp,.tabtitle h2').forEach(el=>{if(!el.querySelector('svg'))brandText(el,20);});
- document.querySelectorAll('#tabs button').forEach(el=>{if(!el.querySelector('svg'))brandText(el,22);});}
+ document.querySelectorAll('#tabs button,.top .qk').forEach(el=>{if(!el.querySelector('svg'))brandText(el,20);});}
+function quick(a,t){if(!CUR)return;run(a,t);}
 function frame(){return $('dirFrame').contentWindow;}
 function run(act,title){
  const i=act.indexOf(':'),kind=act.slice(0,i),arg=act.slice(i+1).replace(/\{S\}/g,SKEY());
