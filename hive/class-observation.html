@@ -42,6 +42,7 @@ main{max-width:900px;margin:14px auto;padding:0 14px}
 </style>
 <script src="bl-brand.js?v=20261208a" defer></script>
 <script src="print-lock.js?v=20261207"></script>
+<script src="page-lang.js?v=1"></script>
 </head>
 <body class="lang-en">
 <a class="back" id="bk" href="teacher.html">← <span class="en">Back</span><span class="es">Atrás</span></a>
@@ -184,7 +185,7 @@ function chk(i,j){var r=document.getElementById('r'+i),ok=j===QS[i][3];r.classNa
 
 function toggleLang(){var es=document.body.className==='lang-en';document.body.className=es?'lang-es':'lang-en';
   document.getElementById('lg').textContent=es?'English':'Español';try{localStorage.setItem('classLang',es?'es':'en');}catch(e){}}
-try{if(localStorage.getItem('classLang')==='es')toggleLang();}catch(e){}
+try{if(localStorage.getItem('classLang')==='es'||(localStorage.getItem('hiveLang')==='es'&&localStorage.getItem('classLang')!=='en'))toggleLang();}catch(e){}
 </script>
 </body>
 </html>
