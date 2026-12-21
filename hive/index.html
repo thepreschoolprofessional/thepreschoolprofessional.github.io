@@ -131,7 +131,7 @@ if(LOCK_SCHOOL){ tSchool = LOCK_SCHOOL; document.querySelectorAll('#schools butt
 function pickSchool(s){ if(LOCK_SCHOOL) s = LOCK_SCHOOL; tSchool = s; try{ localStorage.setItem('hiveTeacherSchool', s); }catch(e){}
   document.querySelectorAll('#schools button').forEach(b=>b.classList.toggle('on', b.dataset.s===s)); document.getElementById('err').textContent=''; }
 function plen(){ return role==='teacher' ? 4 : 6; }
-const DEST = {director:'director.html?v=20261019b', teacher:'teacher.html?v=20261019b', parent:'parent.html?v=20261116a'};
+const DEST = {director:'app.html', teacher:'teacher.html?v=20261019b', parent:'parent.html?v=20261116a'};
 const LABEL = {director:'Director Portal', teacher:'Teacher Portal', parent:'Parent Portal'};
 function pick(r){ role = r; document.getElementById('gate').classList.add('show');
   document.getElementById('gateTitle').textContent = TITLES[r] || 'Enter your PIN 🔑';

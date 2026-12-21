@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bear Line · School Office</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="print-lock.js?v=20261207"></script>
+<!-- Bear Line app (Mrs. Bear 12/21/26): one sign-in, then colorful tabs across the top like ProCare's "Family Data & Accounting".
+     Every Director Portal card, the Front Office / Kitchen / Director QR packs, the Enrollment automation emails and the
+     Teacher, Parent and Welcome portals live under a tab. Cards that did the same job are merged into one tile with small
+     buttons underneath. Payroll and ADP show only to the owner. Both schools use this same page: the PIN decides the school. -->
+<style>
+:root{--ink:#3b2a20;--soft:#8a7464;--bg:#fff7ef;--line:#eadfce}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Nunito Sans",system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button{font-family:inherit}
+/* sign-in */
+#signin{min-height:100%;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#3b2a20,#6a4630 55%,#b8691e)}
+.box{background:#fff;border-radius:24px;max-width:380px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.box img{height:70px}
+.box h1{margin:8px 0 2px;font-size:1.7rem}
+.box p{margin:0 0 14px;color:var(--soft);font-weight:600}
+#pin{width:100%;font-size:1.6rem;text-align:center;letter-spacing:6px;padding:10px;border:2px solid var(--line);border-radius:14px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.keys button{font-size:1.4rem;font-weight:800;padding:12px 0;border:0;border-radius:14px;background:#f4ebe1;color:var(--ink);cursor:pointer}
+.keys button:active{background:#e8d9c8}
+.go{width:100%;border:0;border-radius:14px;padding:14px;font-size:1.1rem;font-weight:900;color:#fff;background:#2e8b57;cursor:pointer}
+.err{color:#c62828;font-weight:800;min-height:1.3em;margin-top:8px}
+.pickschool{display:none;gap:10px;margin-top:10px}.pickschool.show{display:flex}
+.pickschool button{flex:1;border:0;border-radius:14px;padding:16px 8px;font-weight:900;font-size:1.1rem;color:#fff;cursor:pointer}
+/* app */
+#app{display:none;flex-direction:column;height:100%}
+#app.show{display:flex}
+.top{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#3b2a20;color:#fff}
+.top img{height:34px;background:#fff;border-radius:8px;padding:2px}
+.top .name{font-weight:900;font-size:1.15rem;letter-spacing:.3px}
+.top .sch{background:#2e8b57;border-radius:999px;padding:4px 12px;font-weight:800;font-size:.85rem}
+.top .sch.san{background:#1d4e89}
+.top .sp{flex:1}
+.top button{border:0;border-radius:10px;padding:7px 12px;font-weight:800;cursor:pointer;background:#fff;color:#3b2a20;font-size:.85rem}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 8px 0;background:#5b4232}
+.tabs button{position:relative;flex:0 0 auto;border:0;border-radius:12px 12px 0 0;padding:9px 12px 8px;color:#fff;font-weight:900;font-size:.9rem;cursor:pointer;opacity:.82;white-space:nowrap}
+.tabs button.on{opacity:1;transform:translateY(1px);box-shadow:0 -3px 0 #fff inset}
+.tabs button .n{position:absolute;top:-2px;right:-2px;background:#e53935;color:#fff;border-radius:999px;font-size:.72rem;min-width:20px;padding:1px 6px;box-shadow:0 0 0 2px #fff}
+.band{height:6px}
+#view{flex:1;overflow:auto}
+#tiles{max-width:1180px;margin:0 auto;padding:14px 14px 40px}
+.tabtitle{display:flex;align-items:baseline;gap:10px;margin:4px 0 6px}
+.tabtitle h2{margin:0;font-size:1.45rem}
+.tabtitle small{color:var(--soft);font-weight:700}
+.grp{margin:16px 0 8px;font-weight:900;font-size:1.02rem;padding:6px 12px;border-radius:10px;color:#fff;display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px}
+.tile{position:relative;border:0;border-radius:16px;padding:16px 12px 14px;color:#fff;text-align:center;cursor:pointer;box-shadow:0 5px 14px rgba(74,58,48,.2);min-height:108px;line-height:1.2}
+.tile:active{transform:scale(.98)}
+.tile .ic{display:block;font-size:1.9rem;margin-bottom:4px}
+.tile .tt{display:block;font-weight:900;font-size:1.02rem}
+.tile small{display:block;font-weight:600;opacity:.93;font-size:.78rem;margin-top:4px}
+.tile .pills{display:block;margin-top:8px}
+.tile .pill{display:block;margin:4px 0 0;background:rgba(255,255,255,.93);color:#4a3a30;border-radius:999px;padding:5px 8px;font-size:.74rem;font-weight:800}
+.tile.alert{box-shadow:0 0 0 4px #e53935,0 5px 14px rgba(74,58,48,.25)}
+.tile .bdg{position:absolute;top:-9px;right:-6px;background:#e53935;color:#fff;border-radius:14px;padding:3px 10px;font-size:.78rem;font-weight:900;box-shadow:0 0 0 2px #fff}
+.tile.soon{background:#fff!important;color:#6b5a4c;border:2px dashed #cdb9a4;box-shadow:none;cursor:default}
+.tile.soon .tt:after{content:" · coming";font-weight:700;color:#b8691e;font-size:.8rem}
+.note{margin:18px 0 0;color:var(--soft);font-size:.85rem;font-weight:600}
+/* opened card */
+#frameWrap{display:none;flex-direction:column;height:100%}
+#frameWrap.show{display:flex}
+.fbar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line)}
+.fbar button{border:0;border-radius:12px;padding:9px 14px;font-weight:900;color:#fff;cursor:pointer}
+.fbar b{font-size:1rem}
+iframe{border:0;width:100%;flex:1;background:var(--bg)}
+#dirFrame{display:none}
+#frameWrap.dir #dirFrame{display:block}#frameWrap.dir #pageFrame{display:none}
+@media(max-width:600px){.grid{grid-template-columns:1fr 1fr}.tile{min-height:96px;padding:12px 8px}.tile .tt{font-size:.92rem}.top .name{display:none}}
+@media print{.top,.tabs,.fbar{display:none}}
+</style>
+</head>
+<body>
+
+<div id="signin">
+ <form class="box" id="gate" onsubmit="event.preventDefault();signIn();" autocomplete="on">
+  <img src="kc-logo.png" alt="">
+  <h1>Bear Line</h1>
+  <p>School office sign-in</p>
+  <input type="text" name="username" value="Bear Line Office" autocomplete="username" readonly tabindex="-1" style="display:none">
+  <input id="pin" name="password" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Director PIN" maxlength="20">
+  <div class="keys" id="keys"></div>
+  <button class="go" type="submit">Sign in</button>
+  <div class="pickschool" id="pickSchool">
+   <button type="button" style="background:#0a6b4f" onclick="ownerSchool('DeLand 2')">DeLand 2</button>
+   <button type="button" style="background:#1d4e89" onclick="ownerSchool('Sanford')">Sanford</button>
+  </div>
+  <div class="err" id="err"></div>
+ </form>
+</div>
+
+<div id="app">
+ <div class="top">
+  <img src="kc-logo.png" alt="">
+  <span class="name">Bear Line</span>
+  <span class="sch" id="schBadge"></span>
+  <span class="sp"></span>
+  <button type="button" id="swapBtn" style="display:none" onclick="swapSchool()">Switch school</button>
+  <button type="button" onclick="signOut()">Sign out</button>
+ </div>
+ <div class="tabs" id="tabs"></div>
+ <div class="band" id="band"></div>
+ <div id="view">
+  <div id="tiles"></div>
+  <div id="frameWrap">
+   <div class="fbar"><button type="button" id="backBtn" onclick="closeFrame()">← Back</button><b id="fTitle"></b></div>
+   <iframe id="dirFrame" title="Director Portal"></iframe>
+   <iframe id="pageFrame" title="Page"></iframe>
+  </div>
+ </div>
+</div>
+
+<script>
+/* ---------- tiles ----------
+   Each tile: [icon, title, caption, action, pills, flags]
+   action: 'c:Card'   = a Director Portal card (opens inside the app)
+           'p:page'   = a Hive page (opens inside the app; {S} = deland or sanford)
+           'b:page|m' = a Bear Line page in a new tab, already signed in
+           'k:w'      = a tile of the school's Director QR pack (pack.html), 'kk:w' = Kitchen pack
+           'x:url'    = opens in a new tab
+           ''         = coming soon (from the ProCare workup)
+   pills: [[label, action], ...] small buttons on the tile for cards that were merged into it.
+   flags: 'owner' = only the owner sees it. A tile shows a red mark when its Director Portal card (same title) or a merged card has one. */
+const TABS=[
+ {k:'home',t:'🏠 Home',c:'#5a4cc9',s:'Your day at a glance',g:[
+  ['Today',[
+   ['📰','Daily Briefing',"Today's to-do list and red alerts",'c:Daily Briefing'],
+   ['🤝','Friday Meeting','Answer the items from Mrs. Bear','c:Friday Meeting'],
+   ['📋','Task Board','Who is doing what today','c:Task Board'],
+   ['⚠️','Not Done Today','Daily charts nobody has filled in yet','k:nd'],
+   ['💬','Bear Line Director Chat','Chat, Director Talk and your messages','p:director-chat.html',[['🗣 Bear Line Director Talk','p:talk.html'],['💬 BM · My Messages','p:bm.html']]]
+  ]],
+  ['Plan ahead',[
+   ['📖','Schedules & Requests','Time off, staff and classroom schedules','p:sop.html'],
+   ['📅','Closures','Closed days and closure flyers','p:closures.html'],
+   ['🗂️','My Director Meeting Report','Your own monthly review','p:director-meeting.html'],
+   ['🎓','Director Training','How every system works','p:training.html']
+  ]]
+ ]},
+ {k:'office',t:'🏢 Front Office',c:'#1565c0',s:'Sign-ins, safety and the daily charts (Front Office Pack)',g:[
+  ['Sign-ins & safety',[
+   ['🏫','Attendance Board','Rooms board: sign children in and out, headcounts','p:rooms.html',[['🏫 Teacher Attendance','c:Teacher Attendance']]],
+   ['📲','Bear Line Tablet','Who signed in today, absence notes, month sheets','b:bearline.html|staff'],
+   ['🖊️','Admin Sign-In','Sign a child in or out with your signature','b:bearline.html|admin'],
+   ['🚐',"Visitor's Registry",'Visitors and transportation sign-ins','p:visitor-log.html',[['📝 Visitor sign-in page','k:visit']]],
+   ['🚌','Transportation','Trips, riders and the packet','c:Transportation'],
+   ['🩹','Accident / Incident Reports','Write, sign and file','p:incidents.html?s={S}'],
+   ['🤒','Sick Child / Early Pick-Up','Illness log for the day','k:ill'],
+   ['💊','Medication Log','Medicine orders and doses','p:med-log.html'],
+   ['🔥','Fire & Emergency Drills','Drill log','k:drill'],
+   ['📞','Emergency Contacts','Call or email a family','p:contacts.html'],
+   ['📇','Contacts & Pick-Ups','Approve new pick-up people','p:pickups.html']
+  ]],
+  ['Daily charts',[
+   ['🛝','Playground Inspection','Front Office Pack chart','k:play'],
+   ['🧼','Sanitation & Safety','Front Office Pack chart','k:san'],
+   ['🔒','Security & Sign-in','Front Office Pack chart','k:sec'],
+   ['🚽','Staff / Common Bathrooms','Front Office Pack chart','k:bath'],
+   ['🌙','End of Day Sweep','Front Office Pack chart','k:eod'],
+   ['🧹','Cleaning Charts Board','Every chart, every day, in one board','p:reporting.html?tab=c',[['🧹 Facility Checklists','c:Facility Checklists'],['📊 Opening & Closing History','p:sop.html#hist']]],
+   ['🪧','Facility Flyers','Signs to print for the building','p:facility-flyers.html']
+  ]]
+ ]},
+ {k:'fam',t:'👨‍👩‍👧 Families & Billing',c:'#d81b60',s:'Balances, state programs and talking with families',g:[
+  ['Billing',[
+   ['🛖','Bear’s Den','Every family, their billing box, who owes','b:bears-den.html|staff'],
+   ['💳','Payments to Post in ProCare','Payments still to post','p:payments.html'],
+   ['💳','ELC Children Check','Certificates, rates and copays, child by child','p:elc-check.html'],
+   ['✅','Month-End Reconciliation','Every child, every day, ELC and VPK','b:eom-review.html|staff'],
+   ['📝','VPK Forms','Monthly VPK long and short forms','p:vpk-forms.html']
+  ]],
+  ['Talk with families',[
+   ['💬','Parent Messages','Bear Line messages and the front-screen board','b:bearline.html|staff',[['📬 Parent Replies (email)','p:inbox.html'],['💬 Bear Chat Answers','p:inbox.html?tab=bc'],['📣 Email every parent','p:parent-blast.html?s={S}']]],
+   ['📥','Parent Uploads','Documents families sent','p:uploads.html',[['📤 Director Uploads','p:director-uploads.html']]]
+  ]],
+  ['Events & fundraising',[
+   ['🎁','Holiday Gift Shop','Sign-ups and money in','p:gift-shop.html'],
+   ['🎄','VPK Winter Break Sign-Ups','Who is coming over break','p:vpk-break.html'],
+   ['📸','Social Media Photos','Photos for Facebook and Instagram','p:social.html'],
+   ['💛','Fundraiser','Fundraiser tools','c:Fundraiser',[['📚 Year-Round Book Fair','x:https://bearphonicsacademy.com/bookfair/']]]
+  ]],
+  ['Coming to Bear Line (so we can leave ProCare)',[
+   ['🧾','Post payments & receipts','Record a payment and print a receipt',''],
+   ['🏦','Daily deposit report','What came in today, by type',''],
+   ['📨','Family statements','Monthly statement for each family',''],
+   ['⏳','Aging report','Who owes, and for how long',''],
+   ['➗','Agency billing split','Parent part weekly, ELC and VPK parts daily',''],
+   ['🔁','Autopay','Card or bank draft each week','']
+  ]]
+ ]},
+ {k:'enroll',t:'🧸 Enrollment',c:'#2e8b57',s:'New families, re-enrollment and the automation emails',g:[
+  ['Enroll',[
+   ['🧸','New Enrollments','Registrations from the Welcome page','p:enroll.html'],
+   ['🧸','Re-Enrollment 2026-27','Who has re-signed, who still needs to','p:reenroll.html',[['📋 Paperwork Board · Students','p:paperwork.html']]],
+   ['🧒','Student Files','Registration, shots, physicals, releases','p:student-files.html'],
+   ['👋','Welcome Portal (new families)','Free page for families touring or calling','w:']
+  ]],
+  ['Automation emails',[
+   ['✉️','Automations / CRM','Every email, contact cards and follow-ups','p:email-automations.html?s={S}',[['📇 Contact History (CRM)','c:Automations / CRM']]],
+   ['💌','Inquiry email','Thank a family who asked about us','p:email-automations.html?s={S}#inquiry'],
+   ['🏫','Tour email','Invite a family to book a tour','p:email-automations.html?s={S}#tour'],
+   ['📝','Registration email','Send the online registration link','p:email-automations.html?s={S}#registration'],
+   ['🎒','Enrolled email','Welcome and first-day checklist','p:email-automations.html?s={S}#enrolled'],
+   ['📣','Email every parent','One email, every current parent in BCC','p:parent-blast.html?s={S}']
+  ]]
+ ]},
+ {k:'rooms',t:'🏫 Classrooms',c:'#e8573f',s:'Ratios, lessons and each classroom pack',g:[
+  ['',[
+   ['🧮','Ratios & FTE','Your classrooms, today and this week','c:Ratios & FTE'],
+   ['🏫','Classroom Packs','Each room: sign-ins, charts, schedule, allergies','k:rooms'],
+   ['📅','Daily Plans',"Today's plan, by room",'c:Daily Plans'],
+   ['📚','Lesson Plan Wizard','Monthly plans and workbooks','c:Lesson Plan Wizard'],
+   ['🎓','Bear Phonics Academy Online','Reading lessons for the classroom screen','x:https://bearphonicsacademy.com/online/demo.html?teach=bpa-classroom-26'],
+   ['📖','BOOK IT','Reading program','c:BOOK IT'],
+   ['🥜','Allergies','Approve and see every allergy','k:allergy'],
+   ['🪪','Photo & Allergy Card','Child photo cards','k:ph']
+  ]]
+ ]},
+ {k:'kitchen',t:'🍎 Kitchen & Food',c:'#d9822b',s:'Food program, menus and the Kitchen Pack charts',g:[
+  ['Food program',[
+   ['🍽','Food Program','Weekly attendance form, month-end packet, KidKare counts','c:Food Program',[['🍽 Food Program Attendance','k:food']]],
+   ['📋','Food Forms','Blank CACFP forms to print','c:Food Forms'],
+   ['🔎','Site Reviews & Inspections','Sponsor reviews and inspections','kk:rev'],
+   ['📦','Inventory','Supplies on hand','c:Inventory']
+  ]],
+  ['Menus',[
+   ['🍽️',"What's on the menu today",'Today, by meal','k:mtoday'],
+   ['📆','Monthly Menu Chart','This month to print','k:menu'],
+   ['🗓️','Yearly Menus','Every month','k:ymenu']
+  ]],
+  ['Kitchen charts',[
+   ['🌡️','Kitchen Temperatures','Kitchen Pack chart','k:tmp'],
+   ['🧼','Kitchen Sanitation','Kitchen Pack chart','k:ksan'],
+   ['🧪','Sanitizer Test Log','Kitchen Pack chart','k:szl']
+  ]]
+ ]},
+ {k:'staff',t:'👩‍🏫 Staff',c:'#e07b00',s:'Hours, files, hiring and training',g:[
+  ['Hours',[
+   ['⏱','Staff Hours','Who is on the clock, punch flags, weekly pace','c:Staff Hours',[['⏰ Time Fix','c:Time Fix'],['⏱ Staff Sign In/Out (Bear Line)','b:bearline.html|staff']]]
+  ]],
+  ['People',[
+   ['🗂️','Staff Files','Certificates, IDs, CPR, signatures','p:staff-files.html',[['🎓 Training status','p:training-status.html'],['📅 Due dates','p:due-dates.html']]],
+   ['📝','Staff Packets 2026-27','Employee packets signed on screen','p:staffpkt.html',[['📋 Paperwork Board · Staff','p:paperwork.html?kind=staff']]],
+   ['🧑‍🏫','New Hires','New hires and interns','p:newhires.html',[['🌟 Onboarding','c:Onboarding']]],
+   ['🔢','Staff Sign-In Codes + Add a Sub or New Staff','Clock-in PINs, add a sub','p:staff-codes.html?s={S}'],
+   ['👥','Staff Contacts','Call or email staff','p:staff-contacts.html'],
+   ['📋','Staff Items','Send staff something to do or read','p:staff-items.html']
+  ]],
+  ['Training & meetings',[
+   ['📋','Monthly Staff Meeting Agenda','Agenda, slides and the DCF sign-in','p:staff-agenda.html',[['🎬 Staff Meeting Slides','p:staff-meeting-slides.html'],['✍️ Staff Meeting Sign-In & Training','p:staff-meeting.html']]],
+   ['📘','Employee Handbook Training','Eleven short lessons','p:handbook-training.html'],
+   ['🌟','CLASS Observation Training','Get ready for your CLASS visit','p:class-observation.html'],
+   ['🧪','Bear Line Software Testing','Try new Bear Line features','p:bearline-testing.html']
+  ]],
+  ['Payroll (owner only)',[
+   ['💵','Payroll','Biweekly staff hours for ADP','p:payroll.html',null,'owner'],
+   ['💵','ADP Payroll','ADP chart and signed time sheets, both schools','p:owner-reports.html?only=payroll',null,'owner'],
+   ['📑','Owner Reports','Daily, weekly and monthly owner PDFs','p:owner-reports.html',null,'owner'],
+   ['👑','Owner Portal','Your full Owner Portal','x:owner.html',null,'owner']
+  ],'owner']
+ ]},
+ {k:'dcf',t:'📁 DCF',c:'#c62828',s:'Inspector view, files and official forms',g:[
+  ['',[
+   ['📁','DCF Binder','Missing items by day, drills, month-end packet','p:dcf.html'],
+   ['🖨️','Official Forms','Real Kid City forms filled in from the charts','k:print'],
+   ['🗄️','Reporting & Vault','Monthly checklist and the audit vault','p:reporting.html',[['🗄️ Audit Vault','p:reporting.html?tab=v']]],
+   ['📄','Forms Wizard','Bee System, facility, enrollment and QA forms','c:Forms Wizard'],
+   ['🎓','DCF Login','Florida DCF training portal','x:https://childcaretraining.myflfamilies.com/studentsite/admin/signin']
+  ]]
+ ]},
+ {k:'reports',t:'📊 Reports',c:'#37474f',s:'State and program reports',g:[
+  ['Reports you have now',[
+   ['📊','FTE Report','Weekly FTE, 20-week sheet','p:fte.html'],
+   ['🍽','Food Program Reporting','Monthly food program checklist','p:reporting.html?cat=food'],
+   ['📊','Opening & Closing History','Who opened and closed, by day','p:sop.html#hist']
+  ]],
+  ['Coming next (ProCare reports we are bringing over)',[
+   ['📈','Attendance summary','Days and hours by child, any date range',''],
+   ['🕒','Sign-in / sign-out times','Every in and out time, by child',''],
+   ['🪑','Openings forecast','Open seats by room, coming months',''],
+   ['👀','Name-to-face roll call','Photo roll call by room',''],
+   ['📤','Export to Excel','Any list, one tap','']
+  ]]
+ ]},
+ {k:'portals',t:'🚪 Portals',c:'#6a1b9a',s:'See what teachers, parents and new families see',g:[
+  ['🍎 Teacher Portal',[
+   ['🍎','Teacher Portal','Open it the way staff see it','p:teacher.html'],
+   ['📝','My Packet 2026-27','Teacher card','t:My Packet 2026-27'],
+   ['🐝','My Bio','Teacher card','t:My Bio'],
+   ['🎓','Training','Teacher card','t:Training'],
+   ['📤','Send Something to Parents','Teacher card','t:Send Something to Parents'],
+   ['💬','Ask Mrs. Bear & Charles','Teacher card','t:Ask Mrs. Bear'],
+   ['💬','Teacher Bear Chat','Teacher card','t:Teacher Bear Chat']
+  ]],
+  ['🏡 Parent Portal',[
+   ['🏡','Parent Portal','Open it the way parents see it','p:parent.html'],
+   ['✏️','Update the parent portal','Menu, newsletter, flyers, message board','p:parent-manage.html',[['📌 Staff flyers to approve','p:parent-manage.html#staffflyers']]],
+   ['👧','My Child','Parent card','q:My Child'],
+   ['🥦','Menu','Parent card','q:Menu'],
+   ['📰','Newsletter','Parent card','q:Newsletter'],
+   ['💵','Tuition & Fees','Parent card','q:Tuition'],
+   ['🎉','Events & Sign-Ups','Parent card','q:Events'],
+   ['🎓','Parent Orientation','Parent card','q:Parent Orientation']
+  ]],
+  ['👋 Welcome Portal',[
+   ['👋','Welcome Portal','Open it the way new families see it','w:'],
+   ['📝','Register Online','Welcome card','w:Register Online'],
+   ['🎓','New Family Orientation','Welcome card','w:New Family Orientation'],
+   ['💵','Tuition & Fees','Welcome card','w:Tuition'],
+   ['📞','Contact Us','Welcome card','w:Contact Us']
+  ]]
+ ]},
+ {k:'set',t:'⚙️ Settings',c:'#455a64',s:'PINs, QR codes, tablets and links',g:[
+  ['',[
+   ['🔑','Family and Staff PINs','Every adult’s PIN, by classroom','b:family-pins.html|pins',[['🔐 My PINs and Bear’s Den Portal PINs','p:director-pins.html']]],
+   ['🏫','School QR Packs (Director, Office, Kitchen, Visitor)','Every poster to print','p:school-packs.html?s={S}'],
+   ['📲','Door QR and School Tablet Setup','Set up a door or tablet','b:qr-setup.html|admin'],
+   ['🔗','School Links','Enrollment, tour, ProCare, ELC, KidKare links','c:School Links'],
+   ['✅','System Check','Is everything connected?','p:system.html'],
+   ['🏷️','School settings','Rates, rooms, closed days and staff rules in one place','']
+  ]]
+ ]}
+];
+
+const $=id=>document.getElementById(id);
+const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
+const isOwner=()=>ss.get('hiveOwner')==='1'&&!!ss.get('hiveOwnerPin');
+const SCH=()=>ss.get('hiveSchool')||'';
+const SKEY=()=>SCH()==='Sanford'?'sanford':'deland';
+function norm(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ---------- sign-in ---------- */
+(function(){const k=$('keys');'123456789'.split('').concat(['⌫','0','✓']).forEach(d=>{const b=document.createElement('button');b.type='button';b.textContent=d;
+ b.onclick=()=>{const p=$('pin');if(d==='⌫')p.value=p.value.slice(0,-1);else if(d==='✓')signIn();else{p.value+=d;if(p.value.length===6)signIn(true);}};k.appendChild(b);});})();
+async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json().catch(()=>({error:'Server error'}));}
+async function signIn(auto){
+ const pin=$('pin').value.trim().toUpperCase();$('err').textContent='';if(!pin){$('err').textContent='Type your PIN.';return;}
+ $('err').textContent='Checking…';
+ try{
+  const d=await post('api.php',{pin,action:'whoami'});
+  if(d.role==='director'){ss.set('hivePin',pin);ss.set('hiveRole','director');ss.set('hiveSchool',d.school||'');ss.del('hiveOwner');start();return;}
+  if(d.role){$('err').textContent='This sign-in is for directors. Use the '+d.role+' door on the Bear’s Den page.';return;}
+  const o=await post('owner-api.php',{pin,action:'whoami'});
+  if(o.role==='owner'){ss.set('hiveOwnerPin',pin);ss.set('hiveOwner','1');$('err').textContent='Pick a school.';$('pickSchool').classList.add('show');return;}
+  if(auto&&pin.length===6){$('pin').value='';}
+  $('err').textContent=d.error||'That PIN didn’t work.';
+ }catch(e){$('err').textContent='Connection hiccup. Try again.';}
+}
+async function ownerSchool(s){
+ $('err').textContent='Opening '+s+'…';
+ const d=await post('owner-api.php',{pin:ss.get('hiveOwnerPin'),action:'door',door:s==='Sanford'?'director-sanford':'director-deland'});
+ if(!d.pin){$('err').textContent=d.error||'Could not open that school.';return;}
+ ss.set('hivePin',d.pin);ss.set('hiveRole','director');ss.set('hiveSchool',s);ss.set('hiveOwner','1');
+ $('pickSchool').classList.remove('show');start(true);
+}
+function swapSchool(){ownerSchool(SCH()==='Sanford'?'DeLand 2':'Sanford');}
+function signOut(){['hivePin','hiveRole','hiveSchool','hiveOwner','hiveOwnerPin','appTab'].forEach(ss.del);location.reload();}
+
+/* ---------- app ---------- */
+let CUR=null, DIRLIST=[];
+function start(reload){
+ $('signin').style.display='none';$('app').classList.add('show');
+ const b=$('schBadge');b.textContent='🏫 '+SCH()+(isOwner()?' · Owner':'');b.classList.toggle('san',SCH()==='Sanford');
+ $('swapBtn').style.display=isOwner()?'':'none';
+ $('tabs').innerHTML=TABS.map(T=>'<button type="button" data-k="'+T.k+'" style="background:'+T.c+'">'+esc(T.t)+'</button>').join('');
+ [...$('tabs').children].forEach(b=>b.onclick=()=>pickTab(b.dataset.k));
+ /* the Director Portal runs in a hidden frame so its cards open instantly and its red marks show on the tiles */
+ if(reload||!$('dirFrame').src)$('dirFrame').src='director.html?app=1';
+ pickTab(ss.get('appTab')||'home');
+}
+function pickTab(k){
+ CUR=TABS.find(T=>T.k===k)||TABS[0];ss.set('appTab',CUR.k);closeFrame(true);
+ [...$('tabs').children].forEach(b=>b.classList.toggle('on',b.dataset.k===CUR.k));
+ $('band').style.background=CUR.c;
+ let h='<div class="tabtitle"><h2>'+esc(CUR.t)+'</h2><small>'+esc(CUR.s)+'</small></div>';
+ CUR.g.forEach(([gt,tiles,flag])=>{
+  if(flag==='owner'&&!isOwner())return;
+  const L=tiles.filter(x=>x[5]!=='owner'||isOwner());if(!L.length)return;
+  if(gt)h+='<div class="grp" style="background:'+CUR.c+'">'+esc(gt)+'</div>';
+  h+='<div class="grid">'+L.map(x=>{const i=tiles.indexOf(x),[ic,tt,cap,act,pills]=x,col=tileColor(tt,CUR.c);
+   return '<button type="button" class="tile'+(act?'':' soon')+'" data-g="'+esc(gt)+'" data-i="'+i+'" data-t="'+esc(tt)+'" style="background:'+col+'"><span class="ic">'+ic+'</span><span class="tt">'+esc(tt)+'</span><small>'+esc(cap)+'</small>'+
+    (pills&&pills.length?'<span class="pills">'+pills.map((p,j)=>'<span class="pill" data-p="'+j+'">'+esc(p[0])+'</span>').join('')+'</span>':'')+'</button>';}).join('')+'</div>';
+ });
+ if(CUR.k==='staff'&&!isOwner())h+='<div class="note">Payroll and ADP are only on the owner’s sign-in.</div>';
+ $('tiles').innerHTML=h;
+ $('tiles').querySelectorAll('.tile').forEach(b=>{
+  const grp=CUR.g.find(g=>g[0]===b.dataset.g),x=grp[1][+b.dataset.i];
+  b.onclick=e=>{const p=e.target.closest('.pill');if(p){e.stopPropagation();const q=x[4][+p.dataset.p];run(q[1],q[0].replace(/^\S+\s/,''));}else if(x[3])run(x[3],x[1]);};
+ });
+ marks();$('view').scrollTop=0;
+}
+function tileColor(t,def){const d=DIRLIST.find(c=>norm(c.title)===norm(t));return (d&&d.color&&!/^rgba?\(0, 0, 0/.test(d.color))?d.color:def;}
+
+function frame(){return $('dirFrame').contentWindow;}
+function run(act,title){
+ const i=act.indexOf(':'),kind=act.slice(0,i),arg=act.slice(i+1).replace(/\{S\}/g,SKEY());
+ if(kind==='x'){window.open(arg,'_blank','noopener');return;}
+ if(kind==='b'){const [pg,mode]=arg.split('|');openBL(pg,mode);return;}
+ if(kind==='c'){showFrame(title,true);
+  const w=frame();let ok=false;try{ok=/director\.html$/.test(w.location.pathname)&&w.HiveCards&&w.HiveCards.open(arg);}catch(e){}
+  if(!ok)$('dirFrame').src='director.html?app=1&card='+encodeURIComponent(arg);return;}
+ let url=arg;
+ if(kind==='k')url='pack.html?s='+SKEY()+'&p=director&w='+encodeURIComponent(arg);
+ if(kind==='kk')url='pack.html?s='+SKEY()+'&p=kitchen&w='+encodeURIComponent(arg);
+ if(kind==='t')url='teacher.html?card='+encodeURIComponent(arg);
+ if(kind==='q')url='parent.html?card='+encodeURIComponent(arg);
+ if(kind==='w')url='welcome.html?school='+SKEY()+(arg?'&card='+encodeURIComponent(arg):'');
+ showFrame(title,false);$('pageFrame').src=url;
+}
+function showFrame(title,dir){$('tiles').style.display='none';const f=$('frameWrap');f.classList.add('show');f.classList.toggle('dir',!!dir);
+ $('fTitle').textContent=title;$('backBtn').textContent='← '+CUR.t.replace(/^\S+\s/,'');$('backBtn').style.background=CUR.c;}
+function closeFrame(quiet){$('frameWrap').classList.remove('show');$('tiles').style.display='';if($('pageFrame').src&&$('pageFrame').src!=='about:blank')$('pageFrame').src='about:blank';if(!quiet)marks();}
+/* the Director Portal calls this when it is back on its own home screen inside the app (e.g. a page's own "back" link) */
+window.HiveApp={frameHome:function(){if($('frameWrap').classList.contains('dir'))closeFrame();}};
+
+/* Bear Line pages open in their own tab, already signed in with this director PIN (same hand-off the Director Portal uses) */
+function openBL(page,mode){const origin='https://bearphonicsacademy.com';
+ const w=window.open(origin+(SCH()==='Sanford'?'/elc-94f077be04/':'/elc-1ce53ee46c/')+page,'_blank');const pin=ss.get('hivePin');
+ function h(e){if(e.origin!==origin||e.source!==w||e.data!=='bearline-ready')return;window.removeEventListener('message',h);try{w.postMessage({type:'hive-login',pin:pin,mode:mode},origin)}catch(x){}}
+ window.addEventListener('message',h);setTimeout(()=>window.removeEventListener('message',h),60000);}
+
+/* red marks: copied from the Director Portal's cards onto the matching tiles and counted on each tab */
+function marks(){
+ try{const w=frame();if(w&&w.HiveCards&&w.HiveCards.list)DIRLIST=w.HiveCards.list();}catch(e){}
+ const B={};DIRLIST.forEach(c=>{if(c.badge)B[norm(c.title)]=c.badge;});
+ const badgeFor=x=>{const keys=[x[1]].concat((x[4]||[]).map(p=>p[0].replace(/^\S+\s/,'')));for(const k of keys){const n=norm(k);if(B[n])return B[n];}return '';};
+ $('tiles').querySelectorAll('.tile').forEach(b=>{const grp=CUR.g.find(g=>g[0]===b.dataset.g),x=grp[1][+b.dataset.i],t=badgeFor(x);
+  const d=DIRLIST.find(c=>norm(c.title)===norm(x[1]));if(d&&d.color&&x[3])b.style.background=d.color;
+  const o=b.querySelector('.bdg');if(o)o.remove();b.classList.toggle('alert',!!t);if(t){const s=document.createElement('span');s.className='bdg';s.textContent=t;b.appendChild(s);}});
+ [...$('tabs').children].forEach(btn=>{const T=TABS.find(z=>z.k===btn.dataset.k);let n=0;
+  T.g.forEach(([,tiles,flag])=>{if(flag==='owner'&&!isOwner())return;tiles.forEach(x=>{if((x[5]!=='owner'||isOwner())&&badgeFor(x))n++;});});
+  const o=btn.querySelector('.n');if(o)o.remove();if(n){const s=document.createElement('span');s.className='n';s.textContent=n;btn.appendChild(s);}});
+}
+$('dirFrame').addEventListener('load',()=>{setTimeout(marks,1500);setTimeout(marks,6000);});
+setInterval(()=>{if($('app').classList.contains('show'))marks();},20000);
+
+/* already signed in on this tab (or the owner kept her sign-in) */
+if(ss.get('hivePin')&&ss.get('hiveRole')==='director'){if(SCH())start();else post('api.php',{pin:ss.get('hivePin'),action:'whoami'}).then(d=>{if(d.role==='director'&&d.school){ss.set('hiveSchool',d.school);start();}});}
+else{try{const k=JSON.parse(localStorage.getItem('hiveKeep_owner')||'null');if(k&&k.pin){post('owner-api.php',{pin:k.pin,action:'whoami'}).then(o=>{if(o.role==='owner'){ss.set('hiveOwnerPin',k.pin);ss.set('hiveOwner','1');$('err').textContent='Owner: pick a school.';$('pickSchool').classList.add('show');}});}}catch(e){}}
+</script>
+</body>
+</html>

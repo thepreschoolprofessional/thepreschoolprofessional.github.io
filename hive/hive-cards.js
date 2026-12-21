@@ -150,6 +150,23 @@
   back.firstChild.onclick=function(){document.body.classList.add('home');window.scrollTo(0,0);};
   main.parentNode.insertBefore(back,main);
 
+  /* Bear Line app (hive/app.html, Mrs. Bear 12/21/26): the portal can open one card by name (?card=Title or HiveCards.open)
+     and, inside the app's frame, the Director Portal hides its own card screen because the app's top tabs replace it. */
+  function plain(cd){var m=label(cd.t).match(/^(\S+)\s+(.*)$/);return m?m[2]:label(cd.t);}
+  function find(key){var k=norm(key);if(!k)return null;
+    return cards.filter(function(c){return norm(plain(c))===k;})[0]||cards.filter(function(c){return norm(plain(c)).indexOf(k)===0;})[0]||null;}
+  window.HiveCards.open=function(key){var cd=find(key);if(!cd)return false;cd.t.click();return true;};
+  window.HiveCards.list=function(){return cards.map(function(c){var m=label(c.t).match(/^(\S+)\s+(.*)$/),b=c.b&&c.b.querySelector('.bdg');
+    return {title:plain(c),icon:m?m[1]:'',caption:c.s||'',color:c.c||'',badge:b?b.textContent:''};});};
+  var inApp=false;try{inApp=window.top!==window&&/\/app\.html$/.test(window.top.location.pathname);}catch(e){}
+  if(inApp){document.documentElement.classList.add('inapp');
+    var sa=document.createElement('style');sa.textContent='html.inapp header,html.inapp a.back{display:none!important}'+
+      (cfg.appHome===false?'html.inapp #cardHome,html.inapp #cardBack,html.inapp #secJump{display:none!important}html.inapp body.home main{display:block}':'');
+    document.head.appendChild(sa);}
+  var Q=null;try{Q=new URLSearchParams(location.search).get('card');}catch(e){}
+  if(Q)setTimeout(function(){window.HiveCards.open(Q);},0);
+  else if(inApp&&cfg.appHome===false){try{window.top.HiveApp&&window.top.HiveApp.frameHome(location.pathname);}catch(e){}}
+
   var orig=window.show;
   if(typeof orig==='function'){
     window.show=function(){var r=orig.apply(this,arguments);document.body.classList.remove('home');window.scrollTo(0,0);return r;};
