@@ -42,7 +42,7 @@ async function load(){try{L=await api('re_pk_list');}catch(e){$('out').innerHTML
 function me(){var by=$('me').value.trim();if(by.length<2){alert('Type your name at the top first.');$('me').focus();return '';}try{sessionStorage.setItem('gsMe',by);}catch(e){}return by;}
 function row(x){var pend=x.status==='pending';
   var h='<div class="row" id="r_'+x.id+'"><div class="nm">'+esc(x.child)+'<br><small>'+esc(x.room||'')+'</small><br><small>From '+esc(x.parent||'parent')+'<br>'+when(x.at)+'</small></div><div class="pp">';
-  if(x.type==='fix')h+='✏️ <b>Change asked:</b> “'+esc(x.note)+'”<br><small>Make the change in ProCare and the Bear Line, then tap Done.</small>';
+  if(x.type==='fix')h+='✏️ <b>Change asked:</b> “'+esc(x.note)+'”<br><small>Make the change in the Bear Line, then tap Done.</small>';
   else h+='🚗 <b>'+esc(x.name)+'</b> · '+esc(x.rel)+' · '+esc(x.phone)+'<br><small>Parent checked: “I give this person permission to pick up my child. They must show a photo ID.”</small>'
     +(x.hasId?'<br><button class="b sec" onclick="photo(\''+x.id+'\',this)">🪪 See the ID picture</button>':'<br><small>No ID picture sent. Check their photo ID in person.</small>');
   if(x.status==='approved')h+='<div style="margin-top:8px"><span class="pill" style="background:#2e8b57">Approved</span> <small>'+esc(x.by)+' · '+when(x.decidedAt)+'</small><br>Pick-up PIN: <span class="pin">'+esc(x.pin)+'</span>'+(x.pinNew?'':' <small>(they already had this PIN)</small>')+'<br><small>Give this PIN to '+esc(x.name)+' in person after you check their photo ID.</small></div>';
