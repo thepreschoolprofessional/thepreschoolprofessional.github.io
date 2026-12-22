@@ -57,9 +57,10 @@ p{font-size:37px;font-weight:500;line-height:1.22;margin-top:14px;text-wrap:pret
 <div class="pane" id="tl"></div><div class="pane" id="tr"></div>
 <div class="pane" id="vid"><img src="lobby-pics/bear-claudia.jpg" alt=""><video id="v" muted playsinline preload="auto"></video></div>
 <div class="pane" id="br"></div>
+<div id="full"></div>
 <footer id="ft"></footer>
 </div>
-<script src="bear-chat-data.js"></script><script src="menu-data.js"></script><script src="print-lock.js?v=20261207"></script>
+<script src="bear-chat-data.js"></script><script src="menu-data.js"></script><script src="lobby-team.js?v=1222c"></script><script src="print-lock.js?v=20261207"></script>
 <script>
 var Q=new URLSearchParams(location.search), SK=/sanf/i.test(Q.get('s')||'')?'sanford':'deland', S=SK==='sanford'?'Sanford':'DeLand 2', NAME=SK==='sanford'?'Sanford':'DeLand';
 var NOW0=Q.get('now')?new Date(Q.get('now')).getTime()-Date.now():0;   // ?now= is only for checking other days
@@ -118,9 +119,11 @@ function right(){
   a.push(sl('gold','<div class="col"><h3>Say it with your child</h3><p style="font-size:44px;font-weight:600;margin-top:0">I am smart.<br>I can do it.<br>I am loved.<br>I was born to win.</p></div><img class="pic" src="lobby-pics/bear-claudia.jpg" style="width:400px;height:300px;margin-left:32px" alt="">'));
   return a;
 }
+/* teacher bios take turns with the school slides */
+function rightAll(){var a=right(),b=LOBBY_TEAM.bios(SK),o=[];for(var i=0;i<Math.max(a.length,b.length);i++){if(b[i])o.push(b[i]);if(a[i])o.push(a[i])}return o}
 function msgs(){
   var a=[],t=ymd(now());
-  D.messages.forEach(function(m){a.push(sl('red','<div class="col"><h2 style="font-size:'+(m.title.length>30?48:56)+'px">'+esc(m.title)+'</h2>'+m.lines.map(function(x){return '<p>'+esc(x)+'</p>'}).join('')+(m.es?'<p class="es">'+esc(m.es)+'</p>':'')+'</div>'+(m.qr?qr(m.qr.replace('{s}',SK),esc(m.qrLabel||'Scan me')):'')))});
+  D.messages.forEach(function(m){if(!m.pic)a.push(sl('red','<div class="col"><h2 style="font-size:'+(m.title.length>30?48:56)+'px">'+esc(m.title)+'</h2>'+m.lines.map(function(x){return '<p>'+esc(x)+'</p>'}).join('')+(m.es?'<p class="es">'+esc(m.es)+'</p>':'')+'</div>'+(m.qr?qr(m.qr.replace('{s}',SK),esc(m.qrLabel||'Scan me')):'')))});
   a.push(sl('pink','<div class="col"><h2>Your Parent Portal</h2><p>Menu, newsletter, lesson plans, events and sign-ups, all in one place.</p><p>Sign in with your own 4-digit family PIN.</p><p class="es">Escanee el código con su teléfono.</p></div>'+qr('parent-'+SK,'Scan me')));
   WK.forEach(function(w){
     if(w.kind==='Teddy Bear Talk'&&now()-dt(w.from)<14*864e5){var tip=(w.body.split(/tiny tip:\s*/i)[1]||'').trim();if(tip)a.push(sl('purple','<div class="col"><h2 style="color:#ffcf4a">Teddy Bear Talk</h2><p>This week’s tiny tip from Mrs. Bear:</p><p style="font-size:40px">'+esc(tip)+'</p></div>'+qr('youtube','Watch on YouTube')))}
@@ -142,7 +145,7 @@ Pane.prototype.show=function(i){
   [].slice.call(el.children).forEach(function(o){o.className=o.className.replace(' on','')+' off';setTimeout(function(){o.remove()},1000)});
   el.appendChild(s);s.offsetWidth;s.classList.add('on')
 };
-var P=[new Pane('tl',left),new Pane('tr',right),new Pane('br',msgs)];
+var P=[new Pane('tl',left),new Pane('tr',rightAll),new Pane('br',msgs)];
 function foot(){
   var b=D.messages.filter(function(m){return m.bar});
   $('ft').className=b.length?'alert':'';
@@ -181,6 +184,11 @@ tick();setInterval(tick,1000);foot();awake();
 var go=function(){if(go.d)return;go.d=1;P.forEach(function(p,i){p.step();setTimeout(function(){setInterval(function(){p.step()},10000)},i*3300)})};
 load().then(go);setTimeout(go,4000);var cl=function(){if(!cl.d){cl.d=1;clip()}};get('lobby-api.php?f=now.json').then(function(j){VER=j.v||'';cl()}).catch(function(){setTimeout(cl,1000)});
 setInterval(load,600000);
+/* ---- full pages: the award winners, and any birthday today, for 16 seconds about every minute. The music keeps playing. ---- */
+var fi=0;
+function full(){var l=D.messages.filter(function(m){return m.pic}).map(LOBBY_TEAM.person);l.push(LOBBY_TEAM.awards(SK));
+  $('full').innerHTML=l[fi++%l.length];$('full').className='on';setTimeout(function(){$('full').className=''},16000)}
+setTimeout(function(){full();setInterval(full,75000)},20000);
 /* a fresh copy of this page every night at 3 AM, only when the internet is on */
 setInterval(function(){var n=new Date();if(n.getHours()===3&&n.getMinutes()<5&&performance.now()>36e5)fetch(location.href,{cache:'no-store'}).then(function(r){if(r.ok)location.reload()}).catch(function(){})},240000);
 </script></body></html>
