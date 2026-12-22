@@ -72,7 +72,9 @@ if ($act === 'login'){   // 8 wrong tries per 15 minutes
   }
   if ($role === '' && preg_match('/^\d{4}$/', $pin) && sp_owner_pin($pin)) $role = 'owner';
   if ($role === ''){ @file_put_contents($lk, (string)($n + 1), LOCK_EX); fail('That is not a director PIN.', 403); }
-  @unlink($lk); $e = time() + LR_DAYS * 86400; lr_cookie($role.'.'.$e.'.'.lr_sign($role, (string)$e), $e);
+  @unlink($lk); $brief = !empty($in['brief']);   // opened inside the Bear Line app: gone when the browser closes, 12 hours at most
+  $e = time() + ($brief ? 43200 : LR_DAYS * 86400);
+  if (!$brief || lr_role() !== $role) lr_cookie($role.'.'.$e.'.'.lr_sign($role, (string)$e), $brief ? 0 : $e);
   echo json_encode(['ok'=>true, 'role'=>$role]); exit;
 }
 if ($act !== 'request') fail('Bad request');
