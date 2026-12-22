@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Lobby TV Screen</title>
+<!-- 12/22/26 (Mrs. Bear, both schools): directors open the lobby TV screen from here and put up their own messages (tv-api.php). -->
+<style>
+:root{--navy:#1b2a4e;--red:#b5281f;--cream:#fdf6e9;--ink:#3b2a1a}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--navy);color:#fff;padding:18px 16px}header h1{margin:0;font-size:24px}header p{margin:4px 0 0;color:#ffe3a6}
+main{max-width:760px;margin:0 auto;padding:18px 16px 50px}
+section{background:#fff;border-radius:14px;padding:18px;margin-bottom:16px}h2{margin:0 0 8px;color:var(--navy);font-size:20px}
+label{display:block;font-weight:700;margin-top:12px}input,textarea{width:100%;font:inherit;padding:11px;border:2px solid #cbbfa8;border-radius:10px;margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ck{display:flex;gap:10px;align-items:flex-start;font-weight:500}.ck input{width:22px;height:22px;margin:2px 0 0;flex:none}
+button,.btn{display:inline-block;font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 18px;background:var(--navy);color:#fff;cursor:pointer;text-decoration:none;margin-top:14px}
+.row{display:flex;gap:12px;align-items:center;border-top:1px solid #e8dfcd;padding:12px 0}.row div{flex:1;min-width:0;overflow-wrap:anywhere}.row button{margin:0;background:#fff;color:var(--red);border:2px solid var(--red);padding:8px 12px}
+small{color:#6b5844}#msg{font-weight:700;color:var(--red);min-height:26px;margin-top:8px}ol{margin:8px 0 0;padding-left:22px}li{margin-bottom:6px}.addr{font-weight:700;overflow-wrap:anywhere}
+</style></head><body>
+<header><h1>Lobby TV Screen</h1><p id="sch"></p></header><main>
+<section id="gate" hidden><h2>Director PIN</h2><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="Director PIN"><button id="go">Open</button></section>
+<div id="in" hidden>
+<section><h2>Put a message on the TV</h2>
+<label>Headline<input id="t" maxlength="50" placeholder="Picture Day is Friday"></label>
+<label>Message<textarea id="b" rows="3" maxlength="160" placeholder="Wear your uniform shirt and bring your best smile."></textarea></label>
+<div class="two"><label>First day<input id="f" type="date"></label><label>Last day<input id="u" type="date"></label></div>
+<label class="ck"><input id="big" type="checkbox"><span>Urgent: keep it in a red bar across the bottom of the TV the whole time</span></label>
+<button id="save">Put it on the TV</button></section>
+<section><h2>Messages</h2><div id="list"></div></section></div>
+<div id="msg" role="status"></div>
+<section><h2>Set up the TV</h2><ol><li>Plug the tablet into the TV with the HDMI cord, and set the TV to that HDMI input.</li><li>On the tablet, open <span class="addr" id="addr"></span></li><li>Tap the screen once, then tap <b>Fill the whole screen</b>.</li><li>To show birthday first names, type the director PIN there one time.</li><li>Keep the tablet plugged in, and set its screen to stay on.</li></ol><a class="btn" id="open" target="_blank" rel="noopener">Open the TV screen</a></section>
+</main><script>
+var $=function(i){return document.getElementById(i)},ss=function(k){try{return sessionStorage.getItem(k)||''}catch(e){return ''}};
+var q=new URLSearchParams(location.search).get('s')||ss('hiveSchool'),SK=/sanf/i.test(q)?'sanford':'deland',S=SK==='sanford'?'Sanford':'DeLand 2',PIN=ss('hivePin');
+$('sch').textContent=SK==='sanford'?'Sanford':'DeLand';$('addr').textContent='thepreschoolprofessional.net/hive/tv.html?s='+SK;$('open').href='tv.html?s='+SK;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function day(o){var d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function nice(s){var p=s.split('-');return (+p[1])+'/'+(+p[2])}
+$('f').value=day(0);$('u').value=day(7);
+function gate(m){$('in').hidden=true;$('gate').hidden=false;$('msg').textContent=m||''}
+function call(o,ok){$('msg').textContent='';o.school=S;o.pin=PIN;return fetch('tv-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(function(r){return r.json().then(function(j){
+  if(r.status===403||r.status===401||r.status===429){PIN='';gate(j.error);return}if(j.error){$('msg').textContent=j.error;return}
+  $('gate').hidden=true;$('in').hidden=false;draw(j.messages);if(ok)$('msg').textContent=ok})}).catch(function(){$('msg').textContent='No answer. Check the internet and try again.'})}
+function draw(l){var t=day(0);$('list').innerHTML=l.length?l.map(function(m){return '<div class="row"><div><b>'+esc(m.title)+'</b>'+(m.big?' <small>(urgent)</small>':'')+'<br>'+esc(m.body)+'<br><small>'+nice(m.from)+' to '+nice(m.until)+(m.until<t?', finished':m.from>t?', not started yet':', showing now')+'</small></div><button data-i="'+esc(m.id)+'">Take down</button></div>'}).join(''):'<p>No messages yet. The TV shows its regular slides.</p>'}
+$('list').onclick=function(e){var i=e.target.dataset.i;if(i)call({action:'remove',id:i},'Taken down. The TV updates within about 10 minutes.')};
+$('save').onclick=function(){var t=$('t').value.trim();if(!t){$('msg').textContent='Type a headline.';return}
+  call({action:'save',title:t,body:$('b').value,from:$('f').value,until:$('u').value,big:$('big').checked},'Saved. The TV updates within about 10 minutes.').then(function(){if(/^Saved/.test($('msg').textContent)){$('t').value=$('b').value='';$('big').checked=false}})};
+$('go').onclick=function(){PIN=$('pin').value.trim();$('pin').value='';call({action:'list'})};$('pin').onkeydown=function(e){if(e.key==='Enter')$('go').click()};
+if(PIN)call({action:'list'});else gate();
+</script></body></html>
