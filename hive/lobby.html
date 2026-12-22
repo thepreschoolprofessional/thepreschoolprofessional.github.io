@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Lobby TV videos</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<style>
+@font-face{font-family:Fredoka;src:url(tv/fredoka.woff2) format('woff2');font-weight:300 700;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff8ea,#101a33);--ink:light-dark(#1b2a4e,#fff3da);--line:light-dark(#e6d5ac,#33436c);--navy:#1b2a4e;--gold:#ffcf4a;--red:#b5281f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,'Trebuchet MS',sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--navy);color:#fff8ea;padding:26px 0 36px}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0;font-weight:600}
+header p{margin:8px 0 22px;font-size:19px;max-width:60ch}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+button,a.b{font:600 19px/1.2 Fredoka,'Trebuchet MS',sans-serif;cursor:pointer}
+.v{display:block;width:100%;padding:0;border:0;border-radius:18px;overflow:hidden;background:var(--gold);color:#33240a;text-align:left}
+.v img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.v span{display:flex;align-items:center;gap:14px;padding:16px 20px;font-size:25px}
+.v svg{flex:none;width:34px;height:34px}
+.v small{margin-left:auto;font-size:16px;font-weight:500;white-space:nowrap}
+:focus-visible{outline:4px solid #3f8fe0;outline-offset:3px}
+h2{font-size:32px;line-height:1.1;margin:0 0 8px;font-weight:600}
+section{padding:40px 0}
+.add{background:var(--red);color:#fff}
+.add .w{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:36px;align-items:start}
+a.b{display:inline-flex;align-items:center;min-height:56px;padding:0 26px;border-radius:14px;background:var(--gold);color:#33240a;text-decoration:none;margin-top:10px}
+form label{display:block;margin-top:14px;font-weight:500}form .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+textarea,input,select{display:block;width:100%;margin-top:4px;padding:11px 12px;min-height:50px;border:2px solid #fff;border-radius:10px;background:#fff;color:#1b2a4e;font:500 17px/1.35 Fredoka,'Trebuchet MS',sans-serif;color-scheme:light}
+.send{margin-top:18px;min-height:56px;padding:0 28px;border:0;border-radius:14px;background:var(--gold);color:#33240a}.send:disabled{opacity:.6}#msg{min-height:1.5em;margin:12px 0 0;font-weight:600}
+.add ul{list-style:none;margin:6px 0 0;padding:0}.add li{padding:12px 0;border-top:1px solid #ffffff55}.add li b{display:block;font-weight:600;font-size:20px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:18px}
+.three .v{background:var(--navy);color:#fff8ea}.three .v span{font-size:19px;padding:12px 16px}.three .v svg{width:26px;height:26px}
+.usb{border-top:2px solid var(--line)}.usb p{max-width:66ch;margin:6px 0 8px}
+.usb a.b{background:var(--navy);color:#fff8ea;margin-right:12px}
+#play{position:fixed;inset:0;background:#000;display:none;z-index:9}#play.on{display:block}
+#play video{width:100%;height:100%;object-fit:contain;display:block}
+#x{position:absolute;top:14px;right:14px;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:#fff8ea;color:#1b2a4e;transition:opacity .4s}
+#play.quiet #x{opacity:0}#play.quiet{cursor:none}
+#wait{position:absolute;inset:auto 0 40px;text-align:center;color:#fff;font-size:20px;pointer-events:none}
+@media(max-width:760px){.big,.add .w,.three{grid-template-columns:minmax(0,1fr)}.v small{display:none}}
+@media(prefers-reduced-motion:reduce){#x{transition:none}}
+</style></head><body>
+<header><div class="w"><h1>Lobby TV videos</h1><p>Tap your school. The video fills the screen and repeats all day.</p><div class="big" id="big"></div></div></header>
+<section class="add"><div class="w"><div><h2>Add an announcement or idea</h2><p style="margin:0;max-width:52ch">Requests are checked every night at 8 PM. An announcement goes on the video for the next day. Please leave out children’s last names and private details, because every family sees this screen.</p><form id="req">
+<label>What should it say or show?<textarea name="what" rows="4" maxlength="600" required></textarea></label>
+<div class="pair"><label>Which school?<select name="school"><option>DeLand</option><option>Sanford</option><option>Both schools</option></select></label>
+<label>What kind?<select name="kind"><option>Announcement</option><option>Idea for a new video</option><option>Fix or take something off</option></select></label>
+<label>First day (optional)<input type="date" name="from"></label><label>Last day (optional)<input type="date" name="until"></label>
+<label>Your name<input name="who" maxlength="60" autocomplete="name" required></label><label>Director PIN<input name="pin" type="password" maxlength="40" autocomplete="off" required></label></div>
+<button class="send">Send request</button><p id="msg" role="status"></p></form></div>
+<div><h2 style="font-size:24px">Showing now</h2><ul id="now"><li>Loading the list…</li></ul></div></div></section>
+<section><div class="w"><h2>More to play</h2><div class="three" id="more"></div></div></section>
+<section class="usb"><div class="w"><h2>Using a USB stick instead</h2><p>Save your school’s video, then copy it to the stick. A stick keeps the old video until you save the new one onto it, so this page is the best choice for a tablet.</p><div id="usb"></div></div></section>
+<div id="play" role="dialog" aria-label="Video"><video id="v" loop playsinline controls></video><div id="wait" role="status"></div><button id="x">Close</button></div>
+<script>
+{
+let V='';
+const PLAY='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="#1b2a4e"/><path d="M13 9.5v15l12-7.5z" fill="#ffcf4a"/></svg>';
+const PLAY2=PLAY.replace('#1b2a4e','#ffcf4a').replace(/"#ffcf4a"\/><\/svg>/,'"#1b2a4e"/></svg>');
+const BIG=[['lobby-deland.mp4','p-deland.jpg','DeLand','6 minutes, repeats'],['lobby-sanford.mp4','p-sanford.jpg','Sanford','6 minutes, repeats']];
+const MORE=[['good-morning.mp4','p-song.jpg','Good Morning song',''],['teddy-bear-talk-2.mp4','p-t2.jpg','Teddy Bear Talk: Is my child on track?',''],['teddy-bear-talk-3.mp4','p-t3.jpg','Teddy Bear Talk: Kind. Curious. Capable.','']];
+const $=i=>document.getElementById(i),card=(x,p)=>`<button class="v" data-f="${x[0]}"><img src="tv/${x[1]}" alt=""><span>${p}${x[2]}${x[3]?`<small>${x[3]}</small>`:''}</span></button>`;
+$('big').innerHTML=BIG.map(x=>card(x,PLAY)).join('');$('more').innerHTML=MORE.map(x=>card(x,PLAY2)).join('');
+$('usb').innerHTML=BIG.map(x=>`<a class="b" href="tv/${x[0]}" download="${x[2]} lobby TV video.mp4">Save the ${x[2]} video</a>`).join('');
+const box=$('play'),v=$('v');let t,from,lock;
+const quiet=()=>{box.classList.remove('quiet');clearTimeout(t);t=setTimeout(()=>box.classList.add('quiet'),3500)};
+const awake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
+const open=b=>{from=b;v.src='tv/'+b.dataset.f+V;box.classList.add('on');$('wait').textContent='Loading the video…';v.muted=false;
+  v.play().catch(()=>{v.muted=true;v.play().catch(()=>{$('wait').textContent='Tap the play button to start.'})});
+  const f=box.requestFullscreen||box.webkitRequestFullscreen;if(f)try{Promise.resolve(f.call(box)).catch(()=>{})}catch(e){}
+  awake();quiet();$('x').focus()};
+const close=()=>{v.pause();v.removeAttribute('src');v.load();box.classList.remove('on');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});try{lock&&lock.release()}catch(e){}from&&from.focus()};
+document.querySelectorAll('.v').forEach(b=>b.addEventListener('click',()=>open(b)));
+$('x').addEventListener('click',close);
+v.addEventListener('playing',()=>$('wait').textContent='');v.addEventListener('error',()=>{if(v.getAttribute('src'))$('wait').textContent='The video did not load. Check the internet, then close and tap it again.'});
+['pointermove','pointerdown'].forEach(e=>box.addEventListener(e,quiet));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('on'))close()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&box.classList.contains('on')){awake();v.play().catch(()=>{})}});
+fetch('tv/now.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{V='?v='+encodeURIComponent(j.v||'');document.querySelectorAll('#usb a').forEach(a=>a.href=a.getAttribute('href').split('?')[0]+V);const u=$('now');u.textContent='';(j.items.length?j.items:[{title:'No announcements right now',where:'The regular video is playing.'}]).forEach(i=>{const l=document.createElement('li'),b=document.createElement('b');b.textContent=i.title;l.append(b,i.where);u.append(l)});const l=document.createElement('li');l.textContent='Videos last updated '+j.updated+'.';u.append(l)}).catch(()=>{$('now').textContent='The list did not load.'});
+$('req').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,b=f.querySelector('.send'),m=$('msg'),d=Object.fromEntries(new FormData(f));
+  if(d.from&&d.until&&d.until<d.from){m.textContent='The last day is before the first day.';return}
+  b.disabled=true;m.textContent='Sending…';
+  try{const r=await fetch('lobby-request.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}),j=await r.json();
+    if(!r.ok||!j.ok)throw new Error(j.error||'x');f.what.value='';f.from.value='';f.until.value='';f.pin.value='';m.textContent='Sent. It will be checked tonight at 8 PM.'}
+  catch(x){m.textContent=x.message&&x.message!=='x'&&!/JSON|fetch|network/i.test(x.message)?x.message:'It did not send. Check the internet and try again.'}
+  b.disabled=false});
+}
+</script></body></html>
