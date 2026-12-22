@@ -79,14 +79,17 @@ let day=null;
 /* the daily screen is its own page, shown inside the same full-screen box so the Close button still works */
 const daily=u=>{v.hidden=true;$('wait').textContent='';day=document.createElement('iframe');day.allow='autoplay; fullscreen; screen-wake-lock';day.title='Daily screen';day.src=u;
   day.addEventListener('load',()=>{try{['pointermove','pointerdown'].forEach(e=>day.contentWindow.addEventListener(e,quiet));day.contentWindow.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}catch(e){}});box.prepend(day)};
-const video=f=>{v.src=F+f+V;$('wait').textContent='Loading the video…';v.muted=false;
+let file='',again;const video=f=>{file=f;v.loop=true;v.src=F+f+V;$('wait').textContent='Loading the video…';v.muted=false;
   v.play().catch(()=>{v.muted=true;v.play().catch(()=>{$('wait').textContent='Tap the play button to start.'})})};
 const open=b=>{from=b;box.classList.add('on');const f0=b.dataset.f;/^lobby-daily/.test(f0)?daily(f0):video(f0);
   const f=box.requestFullscreen||box.webkitRequestFullscreen;if(f)try{Promise.resolve(f.call(box)).catch(()=>{})}catch(e){}
   awake();quiet();$('x').focus()};
-const close=()=>{if(day){day.remove();day=null}v.hidden=false;v.pause();v.removeAttribute('src');v.load();box.classList.remove('on');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});try{lock&&lock.release()}catch(e){}from&&from.focus()};
+const close=()=>{file='';clearTimeout(again);if(day){day.remove();day=null}v.hidden=false;v.pause();v.removeAttribute('src');v.load();box.classList.remove('on');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});try{lock&&lock.release()}catch(e){}from&&from.focus()};
 $('x').addEventListener('click',close);
-v.addEventListener('playing',()=>$('wait').textContent='');v.addEventListener('error',()=>{if(v.getAttribute('src'))$('wait').textContent='The video did not load. Check the internet, then close and tap it again.'});
+v.addEventListener('playing',()=>$('wait').textContent='');v.addEventListener('error',()=>{if(v.getAttribute('src')&&file){$('wait').textContent='The video did not load. Check the internet. It will try again by itself.';clearTimeout(again);again=setTimeout(()=>file&&video(file),30000)}});
+/* a playing video looks for a newer one every 10 minutes and changes over when it reaches its end, so nobody has to touch the tablet */
+setInterval(()=>{if(file)fetch(F+'now.json',{cache:'no-store'}).then(r=>r.ok?r.json():0).then(j=>{const n=j&&j.v?'&v='+encodeURIComponent(j.v):V;if(file&&n!==V){V=n;v.loop=false}}).catch(()=>{})},6e5);
+v.addEventListener('ended',()=>{if(file)video(file)});
 ['pointermove','pointerdown'].forEach(e=>box.addEventListener(e,quiet));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('on'))close()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&box.classList.contains('on')){awake();if(!day)v.play().catch(()=>{})}});
