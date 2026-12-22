@@ -51,6 +51,8 @@ p{font-size:37px;font-weight:500;line-height:1.22;margin-top:14px;text-wrap:pret
 .grade{flex:none;align-self:center;width:260px;height:260px;border-radius:50%;background:#17704a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:138px;font-weight:700;margin-right:40px}
 .todo{font-size:29px;line-height:1.2;margin-top:12px;font-weight:500}
 .wx{display:flex;align-items:center;gap:34px}.wx b{font-size:150px;font-weight:600;line-height:.95}.wx span{font-size:44px;font-weight:600;line-height:1.1}
+#mu{position:fixed;top:14px;right:126px;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:#ffcf4a;color:#33240a;font:600 19px/1.2 Fredoka,'Trebuchet MS',sans-serif;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .4s;z-index:5}
+body.ui{cursor:auto}body.ui #mu,#mu:focus-visible{opacity:1;pointer-events:auto}#mu:focus-visible{outline:4px solid #3f8fe0}
 </style></head><body>
 <div id="tv">
 <header><img class="kc" src="kc-logo.png" alt="Kid City USA"><h1 id="hi"></h1><div class="r" id="hr"><div id="clock"></div><div id="date"></div></div></header>
@@ -60,6 +62,7 @@ p{font-size:37px;font-weight:500;line-height:1.22;margin-top:14px;text-wrap:pret
 <div id="full"></div>
 <footer id="ft"></footer>
 </div>
+<button id="mu" type="button"></button>
 <script src="bear-chat-data.js"></script><script src="menu-data.js"></script><script src="lobby-team.js?v=1222c"></script><script src="print-lock.js?v=20261207"></script>
 <script>
 var Q=new URLSearchParams(location.search), SK=/sanf/i.test(Q.get('s')||'')?'sanford':'deland', S=SK==='sanford'?'Sanford':'DeLand 2', NAME=SK==='sanford'?'Sanford':'DeLand';
@@ -171,11 +174,17 @@ function load(){
       if(h&&p.length){W={t:Date.now(),now:h.temperature,p:p};WX='  ·  '+h.temperature+'°'}}).catch(function(){if(W&&Date.now()-W.t>4*36e5)WX=''})]);
 }
 /* ---- the soft-music corner video, forever ---- */
-var v=$('v'),bad=0;v.loop=true;v.muted=false;
+var v=$('v'),bad=0;v.loop=true;
+/* Music off / Music on (Mrs. Bear 12/22/26): tap the screen and the button shows for a few seconds. Each tablet remembers its choice, also after the 3 AM reload. */
+var off=false,ut;try{off=localStorage.getItem('lobbyMusic')==='off'}catch(e){}
+function music(){v.muted=off;$('mu').textContent=off?'Music on':'Music off'}
+music();
+$('mu').onclick=function(){off=!off;try{localStorage.setItem('lobbyMusic',off?'off':'on')}catch(e){}music();if(v.paused)v.play().catch(function(){})};
+['pointermove','pointerdown'].forEach(function(e){document.addEventListener(e,function(){document.body.classList.add('ui');clearTimeout(ut);ut=setTimeout(function(){document.body.classList.remove('ui')},5000)})});
 function clip(){v.style.visibility='visible';v.src='lobby-api.php?f=lobby-corner.mp4&v='+encodeURIComponent(VER);var p=v.play();if(p)p.catch(function(){v.muted=true;v.play().catch(function(){})})}
 v.onplaying=function(){bad=0};
 v.onerror=function(){v.style.visibility='hidden';setTimeout(clip,Math.min(60000,5000*++bad))};
-document.addEventListener('pointerdown',function(){v.muted=false;if(v.paused)v.play().catch(function(){})});   // a tap turns the music on if the tablet kept it off
+document.addEventListener('pointerdown',function(){v.muted=off;if(v.paused)v.play().catch(function(){})});   // a tap turns the music on if the tablet kept it off
 /* keep the tablet from going to sleep, where the browser allows it */
 function awake(){if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden){awake();if(v.paused)v.play().catch(function(){})}});
