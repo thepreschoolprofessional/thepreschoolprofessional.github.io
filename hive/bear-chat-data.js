@@ -3,12 +3,12 @@
    Drop-Off & Pick-Up), Parent Orientation, the 2026-27 closure calendars, and the live cards (menu, newsletter, events,
    lesson plans, weekly emails, message board, forms). Nothing here is about one child or one family.
    To add a question: copy a line in QS, give it a new id, phrasings in q, extra match words in k, and the answer in a.
-   {school} {phone} {email} {county} are filled in for the family's own school.
+   {school} {phone} {email} {county} {xmas} are filled in for the family's own school.
    live: answers that are looked up fresh (see bear-chat.js). go: the portal card the answer points to. */
 window.BC_DATA = {
 schools: {
-  'Sanford':  {name:'Kid City USA Sanford', phone:'407-942-3242', email:'sanfordoffice.1320@gmail.com', county:'Seminole County'},
-  'DeLand 2': {name:'Kid City USA DeLand',  phone:'386-279-7553', email:'delandoffice.238@gmail.com',  county:'Volusia County'}
+  'Sanford':  {name:'Kid City USA Sanford', phone:'407-942-3242', email:'sanfordoffice.1320@gmail.com', county:'Seminole County', xmas:'we are open Wednesday, Dec 23. Everyone is closed Dec 24 and 25, and Jan 1'},
+  'DeLand 2': {name:'Kid City USA DeLand',  phone:'386-279-7553', email:'delandoffice.238@gmail.com',  county:'Volusia County', xmas:'everyone is closed Dec 23, 24 and 25, and Jan 1'}
 },
 hours: {open:'06:30', close:'17:30', days:'Monday through Friday'},
 /* 2026-27 closure calendars. all = closed for everyone. vpk = VPK and school-age closed, preschool, toddlers and infants OPEN, Break Camp available. early = open, closes early. */
@@ -104,7 +104,7 @@ QS: [
 {id:'next-holiday',c:'Open & closed',live:'nextClosed',q:['When is the next holiday?','When is the next day you are closed?','What is the next closure?','When is the next day off?'],k:'next holiday closed closure day off'},
 {id:'closures-list',c:'Open & closed',live:'closureList',go:'Closures',q:['What days are you closed this year?','Can I see the closure calendar?','What holidays do you close for?','Where is the school calendar?','What are the upcoming closures?'],k:'closed calendar holidays year closures list upcoming'},
 {id:'thanksgiving-week',c:'Open & closed',a:"For Thanksgiving week, preschool, toddlers and infants are open Monday to Wednesday (Nov 23 to 25). VPK is closed all week. Holiday Break Camp is open Monday to Wednesday for VPK and school-age children ($130 for the three days, per this week's Monday Overview): sign up on the Parent Portal under Events & Sign-Ups. Everyone is closed Thursday and Friday (Nov 26 and 27).",q:['Are you open the week of Thanksgiving?','Is preschool open Thanksgiving week?','Is VPK open Thanksgiving week?'],k:'thanksgiving week break vpk preschool'},
-{id:'christmas-break',c:'Open & closed',a:"Over winter break: everyone is closed Dec 23 to 25 and Jan 1. On Dec 21 to 22 and Dec 28 to 30, preschool, toddlers and infants are open, and VPK and school-age are closed (Break Camp available). On New Year's Eve we close early at 5 PM.",q:['Are you open over winter break?','What days are you closed for Christmas break?','Are you open between Christmas and New Year?'],k:'christmas winter break new year december'},
+{id:'christmas-break',c:'Open & closed',a:"Over winter break, {xmas}. On Dec 21 to 22 and Dec 28 to 30, preschool, toddlers and infants are open, and VPK and school-age are closed (Break Camp available). On New Year's Eve we close early at 5 PM.",q:['Are you open over winter break?','What days are you closed for Christmas break?','Are you open between Christmas and New Year?'],k:'christmas winter break new year december'},
 {id:'new-years-eve',c:'Open & closed',a:"On New Year's Eve (Thursday, Dec 31) we close early at 5:00 PM. VPK and school-age are closed that day, and Break Camp is available. We are closed on New Year's Day.",q:["What time do you close on New Year's Eve?","Are you open New Year's Eve?","Do you close early on New Year's Eve?"],k:'new year eve early 5'},
 {id:'yellow-days',c:'Open & closed',a:"On the yellow days of the closure calendar, VPK and school-age classes are closed, but preschool, toddlers and infants are open as usual. Break Camp is available for VPK and school-age children: contact the front office at {phone} for pricing and sign-up.",q:['What do the yellow days on the calendar mean?','Is preschool open when VPK is closed?','What is the difference between red and yellow days?'],k:'yellow red calendar vpk preschool open'},
 {id:'break-camp',c:'Open & closed',live:'withEmail',go:'Events',emailRe:'break camp',a:"Break Camp is care for VPK and school-age children on days their school district is out but we are open. Sign up on the Parent Portal under Events & Sign-Ups. For pricing, contact the front office at {phone} or {email}.",q:['What is Break Camp?','How do I sign up for Break Camp?','How much is Break Camp?','Is there care when school is out?'],k:'break camp school out vpk school-age price sign'},
