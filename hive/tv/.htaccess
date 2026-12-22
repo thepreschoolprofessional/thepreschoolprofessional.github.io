@@ -1,0 +1,8 @@
+# Lobby TV files open only through ../lobby-api.php after a director PIN (12/22/26, Mrs. Bear)
+<IfModule mod_authz_core.c>
+Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+Order allow,deny
+Deny from all
+</IfModule>
