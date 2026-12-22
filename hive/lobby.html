@@ -15,6 +15,7 @@ h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0;font-weight:600}
 header p{margin:8px 0 22px;font-size:19px;max-width:60ch}
 .big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
 button,a.b{font:600 19px/1.2 Fredoka,'Trebuchet MS',sans-serif;cursor:pointer}
+.dh{margin:28px 0 12px;font-size:28px}
 .v{display:block;width:100%;padding:0;border:0;border-radius:18px;overflow:hidden;background:var(--gold);color:#33240a;text-align:left}
 .v img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
 .v span{display:flex;align-items:center;gap:14px;padding:16px 20px;font-size:25px}
@@ -35,6 +36,7 @@ textarea,input,select{display:block;width:100%;margin-top:4px;padding:11px 12px;
 .usb{border-top:2px solid var(--line)}.usb p{max-width:66ch;margin:6px 0 8px}
 .usb a.b{background:var(--navy);color:#fff8ea;margin-right:12px}
 #play{position:fixed;inset:0;background:#000;display:none;z-index:9}#play.on{display:block}
+#play iframe{width:100%;height:100%;border:0;display:block}#play video[hidden]{display:none}
 #play video{width:100%;height:100%;object-fit:contain;display:block}
 #x{position:absolute;top:14px;right:14px;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:#fff8ea;color:#1b2a4e;transition:opacity .4s}
 #play.quiet #x{opacity:0}#play.quiet{cursor:none}
@@ -46,7 +48,7 @@ textarea,input,select{display:block;width:100%;margin-top:4px;padding:11px 12px;
 </style></head><body>
 <div id="gate"><form id="in" hidden><h1>Lobby TV videos</h1><p>Sign in with your director PIN. This device stays signed in for 90 days.</p><label>Director PIN<input id="pin" type="password" maxlength="40" autocomplete="off" required></label><button class="send">Sign in</button><p id="bad" role="alert"></p></form></div>
 <div id="app" hidden>
-<header><div class="w"><button class="out" id="out">Sign out</button><h1>Lobby TV videos</h1><p>Tap your school. The video fills the screen and repeats all day.</p><div class="big" id="big"></div></div></header>
+<header><div class="w"><button class="out" id="out">Sign out</button><h1>Lobby TV videos</h1><p>Tap your school. The video fills the screen and repeats all day. The daily screen changes by itself: today’s date, weather, birthdays, menu and announcements.</p><div class="big" id="big"></div><h2 class="dh">Daily screen</h2><div class="big" id="daily"></div></div></header>
 <section class="add"><div class="w"><div><h2>Add an announcement or idea</h2><p style="margin:0;max-width:52ch">Requests are checked every night at 8 PM. An announcement goes on the video for the next day. Please leave out children’s last names and private details, because every family sees this screen.</p><form id="req">
 <label>What should it say or show?<textarea name="what" rows="4" maxlength="600" required></textarea></label>
 <div class="pair"><label>Which school?<select name="school"><option>DeLand</option><option>Sanford</option><option>Both schools</option></select></label>
@@ -67,25 +69,31 @@ const F='lobby-api.php?f=';
 const PLAY='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="#1b2a4e"/><path d="M13 9.5v15l12-7.5z" fill="#ffcf4a"/></svg>';
 const PLAY2=PLAY.replace('#1b2a4e','#ffcf4a').replace(/"#ffcf4a"\/><\/svg>/,'"#1b2a4e"/></svg>');
 const BIG=[['lobby-deland.mp4','p-deland.jpg','DeLand','6 minutes, repeats'],['lobby-sanford.mp4','p-sanford.jpg','Sanford','6 minutes, repeats']];
+const DAILY=[['lobby-daily.html?s=deland','p-daily-deland.jpg','DeLand today','changes every day'],['lobby-daily.html?s=sanford','p-daily-sanford.jpg','Sanford today','changes every day']];
 const MORE=[['good-morning.mp4','p-song.jpg','Good Morning song',''],['teddy-bear-talk-2.mp4','p-t2.jpg','Teddy Bear Talk: Is my child on track?',''],['teddy-bear-talk-3.mp4','p-t3.jpg','Teddy Bear Talk: Kind. Curious. Capable.','']];
 const $=i=>document.getElementById(i),card=(x,p)=>`<button class="v" data-f="${x[0]}"><img src="${F+x[1]}" alt=""><span>${p}${x[2]}${x[3]?`<small>${x[3]}</small>`:''}</span></button>`;
 const box=$('play'),v=$('v');let t,from,lock;
 const quiet=()=>{box.classList.remove('quiet');clearTimeout(t);t=setTimeout(()=>box.classList.add('quiet'),3500)};
 const awake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
-const open=b=>{from=b;v.src=F+b.dataset.f+V;box.classList.add('on');$('wait').textContent='Loading the video…';v.muted=false;
-  v.play().catch(()=>{v.muted=true;v.play().catch(()=>{$('wait').textContent='Tap the play button to start.'})});
+let day=null;
+/* the daily screen is its own page, shown inside the same full-screen box so the Close button still works */
+const daily=u=>{v.hidden=true;$('wait').textContent='';day=document.createElement('iframe');day.allow='autoplay; fullscreen; screen-wake-lock';day.title='Daily screen';day.src=u;
+  day.addEventListener('load',()=>{try{['pointermove','pointerdown'].forEach(e=>day.contentWindow.addEventListener(e,quiet));day.contentWindow.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}catch(e){}});box.prepend(day)};
+const video=f=>{v.src=F+f+V;$('wait').textContent='Loading the video…';v.muted=false;
+  v.play().catch(()=>{v.muted=true;v.play().catch(()=>{$('wait').textContent='Tap the play button to start.'})})};
+const open=b=>{from=b;box.classList.add('on');const f0=b.dataset.f;/^lobby-daily/.test(f0)?daily(f0):video(f0);
   const f=box.requestFullscreen||box.webkitRequestFullscreen;if(f)try{Promise.resolve(f.call(box)).catch(()=>{})}catch(e){}
   awake();quiet();$('x').focus()};
-const close=()=>{v.pause();v.removeAttribute('src');v.load();box.classList.remove('on');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});try{lock&&lock.release()}catch(e){}from&&from.focus()};
+const close=()=>{if(day){day.remove();day=null}v.hidden=false;v.pause();v.removeAttribute('src');v.load();box.classList.remove('on');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});try{lock&&lock.release()}catch(e){}from&&from.focus()};
 $('x').addEventListener('click',close);
 v.addEventListener('playing',()=>$('wait').textContent='');v.addEventListener('error',()=>{if(v.getAttribute('src'))$('wait').textContent='The video did not load. Check the internet, then close and tap it again.'});
 ['pointermove','pointerdown'].forEach(e=>box.addEventListener(e,quiet));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('on'))close()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&box.classList.contains('on')){awake();v.play().catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&box.classList.contains('on')){awake();if(!day)v.play().catch(()=>{})}});
 const post=d=>fetch('lobby-api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
 const start=role=>{$('gate').hidden=true;$('app').hidden=false;const sel=$('req').school;
 if(role==='director-sanford')sel.querySelectorAll('option')[0].remove();if(role==='director-deland')sel.querySelectorAll('option')[1].remove();
-$('big').innerHTML=BIG.map(x=>card(x,PLAY)).join('');$('more').innerHTML=MORE.map(x=>card(x,PLAY2)).join('');
+$('big').innerHTML=BIG.map(x=>card(x,PLAY)).join('');$('daily').innerHTML=DAILY.filter(x=>role==='owner'||x[0].endsWith(role.slice(9))).map(x=>card(x,PLAY)).join('');$('more').innerHTML=MORE.map(x=>card(x,PLAY2)).join('');
 $('usb').innerHTML=BIG.map(x=>`<a class="b" href="${F+x[0]}" download="${x[2]} lobby TV video.mp4">Save the ${x[2]} video</a>`).join('');
 document.querySelectorAll('.v').forEach(b=>b.addEventListener('click',()=>open(b)));
 fetch(F+'now.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{V='&v='+encodeURIComponent(j.v||'');document.querySelectorAll('#usb a').forEach(a=>a.href=a.getAttribute('href').split('&v=')[0]+V);const u=$('now');u.textContent='';(j.items.length?j.items:[{title:'No announcements right now',where:'The regular video is playing.'}]).forEach(i=>{const l=document.createElement('li'),b=document.createElement('b');b.textContent=i.title;l.append(b,i.where);u.append(l)});const l=document.createElement('li');l.textContent='Videos last updated '+j.updated+'.';u.append(l)}).catch(()=>{$('now').textContent='The list did not load.'}).then(()=>{const h=location.hash&&$(location.hash.slice(1));if(h&&$('app').contains(h))(innerWidth<761?h:h.closest('section')).scrollIntoView()});};

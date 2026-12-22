@@ -3,6 +3,7 @@
    POST {action:login, pin}   director PIN (either school) or Mrs. Bear's -> signed cookie, so a TV tablet stays signed in 90 days.
    GET  ?me                   is this device signed in?   POST {action:logout}
    GET  ?f=name               one file from tv/ (videos, pictures, now.json). Signed-in devices only; tv/ itself is closed by tv/.htaccess.
+   GET  ?birthdays=deland|sanford   this month's birthday FIRST NAMES for the daily screen (lobby-daily.html). Signed-in devices only.
    POST {action:request,...}  a request for the nightly check, saved in Airtable "Lobby TV Requests". A director can ask for their
                               own school or for both schools. */
 header('Content-Type: application/json; charset=utf-8'); header('X-Robots-Tag: noindex, nofollow'); header('Cache-Control: no-store');
@@ -38,9 +39,42 @@ function lr_file($path, $type){
   exit;
 }
 
+function lr_at($method, $path, $body = null){
+  $h = 'Authorization: Bearer '.sp_token()."\r\nContent-Type: application/json\r\n";
+  $o = ['method'=>$method, 'header'=>$h, 'ignore_errors'=>true, 'timeout'=>20]; if ($body !== null) $o['content'] = json_encode($body);
+  $j = json_decode((string)@file_get_contents(LR_BASE.$path, false, stream_context_create(['http'=>$o])), true);
+  return is_array($j) ? $j : [];
+}
+/* This month's birthdays: enrolled children (Room Children) and staff, first names only, in date order. Kept for an hour. */
+function lr_birthdays($school){
+  $cf = sys_get_temp_dir().'/hive_lobbybd_'.md5($school.sp_token()).'.json'; $c = is_file($cf) ? json_decode((string)file_get_contents($cf), true) : null; $mk = date('Y-m');
+  $had = is_array($c) && ($c['m'] ?? '') === $mk; if ($had && $c['t'] > time() - 3600) return $c['n'];
+  $b = []; $off = '';
+  for ($i = 0; $i < 8; $i++){
+    $j = lr_at('GET', 'tblpEsTQ8EKbe63FA?pageSize=100'.($off !== '' ? '&offset='.rawurlencode($off) : '')); if (!isset($j['records'])) return $had ? $c['n'] : [];
+    foreach ($j['records'] as $r){ $f = $r['fields'] ?? [];
+      if (($f['School'] ?? '') !== $school || !in_array(strtolower((string)($f['Status'] ?? '')), ['', 'active', 'enrolled'], true)) continue;
+      if (!preg_match('/^\d{4}-(\d{2})-(\d{2})/', (string)($f['DOB'] ?? ''), $m) || $m[1] !== date('m')) continue;
+      $nm = trim((string)($f['Child'] ?? '')); if ($nm !== '') $b[mb_strtolower($nm)] = [(int)$m[2], preg_split('/\s+/', $nm)[0]];   // same child in two rooms counts once
+    }
+    $off = (string)($j['offset'] ?? ''); if ($off === '') break;
+  }
+  foreach ([dirname(__DIR__, 2), dirname(__DIR__)] as $d){ $p = $d.'/hive-vault/'.($school === 'Sanford' ? 'sanford' : 'deland-2').'/staff-birthdays.json'; if (!is_file($p)) continue;
+    foreach ((array)json_decode((string)file_get_contents($p), true) as $s){ $nm = is_array($s) ? trim((string)($s['name'] ?? '')) : '';
+      if ($nm !== '' && preg_match('/^(\d{2})-(\d{2})$/', (string)($s['md'] ?? ''), $m) && $m[1] === date('m')) $b['staff '.$nm] = [(int)$m[2], $nm]; }
+    break; }
+  usort($b, function($x, $y){ return $x[0] - $y[0]; }); $n = array_column($b, 1);
+  @file_put_contents($cf, json_encode(['m'=>$mk, 't'=>time(), 'n'=>$n]), LOCK_EX); return $n;
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET'){
   if (isset($_GET['me'])){ echo json_encode(['role'=>lr_role()]); exit; }
   if (lr_role() === '') fail('Sign in with the director PIN.', 401);
+  if (isset($_GET['birthdays'])){
+    $s = $_GET['birthdays']; if (!in_array($s, ['deland', 'sanford'], true)) fail('Pick a school.');
+    if (lr_role() !== 'owner' && lr_role() !== 'director-'.$s) fail('That is the other school.', 403);
+    echo json_encode(['names'=>lr_birthdays($s === 'sanford' ? 'Sanford' : 'DeLand 2')]); exit;
+  }
   $f = $_GET['f'] ?? ''; $types = ['mp4'=>'video/mp4', 'jpg'=>'image/jpeg', 'json'=>'application/json'];
   if (!is_string($f) || !preg_match('/^[a-z0-9-]+\.(mp4|jpg|json)$/', $f, $m) || !is_file(__DIR__.'/tv/'.$f)) fail('Not found', 404);
   lr_file(__DIR__.'/tv/'.$f, $types[$m[1]]);
@@ -50,12 +84,6 @@ $in = json_decode((string)file_get_contents('php://input', false, null, 0, 20000
 $act = $in['action'] ?? '';
 if ($act === 'logout'){ lr_cookie('', 1); echo json_encode(['ok'=>true]); exit; }
 
-function lr_at($method, $path, $body = null){
-  $h = 'Authorization: Bearer '.sp_token()."\r\nContent-Type: application/json\r\n";
-  $o = ['method'=>$method, 'header'=>$h, 'ignore_errors'=>true, 'timeout'=>20]; if ($body !== null) $o['content'] = json_encode($body);
-  $j = json_decode((string)@file_get_contents(LR_BASE.$path, false, stream_context_create(['http'=>$o])), true);
-  return is_array($j) ? $j : [];
-}
 function lr_text($v, $n){ return is_string($v) ? mb_substr(trim((string)preg_replace('/[^\P{C}\n]/u', '', $v)), 0, $n) : ''; }
 function lr_date($v){ if (!is_string($v) || $v === '') return ''; if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) fail('Check the dates.'); return $v; }
 

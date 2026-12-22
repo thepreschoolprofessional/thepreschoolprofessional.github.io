@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Lobby daily screen</title>
+<!-- 12/22/26 (Mrs. Bear, both schools): the daily lobby screen. Opened from lobby.html (director PIN), lobby-daily.html?s=deland or ?s=sanford.
+     Four parts that change every 10 seconds: today (open or closed, weather, birthdays, closings), our school and today's menu, the soft-music
+     corner video, and messages with QR codes. Closed days: bear-chat-data.js. Menu: menu-data.js. Weekly tip and weekend ideas: files-api.php
+     wl_weekly. Announcements: tv/now.json "slides" (updated nightly). Birthday first names: lobby-api.php?birthdays. Weather: weather.gov. -->
+<style>
+@font-face{font-family:Fredoka;src:url(lobby-fredoka.woff2) format('woff2');font-weight:300 700;font-display:block}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0f1b38;overflow:hidden;font-family:Fredoka,'Trebuchet MS',sans-serif;color:#fff;cursor:none}
+#tv{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#1b2a4e}
+header{position:absolute;left:0;top:0;width:1920px;height:142px;background:#fff8ea;color:#1b2a4e;display:flex;align-items:center;padding:0 40px}
+header .kc{height:122px;margin-right:34px;mix-blend-mode:multiply}
+header h1{font-size:62px;font-weight:600;line-height:1}
+header .r{margin-left:auto;text-align:right;white-space:nowrap}
+#clock{font-size:70px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+#clock small{font-size:36px;font-weight:500;margin-left:8px}
+#date{font-size:31px;font-weight:500;margin-top:4px;color:#54412f}
+.pane{position:absolute;overflow:hidden;border-radius:26px;background:#0f1b38}
+#tl{left:20px;top:160px;width:930px;height:386px}
+#tr{left:970px;top:160px;width:930px;height:386px}
+#vid{left:20px;top:566px;width:778px;height:438px}
+#br{left:818px;top:566px;width:1082px;height:438px}
+#vid video,#vid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+footer{position:absolute;left:0;bottom:0;width:1920px;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;font-size:29px;font-weight:500;background:#0f1b38;color:#ffe9b8}
+footer.alert{background:#c0281f;color:#fff;justify-content:center;font-size:33px;font-weight:600}
+.s{position:absolute;inset:0;padding:34px 42px;display:flex;opacity:0;transform:translateX(100%);transition:transform .9s cubic-bezier(.5,0,.15,1),opacity .9s}
+.s.on{opacity:1;transform:none}
+.s.off{opacity:0;transform:translateX(-45%)}
+.col{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}
+h2{font-size:69px;font-weight:600;line-height:1.02;text-wrap:balance}
+h3{font-size:44px;font-weight:600;line-height:1.05;margin-bottom:16px}
+p{font-size:37px;font-weight:500;line-height:1.22;margin-top:14px;text-wrap:pretty}
+.es{font-size:28px;opacity:.88;margin-top:14px}
+.green{background:#17704a}.red{background:#b5281f}.gold{background:#ffcf4a;color:#33240a}.pink{background:#cf3a70}.blue{background:#1c5f9e}
+.cream{background:#fff3da;color:#3b2a1a}.purple{background:#5b2f86}.orange{background:#c9500f}.teal{background:#0f6d73}
+.days{display:grid;gap:12px}
+.days.two{grid-template-columns:1fr 1fr;gap:14px 26px}
+.day{display:flex;align-items:center;gap:22px;font-size:36px;font-weight:500;line-height:1.08}
+.day b{flex:none;min-width:236px;background:#fff;color:#b5281f;border-radius:14px;padding:9px 16px;font-size:34px;font-weight:600;text-align:center;white-space:nowrap}
+.gold .day b{color:#33240a}
+.two .day{font-size:29px;gap:16px}.two .day b{min-width:178px;font-size:30px;padding:8px 10px}
+.names{font-size:50px;font-weight:600;line-height:1.18;margin-top:16px}
+.pic{flex:none;align-self:center;border-radius:18px;object-fit:cover}
+.qr{flex:none;align-self:center;width:318px;margin-left:36px;text-align:center}
+.qr img{width:318px;height:318px;border-radius:20px;display:block;background:#fff}
+.qr span{display:block;font-size:28px;font-weight:600;margin-top:8px}
+.meal{display:flex;gap:22px;font-size:33px;font-weight:500;line-height:1.14;margin-top:12px}
+.meal b{flex:none;width:178px;font-weight:600;color:#ffe3a6}
+.grade{flex:none;align-self:center;width:260px;height:260px;border-radius:50%;background:#17704a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:138px;font-weight:700;margin-right:40px}
+.todo{font-size:29px;line-height:1.2;margin-top:12px;font-weight:500}
+.wx{display:flex;align-items:center;gap:34px}.wx b{font-size:150px;font-weight:600;line-height:.95}.wx span{font-size:44px;font-weight:600;line-height:1.1}
+</style></head><body>
+<div id="tv">
+<header><img class="kc" src="kc-logo.png" alt="Kid City USA"><h1 id="hi"></h1><div class="r" id="hr"><div id="clock"></div><div id="date"></div></div></header>
+<div class="pane" id="tl"></div><div class="pane" id="tr"></div>
+<div class="pane" id="vid"><img src="lobby-pics/bear-claudia.jpg" alt=""><video id="v" muted playsinline preload="auto"></video></div>
+<div class="pane" id="br"></div>
+<footer id="ft"></footer>
+</div>
+<script src="bear-chat-data.js"></script><script src="menu-data.js"></script><script src="print-lock.js?v=20261207"></script>
+<script>
+var Q=new URLSearchParams(location.search), SK=/sanf/i.test(Q.get('s')||'')?'sanford':'deland', S=SK==='sanford'?'Sanford':'DeLand 2', NAME=SK==='sanford'?'Sanford':'DeLand';
+var NOW0=Q.get('now')?new Date(Q.get('now')).getTime()-Date.now():0;   // ?now= is only for checking other days
+var BC=window.BC_DATA, INFO=BC.schools[S], CL=BC.closures[S], D={messages:[],birthdays:null}, WK=[], W=null;
+var $=function(i){return document.getElementById(i)};
+function now(){return new Date(Date.now()+NOW0)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function dt(s){var p=s.split('-');return new Date(+p[0],p[1]-1,+p[2])}
+var MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var MOL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function rng(a,b){var x=dt(a),y=dt(b);return a===b?WD[x.getDay()].slice(0,3)+', '+MO[x.getMonth()]+' '+x.getDate():MO[x.getMonth()]+' '+x.getDate()+' – '+(x.getMonth()===y.getMonth()?'':MO[y.getMonth()]+' ')+y.getDate()}
+function clean(t){return t.replace(/\s*\(.*\)/,'').replace(/ and the day after/,'').replace(/:.*/,'')}
+function on(day,k){return CL.filter(function(c){return c[2]===k&&c[0]<=day&&c[1]>=day})[0]}
+function nextOpen(d){d=new Date(d);for(var i=0;i<20;i++){d.setDate(d.getDate()+1);if(d.getDay()%6&&!on(ymd(d),'all'))return d}return d}
+function next(k,n,within){var t=ymd(now()),lim=ymd(new Date(now().getTime()+within*864e5));return CL.filter(function(c){return c[2]===k&&c[1]>=t&&c[0]<=lim}).slice(0,n)}
+function openToday(){var n=now();return n.getDay()%6!==0&&!on(ymd(n),'all')}
+function days(l,cls){return '<div class="days '+(cls||'')+'">'+l.map(function(c){return '<div class="day"><b>'+rng(c[0],c[1])+'</b><span>'+esc(clean(c[3]))+(c[2]==='early'?': we close at 5 PM':'')+'</span></div>'}).join('')+'</div>'}
+function sl(c,h){return '<div class="s '+c+'">'+h+'</div>'}
+function qr(f,t){return '<div class="qr"><img src="lobby-pics/qr-'+f+'.svg" alt=""><span>'+t+'</span></div>'}
+
+function status(){
+  var n=now(),t=ymd(n),h=n.getHours()+n.getMinutes()/60,early=on(t,'early'),end=early?17:17.5,endT=early?'5:00':'5:30';
+  if(openToday()&&h<end){var v=on(t,'vpk')||early;
+    return sl('green','<div class="col"><h2>We are open today</h2><p>'+(h<6.5?'Doors open at 6:30 AM and close at '+endT+' PM.':'We close at '+endT+' PM'+(early?' for New Year’s Eve.':'.'))+'</p>'+(v?'<p>VPK and school-age classes are out today. Break Camp is open.</p>':'')+'<p class="es">Estamos abiertos hoy hasta las '+endT+' PM.</p></div>')}
+  var o=nextOpen(n),c=on(t,'all'),tm=new Date(n);tm.setDate(tm.getDate()+1);
+  var w=ymd(o)===ymd(tm)?'tomorrow':WD[o.getDay()]+', '+MOL[o.getMonth()]+' '+o.getDate();
+  return sl(c?'red':'blue','<div class="col"><h2>'+(c?'We are closed today':'Have a wonderful '+((n.getDay()===5||n.getDay()%6===0)?'weekend':'evening'))+'</h2>'+(c?'<p>'+esc(clean(c[3]))+'</p>':'')+'<p>See you '+w+'. Doors open at 6:30 AM.</p></div>');
+}
+function weather(){
+  if(!W||Date.now()-W.t>4*36e5)return '';
+  var a=W.p[0],b=W.p[1],rain=a.probabilityOfPrecipitation&&a.probabilityOfPrecipitation.value||0;
+  function hl(x){return esc(x.name)+': '+(x.isDaytime?'high ':'low ')+x.temperature+'°'}
+  return sl('teal','<div class="col"><h3 style="margin-bottom:6px">Weather in '+NAME+'</h3><div class="wx"><b>'+W.now+'°</b><span>'+esc(a.shortForecast)+'</span></div><p>'+hl(a)+(b?'. '+hl(b):'')+'.</p><p style="margin-top:6px">'+(rain>=40?'Rain chance '+rain+'%. Pack a rain jacket.':W.now<60?'It is chilly. Please send a jacket.':W.now>=85?'It is hot. Please send a water bottle.':'Rain chance '+rain+'%.')+'</p></div>');
+}
+function left(){
+  var a=[],l,m=now().getMonth();
+  a.push(status());var wx=weather();if(wx)a.push(wx);
+  l=CL.filter(function(c){return (c[2]==='all'||c[2]==='early')&&c[1]>=ymd(now())});
+  if(l.length)a.push(sl('red','<div class="col"><h3>Coming up: we are closed</h3>'+days(l.slice(0,3))+'<p class="es">Días que estaremos cerrados</p></div>'));
+  l=next('vpk',3,60);
+  if(l.length)a.push(sl('gold','<div class="col"><h3>VPK and school-age days off</h3>'+days(l)+'<p class="es" style="opacity:1">Preschool stays open. Ask us about Break Camp.</p></div>'));
+  var b=D.birthdays||[],nm=b.map(esc).join(', ');
+    a.push(sl('pink','<div class="col"><h2>Happy birthday'+(b.length?'':', '+MOL[m]+' friends')+'!</h2>'+(b.length?'<p>Our '+MOL[m]+' birthdays</p><div class="names"'+(nm.length>70?' style="font-size:36px"':'')+'>'+nm+'</div>':'<p>We hope your special day is as sweet as honey.</p>')+'<p class="es">¡Feliz cumpleaños!</p></div>'))
+  a.push(sl('blue','<div class="col"><h3>Friendly reminders</h3><p style="margin-top:4px">Sign your child in and out on the tablet every day.</p><p>Label jackets, cups and a change of clothes.</p><p>Bring 160 wipes and 1 box of tissues each month.</p></div>'));
+  return a;
+}
+function right(){
+  var a=[],n=now(),md=((window.MENU_DATA||{})[S]||{days:{}}).days[ymd(n)];
+  a.push(sl('cream','<div class="col"><h2 style="color:#a8231b">B.E.A.R. Phonics</h2><p>35 storybooks that teach letters, sounds and reading, written by our own Mrs. Bear.</p></div><img class="pic" src="lobby-pics/book-05.jpg" style="width:312px;height:312px;margin-left:32px" alt="">'));
+  if(md&&!md.closed&&openToday())a.push(sl('orange','<div class="col"><h3 style="margin-bottom:6px">On the menu today</h3>'+[['Breakfast',md.b],['Lunch',md.l],['Snack',md.s]].filter(function(x){return x[1]}).map(function(x){return '<div class="meal"><b>'+x[0]+'</b><span>'+esc(x[1].replace(/\s*\(note:\s*\/?([^)]*)\)/gi,' with $1').replace(/\bw\/ ?/g,'with ').replace(/\bWGR?\b/g,'whole grain').replace(/\bWW\b/g,'whole wheat').replace(/ \(whole grain\)/g,''))+'</span></div>'}).join('')+'</div>'));
+  a.push(sl('purple','<img class="pic" src="lobby-pics/mrs-bear.jpg" style="width:240px;height:318px;margin-right:38px;object-fit:contain" alt=""><div class="col"><h2>Meet Mrs. Bear</h2><p>Owner, author and preschool educator. She wrote the B.E.A.R. Phonics books.</p></div>'));
+  if(SK==='deland')a.push(sl('cream','<div class="grade">A+</div><div class="col"><h2 style="color:#17704a">Great food, great grade</h2><p>Zero findings on our Child Care Food Program review, December 9, 2026.</p></div>'));
+  else a.push(sl('cream','<div class="col"><h2 style="color:#17704a">Good food every day</h2><p>Breakfast, lunch and snack are served here. Our meals follow the USDA Child Care Food Program.</p></div>'));
+  a.push(sl('teal','<div class="col"><h2>Where kids can BEE kids</h2><p>We care for children from 6 weeks to 12 years old. Every team member is background screened, with CPR and First Aid training.</p></div>'));
+  a.push(sl('gold','<div class="col"><h3>Say it with your child</h3><p style="font-size:44px;font-weight:600;margin-top:0">I am smart.<br>I can do it.<br>I am loved.<br>I was born to win.</p></div><img class="pic" src="lobby-pics/bear-claudia.jpg" style="width:400px;height:300px;margin-left:32px" alt="">'));
+  return a;
+}
+function msgs(){
+  var a=[],t=ymd(now());
+  D.messages.forEach(function(m){a.push(sl('red','<div class="col"><h2 style="font-size:'+(m.title.length>30?48:56)+'px">'+esc(m.title)+'</h2>'+m.lines.map(function(x){return '<p>'+esc(x)+'</p>'}).join('')+(m.es?'<p class="es">'+esc(m.es)+'</p>':'')+'</div>'+(m.qr?qr(m.qr.replace('{s}',SK),esc(m.qrLabel||'Scan me')):'')))});
+  a.push(sl('pink','<div class="col"><h2>Your Parent Portal</h2><p>Menu, newsletter, lesson plans, events and sign-ups, all in one place.</p><p>Sign in with your own 4-digit family PIN.</p><p class="es">Escanee el código con su teléfono.</p></div>'+qr('parent-'+SK,'Scan me')));
+  WK.forEach(function(w){
+    if(w.kind==='Teddy Bear Talk'&&now()-dt(w.from)<14*864e5){var tip=(w.body.split(/tiny tip:\s*/i)[1]||'').trim();if(tip)a.push(sl('purple','<div class="col"><h2 style="color:#ffcf4a">Teddy Bear Talk</h2><p>This week’s tiny tip from Mrs. Bear:</p><p style="font-size:40px">'+esc(tip)+'</p></div>'+qr('youtube','Watch on YouTube')))}
+    if(w.kind==='Things to do'){var e=dt(w.from);e.setDate(e.getDate()+2);if(w.from<=t&&ymd(e)>=t){var L=w.body.split('\n').filter(function(x){return /^(fri|sat|sun|all weekend)/i.test(x)}).slice(0,4);if(L.length)a.push(sl('teal','<div class="col"><h3 style="margin-bottom:4px">Things to do this weekend</h3>'+L.map(function(x){return '<div class="todo">'+esc(x.length>135?x.slice(0,x.lastIndexOf(' ',132))+' …':x)+'</div>'}).join('')+'<p class="es" style="margin-top:10px">Times can change. Please check before you go.</p></div>'))}}
+  });
+  a.push(sl('cream','<div class="col"><h2 style="color:#a8231b">Read with us at home</h2><p>Try a free sample lesson at Bear Phonics Academy Online with Mrs. Bear and Claudia.</p></div>'+qr('academy','Try a free lesson')));
+  a.push(sl('blue','<div class="col"><h2>Tell a friend about us</h2><p>Know a family looking for a preschool? We would love to meet them.</p><p style="font-size:46px;font-weight:600;color:#ffe3a6">'+INFO.phone+'</p></div>'+qr('welcome-'+SK,'New families')));
+  a.push(sl('orange','<div class="col"><h2>Year-Round Book Fair</h2><p>Books for every little reader, open all year. Shop from your phone and build your home library.</p></div>'+qr('bookfair','Shop the books')));
+  return a;
+}
+/* ---- one rotating part ---- */
+function Pane(id,make){this.el=$(id);this.make=make;this.i=-1;this.list=[];}
+Pane.prototype.step=function(){
+  if(this.i<0||this.i>=this.list.length-1){this.list=this.make();this.i=-1}    // fresh information at the start of every round
+  this.show(this.i+1);
+};
+Pane.prototype.show=function(i){
+  var el=this.el;this.i=i;var d=document.createElement('div');d.innerHTML=this.list[i];var s=d.firstChild;
+  [].slice.call(el.children).forEach(function(o){o.className=o.className.replace(' on','')+' off';setTimeout(function(){o.remove()},1000)});
+  el.appendChild(s);s.offsetWidth;s.classList.add('on')
+};
+var P=[new Pane('tl',left),new Pane('tr',right),new Pane('br',msgs)];
+function foot(){
+  var b=D.messages.filter(function(m){return m.bar});
+  $('ft').className=b.length?'alert':'';
+  $('ft').innerHTML=b.length?'<span>'+b.map(function(m){return esc(m.bar)}).join('  •  ')+'</span>':'<span>Kid City USA '+NAME+'</span><span>Monday to Friday, 6:30 AM – 5:30 PM</span><span>'+INFO.phone+'</span>';
+}
+var WX='';
+function tick(){var n=now(),h=n.getHours();$('clock').innerHTML=(h%12||12)+':'+('0'+n.getMinutes()).slice(-2)+'<small>'+(h<12?'AM':'PM')+'</small>';$('date').textContent=WD[n.getDay()]+', '+MOL[n.getMonth()]+' '+n.getDate()+WX;
+  $('hi').textContent=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+', '+NAME+' families!'}
+function fit(){var w=innerWidth,h=innerHeight,k=Math.min(w/1920,h/1080);$('tv').style.transform='translate('+(w-1920*k)/2+'px,'+(h-1080*k)/2+'px) scale('+k+')'}
+addEventListener('resize',fit);fit();
+
+/* ---- information that changes ---- */
+function post(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),cache:'no-store'}).then(function(r){return r.json()})}
+function get(u,o){return fetch(u,o||{cache:'no-store'}).then(function(r){if(r.status===401){location.replace('lobby.html');throw 0}if(!r.ok)throw 0;return r.json()})}
+var NWS='https://api.weather.gov/gridpoints/MLB/'+(SK==='sanford'?'29,80':'27,90')+'/forecast', VER='';
+function load(){
+  var t=ymd(now());
+  return Promise.all([
+    get('lobby-api.php?f=now.json').then(function(j){D.messages=((j.slides||{})[SK]||[]).filter(function(m){return (!m.from||m.from<=t)&&(!m.until||m.until>=t)});VER=j.v||'';foot()}).catch(function(){}),
+    get('lobby-api.php?birthdays='+SK).then(function(j){D.birthdays=j.names}).catch(function(){}),
+    post('files-api.php',{action:'wl_weekly',school:S}).then(function(j){if(j&&j.weekly)WK=j.weekly}).catch(function(){}),
+    Promise.all([get(NWS,{}),get(NWS+'/hourly',{})]).then(function(j){var h=j[1].properties.periods.filter(function(p){return new Date(p.endTime)>now()})[0],p=j[0].properties.periods.filter(function(p){return new Date(p.endTime)>now()});
+      if(h&&p.length){W={t:Date.now(),now:h.temperature,p:p};WX='  ·  '+h.temperature+'°'}}).catch(function(){if(W&&Date.now()-W.t>4*36e5)WX=''})]);
+}
+/* ---- the soft-music corner video, forever ---- */
+var v=$('v'),bad=0;v.loop=true;v.muted=false;
+function clip(){v.style.visibility='visible';v.src='lobby-api.php?f=lobby-corner.mp4&v='+encodeURIComponent(VER);var p=v.play();if(p)p.catch(function(){v.muted=true;v.play().catch(function(){})})}
+v.onplaying=function(){bad=0};
+v.onerror=function(){v.style.visibility='hidden';setTimeout(clip,Math.min(60000,5000*++bad))};
+document.addEventListener('pointerdown',function(){v.muted=false;if(v.paused)v.play().catch(function(){})});   // a tap turns the music on if the tablet kept it off
+/* keep the tablet from going to sleep, where the browser allows it */
+function awake(){if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){})}
+document.addEventListener('visibilitychange',function(){if(!document.hidden){awake();if(v.paused)v.play().catch(function(){})}});
+
+tick();setInterval(tick,1000);foot();awake();
+var go=function(){if(go.d)return;go.d=1;P.forEach(function(p,i){p.step();setTimeout(function(){setInterval(function(){p.step()},10000)},i*3300)})};
+load().then(go);setTimeout(go,4000);var cl=function(){if(!cl.d){cl.d=1;clip()}};get('lobby-api.php?f=now.json').then(function(j){VER=j.v||'';cl()}).catch(function(){setTimeout(cl,1000)});
+setInterval(load,600000);
+/* a fresh copy of this page every night at 3 AM, only when the internet is on */
+setInterval(function(){var n=new Date();if(n.getHours()===3&&n.getMinutes()<5&&performance.now()>36e5)fetch(location.href,{cache:'no-store'}).then(function(r){if(r.ok)location.reload()}).catch(function(){})},240000);
+</script></body></html>
