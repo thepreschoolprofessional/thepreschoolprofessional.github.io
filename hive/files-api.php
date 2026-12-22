@@ -1394,6 +1394,15 @@ $weekly = []; $td = date('Y-m-d');
 foreach (pp_at_all('tbl88lfmyoO6ImePK') as $f){ $sc = $f['School'] ?? 'Both'; if ($sc !== 'Both' && $sc !== $school) continue; $fr = $f['Show From'] ?? ''; $un = $f['Show Until'] ?? ''; $kd = $f['Kind'] ?? 'Update';
 /* Things to Do stays on its card until the next list is posted, so its end date is ignored */
 if (($fr !== '' && $fr > $td) || ($un !== '' && $un < $td && $kd !== 'Things to do')) continue; $weekly[] = ['title'=>$f['Title'] ?? '', 'kind'=>$kd, 'body'=>$f['Body'] ?? '', 'from'=>$fr]; }
+/* 12/22/26 (Mrs. Bear): DeLand 2 is closed Wed-Fri Dec 23-25, but the Nov/Dec 2026 Monday and Friday emails said Dec 24-25 only. Fixed here so the portal and Bear Chat show the right days.
+   DeLand 2 only: Sanford is open Dec 23. */
+if ($school === 'DeLand 2'){ foreach ($weekly as $wi => $w){ if ($w['kind'] !== 'Monday Overview' && $w['kind'] !== 'Friday Briefing') continue; if ($w['from'] < '2026-11-01' || $w['from'] > '2026-12-31') continue;
+$weekly[$wi]['body'] = strtr($w['body'], [
+', and return Wednesday, Dec 23. Preschool is open Monday through Wednesday. Everyone is closed Thursday and Friday, Dec 24–25, for Christmas Eve and Christmas Day.' => '. Preschool is open Monday and Tuesday. <b>Everyone is closed Wednesday, Thursday and Friday, Dec 23–25, for Christmas.</b> We reopen Monday, Dec 28. <i>(Dates corrected Dec 22.)</i>',
+'closed Thursday and Friday, Dec 24–25, for Christmas Eve and Christmas Day' => 'closed Wednesday, Thursday and Friday, Dec 23–25, for Christmas',
+'closed Thursday and Friday, Dec 24–25' => 'closed Wednesday, Thursday and Friday, Dec 23–25',
+'Thursday–Friday, Dec 24–25:</b> Closed for Christmas Eve and Christmas Day' => 'Wednesday–Friday, Dec 23–25:</b> Closed for Christmas',
+'Dec 24-25 (Christmas Eve and Christmas Day)' => 'Dec 23-25 (everyone, for Christmas)']); } }
 /* one Things to Do list and one Teddy Bear Talk at a time: the newest one that has started */
 foreach (['Things to do', 'Teddy Bear Talk'] as $k1){ $top = null; foreach ($weekly as $w){ if ($w['kind'] === $k1 && ($top === null || strcmp($w['from'], $top['from']) > 0)) $top = $w; }
 $weekly = array_values(array_filter($weekly, function($w) use ($k1, $top){ return $w['kind'] !== $k1 || $w === $top; })); }
