@@ -1913,12 +1913,12 @@ function bio_tr_google($texts, $to, $from = 'auto'){
 if ($action === 'bio_translate'){
  if (!$isDir && !$isTeacher) fail('Staff only.', 403);
  $to = bio_lang_ok($input['to'] ?? 'en'); $from = bio_lang_ok($input['from'] ?? 'es'); if ($from === 'en') $from = 'auto';
- $texts = []; foreach ((array)($input['texts'] ?? []) as $k => $v){ $k = preg_replace('/[^a-z0-9_]/', '', strtolower((string)$k)); if ($k === '' || count($texts) >= 10) continue; $texts[$k] = bio_clean($v, 1500); }
+ $texts = []; foreach ((array)($input['texts'] ?? []) as $k => $v){ $k = preg_replace('/[^a-z0-9_]/', '', strtolower((string)$k)); if ($k === '' || count($texts) >= 10) continue; $texts[$k] = bio_clean($v, 3000); }
  if (!$texts) fail('Nothing to translate.');
  $via = 'claude'; $out = bio_tr_claude($texts, $to);
  if ($out === null){ $via = 'google'; $out = bio_tr_google($texts, $to, $from); }
  if ($out === null) fail($to === 'en' ? ($from === 'fa' ? 'ترجمه الان کار نمی‌کند. یک دقیقه دیگر دوباره امتحان کنید. (Translation is not working right now.)' : 'No se pudo traducir ahora. Intente de nuevo en un minuto. (Translation is not working right now.)') : 'Translation is not working right now. Try again in a minute.', 502);
- foreach ($out as $k => $v) $out[$k] = bio_clean($v, 1500);
+ foreach ($out as $k => $v) $out[$k] = bio_clean($v, 3000);
  echo json_encode(['texts' => $out, 'via' => $via], JSON_UNESCAPED_UNICODE); exit;
 }
 if ($action === 'staff_lang_set'){
@@ -1932,7 +1932,7 @@ if ($action === 'bio_submit'){
 $id = $input['id'] ?? '';
 if (strpos($id, 'pend_') === 0){
 $ans = []; foreach ($BIO_KEYS as $k){ $ans[$k] = bio_clean($input['a'][$k] ?? '', $k === 'years' ? 4 : 700); }
-$bio = bio_clean($input['bio'] ?? '', 1500);
+$bio = bio_clean($input['bio'] ?? '', 3000);
 if ($ans['why'] === '' || $bio === '') fail('Please answer at least the first question.');
 $b64 = ''; if (!empty($input['b64'])){ $raw = base64_decode($input['b64'], true);
 if ($raw === false || strlen($raw) < 200 || strlen($raw) > 2 * 1024 * 1024) fail('That picture is missing or too large.');
@@ -1946,7 +1946,7 @@ $p = find_person($school, 'staff', $id); if (!$p || !empty($p['former'])) fail('
 $d = pdir($school, 'staff', $id); $bf = $d.'/bio.json'; $old = jread($bf, []);
 if (!empty($old['approved']) && !$isDir) fail('Your bio is already posted. Ask your director if you want to change it.');
 $ans = []; foreach ($BIO_KEYS as $k){ $ans[$k] = bio_clean($input['a'][$k] ?? '', $k === 'years' ? 4 : 700); }
-$bio = bio_clean($input['bio'] ?? '', 1500);
+$bio = bio_clean($input['bio'] ?? '', 3000);
 if ($ans['why'] === '' || $bio === '') fail('Please answer at least the first question.');
 if (!empty($input['b64'])){
 $raw = base64_decode($input['b64'], true);
@@ -2318,7 +2318,7 @@ echo json_encode(['bio'=>$b, 'photo'=>(is_file($fp) ? base64_encode(file_get_con
 if ($action === 'bio_save'){
 $d = pdir($school, 'staff', $id); $bf = $d.'/bio.json'; $b = jread($bf, []);
 if (isset($input['a']) && is_array($input['a'])){ $ans = []; foreach ($BIO_KEYS as $k){ $ans[$k] = bio_clean($input['a'][$k] ?? '', $k === 'years' ? 4 : 700); } $b['answers'] = $ans; }
-if (isset($input['bio'])) $b['bio'] = bio_clean($input['bio'], 1500);
+if (isset($input['bio'])) $b['bio'] = bio_clean($input['bio'], 3000);
 $b['approved'] = !empty($input['approved']) && !empty($b['bio']) && is_file($d.'/face.jpg');
 if (!empty($input['approved']) && !$b['approved']) fail('Add a photo and a bio before posting it to families.');
 $b['updatedAt'] = gmdate('c'); jwrite($bf, $b);
