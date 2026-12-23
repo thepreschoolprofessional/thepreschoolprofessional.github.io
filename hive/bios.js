@@ -71,6 +71,8 @@ var CSS='.bcs{max-width:760px;margin:0 auto;padding:4px 0 30px}'
 +'.bc .kick{font:700 12px Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#C62F3A;margin-top:10px}'
 +'.bc h3{margin:4px 0 8px;font-size:2.1rem;line-height:1.1;color:#7a1f1f}'
 +'.bc .br{display:inline-block;background:#C62F3A;color:#fff;font:700 12px Arial,sans-serif;padding:5px 14px;border-radius:99px;letter-spacing:.05em}'
++'.bc .aws{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:2px 0 12px}'
++'.bc .aw{background:#ffcf4a;color:#33240a;border-radius:99px;padding:7px 18px;font:700 15px/1.2 Arial,sans-serif;box-shadow:0 2px 6px rgba(120,80,0,.25)}'
 +'.bc .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 4px}'
 +'.bc .chip{background:#fff;border:2px solid #F2C14E;color:#6b3f00;border-radius:99px;padding:4px 12px;font:600 12.5px Arial,sans-serif}'
 +'.bc .dv{height:4px;width:96px;margin:18px auto;background:linear-gradient(90deg,#F5B400,#C62F3A);border-radius:4px}'
@@ -84,8 +86,19 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 window.bioStyle=function(){if(document.getElementById('bioCss'))return;var s=document.createElement('style');s.id='bioCss';s.textContent=CSS;document.head.appendChild(s);};
 window.bioCss=CSS;
 var ROLEN={Support:'Classroom Support',Teacher:'Teacher',Director:'Director'};
+/* 2026 staff award winners (Mrs. Bear 12/23/26), same gold labels as the lobby TV (lobby-team.js has its own list: change both).
+   Matched by name because the Classroom Pack rows have no staff id. */
+var AWARDS={
+ 'angelina torres':['Teacher of the Year 2026'],
+ 'damary lorenzo':['Employee of the Year 2026'],
+ 'gul ghutai nadem':['Heart of the Hive 2026'],
+ 'sanchita':['Director of the Year 2026','Employee of the Year 2026'],
+ 'madiha yameen':['Teacher of the Year 2026'],
+ 'breyana dawson':['Heart of the Hive 2026']
+};
+function awardsOf(n){n=String(n||'').toLowerCase().replace(/\(.*?\)/g,'').replace(/^\s*(miss|mrs|ms)\b\.?/,'').replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();return Object.prototype.hasOwnProperty.call(AWARDS,n)?AWARDS[n]:[];}
 window.bioCard=function(r,school){
- var a=r.a||{},chips=[];
+ var a=r.a||{},chips=[],aw=awardsOf(r.name);
  if(r.chips&&r.chips.length){chips=r.chips.map(esc);}else{
  if(a.edu)chips.push('🎓 '+esc(a.edu));
  if(a.h45==='yes')chips.push('✅ 45-hour training complete');else if(a.h45==='progress')chips.push('📘 45-hour training in progress');
@@ -95,7 +108,7 @@ window.bioCard=function(r,school){
  return '<div class="bc"><div class="bh"><span class="bs">Kid City USA'+(school?' · '+esc(school):'')+'</span></div>'
  +(r.full&&r.photo?'<div class="bp full"><div class="ph full"><img src="data:image/jpeg;base64,'+r.photo+'" alt="'+esc(r.name)+'"></div></div>'
  :'<div class="bp"><div class="ph"'+(r.photo?' style="background-image:url(data:image/jpeg;base64,'+r.photo+')"':'')+'>'+(r.photo?'':'🐝')+'</div></div>')
- +'<div class="bb"><div class="kick">'+esc(r.kicker||'Meet your teacher')+'</div><h3>'+esc(r.name)+'</h3>'+(r.role?'<span class="br">'+esc(ROLEN[r.role]||r.role)+'</span>':'')
+ +'<div class="bb"><div class="kick">'+esc(r.kicker||'Meet your teacher')+'</div><h3>'+esc(r.name)+'</h3>'+(aw.length?'<div class="aws">'+aw.map(function(x){return '<span class="aw">🏆 '+x+'</span>';}).join('')+'</div>':'')+(r.role?'<span class="br">'+esc(ROLEN[r.role]||r.role)+'</span>':'')
  +(chips.length?'<div class="chips">'+chips.map(function(c){return '<span class="chip">'+c+'</span>';}).join('')+'</div>':'')
  +'<div class="dv"></div><div class="tx">'+paras+'</div>'+(r.quote?'<div class="qt">&ldquo;'+esc(r.quote)+'&rdquo;</div>':'')+'</div></div>';
 };
