@@ -59,8 +59,8 @@ function printImg(src){
   w.document.close();
 }
 const SCHOOLS = {
-  'DeLand 2': {name:'DeLand', file:'files/closure-deland-2026-27', cal:'Volusia County'},
-  'Sanford':  {name:'Sanford', file:'files/closure-sanford-2026-27', cal:'Seminole County'}
+  'DeLand 2': {name:'DeLand', file:'files/closure-deland-2026-27', v:'20261222', cal:'Volusia County'},
+  'Sanford':  {name:'Sanford', file:'files/closure-sanford-2026-27', v:'20261222', cal:'Seminole County'}
 };
 async function whoami(){
   try{
@@ -75,8 +75,8 @@ function render(key, locked, role){
     h += '<div class="pick"><button data-k="DeLand 2" class="'+(key==='DeLand 2'?'on':'')+'">DeLand</button><button data-k="Sanford" class="'+(key==='Sanford'?'on':'')+'">Sanford</button></div>';
   }
   h += '<div class="legend"><div class="l-all">Red = CLOSED for everyone (all classes)</div><div class="l-vpk">Yellow = VPK &amp; school-age closed &middot; preschool OPEN &middot; Break Camp available</div></div>';
-  h += '<div class="flyer"><img src="'+s.file+'.png" alt="'+s.name+' closure calendar 2026-27"></div>';
-  h += '<div class="dl"><a href="'+s.file+'.pdf" target="_blank" rel="noopener">&#128196; Open / print the PDF</a><a class="sec" href="'+s.file+'.png" download>&#11015; Save the picture</a><button id="prCal">&#128424; Print full page</button></div>';
+  h += '<div class="flyer"><img src="'+s.file+'.png?v='+s.v+'" alt="'+s.name+' closure calendar 2026-27"></div>';
+  h += '<div class="dl"><a href="'+s.file+'.pdf?v='+s.v+'" target="_blank" rel="noopener">&#128196; Open / print the PDF</a><a class="sec" href="'+s.file+'.png?v='+s.v+'" download>&#11015; Save the picture</a><button id="prCal">&#128424; Print full page</button></div>';
   h += '<div class="note">'+s.name+' VPK follows the '+s.cal+' school calendar. Questions or Break Camp pricing? Contact your school&rsquo;s front office.</div>';
   const parentView = (role!=='director');  // holiday flyers are for the director portal only (teachers and parents see the calendar only)
   if(!parentView){
@@ -86,7 +86,7 @@ function render(key, locked, role){
   h += '</div></div>';
   }
   document.getElementById('main').innerHTML = h;
-  var pc=document.getElementById('prCal'); if(pc) pc.onclick=function(){printImg(s.file+'.png')};
+  var pc=document.getElementById('prCal'); if(pc) pc.onclick=function(){printImg(s.file+'.png?v='+s.v)};
   document.querySelectorAll('[data-pr]').forEach(function(b){b.onclick=function(){printImg(b.dataset.pr)}});
   document.getElementById('sub').textContent = 'Kid City USA · ' + s.name;
   document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{ try{localStorage.setItem('hiveClosureSchool',b.dataset.k)}catch(e){} render(b.dataset.k,false,role); });
