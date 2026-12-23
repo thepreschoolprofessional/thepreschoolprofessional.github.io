@@ -7,7 +7,7 @@
    live: answers that are looked up fresh (see bear-chat.js). go: the portal card the answer points to. */
 window.BC_DATA = {
 schools: {
-  'Sanford':  {name:'Kid City USA Sanford', phone:'407-942-3242', email:'sanfordoffice.1320@gmail.com', county:'Seminole County', xmas:'we are open Wednesday, Dec 23. Everyone is closed Dec 24 and 25, and Jan 1'},
+  'Sanford':  {name:'Kid City USA Sanford', phone:'407-942-3242', email:'sanfordoffice.1320@gmail.com', county:'Seminole County', xmas:'we are open Wednesday, Dec 23 for preschool, toddlers and infants (VPK and school-age are closed, Break Camp available). Everyone is closed Dec 24 and 25, and Jan 1'},
   'DeLand 2': {name:'Kid City USA DeLand',  phone:'386-279-7553', email:'delandoffice.238@gmail.com',  county:'Volusia County', xmas:'everyone is closed Dec 23, 24 and 25, and Jan 1'}
 },
 hours: {open:'06:30', close:'17:30', days:'Monday through Friday'},
@@ -17,7 +17,7 @@ closures: {
     ['2026-11-11','2026-11-11','all','Veterans Day'],
     ['2026-11-23','2026-11-25','vpk','Thanksgiving Break (school district)'],
     ['2026-11-26','2026-11-27','all','Thanksgiving and the day after'],
-    ['2026-12-21','2026-12-22','vpk','Winter Break (school district)'],
+    ['2026-12-21','2026-12-23','vpk','Winter Break (school district)'],
     ['2026-12-24','2026-12-25','all','Christmas Break (Sanford is open Wed Dec 23)'],
     ['2026-12-28','2026-12-30','vpk','Winter Break (school district)'],
     ['2026-12-31','2026-12-31','early',"New Year's Eve: we close early at 5 PM, and VPK and school-age are closed (Break Camp available)"],
