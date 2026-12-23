@@ -41,20 +41,24 @@ function root(){
 function clean_name($n){ $n = preg_replace('/[^A-Za-z0-9 ._()&,\'-]/', '', $n); $n = trim(preg_replace('/\.{2,}/', '.', $n)); return substr($n, 0, 140); }
 /* 12/8/26 ADP Payroll card, live: both schools' staff hours straight from the Bear Line time clocks
    (the same clock the director Payroll card reads), for the last pay period and the one in progress.
-   Pay periods are 2 weeks starting the Monday of an even ISO week. Hours only, owner PIN only. */
-if ($action === 'pay_live'){
-  date_default_timezone_set('America/New_York');
+   Pay periods are 2 weeks, counted from Mon 11/23/26. Hours only, owner PIN only. */
+function not_payroll(){
+  /* 12/8/26 Mrs. Bear: not paid through ADP (Lori = tutor paid by contract through another agency; "Director" = test login). Same list as timesheet-api.php. */
+  return ['DeLand 2' => ['lori', 'director'], 'Sanford' => ['director']];
+}
+/* Monday that starts the pay period holding this day. Counted from Mon 11/23/26, so it stays right when 2026's week 53 breaks odd/even week numbers. */
+function pay_start($day){
+  $n = (int)floor(round((strtotime($day.' 12:00 UTC') - strtotime('2026-11-23 12:00 UTC')) / 86400) / 14);
+  return gmdate('Y-m-d', strtotime('2026-11-23 12:00 UTC') + $n * 14 * 86400);
+}
+function day_add($day, $n){ return gmdate('Y-m-d', strtotime($day.' 12:00 UTC') + $n * 86400); }
+/* Both schools' staff hours for up to 8 Mondays, live from the Bear Line. */
+function pay_read($weeks){
   foreach ([dirname(__DIR__, 2), dirname(__DIR__), __DIR__] as $d0){ if (file_exists($d0.'/elc-sync-code.php')) include_once $d0.'/elc-sync-code.php'; }
   if (!defined('ELC_SYNC_CODE')) fail('Bear Line is not connected from here yet.', 503);
-  $mon = strtotime('monday this week', strtotime(date('Y-m-d').' 12:00'));
-  if (((int)date('W', $mon)) % 2 === 1) $mon = strtotime('-7 days', $mon);   // start of the current pay period
-  $cur = [date('Y-m-d', $mon), date('Y-m-d', strtotime('+7 days', $mon))];
-  $prev = [date('Y-m-d', strtotime('-14 days', $mon)), date('Y-m-d', strtotime('-7 days', $mon))];
-  $weeks = array_merge($prev, $cur);
+  $NOT_PAYROLL = not_payroll();
   $hm = function($s){ return preg_match('/^(\d{1,2}):(\d{2})/', (string)$s, $m) ? ((int)$m[1] * 60 + (int)$m[2]) : null; };
   $first = function($s){ $s = strtolower(preg_replace('/\([^)]*\)/', '', (string)$s)); $s = preg_replace('/\b(ms|mrs|mr|miss|dr)\b\.?/', ' ', $s); return preg_match("/[a-z']+/", $s, $m) ? str_replace("'", '', $m[0]) : ''; };
-  /* 12/8/26 Mrs. Bear: not paid through ADP (Lori = tutor paid by contract through another agency; "Director" = test login). Same list as timesheet-api.php. */
-  $NOT_PAYROLL = ['DeLand 2' => ['lori', 'director'], 'Sanford' => ['director']];
   $BLS = ['Sanford' => 'https://bearphonicsacademy.com/elc-94f077be04/bearline-api.php', 'DeLand 2' => 'https://bearphonicsacademy.com/elc-1ce53ee46c/bearline-api.php'];
   $today = date('Y-m-d'); $out = [];
   foreach ($BLS as $school => $url){
@@ -66,7 +70,7 @@ if ($action === 'pay_live'){
     foreach ($weeks as $w){
       $W = (array)($j['weeks'][$w] ?? []); $days = (array)($W['days'] ?? []); $log = (array)($W['log'] ?? []); $ts = (array)($W['ts'] ?? []);
       foreach (array_unique(array_merge(array_keys($log), array_keys($ts))) as $sid){
-        $tot = 0; $probs = 0; $any = false; $snap = [];
+        $tot = 0; $offH = 0; $probs = 0; $any = false; $snap = [];
         foreach ($days as $k){
           $d = $log[$sid][$k] ?? null; $m = [];
           foreach ((array)($d['punches'] ?? []) as $p){ $m[$p['type'] ?? ''] = $p['at'] ?? ''; }
@@ -74,20 +78,82 @@ if ($action === 'pay_live'){
           $offT = (string)($d['off']['type'] ?? ''); $oh = ($offT !== '' && $offT !== 'Day off' && (float)($d['off']['hrs'] ?? 0) > 0) ? (float)$d['off']['hrs'] : 0;
           $snap[] = implode('~', [$k, $in, $lo, $li, $ot, $offT, (string)(0 + $oh)]);
           if ($in !== '' && $ot !== '' && $hm($in) !== null && $hm($ot) !== null){ $t = $hm($ot) - $hm($in); if ($lo !== '' && $li !== '' && $hm($lo) !== null && $hm($li) !== null) $t -= ($hm($li) - $hm($lo)); $tot += max(0, $t) / 60; }
-          $tot += max(0, $oh);
+          $tot += max(0, $oh); $offH += max(0, $oh);
           if (count((array)($d['punches'] ?? [])) || $offT !== '') $any = true;
           if (count((array)($d['punches'] ?? [])) && ($in === '' || ($ot === '' && $k < $today) || ($lo !== '' && $li === ''))) $probs++;
         }
         $r = $ts[$sid] ?? null; if (!$any && !$r) continue;
         if (in_array(strtolower(trim((string)$sid)), $NOT_PAYROLL[$school] ?? [], true)) continue;
-        if (!isset($staff[$sid])){ $nm = ''; foreach ($names as $n){ if ($first($n) === $first($sid)){ $nm = $n; break; } } if ($nm === '') $nm = ($r['name'] ?? '') ?: ucfirst($sid); $staff[$sid] = ['name'=>$nm, 'w'=>[]]; }
-        $staff[$sid]['w'][$w] = ['h'=>round($tot, 2), 'probs'=>$probs, 'signed'=>$r ? ((($r['fp'] ?? '') === implode('^', $snap)) ? (!empty($r['waived']) ? 'waived' : 'signed') : 'changed') : '', 'dir'=>!empty($W['signoff'])];
+        if (!isset($staff[$sid])){ $nm = ''; foreach ($names as $n){ if ($first($n) === $first($sid)){ $nm = $n; break; } } if ($nm === '') $nm = ($r['name'] ?? '') ?: ucfirst($sid); $staff[$sid] = ['sid'=>(string)$sid, 'name'=>$nm, 'w'=>[]]; }
+        $staff[$sid]['w'][$w] = ['h'=>round($tot, 2), 'off'=>round($offH, 2), 'probs'=>$probs, 'signed'=>$r ? ((($r['fp'] ?? '') === implode('^', $snap)) ? (!empty($r['waived']) ? 'waived' : 'signed') : 'changed') : '', 'dir'=>!empty($W['signoff'])];
       }
     }
     uasort($staff, function($a, $b){ return strcmp($a['name'], $b['name']); });
     $out[$school] = ['staff'=>array_values($staff), 'signoff'=>array_map(function($w) use ($j){ return !empty($j['weeks'][$w]['signoff']); }, array_combine($weeks, $weeks))];
   }
-  ok(['today'=>$today, 'prev'=>$prev, 'cur'=>$cur, 'schools'=>$out]);
+  return $out;
+}
+if ($action === 'pay_live'){
+  date_default_timezone_set('America/New_York');
+  $today = date('Y-m-d'); $c0 = pay_start($today);
+  $cur = [$c0, day_add($c0, 7)]; $prev = [day_add($c0, -14), day_add($c0, -7)];
+  ok(['today'=>$today, 'prev'=>$prev, 'cur'=>$cur, 'schools'=>pay_read(array_merge($prev, $cur))]);
+}
+/* 12/23/26 Mrs. Bear: payroll history, every pay period for both schools, so one payroll can be compared to another.
+   The newest 4 periods are read live. Every finished period is also saved to _payroll-history.json in the private folder,
+   and once a period is older than that the saved copy is what shows, so history stays even if the time clock is cleaned up.
+   Older weeks the clock no longer has come from the signed weeks filed in hive-vault.
+   _payroll-adjust.json (private) holds hours paid outside the clock: {"<period Monday>":{"<school>":[{"sid","name","hrs","note"}]}}. */
+if ($action === 'pay_history'){
+  date_default_timezone_set('America/New_York');
+  $R0 = root(); if (!$R0) fail('Storage is not available on the server.', 500);
+  $SCH = ['DeLand 2' => 'deland-2', 'Sanford' => 'sanford']; $NP = not_payroll();
+  $today = date('Y-m-d'); $c0 = pay_start($today);
+  $hf = $R0.'/_payroll-history.json'; $H = is_file($hf) ? json_decode((string)file_get_contents($hf), true) : []; $histOk = is_array($H); if (!$histOk) $H = [];
+  $af = $R0.'/_payroll-adjust.json'; $A = is_file($af) ? (json_decode((string)file_get_contents($af), true) ?: []) : [];
+  $starts = []; for ($i = 0; $i < 8; $i++) $starts[] = day_add($c0, -14 * $i);
+  $live = []; $err = [];
+  foreach (array_chunk($starts, 4) as $ch){
+    $ws = []; foreach ($ch as $s0){ $ws[] = $s0; $ws[] = day_add($s0, 7); }
+    foreach (pay_read($ws) as $school => $S){
+      if (isset($S['error'])){ $err[$school] = $S['error']; continue; }
+      foreach ($ch as $s0){
+        $rows = [];
+        foreach ($S['staff'] as $p){ $w = array_intersect_key($p['w'], [$s0=>1, day_add($s0, 7)=>1]); if ($w) $rows[] = ['sid'=>$p['sid'], 'name'=>$p['name'], 'w'=>$w]; }
+        if ($rows) $live[$s0][$school] = $rows;
+      }
+    }
+  }
+  /* signed weeks filed by the Bear Line, only for periods the clock no longer has */
+  $vault = null; foreach ([dirname(__DIR__, 2).'/hive-vault', dirname(__DIR__).'/hive-vault'] as $c){ if (is_dir($c)){ $vault = $c; break; } }
+  $filed = [];
+  if ($vault) foreach ($SCH as $school => $slug){
+    foreach (glob($vault.'/'.$slug.'/payroll/20??-??-??.json') ?: [] as $f){
+      $x = json_decode((string)file_get_contents($f), true); if (!is_array($x) || empty($x['week'])) continue;
+      $s0 = pay_start($x['week']);
+      foreach ((array)($x['staff'] ?? []) as $sid => $r){
+        if (in_array(strtolower((string)$sid), $NP[$school] ?? [], true)) continue;
+        $off = 0; foreach ((array)($r['days'] ?? []) as $d){ $off += (float)($d['oh'] ?? 0); }
+        $filed[$s0][$school][$sid]['sid'] = (string)$sid; $filed[$s0][$school][$sid]['name'] = $r['name'] ?? ucfirst($sid);
+        $filed[$s0][$school][$sid]['w'][$x['week']] = ['h'=>round((float)($r['total'] ?? 0), 2), 'off'=>round($off, 2), 'probs'=>0, 'signed'=>!empty($r['waived']) ? 'waived' : 'signed', 'dir'=>true];
+      }
+    }
+  }
+  $all = array_unique(array_merge(array_keys($live), array_keys($H), array_keys($filed))); rsort($all);
+  $out = []; $dirty = false;
+  foreach ($all as $s0){
+    if ($s0 > $c0) continue;
+    $recent = $s0 >= day_add($c0, -42); $P = ['start'=>$s0, 'w2'=>day_add($s0, 7), 'end'=>day_add($s0, 11), 'done'=>$s0 < $c0, 'schools'=>[]];
+    foreach (array_keys($SCH) as $school){
+      $L = $live[$s0][$school] ?? null; $V = $H[$s0][$school] ?? null; $F = isset($filed[$s0][$school]) ? array_values($filed[$s0][$school]) : null;
+      $rows = $recent ? ($L ?? $V ?? $F) : ($V ?? $L ?? $F);
+      if ($s0 < $c0 && $rows && $rows != $V){ $H[$s0][$school] = $rows; $dirty = true; }
+      $P['schools'][$school] = ['staff'=>$rows ?: [], 'adj'=>array_values((array)($A[$s0][$school] ?? []))];
+    }
+    $out[] = $P;
+  }
+  if ($dirty && $histOk){ $tmp = $hf.'.tmp'; if (@file_put_contents($tmp, json_encode($H), LOCK_EX) !== false) @rename($tmp, $hf); }
+  ok(['today'=>$today, 'periods'=>$out, 'errors'=>(object)$err]);
 }
 $R = root(); if (!$R) fail('Storage is not available on the server.', 500);
 $kind = $in['kind'] ?? 'other'; if (!isset($KINDS[$kind])) $kind = 'other';

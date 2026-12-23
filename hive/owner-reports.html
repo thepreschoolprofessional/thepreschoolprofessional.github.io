@@ -85,6 +85,76 @@ function drawPayLive(){
   +'<div class="sub">Straight from the staff time clock. OT = over 40 in a week. ⚠️ = a missed punch to fix. Signed: ✅ staff signed, ✏️ changed after signing, ⏳ not signed yet. Fix hours or have staff sign from 💵 Payroll on the school\'s card.</div>'
   +period(d.prev,'Last pay period')+period(d.cur,'This pay period so far');
 }
+/* 12/23/26 Mrs. Bear: payroll history. Compare any two pay periods, and open any past one, both schools. */
+var PAYHIST=null,PH_A='',PH_B='';
+function f2(n){return (Math.round(n*100)/100).toFixed(2)}
+function plabel(p){return md(p.start)+' to '+md(p.end)+'/'+p.end.slice(0,4)+(p.done?'':' (in progress)')}
+function salaried(p){return /sheena|sanchita/i.test(p.name+' '+p.sid)}
+function loadPayHist(){
+ var box=document.getElementById('payHist');if(!box)return;
+ if(PAYHIST&&Date.now()-PAYHIST.at<60000){drawPayHist();return}
+ post({action:'pay_history'}).then(function(r){return r.json()}).then(function(d){
+  if(d.error){box.innerHTML='<h2>Payroll history</h2><div class="none">'+esc(d.error)+'</div>';return}
+  PAYHIST={d:d,at:Date.now()};drawPayHist();
+ }).catch(function(){box.innerHTML='<h2>Payroll history</h2><div class="none">Could not load the history right now. Tap Refresh.</div>'});
+}
+/* one row per person: hours, paid time off, outside-the-clock hours, overtime (worked over 40 in a week) */
+function phRows(p,sc){
+ var S=(p&&p.schools[sc])||{staff:[],adj:[]},by={},out=[];
+ S.staff.forEach(function(x){var r=by[x.sid]={sid:x.sid,name:x.name,wk:[0,0],h:0,off:0,ot:0,adj:0,notes:[],open:false};
+  [p.start,p.w2].forEach(function(k,i){var w=x.w[k];if(!w)return;r.wk[i]=w.h;r.h+=w.h;r.off+=w.off||0;r.ot+=Math.max(0,w.h-(w.off||0)-40);if(w.probs||(w.h&&w.signed!=='signed'&&w.signed!=='waived'))r.open=true});out.push(r)});
+ S.adj.forEach(function(a){var r=by[a.sid];if(!r){r=by[a.sid]={sid:a.sid,name:a.name||a.sid,wk:[0,0],h:0,off:0,ot:0,adj:0,notes:[],open:false};out.push(r)}r.h+=+a.hrs||0;r.adj+=+a.hrs||0;if(a.note)r.notes.push(a.note)});
+ return out.sort(function(a,b){return a.name<b.name?-1:1});
+}
+function phSum(rows,k){return rows.reduce(function(t,r){return t+(salaried(r)?0:r[k])},0)}
+function chg(n){n=Math.round(n*100)/100;return '<span style="font-weight:800;color:'+(n>0?'var(--ok)':n<0?'var(--bad)':'var(--mut)')+'">'+(n>0?'+':'')+n.toFixed(2)+'</span>'}
+var PTH='style="padding:5px 4px;text-align:right"',PTD='style="padding:5px 4px;text-align:right"',PTL='style="padding:5px 4px;text-align:left"';
+function phTable(head,rows){return '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="color:var(--mut)">'+head.map(function(x,i){return '<th '+(i?PTH:PTL)+'>'+x+'</th>'}).join('')+'</tr>'+rows.join('')+'</table></div>'}
+function phTr(c,b){return '<tr style="border-top:'+(b?'2px':'1px')+' solid var(--line)'+(b?';font-weight:800':'')+'">'+c.map(function(x,i){return '<td '+(i?PTD:PTL)+'>'+x+'</td>'}).join('')+'</tr>'}
+function phCompare(A,B){
+ var h='',ta=0,tb=0;
+ ['DeLand 2','Sanford'].forEach(function(sc){
+  var a=phRows(A,sc),b=phRows(B,sc),ids={},rows=[];
+  a.forEach(function(r){ids[r.sid]=[r,null]});b.forEach(function(r){if(ids[r.sid])ids[r.sid][1]=r;else ids[r.sid]=[null,r]});
+  Object.keys(ids).sort(function(x,y){var p=ids[x][0]||ids[x][1],q=ids[y][0]||ids[y][1];return p.name<q.name?-1:1}).forEach(function(k){
+   var x=ids[k][0],y=ids[k][1],n=x||y,ah=x?x.h:0,bh=y?y.h:0;
+   rows.push(phTr([esc(n.name)+(salaried(n)?' <span class="sub">(salary, not in total)</span>':'')+(x&&x.open?' ⏳':''),y?f2(bh):'-',x?f2(ah):'-',chg(ah-bh)]))});
+  var sa=phSum(a,'h'),sb=phSum(b,'h');ta+=sa;tb+=sb;
+  h+='<div style="margin:12px 0 2px;font-weight:800;color:var(--acc)">'+esc(sc)+'</div>';
+  if(!rows.length){h+='<div class="none">No hours saved for these pay periods.</div>';return}
+  rows.push(phTr(['All hourly staff',f2(sb),f2(sa),chg(sa-sb)],true));
+  rows.push(phTr(['Holiday/PTO hours inside that',f2(phSum(b,'off')),f2(phSum(a,'off')),chg(phSum(a,'off')-phSum(b,'off'))]));
+  rows.push(phTr(['Worked over 40 in a week',f2(phSum(b,'ot')),f2(phSum(a,'ot')),chg(phSum(a,'ot')-phSum(b,'ot'))]));
+  h+=phTable(['Staff',md(B.start)+'-'+md(B.end),md(A.start)+'-'+md(A.end),'Change'],rows);
+ });
+ return '<div style="margin:12px 0 0;font-size:16px;font-weight:800">Both schools: '+f2(tb)+' hours, then '+f2(ta)+' hours. Change '+chg(ta-tb)+'</div>'+h;
+}
+function phOne(p){
+ return ['DeLand 2','Sanford'].map(function(sc){
+  var rows=phRows(p,sc),h='<div style="margin:8px 0 2px;font-weight:700;color:var(--acc)">'+esc(sc)+'</div>';
+  if(!rows.length)return h+'<div class="none">No hours saved.</div>';
+  var t=rows.map(function(r){return phTr([esc(r.name)+(salaried(r)?' <span class="sub">(salary, not in total)</span>':'')+(r.open?' ⏳':'')+(r.notes.length?'<div class="sub">'+esc(r.notes.join(' '))+'</div>':''),f2(r.wk[0]),f2(r.wk[1]),r.off?f2(r.off):'-',r.adj?f2(r.adj):'-',f2(r.h)])});
+  t.push(phTr(['All hourly staff','','',f2(phSum(rows,'off')),f2(phSum(rows,'adj')),f2(phSum(rows,'h'))],true));
+  return h+phTable(['Staff','Wk '+md(p.start),'Wk '+md(p.w2),'Holiday/PTO','Added by hand','Total'],t);
+ }).join('');
+}
+function drawPayHist(){
+ var box=document.getElementById('payHist');if(!box||!PAYHIST)return;var P=PAYHIST.d.periods,E=PAYHIST.d.errors||{};
+ var done=P.filter(function(p){return p.done});
+ if(!done.length){box.innerHTML='<h2>Payroll history</h2><div class="none">No finished pay periods yet.</div>';return}
+ function find(k){return P.filter(function(p){return p.start===k})[0]}
+ if(!find(PH_A))PH_A=done[0].start;if(!find(PH_B))PH_B=(done[1]||done[0]).start;
+ function sel(id,v){return '<select id="'+id+'" aria-label="'+(id==='phA'?'This pay period':'Compare to')+'">'+P.map(function(p){return '<option value="'+p.start+'"'+(p.start===v?' selected':'')+'>'+plabel(p)+'</option>'}).join('')+'</select>'}
+ var er=Object.keys(E).map(function(s){return '<div class="none" style="color:var(--bad)">'+esc(s)+': '+esc(E[s])+' Showing the last saved copy.</div>'}).join('');
+ box.innerHTML='<h2>Payroll history <small>both schools</small></h2>'
+  +'<div class="sub">Hours from the Bear Line time clock, plus any hours added by hand. Pay amounts are in ADP. ⏳ = a time sheet not signed or a punch to fix, so the hours could still change.</div>'+er
+  +'<div class="up" style="margin-top:10px"><b>Compare</b>'+sel('phA',PH_A)+'<b>to</b>'+sel('phB',PH_B)+'</div>'
+  +phCompare(find(PH_A),find(PH_B))
+  +'<h2 style="margin-top:20px">Every pay period</h2>'
+  +P.map(function(p){var t=['DeLand 2','Sanford'].map(function(sc){return sc+' '+f2(phSum(phRows(p,sc),'h'))}).join(' · ');return '<details style="border-top:1px solid var(--line);padding:9px 0"><summary style="cursor:pointer;font-weight:700">'+plabel(p)+' <span class="sub">'+t+' hours</span></summary>'+phOne(p)+'</details>'}).join('');
+ document.getElementById('phA').addEventListener('change',function(){PH_A=this.value;touch();drawPayHist()});
+ document.getElementById('phB').addEventListener('change',function(){PH_B=this.value;touch();drawPayHist()});
+}
 function render(){
  var opts=DATA.map(function(k){return'<option value="'+k.kind+'">'+esc(k.label)+'</option>'}).join('');
  var h='<div class="sec"><h2>Add a report</h2><div class="up"><select id="kind">'+opts+'</select><input type="file" id="files" multiple accept=".pdf,.docx,.xlsx,.png,.jpg"><button id="upBtn" onclick="upload()">Upload</button></div><div id="say"></div><div class="sub" style="margin-top:6px">The scheduled tasks put the nightly, weekly and monthly owner reports here automatically. Directors and staff cannot see this page.</div></div>';
@@ -96,9 +166,9 @@ function render(){
   h+='</div>';
  });
  var ONLY=(location.search.match(/only=([\w-]+)/)||[])[1];
- if(ONLY==='payroll')h='<div class="sec" id="payLive"><h2>Live hours from the Bear Line <small>both schools</small></h2><div class="sub">Loading the time clocks…</div></div>'+h;
+ if(ONLY==='payroll')h='<div class="sec" id="payLive"><h2>Live hours from the Bear Line <small>both schools</small></h2><div class="sub">Loading the time clocks…</div></div><div class="sec" id="payHist"><h2>Payroll history <small>both schools</small></h2><div class="sub">Loading past pay periods…</div></div>'+h;
  app.innerHTML=h;
- if(ONLY==='payroll')loadPayLive();
+ if(ONLY==='payroll'){loadPayLive();loadPayHist()}
 }
 function openF(el){
  touch();var k=el.getAttribute('data-k'),n=decodeURIComponent(el.getAttribute('data-n'));
